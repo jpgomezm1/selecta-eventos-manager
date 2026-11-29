@@ -113,19 +113,27 @@ export interface PlatoRequerido {
 }
 
 /**
- * Costo unitario por plato a partir de sus ingredientes.
+ * Costo de UNA porción de cada plato a partir de sus ingredientes.
  * Misma fórmula que usa el recetario para mostrar el costo derivado.
+ *
+ * Las cantidades de `plato_ingredientes` son las de la receta completa, que
+ * rinde `porciones_receta` porciones (un chimichurri de 2 L, una lasaña de 20).
+ * Se divide igual que la orden de compra (apiOrdenCompra) y la cocina
+ * (apiCocina): sin esa división el costo del lote se cobraba por cada plato y
+ * el margen del evento salía multiplicado por las porciones de la receta.
  */
 export function construirCostoPorPlato(
   platoIngredientes: Array<{
     plato_id: string;
     cantidad: number;
     ingrediente?: { costo_por_unidad?: number } | null;
+    porciones_receta?: number | null;
   }>
 ): Map<string, number> {
   const mapa = new Map<string, number>();
   for (const pi of platoIngredientes) {
-    const costo = pi.cantidad * (pi.ingrediente?.costo_por_unidad ?? 0);
+    const porciones = pi.porciones_receta && pi.porciones_receta > 0 ? pi.porciones_receta : 1;
+    const costo = (pi.cantidad * (pi.ingrediente?.costo_por_unidad ?? 0)) / porciones;
     mapa.set(pi.plato_id, (mapa.get(pi.plato_id) ?? 0) + costo);
   }
   return mapa;

@@ -889,7 +889,7 @@ export async function updatePlato(
 export async function getAllPlatoIngredientes(): Promise<PlatoIngrediente[]> {
   const { data, error } = await supabase
     .from("plato_ingredientes")
-    .select("*, ingredientes_catalogo(*)");
+    .select("*, ingredientes_catalogo(*), platos_catalogo(porciones_receta)");
   if (error) throw error;
   return (data ?? []).map((row) => ({
     id: row.id,
@@ -899,6 +899,7 @@ export async function getAllPlatoIngredientes(): Promise<PlatoIngrediente[]> {
     ingrediente: row.ingredientes_catalogo
       ? { ...row.ingredientes_catalogo, costo_por_unidad: Number(row.ingredientes_catalogo.costo_por_unidad) }
       : undefined,
+    porciones_receta: row.platos_catalogo?.porciones_receta ?? null,
   }));
 }
 
