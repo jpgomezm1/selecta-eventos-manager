@@ -35,6 +35,8 @@ export interface IngredienteCatalogo {
     ingrediente_id: string;
     cantidad: number;
     ingrediente?: IngredienteCatalogo; // joined
+    /** Porciones que rinde la receta del plato (joined). null = la receta es por 1 porción. */
+    porciones_receta?: number | null;
   }
 
   export interface PlatoCatalogo {
