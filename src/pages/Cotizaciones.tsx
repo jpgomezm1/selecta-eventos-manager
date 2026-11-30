@@ -486,7 +486,7 @@ export default function CotizacionesListPage() {
                     <div className="flex items-baseline justify-between border-t border-border/60 pt-3">
                       <span className="kicker text-muted-foreground">Total cotizado</span>
                       <span className="font-mono text-[15px] font-semibold tabular-nums text-foreground">
-                        ${c.total_cotizado.toLocaleString()}
+                        ${c.total_cotizado.toLocaleString("es-CO")}
                       </span>
                     </div>
 

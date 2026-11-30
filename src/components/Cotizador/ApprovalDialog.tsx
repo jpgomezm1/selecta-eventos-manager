@@ -79,7 +79,7 @@ export function ApprovalDialog({
               <div className="flex items-baseline gap-1">
                 <span className="text-xs text-muted-foreground">$</span>
                 <span className="font-semibold text-primary tabular-nums">
-                  {versionTotal.toLocaleString()}
+                  {versionTotal.toLocaleString("es-CO")}
                 </span>
               </div>
             </div>

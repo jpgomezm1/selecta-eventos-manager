@@ -1,3 +1,4 @@
+import { confirmar } from "@/lib/confirmar";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -134,9 +135,11 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
       const resumen = insuficientes
         .map((i) => `${i.nombre}: ${i.cantidad_reservar}/${i.cantidad_requerida}`)
         .join("\n");
-      const ok = window.confirm(
-        `Hay ${insuficientes.length} item(s) por debajo del requerimiento:\n\n${resumen}\n\n¿Confirmar de todos modos?`
-      );
+      const ok = await confirmar({
+        title: `Hay ${insuficientes.length} ${insuficientes.length === 1 ? "artículo" : "artículos"} por debajo de lo cotizado`,
+        description: `${resumen}\n\nEl evento saldrá con menos menaje del que se le cobró al cliente.`,
+        confirmText: "Confirmar de todos modos",
+      });
       if (!ok) return;
     }
     setSaving(true);
@@ -158,6 +161,14 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
 
   const handleCancelar = async () => {
     if (!reserva) return;
+    const ok = await confirmar({
+      title: "¿Cancelar la orden de menaje?",
+      description: "El menaje reservado se libera y otros eventos pueden tomarlo.",
+      confirmText: "Cancelar la orden",
+      cancelText: "Volver",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await setReservaEstado(reserva.id, "cancelado");
       setReserva(null);
@@ -321,10 +332,10 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <span className="text-muted-foreground">${item.precio_alquiler.toLocaleString()}</span>
+                      <span className="text-muted-foreground">${item.precio_alquiler.toLocaleString("es-CO")}</span>
                     </TableCell>
                     <TableCell className="text-right font-medium text-foreground">
-                      ${subtotal.toLocaleString()}
+                      ${subtotal.toLocaleString("es-CO")}
                     </TableCell>
                   </TableRow>
                 );
@@ -339,7 +350,7 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
         <div className="flex justify-end">
           <div className="rounded-md border border-border p-4 text-right">
             <p className="kicker text-muted-foreground mb-1">Total estimado alquiler</p>
-            <p className="text-xl font-semibold text-primary tabular-nums">${totalCalculado.toLocaleString()}</p>
+            <p className="text-xl font-semibold text-primary tabular-nums">${totalCalculado.toLocaleString("es-CO")}</p>
           </div>
         </div>
       )}

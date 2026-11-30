@@ -61,7 +61,7 @@ export function PipelineCard({ cotizacion: c, onMarcarEnviada, onRechazar, onRea
           Total
         </span>
         <span className="font-serif text-[15px] leading-none tracking-tight tabular-nums text-foreground">
-          ${c.total_cotizado.toLocaleString()}
+          ${c.total_cotizado.toLocaleString("es-CO")}
         </span>
       </div>
 

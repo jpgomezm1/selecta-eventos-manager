@@ -620,7 +620,7 @@ export default function VersionEditorWizard() {
                 )}
               </div>
               <span className="font-mono text-lg font-semibold text-primary tabular-nums whitespace-nowrap">
-                $ {subt.total.toLocaleString()}
+                $ {subt.total.toLocaleString("es-CO")}
               </span>
             </div>
 

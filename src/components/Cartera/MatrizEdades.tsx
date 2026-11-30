@@ -119,13 +119,13 @@ export default function MatrizEdades({ resumen }: Props) {
                   {f.corriente > 0 ? money(f.corriente) : "—"}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {f.t31_60 > 0 ? money(f.t31_60) : <span className="text-slate-300">—</span>}
+                  {f.t31_60 > 0 ? money(f.t31_60) : <span className="text-muted-foreground">—</span>}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {f.t61_90 > 0 ? money(f.t61_90) : <span className="text-slate-300">—</span>}
+                  {f.t61_90 > 0 ? money(f.t61_90) : <span className="text-muted-foreground">—</span>}
                 </TableCell>
                 <TableCell className="text-right tabular-nums text-destructive">
-                  {f.t_mas_90 > 0 ? money(f.t_mas_90) : <span className="text-slate-300">—</span>}
+                  {f.t_mas_90 > 0 ? money(f.t_mas_90) : <span className="text-muted-foreground">—</span>}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{pct(f.pct_vencido)}</TableCell>
                 <TableCell>

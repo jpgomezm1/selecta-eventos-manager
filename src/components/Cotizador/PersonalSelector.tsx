@@ -294,7 +294,7 @@ export function PersonalSelector({
             <div className="flex items-baseline gap-1">
               <span className="text-xs text-muted-foreground">$</span>
               <span className="font-semibold text-lg text-primary tabular-nums">
-                {tarifa.toLocaleString()}
+                {tarifa.toLocaleString("es-CO")}
               </span>
             </div>
             <span className="kicker text-muted-foreground">{unidadTarifaPersonal(person.modalidad_cobro)}</span>
@@ -449,7 +449,7 @@ export function PersonalSelector({
                 <div className="flex items-baseline gap-1 justify-end">
                   <span className="text-xs text-muted-foreground">$</span>
                   <span className="font-semibold text-lg text-primary tabular-nums">
-                    {tarifa.toLocaleString()}
+                    {tarifa.toLocaleString("es-CO")}
                   </span>
                 </div>
                 {qty > 0 && (
@@ -539,7 +539,7 @@ export function PersonalSelector({
               <div>
                 <h3 className="font-serif text-lg text-foreground">Personal para el evento</h3>
                 <p className="text-sm text-muted-foreground tabular-nums">
-                  {stats.totalSelected} personas · ${stats.totalCost.toLocaleString()} total
+                  {stats.totalSelected} personas · ${stats.totalCost.toLocaleString("es-CO")} total
                 </p>
               </div>
             </div>

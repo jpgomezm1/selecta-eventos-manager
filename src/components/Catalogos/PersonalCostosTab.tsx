@@ -1,3 +1,4 @@
+import { confirmar } from "@/lib/confirmar";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   personalCostosList,
@@ -395,11 +396,12 @@ export default function PersonalCostosTab() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => {
+                                onClick={async () => {
                                   if (
-                                    window.confirm(
-                                      `¿Eliminar el precio de "${item.rol}" (${modalidadLabel(item.modalidad_cobro)})?`
-                                    )
+                                    await confirmar({
+                                      title: `¿Eliminar el precio de "${item.rol}" (${modalidadLabel(item.modalidad_cobro)})?`,
+                                      destructive: true,
+                                    })
                                   ) {
                                     delMut.mutate(item.id);
                                   }

@@ -1,3 +1,4 @@
+import { confirmar } from "@/lib/confirmar";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   transporteTarifasList,
@@ -363,8 +364,8 @@ export default function TransporteTarifasTab() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => {
-                                  if (window.confirm(`¿Eliminar la tarifa "${item.lugar}" (${item.tipo_evento})?`)) {
+                                onClick={async () => {
+                                  if (await confirmar({ title: `¿Eliminar la tarifa "${item.lugar}" (${item.tipo_evento})?`, destructive: true })) {
                                     delMut.mutate(item.id);
                                   }
                                 }}

@@ -1,4 +1,5 @@
 import { Toaster } from "@/components/ui/toaster";
+import { ConfirmHost } from "@/components/ConfirmHost";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -32,7 +33,12 @@ import TransportePage from "./pages/Transporte";
 import UsuariosPage from "./pages/Usuarios";
 import SinAcceso from "./pages/SinAcceso";
 
-const queryClient = new QueryClient();
+// F0.7.20 · 30 s de datos frescos: navegar entre pantallas no recarga todo.
+// Al volver a la ventana sí se recarga lo viejo (varias personas editan a la vez),
+// y las mutaciones siguen invalidando lo que cambian.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 30_000 } },
+});
 
 function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: UserRole[] }) {
   const { user, loading, roles, rolesLoaded } = useAuth();
@@ -80,6 +86,7 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
+      <ConfirmHost />
       <Sonner />
       <AuthProvider>
         <BrowserRouter>

@@ -1,3 +1,4 @@
+import { confirmar } from "@/lib/confirmar";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -115,9 +116,17 @@ export default function TransportePanel({ eventoId, onChanged }: Props) {
     }
   };
 
-  const handleCancelarClick = () => {
+  const handleCancelarClick = async () => {
     if (!orden) return;
-    if (window.confirm("¿Cancelar esta orden de transporte? Se puede revertir cambiando el estado a borrador.")) {
+    if (
+      await confirmar({
+        title: "¿Cancelar esta orden de transporte?",
+        description: "Se puede revertir cambiando el estado a borrador.",
+        confirmText: "Cancelar la orden",
+        cancelText: "Volver",
+        destructive: true,
+      })
+    ) {
       onEstado("cancelado");
     }
   };

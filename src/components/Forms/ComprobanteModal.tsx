@@ -1,3 +1,4 @@
+import { fechaLocal } from "@/lib/formato";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,7 +52,7 @@ export function ComprobanteModal({ isOpen, onClose, registroPago, empleadoNombre
                 </div>
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Fecha de pago</p>
-                  <p className="font-medium">{new Date(registroPago.fecha_pago).toLocaleDateString('es-CO')}</p>
+                  <p className="font-medium">{fechaLocal(registroPago.fecha_pago).toLocaleDateString('es-CO')}</p>
                 </div>
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Método de pago</p>
@@ -84,7 +85,7 @@ export function ComprobanteModal({ isOpen, onClose, registroPago, empleadoNombre
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="font-medium">${eventoDetalle.monto_evento.toLocaleString()}</p>
+                        <p className="font-medium">${eventoDetalle.monto_evento.toLocaleString("es-CO")}</p>
                       </div>
                     </div>
                     <div className="flex justify-between text-sm">
@@ -120,7 +121,7 @@ export function ComprobanteModal({ isOpen, onClose, registroPago, empleadoNombre
                 <Separator />
                 <div className="flex justify-between text-lg font-bold">
                   <span>Total pagado:</span>
-                  <span>${registroPago.monto_total.toLocaleString()}</span>
+                  <span>${registroPago.monto_total.toLocaleString("es-CO")}</span>
                 </div>
               </div>
             </CardContent>

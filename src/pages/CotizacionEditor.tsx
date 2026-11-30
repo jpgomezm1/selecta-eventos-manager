@@ -404,7 +404,7 @@ export default function CotizacionEditorPage() {
                             v.is_definitiva && "text-primary border-primary/40"
                           )}
                         >
-                          ${vTotal.toLocaleString()}
+                          ${vTotal.toLocaleString("es-CO")}
                         </Badge>
                       </TabsTrigger>
                     );
@@ -589,11 +589,11 @@ export default function CotizacionEditorPage() {
                   <span className="text-muted-foreground text-sm">Rango</span>
                   <div className="text-right text-sm tabular-nums">
                     <span className="font-semibold text-foreground">
-                      ${Math.min(...versiones.map((v) => Number(v.total_override ?? v.total))).toLocaleString()}
+                      ${Math.min(...versiones.map((v) => Number(v.total_override ?? v.total))).toLocaleString("es-CO")}
                     </span>
                     <span className="text-muted-foreground/60 mx-1">–</span>
                     <span className="font-semibold text-foreground">
-                      ${Math.max(...versiones.map((v) => Number(v.total_override ?? v.total))).toLocaleString()}
+                      ${Math.max(...versiones.map((v) => Number(v.total_override ?? v.total))).toLocaleString("es-CO")}
                     </span>
                   </div>
                 </div>

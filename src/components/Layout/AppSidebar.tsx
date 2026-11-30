@@ -101,7 +101,7 @@ export function AppSidebar() {
     <TooltipProvider>
       <aside
         className={cn(
-          "hidden h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-300 ease-out lg:flex",
+          "hidden h-[100dvh] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-300 ease-out lg:flex",
           isCollapsed ? "w-[72px]" : "w-64"
         )}
       >

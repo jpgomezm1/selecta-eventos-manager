@@ -436,7 +436,7 @@ export function CargaMasivaPersonal({ isOpen, onClose, onSuccess }: CargaMasivaP
                                 <span className="text-xs">{getModalidadCobroLabel(dato.modalidad_cobro)}</span>
                               </TableCell>
                               <TableCell className="text-right font-semibold">
-                                ${dato.tarifa.toLocaleString()}
+                                ${dato.tarifa.toLocaleString("es-CO")}
                               </TableCell>
                             </TableRow>
                           );

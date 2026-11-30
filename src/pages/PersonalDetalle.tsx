@@ -276,7 +276,7 @@ export default function PersonalDetalle() {
 
       toast({
         title: "Liquidación confirmada",
-        description: `Se han liquidado ${totalEventosSeleccionados} eventos por un total de $${totalPagoSeleccionado.toLocaleString()}`,
+        description: `Se han liquidado ${totalEventosSeleccionados} eventos por un total de $${totalPagoSeleccionado.toLocaleString("es-CO")}`,
       });
 
       setEventosSeleccionados(new Set());
@@ -462,7 +462,7 @@ export default function PersonalDetalle() {
         <div className="text-right">
           <div className="kicker mb-1.5">Tarifa</div>
           <div className="font-serif text-[26px] leading-none tracking-tight tabular-nums text-foreground">
-            ${Number(personal.tarifa).toLocaleString()}
+            ${Number(personal.tarifa).toLocaleString("es-CO")}
           </div>
           <div className="mt-1 text-[11.5px] italic text-muted-foreground">
             {getModalidadCobroLabel(personal.modalidad_cobro)}
@@ -475,17 +475,17 @@ export default function PersonalDetalle() {
         <KPI kicker="Trabajos totales" value={totalTrabajos} />
         <KPI
           kicker="Pendiente"
-          value={`$${totalPendiente.toLocaleString()}`}
+          value={`$${totalPendiente.toLocaleString("es-CO")}`}
           tone={totalPendiente > 0 ? "warning" : "neutral"}
         />
         <KPI
           kicker="Total pagado"
-          value={`$${totalPagado.toLocaleString()}`}
+          value={`$${totalPagado.toLocaleString("es-CO")}`}
           tone="primary"
         />
         <KPI
           kicker="Promedio / evento"
-          value={`$${totalTrabajos > 0 ? Math.round((totalPagado + totalPendiente) / totalTrabajos).toLocaleString() : "0"}`}
+          value={`$${totalTrabajos > 0 ? Math.round((totalPagado + totalPendiente) / totalTrabajos).toLocaleString("es-CO") : "0"}`}
         />
       </div>
 
@@ -568,7 +568,7 @@ export default function PersonalDetalle() {
                       {totalEventosSeleccionados} eventos seleccionados
                     </span>
                     <span className="text-emerald-600 ml-2">
-                      · {totalHorasSeleccionadas}h · ${totalPagoSeleccionado.toLocaleString()}
+                      · {totalHorasSeleccionadas}h · ${totalPagoSeleccionado.toLocaleString("es-CO")}
                     </span>
                   </div>
                   <Button
@@ -654,7 +654,7 @@ export default function PersonalDetalle() {
                         </TableCell>
                         <TableCell>
                           <span className="font-medium text-slate-900">
-                            ${Number(trabajo.pago_calculado || 0).toLocaleString()}
+                            ${Number(trabajo.pago_calculado || 0).toLocaleString("es-CO")}
                           </span>
                         </TableCell>
                         <TableCell>
@@ -705,7 +705,7 @@ export default function PersonalDetalle() {
                                         </div>
                                         <div className="col-span-2">
                                           <p className="text-slate-500">Monto a pagar</p>
-                                          <p className="text-lg font-semibold text-emerald-600">${Number(trabajo.pago_calculado || 0).toLocaleString()}</p>
+                                          <p className="text-lg font-semibold text-emerald-600">${Number(trabajo.pago_calculado || 0).toLocaleString("es-CO")}</p>
                                         </div>
                                       </div>
                                     </div>
@@ -913,7 +913,7 @@ export default function PersonalDetalle() {
                       <span className="text-slate-600">{formatLocalDate(trabajo.evento.fecha_evento, 'es-CO')}</span>
                       <span className="ml-2 text-slate-900">{trabajo.evento.nombre_evento}</span>
                     </div>
-                    <span className="font-medium text-slate-900">${(trabajo.pago_calculado || 0).toLocaleString()}</span>
+                    <span className="font-medium text-slate-900">${(trabajo.pago_calculado || 0).toLocaleString("es-CO")}</span>
                   </div>
                 ))}
               </div>
@@ -931,7 +931,7 @@ export default function PersonalDetalle() {
               </div>
               <div className="flex justify-between text-lg font-semibold text-emerald-700 pt-2 border-t border-emerald-100">
                 <span>Total a pagar:</span>
-                <span>${totalPagoSeleccionado.toLocaleString()}</span>
+                <span>${totalPagoSeleccionado.toLocaleString("es-CO")}</span>
               </div>
             </div>
 
@@ -1034,7 +1034,7 @@ export default function PersonalDetalle() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-600">Total:</span>
-                <span className="font-medium text-slate-900">${totalPagoSeleccionado.toLocaleString()}</span>
+                <span className="font-medium text-slate-900">${totalPagoSeleccionado.toLocaleString("es-CO")}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-600">Método:</span>

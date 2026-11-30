@@ -140,7 +140,7 @@ export function MenajeSelector({
               <div className="flex items-baseline gap-1">
                 <span className="text-xs text-muted-foreground">$</span>
                 <span className="font-semibold text-lg text-primary tabular-nums">
-                  {item.precio_alquiler.toLocaleString()}
+                  {item.precio_alquiler.toLocaleString("es-CO")}
                 </span>
               </div>
             </div>
@@ -187,7 +187,7 @@ export function MenajeSelector({
 
                 <div className="text-center py-1.5 rounded-md bg-primary/5 border border-primary/20">
                   <span className="text-sm font-medium text-primary tabular-nums">
-                    ${(item.precio_alquiler * qty).toLocaleString()}
+                    ${(item.precio_alquiler * qty).toLocaleString("es-CO")}
                   </span>
                 </div>
               </div>
@@ -233,10 +233,10 @@ export function MenajeSelector({
               </div>
               <div className="flex items-baseline gap-1">
                 <span className="text-xs text-muted-foreground">$</span>
-                <span className="font-semibold text-primary tabular-nums">{item.precio_alquiler.toLocaleString()}</span>
+                <span className="font-semibold text-primary tabular-nums">{item.precio_alquiler.toLocaleString("es-CO")}</span>
                 {qty > 0 && (
                   <span className="text-sm text-muted-foreground ml-3">
-                    · Total ${(item.precio_alquiler * qty).toLocaleString()}
+                    · Total ${(item.precio_alquiler * qty).toLocaleString("es-CO")}
                   </span>
                 )}
               </div>
@@ -288,7 +288,7 @@ export function MenajeSelector({
                     {totalSelected} items de menaje
                   </div>
                   <div className="text-sm text-muted-foreground tabular-nums">
-                    Total alquiler ${totalCost.toLocaleString()}
+                    Total alquiler ${totalCost.toLocaleString("es-CO")}
                   </div>
                 </div>
               </div>

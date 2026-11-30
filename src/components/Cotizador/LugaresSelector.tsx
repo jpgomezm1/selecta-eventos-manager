@@ -124,7 +124,7 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
             </div>
             {(lugar.precio_referencia ?? 0) > 0 && (
               <span className="text-sm font-semibold text-primary shrink-0 tabular-nums">
-                ${lugar.precio_referencia!.toLocaleString()}
+                ${lugar.precio_referencia!.toLocaleString("es-CO")}
               </span>
             )}
           </div>
@@ -222,7 +222,7 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
                                       )}
                                       {cat.precio_referencia > 0 && (
                                         <span className="ml-2 text-primary font-medium tabular-nums">
-                                          ${cat.precio_referencia.toLocaleString()}
+                                          ${cat.precio_referencia.toLocaleString("es-CO")}
                                         </span>
                                       )}
                                     </div>

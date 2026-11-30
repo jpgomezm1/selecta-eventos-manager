@@ -1,3 +1,5 @@
+import { confirmar } from "@/lib/confirmar";
+import { fechaLocal } from "@/lib/formato";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -248,7 +250,7 @@ export default function Cotizador() {
     );
   };
 
-  const removeOpcion = (key: string) => {
+  const removeOpcion = async (key: string) => {
     if (opciones.length === 1) {
       toast({
         title: "No se puede eliminar",
@@ -258,7 +260,21 @@ export default function Cotizador() {
       return;
     }
 
-    const optionName = opciones.find((o) => o.key === key)?.nombre_opcion;
+    const target = opciones.find((o) => o.key === key);
+    const optionName = target?.nombre_opcion;
+    const it = target?.items;
+    const totalItems = it
+      ? it.platos.length + it.personal.length + it.transportes.length + (it.menaje?.length ?? 0)
+      : 0;
+    if (
+      totalItems > 0 &&
+      !(await confirmar({
+        title: `¿Eliminar la opción "${optionName}"?`,
+        description: `Tiene ${totalItems} ${totalItems === 1 ? "ítem cargado" : "ítems cargados"} y se borra todo su contenido.`,
+        destructive: true,
+      }))
+    )
+      return;
     const idx = opciones.findIndex((o) => o.key === key);
     const newArr = opciones.filter((o) => o.key !== key);
     setOpciones(newArr);
@@ -542,7 +558,7 @@ export default function Cotizador() {
         cliente_nombre: selectedCliente?.nombre || v.cliente_nombre?.trim() || null,
         cliente_id: selectedCliente?.id || null,
         numero_invitados: Number(v.numero_invitados),
-        fecha_evento_estimada: v.fecha_evento_estimada ? new Date(v.fecha_evento_estimada) : null,
+        fecha_evento_estimada: v.fecha_evento_estimada ? fechaLocal(v.fecha_evento_estimada) : null,
         ubicacion_evento: ubicacionEvento,
         comercial_encargado: v.comercial_encargado.trim(),
         total_cotizado: versiones[0]?.total ?? 0,
@@ -1063,7 +1079,7 @@ export default function Cotizador() {
                               const sub = calcSubtotales(o.items);
                               return (
                                 <td key={o.key} className="p-4 text-right font-medium text-foreground tabular-nums">
-                                  ${sub[cat.key].toLocaleString()}
+                                  ${sub[cat.key].toLocaleString("es-CO")}
                                 </td>
                               );
                             })}
@@ -1075,7 +1091,7 @@ export default function Cotizador() {
                             const sub = calcSubtotales(o.items);
                             return (
                               <td key={o.key} className="p-4 text-right text-primary tabular-nums">
-                                ${sub.total.toLocaleString()}
+                                ${sub.total.toLocaleString("es-CO")}
                               </td>
                             );
                           })}
@@ -1160,12 +1176,12 @@ export default function Cotizador() {
                 {lugarCosto > 0 && (
                   <Badge variant="outline" className="text-xs font-normal whitespace-nowrap tabular-nums">
                     <div className="w-1 h-1 bg-muted-foreground rounded-full mr-1.5" />
-                    Lugar ${lugarCosto.toLocaleString()}
+                    Lugar ${lugarCosto.toLocaleString("es-CO")}
                   </Badge>
                 )}
               </div>
               <span className="text-lg font-semibold text-primary tabular-nums whitespace-nowrap">
-                $ {subt.total.toLocaleString()}
+                $ {subt.total.toLocaleString("es-CO")}
               </span>
             </div>
 
