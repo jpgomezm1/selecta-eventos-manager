@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { LogOut, ChevronLeft, ChevronRight } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { LogOut, ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -23,7 +23,29 @@ export function AppSidebar() {
   const { isCollapsed, toggle } = useSidebar();
   const { user, roles } = useAuth();
   const visibleSections = filterNavSectionsByRoles(roles);
+
+  // F0.3.6 · secciones plegables (se recuerdan en este navegador). La sección
+  // de la página actual siempre se ve abierta.
+  const [plegadas, setPlegadas] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("menu-plegadas") ?? "[]");
+    } catch {
+      return [];
+    }
+  });
+  const togglePlegada = (label: string) =>
+    setPlegadas((prev) => {
+      const next = prev.includes(label) ? prev.filter((l) => l !== label) : [...prev, label];
+      try {
+        localStorage.setItem("menu-plegadas", JSON.stringify(next));
+      } catch {
+        /* sin almacenamiento: solo dura la sesión */
+      }
+      return next;
+    });
   const primaryRole = roles[0];
+  const estaPlegada = (section: { label: string; items: NavItem[] }) =>
+    plegadas.includes(section.label) && !section.items.some((i) => i.match?.test(location.pathname));
 
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut();
@@ -162,14 +184,29 @@ export function AppSidebar() {
           {visibleSections.map((section, idx) => (
             <div key={section.label} className="space-y-1">
               {!isCollapsed && (
-                <div className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/40">
+                <button
+                  type="button"
+                  onClick={() => togglePlegada(section.label)}
+                  aria-expanded={!estaPlegada(section)}
+                  className="mb-2 flex w-full items-center justify-between rounded px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/40 hover:text-sidebar-foreground/70"
+                >
                   {section.label}
-                </div>
+                  <ChevronDown
+                    className={cn("h-3 w-3 transition-transform", estaPlegada(section) && "-rotate-90")}
+                    strokeWidth={2}
+                  />
+                </button>
               )}
               {isCollapsed && idx > 0 && (
                 <div className="mx-auto mb-3 h-px w-6 bg-sidebar-border" />
               )}
-              <div className={cn("flex flex-col", isCollapsed ? "items-center gap-2" : "gap-0.5")}>
+              <div
+                className={cn(
+                  "flex flex-col",
+                  isCollapsed ? "items-center gap-2" : "gap-0.5",
+                  !isCollapsed && estaPlegada(section) && "hidden"
+                )}
+              >
                 {section.items.map((item) => (
                   <Item key={item.url} item={item} />
                 ))}

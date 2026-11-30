@@ -29,7 +29,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { TableSkeleton } from "@/components/ui/skeletons";
-import { ROLE_LABELS, type UserRole } from "@/types/roles";
+import { ROLE_LABELS, ROLES_ASIGNABLES, type UserRole } from "@/types/roles";
 import {
   listUsersWithRoles,
   assignRole,
@@ -38,7 +38,8 @@ import {
   type UsuarioConRoles,
 } from "@/integrations/supabase/apiUsuarios";
 
-const ROLE_KEYS: UserRole[] = ["admin", "comercial", "operaciones", "cocina"];
+const ROLE_KEYS: UserRole[] = ROLES_ASIGNABLES;
+const ROLES_OPERACION: UserRole[] = ["compras", "produccion", "bodega", "logistica", "personal", "conductor", "operaciones", "cocina"];
 
 export default function UsuariosPage() {
   const queryClient = useQueryClient();
@@ -80,14 +81,13 @@ export default function UsuariosPage() {
   }, [usuarios, filtro]);
 
   const totales = useMemo(() => {
-    const counts: Record<UserRole, number> = {
-      admin: 0,
-      comercial: 0,
-      operaciones: 0,
-      cocina: 0,
+    const con = (roles: UserRole[]) => usuarios.filter((u) => u.roles.some((r) => roles.includes(r))).length;
+    return {
+      admin: con(["admin"]),
+      comercial: con(["comercial"]),
+      finanzas: con(["finanzas"]),
+      operacion: con(ROLES_OPERACION),
     };
-    for (const u of usuarios) for (const r of u.roles) counts[r]++;
-    return counts;
   }, [usuarios]);
 
   const sinRol = useMemo(
@@ -124,8 +124,8 @@ export default function UsuariosPage() {
         <Stat kicker="Total" value={usuarios.length} />
         <Stat kicker={ROLE_LABELS.admin} value={totales.admin} />
         <Stat kicker={ROLE_LABELS.comercial} value={totales.comercial} />
-        <Stat kicker={ROLE_LABELS.operaciones} value={totales.operaciones} />
-        <Stat kicker={ROLE_LABELS.cocina} value={totales.cocina} />
+        <Stat kicker={ROLE_LABELS.finanzas} value={totales.finanzas} />
+        <Stat kicker="Operación" value={totales.operacion} />
       </div>
 
       {sinRol > 0 && (
@@ -228,7 +228,7 @@ export default function UsuariosPage() {
                           Roles asignados
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        {ROLE_KEYS.map((r) => {
+                        {[...ROLE_KEYS, ...u.roles.filter((r) => !ROLE_KEYS.includes(r))].map((r) => {
                           const tiene = u.roles.includes(r);
                           return (
                             <DropdownMenuItem

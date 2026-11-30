@@ -10,7 +10,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 // El layout interno no se descarga en la propuesta pública (F0.7.18).
 const AppLayout = lazy(() => import("@/components/Layout/AppLayout").then((m) => ({ default: m.AppLayout })));
-import type { UserRole } from "@/types/roles";
+import { ACCESO, hasAnyRole, inicioDeRoles, type UserRole } from "@/types/roles";
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Personal = lazy(() => import("./pages/Personal"));
 const PersonalDetalle = lazy(() => import("./pages/PersonalDetalle"));
@@ -79,11 +79,26 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
     return <Navigate to="/sin-acceso" replace />;
   }
 
-  if (allowedRoles && !roles.some((r) => allowedRoles.includes(r))) {
-    return <Navigate to="/panorama" replace />;
+  if (allowedRoles && !hasAnyRole(roles, allowedRoles)) {
+    return <Navigate to={inicioDeRoles(roles)} replace />;
   }
 
   return <AppLayout>{children}</AppLayout>;
+}
+
+/** F0.3.7 · cada rol aterriza en su pantalla al entrar. */
+function InicioPorRol() {
+  const { user, loading, roles, rolesLoaded } = useAuth();
+  if (loading || (user && !rolesLoaded)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="h-10 w-10 rounded-full bg-muted/70 animate-pulse" />
+      </div>
+    );
+  }
+  if (!user) return <Navigate to="/auth" replace />;
+  if (roles.length === 0) return <Navigate to="/sin-acceso" replace />;
+  return <Navigate to={inicioDeRoles(roles)} replace />;
 }
 
 function AuthOnlyRoute({ children }: { children: React.ReactNode }) {
@@ -128,7 +143,7 @@ const App = () => (
                 Ver supabase/migrations/20260823000000_carga_publica.sql. */}
             <Route path="/carga" element={<CargaDatos />} />
             <Route path="/carga/:token" element={<CargaEditor />} />
-            <Route path="/" element={<Navigate to="/panorama" replace />} />
+            <Route path="/" element={<InicioPorRol />} />
 
             {/* Pantalla cuando el usuario está logueado pero no tiene rol asignado */}
             <Route
@@ -152,7 +167,7 @@ const App = () => (
             <Route
               path="/personal"
               element={
-                <ProtectedRoute allowedRoles={["admin", "operaciones"]}>
+                <ProtectedRoute allowedRoles={ACCESO.personal}>
                   <Personal />
                 </ProtectedRoute>
               }
@@ -160,7 +175,7 @@ const App = () => (
             <Route
               path="/personal/:id"
               element={
-                <ProtectedRoute allowedRoles={["admin", "operaciones"]}>
+                <ProtectedRoute allowedRoles={ACCESO.personal}>
                   <PersonalDetalle />
                 </ProtectedRoute>
               }
@@ -187,7 +202,7 @@ const App = () => (
             <Route
               path="/cotizaciones"
               element={
-                <ProtectedRoute allowedRoles={["admin", "comercial", "operaciones"]}>
+                <ProtectedRoute allowedRoles={ACCESO.cotizacionesVer}>
                   <CotizacionesListPage />
                 </ProtectedRoute>
               }
@@ -195,7 +210,7 @@ const App = () => (
             <Route
               path="/cotizaciones/nueva"
               element={
-                <ProtectedRoute allowedRoles={["admin", "comercial"]}>
+                <ProtectedRoute allowedRoles={ACCESO.cotizacionesEditar}>
                   <Cotizador />
                 </ProtectedRoute>
               }
@@ -203,7 +218,7 @@ const App = () => (
             <Route
               path="/cotizaciones/:id"
               element={
-                <ProtectedRoute allowedRoles={["admin", "comercial", "operaciones"]}>
+                <ProtectedRoute allowedRoles={ACCESO.cotizacionesVer}>
                   <CotizacionEditorPage />
                 </ProtectedRoute>
               }
@@ -211,7 +226,7 @@ const App = () => (
             <Route
               path="/cotizaciones/:id/editar/:versionId"
               element={
-                <ProtectedRoute allowedRoles={["admin", "comercial"]}>
+                <ProtectedRoute allowedRoles={ACCESO.cotizacionesEditar}>
                   <VersionEditorWizard />
                 </ProtectedRoute>
               }
@@ -221,7 +236,7 @@ const App = () => (
             <Route
               path="/pipeline"
               element={
-                <ProtectedRoute allowedRoles={["admin", "comercial"]}>
+                <ProtectedRoute allowedRoles={ACCESO.pipeline}>
                   <PipelinePage />
                 </ProtectedRoute>
               }
@@ -231,7 +246,7 @@ const App = () => (
             <Route
               path="/cartera"
               element={
-                <ProtectedRoute allowedRoles={["admin", "comercial"]}>
+                <ProtectedRoute allowedRoles={ACCESO.cartera}>
                   <CarteraPage />
                 </ProtectedRoute>
               }
@@ -241,7 +256,7 @@ const App = () => (
             <Route
               path="/clientes"
               element={
-                <ProtectedRoute allowedRoles={["admin", "comercial"]}>
+                <ProtectedRoute allowedRoles={ACCESO.clientes}>
                   <ClientesPage />
                 </ProtectedRoute>
               }
@@ -256,7 +271,7 @@ const App = () => (
             <Route
               path="/transporte"
               element={
-                <ProtectedRoute allowedRoles={["admin", "operaciones"]}>
+                <ProtectedRoute allowedRoles={ACCESO.transporte}>
                   <TransportePage />
                 </ProtectedRoute>
               }
@@ -266,7 +281,7 @@ const App = () => (
             <Route
               path="/bodega"
               element={
-                <ProtectedRoute allowedRoles={["admin", "operaciones"]}>
+                <ProtectedRoute allowedRoles={ACCESO.bodega}>
                   <BodegaPage />
                 </ProtectedRoute>
               }
@@ -276,7 +291,7 @@ const App = () => (
             <Route
               path="/inventario"
               element={
-                <ProtectedRoute allowedRoles={["admin", "cocina"]}>
+                <ProtectedRoute allowedRoles={ACCESO.inventario}>
                   <InventarioPage />
                 </ProtectedRoute>
               }
@@ -286,7 +301,7 @@ const App = () => (
             <Route
               path="/catalogos"
               element={
-                <ProtectedRoute allowedRoles={["admin"]}>
+                <ProtectedRoute allowedRoles={ACCESO.catalogos}>
                   <CatalogosPage />
                 </ProtectedRoute>
               }
@@ -296,7 +311,7 @@ const App = () => (
             <Route
               path="/recetario"
               element={
-                <ProtectedRoute allowedRoles={["admin", "cocina"]}>
+                <ProtectedRoute allowedRoles={ACCESO.recetario}>
                   <RecetarioPage />
                 </ProtectedRoute>
               }
@@ -306,7 +321,7 @@ const App = () => (
             <Route
               path="/cocina"
               element={
-                <ProtectedRoute allowedRoles={["admin", "cocina"]}>
+                <ProtectedRoute allowedRoles={ACCESO.produccion}>
                   <CocinaProduccionPage />
                 </ProtectedRoute>
               }
@@ -316,7 +331,7 @@ const App = () => (
             <Route
               path="/usuarios"
               element={
-                <ProtectedRoute allowedRoles={["admin"]}>
+                <ProtectedRoute allowedRoles={ACCESO.usuarios}>
                   <UsuariosPage />
                 </ProtectedRoute>
               }

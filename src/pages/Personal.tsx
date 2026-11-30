@@ -1,3 +1,4 @@
+import { ACCESO } from "@/types/roles";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Edit, Users, Eye, UserPlus, Upload, ChevronLeft, ChevronRight } from "lucide-react";
@@ -31,7 +32,7 @@ export default function PersonalPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const { toast } = useToast();
   const can = useCan();
-  const puedeGestionar = can(["admin", "operaciones"]);
+  const puedeGestionar = can(ACCESO.personalGestionar);
 
   const filteredPersonal = useMemo(() => {
     let filtered = personal;

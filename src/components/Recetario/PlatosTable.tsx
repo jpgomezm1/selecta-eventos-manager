@@ -1,3 +1,4 @@
+import { ACCESO } from "@/types/roles";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getPlatosCatalogo, getAllPlatoIngredientes } from "@/integrations/supabase/apiCotizador";
@@ -36,7 +37,7 @@ export default function PlatosTable() {
   const [page, setPage] = useState(0);
   const pageSize = 15;
   const can = useCan();
-  const puedeCrear = can(["admin", "cocina"]);
+  const puedeCrear = can(ACCESO.recetarioCrearPlato);
 
   const { data: platos = [], isLoading: loadingPlatos } = useQuery({
     queryKey: ["platos-catalogo"],

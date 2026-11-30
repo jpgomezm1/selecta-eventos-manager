@@ -1,3 +1,4 @@
+import { hasAnyRole } from "@/types/roles";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -40,7 +41,7 @@ const ADMIN_OR_COMERCIAL: UserRole[] = ["admin", "comercial"];
 const ADMIN_OR_COCINA: UserRole[] = ["admin", "cocina"];
 
 function userHasAny(roles: UserRole[], allowed: UserRole[]): boolean {
-  return roles.some((r) => allowed.includes(r));
+  return hasAnyRole(roles, allowed); // entiende roles heredados y por área
 }
 
 export function AccionesRapidas() {
