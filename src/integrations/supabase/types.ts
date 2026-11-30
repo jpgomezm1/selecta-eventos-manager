@@ -2981,6 +2981,126 @@ export type Database = {
         }
         Relationships: []
       }
+      cobranza_correos: {
+        Row: {
+          id: string
+          factura_id: string
+          paso: number
+          para: string | null
+          cc: string[]
+          asunto: string
+          cuerpo: string
+          estado: string
+          error: string | null
+          message_id: string | null
+          thread_id: string | null
+          aprobado_por: string | null
+          enviado_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          factura_id: string
+          paso: number
+          para?: string | null
+          cc?: string[]
+          asunto: string
+          cuerpo: string
+          estado?: string
+          error?: string | null
+          message_id?: string | null
+          thread_id?: string | null
+          aprobado_por?: string | null
+          enviado_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          factura_id?: string
+          paso?: number
+          para?: string | null
+          cc?: string[]
+          asunto?: string
+          cuerpo?: string
+          estado?: string
+          error?: string | null
+          message_id?: string | null
+          thread_id?: string | null
+          aprobado_por?: string | null
+          enviado_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      cobranza_pausas: {
+        Row: {
+          id: string
+          cliente_id: string | null
+          factura_id: string | null
+          hasta: string | null
+          motivo: string
+          origen: string
+          activa: boolean
+          creada_por: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          cliente_id?: string | null
+          factura_id?: string | null
+          hasta?: string | null
+          motivo: string
+          origen: string
+          activa?: boolean
+          creada_por?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          cliente_id?: string | null
+          factura_id?: string | null
+          hasta?: string | null
+          motivo?: string
+          origen?: string
+          activa?: boolean
+          creada_por?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      cobranza_plantillas: {
+        Row: {
+          id: string
+          empresa_emisora_id: string | null
+          paso: number
+          asunto: string
+          cuerpo: string
+          copia_aprobadoras: boolean
+          activo: boolean
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          empresa_emisora_id?: string | null
+          paso: number
+          asunto: string
+          cuerpo: string
+          copia_aprobadoras?: boolean
+          activo?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          empresa_emisora_id?: string | null
+          paso?: number
+          asunto?: string
+          cuerpo?: string
+          copia_aprobadoras?: boolean
+          activo?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
