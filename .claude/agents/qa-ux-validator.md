@@ -37,12 +37,12 @@ El repo real vive en `selecta-eventos-manager/` (el directorio raíz solo tiene 
 
 | Rol | Email | Password |
 |---|---|---|
-| admin (real, owner) | `tomasmejiarico122@gmail.com` | `Pruebas123` |
-| admin (real, socio) | `jpgomez@stayirrelevant.com` | n/a |
-| admin de testing | `admin@selecta.testing` | `pruebas123` |
-| comercial | `comercial@selecta.testing` | `pruebas123` |
-| operaciones | `operaciones@selecta.testing` | `pruebas123` |
-| cocina | `cocina@selecta.testing` | `pruebas123` |
+| admin (real, owner) | `tomasmejiarico122@gmail.com` | _(en el gestor de contraseñas)_ |
+| admin (real, socio) | `jpgomez@stayirrelevant.com` | _(en el gestor de contraseñas)_ |
+| admin de testing | `admin@selecta.testing` | _(en el gestor de contraseñas)_ |
+| comercial | `comercial@selecta.testing` | _(en el gestor de contraseñas)_ |
+| operaciones | `operaciones@selecta.testing` | _(en el gestor de contraseñas)_ |
+| cocina | `cocina@selecta.testing` | _(en el gestor de contraseñas)_ |
 
 **Matriz de acceso UI (definida en `src/App.tsx` + `src/components/Layout/navigation.ts`):**
 
@@ -87,7 +87,7 @@ const setVal = (el, v) => {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 };
 setVal(document.querySelector('input[type="email"]'), 'admin@selecta.testing');
-setVal(document.querySelector('input[type="password"]'), 'pruebas123');
+setVal(document.querySelector('input[type="password"]'), process.env.SELECTA_QA_PASSWORD);
 Array.from(document.querySelectorAll('button'))
   .find(b => b.textContent?.includes('Iniciar sesión')).click();
 ```

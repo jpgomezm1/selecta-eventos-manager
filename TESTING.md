@@ -17,11 +17,11 @@ Completar antes de empezar. Si falta alguna cuenta, crearla desde `/usuarios` co
 
 | Rol           | Email                                  | Password    |
 |---------------|----------------------------------------|-------------|
-| `admin`       | `admin@selecta.testing`                | `pruebas123` |
-| `comercial`   | `comercial@selecta.testing`            | `pruebas123` |
-| `operaciones` | `operaciones@selecta.testing`          | `pruebas123` |
-| `cocina`      | `cocina@selecta.testing`               | `pruebas123` |
-| Sin rol       | _crear desde `/usuarios` y dejar sin roles asignados_ | `pruebas123` |
+| `admin`       | `admin@selecta.testing`                | _(en el gestor de contraseñas)_ |
+| `comercial`   | `comercial@selecta.testing`            | _(en el gestor de contraseñas)_ |
+| `operaciones` | `operaciones@selecta.testing`          | _(en el gestor de contraseñas)_ |
+| `cocina`      | `cocina@selecta.testing`               | _(en el gestor de contraseñas)_ |
+| Sin rol       | _crear desde `/usuarios` y dejar sin roles asignados_ | _(en el gestor de contraseñas)_ |
 
 > Cuentas reales (no usar para testing destructivo): `jpgomez@stayirrelevant.com`, `tomasmejiarico122@gmail.com` — ambas con rol `admin`.
 
