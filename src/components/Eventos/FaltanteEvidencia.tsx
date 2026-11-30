@@ -55,7 +55,8 @@ export function FaltanteEvidencia({
   };
 
   const n = Number(cantidad);
-  const valida = Number.isInteger(n) && n >= 1 && n <= perdido && motivo.trim().length > 0;
+  const cantidadOk = Number.isInteger(n) && n >= 1 && n <= perdido;
+  const valida = cantidadOk && motivo.trim().length > 0;
   const sinSolicitud = m.exonerado === 0 && m.exoneracion_pendiente === 0;
 
   return (
@@ -105,7 +106,7 @@ export function FaltanteEvidencia({
             <div className="space-y-1.5">
               <Label htmlFor="nc-cantidad">Unidades que no se cobran (de {perdido})</Label>
               <Input id="nc-cantidad" inputMode="numeric" value={cantidad} onChange={(e) => setCantidad(e.target.value.replace(/\D/g, ""))} />
-              {valida && <p className="text-xs text-muted-foreground">Se dejarían de cobrar {formatCOP(n * m.costo_reposicion)}.</p>}
+              {cantidadOk && <p className="text-xs text-muted-foreground">Se dejarían de cobrar {formatCOP(n * m.costo_reposicion)}.</p>}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="nc-motivo">Motivo *</Label>
