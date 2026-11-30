@@ -20,7 +20,12 @@ export function BuscarLugarGoogle({ onElegir }: { onElegir: (l: LugarGoogle) => 
       return;
     }
     const t = setTimeout(async () => {
-      const r = await buscarLugares(texto, sesion.current);
+      let r: Awaited<ReturnType<typeof buscarLugares>>;
+      try {
+        r = await buscarLugares(texto, sesion.current);
+      } catch {
+        return setDisponible(false); // Google no respondió: se sigue a mano
+      }
       if (r === "no_configurado") return setDisponible(false);
       setSugerencias(r);
       setAbierto(true);
@@ -33,7 +38,7 @@ export function BuscarLugarGoogle({ onElegir }: { onElegir: (l: LugarGoogle) => 
   const elegir = async (s: SugerenciaLugar) => {
     setAbierto(false);
     setTexto(s.principal);
-    const d = await detalleLugar(s.placeId, sesion.current);
+    const d = await detalleLugar(s.placeId, sesion.current).catch(() => null);
     sesion.current = crypto.randomUUID(); // la sesión de Google termina al elegir
     if (d && d !== "no_configurado") onElegir({ ...d, ciudad: d.ciudad ?? s.ciudad });
   };

@@ -16,9 +16,14 @@ export type LugarGoogle = {
 async function llamar(body: Record<string, unknown>): Promise<unknown | "no_configurado"> {
   const { data, error } = await supabase.functions.invoke("maps-proxy", { body });
   if (error) {
-    if (error instanceof FunctionsHttpError && error.context?.status === 503) return "no_configurado";
+    // 503 = sin llave; 403 = la llave existe pero la API no está activa en Google Cloud.
+    // En ambos casos el buscador se oculta y el lugar se escribe a mano.
+    const status = error instanceof FunctionsHttpError ? error.context?.status : undefined;
+    if (status === 503 || status === 403) return "no_configurado";
     throw error;
   }
+  // Geocoding responde 200 con status REQUEST_DENIED cuando la API está apagada.
+  if ((data as { status?: string })?.status === "REQUEST_DENIED") return "no_configurado";
   return data;
 }
 
