@@ -8,6 +8,8 @@ export interface AsignadoCupo {
   nombre: string;
   rol: string | null;
   estado_pago: string | null;
+  confirmado?: boolean;
+  visto?: boolean;
 }
 
 export interface CupoBandeja {

@@ -14,6 +14,7 @@ export interface Personal {
   tarifa: number; // Cambiado de tarifa_hora a tarifa (puede ser por hora, jornada o evento)
   modalidad_cobro: ModalidadCobro;
   tarifa_hora_extra?: number; // Para jornada_hasta_10h cuando se excede el límite
+  telefono?: string | null; // celular para el link de turno por WhatsApp
   created_at: string;
   updated_at: string;
 }
@@ -71,6 +72,7 @@ export interface PersonalFormData {
   tarifa: number;
   modalidad_cobro: ModalidadCobro;
   tarifa_hora_extra?: number;
+  telefono?: string;
 }
 
 export interface EventoFormData {

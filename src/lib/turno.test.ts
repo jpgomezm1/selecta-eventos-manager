@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { enlaceWhatsApp, mensajeTurno, telefonoWhatsApp } from "./turno";
+
+describe("telefonoWhatsApp", () => {
+  it("agrega el 57 a un celular colombiano", () => {
+    expect(telefonoWhatsApp("300 123 4567")).toBe("573001234567");
+    expect(telefonoWhatsApp("+57 300-123-4567")).toBe("573001234567");
+  });
+  it("rechaza fijos cortos o vacíos", () => {
+    expect(telefonoWhatsApp("4441234")).toBeNull();
+    expect(telefonoWhatsApp(null)).toBeNull();
+  });
+});
+
+describe("enlaceWhatsApp", () => {
+  it("sin número deja elegir el contacto", () => {
+    expect(enlaceWhatsApp(null, "hola")).toBe("https://wa.me/?text=hola");
+  });
+  it("codifica el texto", () => {
+    expect(enlaceWhatsApp("3001234567", "a b")).toBe("https://wa.me/573001234567?text=a%20b");
+  });
+});
+
+describe("mensajeTurno", () => {
+  it("usa el primer nombre, el día y la franja", () => {
+    const m = mensajeTurno({
+      nombre: "Laura Gómez Ruiz",
+      evento: "Boda Valentina",
+      fecha: "2026-12-05",
+      horaInicio: "18:00:00",
+      horaFin: "23:00:00",
+      cargo: "Mesero",
+      url: "https://x/turno/abc",
+    });
+    expect(m).toContain("Hola Laura,");
+    expect(m).toContain("sábado 5 de diciembre de 18:00 a 23:00 · Mesero");
+    expect(m).toContain("https://x/turno/abc");
+  });
+});
