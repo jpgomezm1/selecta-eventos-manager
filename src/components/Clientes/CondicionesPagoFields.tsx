@@ -1,3 +1,4 @@
+import { MODO_IVA_LABEL, type ModoIva } from "@/lib/impuestos";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -90,6 +91,22 @@ export function CondicionesPagoFields({
             {campo("cupo_credito", "Cupo de crédito", "Sin cupo definido", "$")}
           </>
         )}
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="cp-iva" className="text-xs">
+          IVA en sus propuestas
+        </Label>
+        <Select value={value.modo_iva || "por_defecto"} onValueChange={(v) => set("modo_iva")(v === "por_defecto" ? "" : v)}>
+          <SelectTrigger id="cp-iva" className="h-9">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="por_defecto">Por defecto (IVA sumado, solo indicado)</SelectItem>
+            {(Object.keys(MODO_IVA_LABEL) as ModoIva[]).map((m) => (
+              <SelectItem key={m} value={m}>{MODO_IVA_LABEL[m]}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <p className="text-xs text-muted-foreground">
         Los campos vacíos usan los valores generales de Parámetros.

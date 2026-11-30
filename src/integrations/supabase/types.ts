@@ -57,6 +57,7 @@ export type Database = {
       }
       clientes: {
         Row: {
+          modo_iva: string | null
           control_despacho: string
           cupo_credito: number | null
           dias_limite_anticipo: number | null
@@ -78,6 +79,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          modo_iva?: string | null
           control_despacho?: string
           cupo_credito?: number | null
           dias_limite_anticipo?: number | null
@@ -99,6 +101,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          modo_iva?: string | null
           control_despacho?: string
           cupo_credito?: number | null
           dias_limite_anticipo?: number | null
@@ -573,6 +576,12 @@ export type Database = {
       }
       cotizaciones: {
         Row: {
+          alcance: string | null
+          empresa_emisora_id: string | null
+          lugar_pagado_por_cliente: boolean
+          modo_iva: string | null
+          tipo_evento: string | null
+          vence_at: string | null
           comercial_id: string | null
           cliente_id: string | null
           cliente_nombre: string | null
@@ -599,6 +608,12 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          alcance?: string | null
+          empresa_emisora_id?: string | null
+          lugar_pagado_por_cliente?: boolean
+          modo_iva?: string | null
+          tipo_evento?: string | null
+          vence_at?: string | null
           comercial_id?: string | null
           cliente_id?: string | null
           cliente_nombre?: string | null
@@ -625,6 +640,12 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          alcance?: string | null
+          empresa_emisora_id?: string | null
+          lugar_pagado_por_cliente?: boolean
+          modo_iva?: string | null
+          tipo_evento?: string | null
+          vence_at?: string | null
           comercial_id?: string | null
           cliente_id?: string | null
           cliente_nombre?: string | null

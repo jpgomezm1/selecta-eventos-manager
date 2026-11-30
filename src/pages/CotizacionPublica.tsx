@@ -1,3 +1,4 @@
+import { desgloseIva, type ModoIva } from "@/lib/impuestos";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { getCotizacionByShareToken, PropuestaVencida } from "@/integrations/supabase/apiShare";
@@ -212,6 +213,10 @@ export default function CotizacionPublica() {
     : { platos: 0, personal: 0, transportes: 0, menaje: 0 };
   const costPerGuest =
     cotizacion.numero_invitados > 0 ? total / cotizacion.numero_invitados : 0;
+  // IVA según el modo de la cotización (sumado visible, solo indicado, incluido o no aplica)
+  const ivaInfo = cotizacion as unknown as { modo_iva?: ModoIva; iva_pct?: number };
+  const iva = desgloseIva(total, ivaInfo.modo_iva, ivaInfo.iva_pct ?? 19);
+  const totalMostrado = iva.mostrarMonto ? iva.total : total;
 
   // Contacto hacia Selecta (antes apuntaba al teléfono del propio cliente).
   const contacto = enlaceContacto(
@@ -508,7 +513,7 @@ export default function CotizacionPublica() {
 
           <div className="flex items-end justify-between gap-6 flex-wrap">
             <div className="font-serif font-semibold text-[clamp(3.5rem,14vw,9rem)] leading-[0.9] tracking-[-0.03em] text-primary tabular-nums">
-              {fmt(total)}
+              {fmt(totalMostrado)}
             </div>
 
             {costPerGuest > 0 && (
@@ -523,6 +528,14 @@ export default function CotizacionPublica() {
               </div>
             )}
           </div>
+
+          {iva.mostrarMonto ? (
+            <p className="mt-4 text-sm text-muted-foreground tabular-nums">
+              Subtotal {fmt(iva.base)} · IVA ({ivaInfo.iva_pct ?? 19}%) {fmt(iva.iva)}
+            </p>
+          ) : (
+            iva.nota && <p className="mt-4 text-sm font-medium text-muted-foreground">{iva.nota}</p>
+          )}
 
           {/* Subtotales desglose compacto */}
           <dl className="mt-16 grid grid-cols-1 sm:grid-cols-2 gap-x-12 max-w-2xl">
@@ -631,7 +644,10 @@ export default function CotizacionPublica() {
                 )}
               </div>
               <div className="font-serif text-xl sm:text-2xl font-semibold text-primary tabular-nums leading-tight">
-                {fmt(total)}
+                {fmt(totalMostrado)}
+                {!iva.mostrarMonto && iva.nota && (
+                  <span className="ml-2 font-sans text-xs font-normal text-muted-foreground">{iva.nota}</span>
+                )}
               </div>
             </div>
 

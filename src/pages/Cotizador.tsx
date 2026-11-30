@@ -1,3 +1,4 @@
+import { MODO_IVA_LABEL, type ModoIva } from "@/lib/impuestos";
 import { listEmpresasEmisoras } from "@/integrations/supabase/apiCartera";
 import { ErrorCampo } from "@/components/ErrorCampo";
 import { leerBorrador, guardarBorrador, borrarBorrador, type BorradorCotizador } from "@/lib/borradorCotizador";
@@ -633,6 +634,7 @@ export default function Cotizador() {
         alcance,
         lugar_pagado_por_cliente: lugarPagado,
         empresa_emisora_id: emisoraId || emisoraSugerida || null,
+        modo_iva: modoIva || modoIvaCliente,
         hora_inicio: v.hora_inicio || null,
         hora_fin: v.hora_fin || null,
         hora_montaje_inicio: v.hora_montaje_inicio || null,
@@ -708,6 +710,9 @@ export default function Cotizador() {
   const [alcance, setAlcance] = useState<Alcance>("completo");
   const [lugarPagado, setLugarPagado] = useState(false);
   const [emisoraId, setEmisoraId] = useState<string>("");
+  // IVA: vacío = el modo del cliente (o "solo indicado")
+  const [modoIva, setModoIva] = useState<ModoIva | "">("");
+  const modoIvaCliente = ((selectedCliente as { modo_iva?: ModoIva } | null)?.modo_iva ?? "sumado_indicado") as ModoIva;
   const { data: emisoras = [] } = useQuery({ queryKey: ["cartera-emisoras"], queryFn: listEmpresasEmisoras });
   const emisoraSugerida =
     selectedCliente?.tipo === "empresa" ? emisoras.find((e) => e.nombre === "Selecta")?.id ?? "" : "";
@@ -1051,6 +1056,17 @@ export default function Cotizador() {
                     {selectedCliente?.tipo === "empresa" ? "A empresas se les factura por Selecta." : "Persona natural: elige Selecta o Isabela."}
                   </p>
                 </div>
+              </div>
+              <div className="max-w-md space-y-2">
+                <label htmlFor="campo-iva" className="text-sm font-medium text-foreground">IVA en la propuesta</label>
+                <Select value={modoIva || modoIvaCliente} onValueChange={(v) => setModoIva(v as ModoIva)}>
+                  <SelectTrigger id="campo-iva" className="h-12"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(MODO_IVA_LABEL) as ModoIva[]).map((m) => (
+                      <SelectItem key={m} value={m}>{MODO_IVA_LABEL[m]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               {alcance !== "con_lugar" && (
                 <label className="flex items-center gap-2 text-sm text-foreground">

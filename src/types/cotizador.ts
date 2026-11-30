@@ -239,6 +239,7 @@ export interface IngredienteCatalogo {
     alcance?: Alcance | null;
     lugar_pagado_por_cliente?: boolean;
     empresa_emisora_id?: string | null;
+    modo_iva?: string | null;
     cliente_nombre: string | null;
     cliente_id?: string | null;
     contacto_id?: string | null;

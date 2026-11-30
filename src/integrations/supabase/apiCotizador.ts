@@ -275,6 +275,7 @@ export async function createCotizacionWithVersions(
       alcance: payload.cotizacion.alcance ?? null,
       lugar_pagado_por_cliente: payload.cotizacion.lugar_pagado_por_cliente ?? false,
       empresa_emisora_id: payload.cotizacion.empresa_emisora_id ?? null,
+      modo_iva: payload.cotizacion.modo_iva ?? null,
       hora_inicio: payload.cotizacion.hora_inicio ?? null,
       hora_fin: payload.cotizacion.hora_fin ?? null,
       hora_montaje_inicio: payload.cotizacion.hora_montaje_inicio ?? null,

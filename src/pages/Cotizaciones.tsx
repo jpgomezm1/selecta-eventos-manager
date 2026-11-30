@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { listCotizaciones, getCotizacionDetalle } from "@/integrations/supabase/apiCotizador";
 import { generateSelectaPremiumPDF } from "@/lib/selecta-premium-pdf";
@@ -161,7 +162,15 @@ export default function CotizacionesListPage() {
         description: "Creando tu propuesta con el mejor diseño."
       });
 
-      await generateSelectaPremiumPDF(selectedCotizacion, selectedVersions);
+      // Tasa de IVA vigente para la empresa que factura (parámetro)
+      const { data: ivaPct } = await supabase.rpc("get_parametro", {
+        p_clave: "iva_pct",
+        p_contexto: { emisora_id: (selectedCotizacion.cotizacion as { empresa_emisora_id?: string }).empresa_emisora_id ?? null },
+      });
+      await generateSelectaPremiumPDF(
+        { ...selectedCotizacion, cotizacion: { ...selectedCotizacion.cotizacion, iva_pct: Number(ivaPct ?? 19) } as typeof selectedCotizacion.cotizacion },
+        selectedVersions
+      );
 
       toast({
         title: "¡PDF Premium generado!",

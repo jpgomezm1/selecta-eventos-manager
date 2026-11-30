@@ -10,6 +10,8 @@ export type CondicionesPago = {
   plazo_credito: string;
   cupo_credito: string;
   control_despacho: ControlDespacho;
+  /** IVA por defecto en las cotizaciones de este cliente; vacío = "solo indicado" */
+  modo_iva: string;
 };
 
 export const CONDICIONES_VACIAS: CondicionesPago = {
@@ -20,6 +22,7 @@ export const CONDICIONES_VACIAS: CondicionesPago = {
   plazo_credito: "",
   cupo_credito: "",
   control_despacho: "alerta",
+  modo_iva: "",
 };
 
 const num = (s: string) => (s.trim() === "" ? null : Number(s.replace(/[^\d.]/g, "")));
@@ -34,6 +37,7 @@ export function condicionesAPayload(c: CondicionesPago) {
     plazo_credito: num(c.plazo_credito),
     cupo_credito: num(c.cupo_credito),
     control_despacho: c.control_despacho,
+    modo_iva: c.modo_iva || null,
   };
 }
 
@@ -47,5 +51,6 @@ export function condicionesDesdeCliente(c: Partial<Record<keyof CondicionesPago,
     plazo_credito: s(c.plazo_credito),
     cupo_credito: s(c.cupo_credito),
     control_despacho: (c.control_despacho as ControlDespacho) ?? "alerta",
+    modo_iva: s(c.modo_iva),
   };
 }
