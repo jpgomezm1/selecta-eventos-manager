@@ -384,7 +384,7 @@ export default function EventoDetallePage() {
         <TabsContent value="consumos" className="mt-5">
           <Card className="overflow-hidden border-border shadow-soft">
             <div className="p-5">
-              <ConsumosPanel eventoId={head.id} />
+              <ConsumosPanel eventoId={head.id} encargadoId={head.encargado_id} />
             </div>
           </Card>
         </TabsContent>
