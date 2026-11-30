@@ -37,6 +37,7 @@ const TransportePage = lazy(() => import("./pages/Transporte"));
 const UsuariosPage = lazy(() => import("./pages/Usuarios"));
 const AprobacionesPage = lazy(() => import("./pages/Aprobaciones"));
 const ParametrosPage = lazy(() => import("./pages/Parametros"));
+const ListasPrecioPage = lazy(() => import("./pages/ListasPrecio"));
 const SinAcceso = lazy(() => import("./pages/SinAcceso"));
 
 // F0.7.20 · 30 s de datos frescos: navegar entre pantallas no recarga todo.
@@ -270,6 +271,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <AprobacionesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/listas-precio"
+              element={
+                <ProtectedRoute allowedRoles={ACCESO.listasPrecio}>
+                  <ListasPrecioPage />
                 </ProtectedRoute>
               }
             />

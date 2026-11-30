@@ -57,6 +57,7 @@ export type Database = {
       }
       clientes: {
         Row: {
+          lista_precio_id: string | null
           modo_iva: string | null
           control_despacho: string
           cupo_credito: number | null
@@ -79,6 +80,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          lista_precio_id?: string | null
           modo_iva?: string | null
           control_despacho?: string
           cupo_credito?: number | null
@@ -101,6 +103,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          lista_precio_id?: string | null
           modo_iva?: string | null
           control_despacho?: string
           cupo_credito?: number | null
@@ -2513,6 +2516,63 @@ export type Database = {
           user_id?: string
           alerta_id?: string
           vista_at?: string
+        }
+        Relationships: []
+      }
+      listas_precio: {
+        Row: {
+          id: string
+          nombre: string
+          pct_descuento: number
+          vigente_desde: string
+          vigente_hasta: string | null
+          activa: boolean
+          notas: string | null
+          creado_por: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          nombre: string
+          pct_descuento?: number
+          vigente_desde?: string
+          vigente_hasta?: string | null
+          activa?: boolean
+          notas?: string | null
+          creado_por?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          nombre?: string
+          pct_descuento?: number
+          vigente_desde?: string
+          vigente_hasta?: string | null
+          activa?: boolean
+          notas?: string | null
+          creado_por?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      lista_precio_items: {
+        Row: {
+          lista_id: string
+          item_tipo: string
+          item_id: string
+          precio: number
+        }
+        Insert: {
+          lista_id: string
+          item_tipo: string
+          item_id: string
+          precio: number
+        }
+        Update: {
+          lista_id?: string
+          item_tipo?: string
+          item_id?: string
+          precio?: number
         }
         Relationships: []
       }
