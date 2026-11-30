@@ -240,6 +240,10 @@ export async function getCotizacionDetalle(cotizacion_id: string): Promise<{
       notas: l.notas,
       es_seleccionado: l.es_seleccionado,
       orden: l.orden,
+      lat: l.lat ?? null,
+      lng: l.lng ?? null,
+      place_id: l.place_id ?? null,
+      direccion_normalizada: l.direccion_normalizada ?? null,
     })) as LugarOption[],
   };
 }
@@ -282,6 +286,10 @@ export async function createCotizacionWithVersions(
       precio_referencia: l.precio_referencia ?? 0,
       notas: l.notas ?? null,
       es_seleccionado: l.es_seleccionado,
+      lat: l.lat ?? null,
+      lng: l.lng ?? null,
+      place_id: l.place_id ?? null,
+      direccion_normalizada: l.direccion_normalizada ?? null,
     })),
     versiones: payload.versiones.map((v) => ({
       nombre_opcion: v.nombre_opcion,
@@ -1155,6 +1163,10 @@ export async function getCotizacionLugares(cotizacion_id: string): Promise<Lugar
     notas: l.notas,
     es_seleccionado: l.es_seleccionado,
     orden: l.orden,
+    lat: l.lat ?? null,
+    lng: l.lng ?? null,
+    place_id: l.place_id ?? null,
+    direccion_normalizada: l.direccion_normalizada ?? null,
   }));
 }
 
@@ -1184,6 +1196,10 @@ export async function saveCotizacionLugares(
     notas: l.notas || null,
     es_seleccionado: l.es_seleccionado,
     orden: i + 1,
+    lat: l.lat ?? null,
+    lng: l.lng ?? null,
+    place_id: l.place_id ?? null,
+    direccion_normalizada: l.direccion_normalizada ?? null,
   }));
   const { error: insErr } = await supabase.from("cotizacion_lugares").insert(rows);
   if (insErr) throw insErr;
