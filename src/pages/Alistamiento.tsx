@@ -28,6 +28,9 @@ function textoEmbalaje(i: ItemAlistamiento) {
   return `${i.embalajes} ${i.embalajes === 1 ? nombre : nombre + "s"} de ${i.unidades_por_embalaje}`;
 }
 
+const plural = (u: string, n: number) =>
+  n === 1 ? u : u === "unidad" ? "unidades" : /[aeiou]$/.test(u) ? `${u}s` : `${u}es`;
+
 /** Alistamiento por embalajes (F1.3.5): página, no modal. */
 export default function AlistamientoPage() {
   const { id = "" } = useParams();
@@ -156,7 +159,7 @@ export default function AlistamientoPage() {
                       {i.ubicacion && (
                         <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{i.ubicacion}</span>
                       )}
-                      <span className="tabular-nums">Pedido: {formatNumero(i.cantidad_pedida)} {i.unidad}</span>
+                      <span className="tabular-nums">Pedido: {formatNumero(i.cantidad_pedida)} {plural(i.unidad, i.cantidad_pedida)}</span>
                       {emb && <span>· {emb}</span>}
                     </p>
                   </div>
