@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
@@ -100,7 +101,7 @@ export function ShareDialog({
     } catch (err) {
       toast({
         title: "Error",
-        description: err.message || "No se pudo generar el enlace",
+        description: mensajeError(err) || "No se pudo generar el enlace",
         variant: "destructive",
       });
     } finally {
@@ -123,7 +124,7 @@ export function ShareDialog({
     } catch (err) {
       toast({
         title: "Error",
-        description: err.message || "No se pudo desactivar el enlace",
+        description: mensajeError(err) || "No se pudo desactivar el enlace",
         variant: "destructive",
       });
     } finally {

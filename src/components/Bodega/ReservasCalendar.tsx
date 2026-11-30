@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { reservasCalendario } from "@/integrations/supabase/apiMenaje";
@@ -56,7 +57,7 @@ export default function ReservasCalendar() {
     if (error) {
       toast({
         title: "No se pudo cargar el calendario de reservas",
-        description: (error as Error).message,
+        description: mensajeError(error),
         variant: "destructive",
       });
     }

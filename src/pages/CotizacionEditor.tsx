@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { nextOpcionLetra } from "@/lib/cotizadorOpciones";
@@ -89,7 +90,7 @@ export default function CotizacionEditorPage() {
       qc.invalidateQueries({ queryKey: ["cotizacion", id] });
     },
     onError: (e) =>
-      toast({ title: "Error", description: e.message, variant: "destructive" }),
+      toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const startRenaming = (versionId: string, currentName: string) => {
@@ -113,7 +114,7 @@ export default function CotizacionEditorPage() {
       qc.invalidateQueries({ queryKey: ["cotizacion", id] });
     },
     onError: (e) =>
-      toast({ title: "Error al renombrar", description: e.message, variant: "destructive" }),
+      toast({ title: "Error al renombrar", description: mensajeError(e), variant: "destructive" }),
   });
 
   const cancelRenaming = () => {
@@ -144,7 +145,7 @@ export default function CotizacionEditorPage() {
       nav(`/cotizaciones/${id}/editar/${result.id}`);
     },
     onError: (e) =>
-      toast({ title: "Error", description: e.message, variant: "destructive" }),
+      toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const { mutate: duplicarVersion, isPending: duplicandoVersion } = useMutation({
@@ -195,7 +196,7 @@ export default function CotizacionEditorPage() {
       nav(`/cotizaciones/${id}/editar/${result.id}`);
     },
     onError: (e) =>
-      toast({ title: "Error al duplicar", description: e.message, variant: "destructive" }),
+      toast({ title: "Error al duplicar", description: mensajeError(e), variant: "destructive" }),
   });
 
   const { mutate: eliminarVersion, isPending: eliminandoVersion } = useMutation({
@@ -208,7 +209,7 @@ export default function CotizacionEditorPage() {
       qc.invalidateQueries({ queryKey: ["cotizacion", id] });
     },
     onError: (e) =>
-      toast({ title: "Error", description: e.message, variant: "destructive" }),
+      toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   if (isLoading) {

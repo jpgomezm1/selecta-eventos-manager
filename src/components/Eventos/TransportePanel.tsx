@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -28,7 +29,7 @@ export default function TransportePanel({ eventoId, onChanged }: Props) {
         const o = await getOrCreateTransporteOrden(eventoId);
         setOrden(o);
       } catch (err) {
-        toast({ title: "Error", description: err.message, variant: "destructive" });
+        toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
       } finally {
         setLoading(false);
       }
@@ -73,7 +74,7 @@ export default function TransportePanel({ eventoId, onChanged }: Props) {
       onChanged?.();
       return saved;
     } catch (err) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
       return null;
     } finally {
       setSaving(false);
@@ -89,7 +90,7 @@ export default function TransportePanel({ eventoId, onChanged }: Props) {
         onChanged?.();
         toast({ title: "Orden cancelada" });
       } catch (err) {
-        toast({ title: "Error", description: err.message, variant: "destructive" });
+        toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
       }
       return;
     }
@@ -112,7 +113,7 @@ export default function TransportePanel({ eventoId, onChanged }: Props) {
       onChanged?.();
       toast({ title: "Estado actualizado", description: `Orden ${estado}` });
     } catch (err) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     }
   };
 

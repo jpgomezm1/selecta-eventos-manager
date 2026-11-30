@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileSpreadsheet, Loader2, Upload } from "lucide-react";
@@ -191,7 +192,7 @@ export default function ImportarCarteraDialog({ abierto, onClose, emisoras }: Pr
       onClose();
     },
     onError: (e: Error) =>
-      toast({ title: "No se pudo importar", description: e.message, variant: "destructive" }),
+      toast({ title: "No se pudo importar", description: mensajeError(e), variant: "destructive" }),
   });
 
   return (

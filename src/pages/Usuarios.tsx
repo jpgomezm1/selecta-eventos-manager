@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -55,7 +56,7 @@ export default function UsuariosPage() {
       assignRole(userId, role),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["usuarios"] }),
     onError: (err: Error) =>
-      toast({ title: "Error", description: err.message, variant: "destructive" }),
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" }),
   });
 
   const revokeMut = useMutation({
@@ -63,7 +64,7 @@ export default function UsuariosPage() {
       revokeRole(userId, role),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["usuarios"] }),
     onError: (err: Error) =>
-      toast({ title: "Error", description: err.message, variant: "destructive" }),
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" }),
   });
 
   const usuarios = useMemo(() => usuariosQuery.data ?? [], [usuariosQuery.data]);
@@ -295,7 +296,7 @@ function NuevoUsuarioDialog({
       onOpenChange(false);
     },
     onError: (err: Error) =>
-      toast({ title: "No se pudo crear", description: err.message, variant: "destructive" }),
+      toast({ title: "No se pudo crear", description: mensajeError(err), variant: "destructive" }),
   });
 
   const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());

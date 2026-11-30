@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -85,7 +86,7 @@ export default function LugaresCatalogoTab() {
       setIsCreateOpen(false);
       toast({ title: "Lugar creado", description: "El lugar se agregó al catálogo correctamente." });
     },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const updateMut = useMutation({
@@ -97,7 +98,7 @@ export default function LugaresCatalogoTab() {
       setEditDraft({});
       toast({ title: "Actualizado", description: "Los cambios se guardaron correctamente." });
     },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const delMut = useMutation({

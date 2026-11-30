@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,7 +36,7 @@ export default function Auth() {
       if (error) {
         toast({
           title: "Error de autenticación",
-          description: error.message.includes("Invalid login credentials")
+          description: mensajeError(error).includes("Invalid login credentials")
             ? "Email o contraseña incorrectos"
             : error.message,
           variant: "destructive",

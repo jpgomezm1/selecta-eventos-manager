@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useCallback, useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -135,7 +136,7 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
       toast({ title: "Menaje despachado", description: "Se registró la salida de menaje." });
       onUpdated();
     } catch (err) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     } finally {
       setDispatching(false);
     }
@@ -164,7 +165,7 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
       );
       setShowDevolucion(true);
     } catch (err) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     }
   };
 
@@ -207,7 +208,7 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
       toast({ title: "Devolución registrada", description: "Menaje devuelto y ajustes de stock aplicados." });
       onUpdated();
     } catch (err) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     } finally {
       setReturning(false);
     }

@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -171,7 +172,7 @@ export default function MovimientosPanel() {
       qc.invalidateQueries({ queryKey: ["movimientos"] });
       qc.invalidateQueries({ queryKey: ["salidas-confirmadas"] });
     } catch (e) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(e), variant: "destructive" });
     }
   };
 
@@ -185,7 +186,7 @@ export default function MovimientosPanel() {
         description: "El stock se ha actualizado correctamente."
       });
     },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const deleteMut = useMutation({
@@ -198,7 +199,7 @@ export default function MovimientosPanel() {
         description: "El registro se removió del sistema."
       });
     },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const getEstadoBadge = (estado: string) => {

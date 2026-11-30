@@ -1,8 +1,10 @@
+import { mensajeError } from "@/lib/errores";
+import { toast as sonnerToast } from "sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { ConfirmHost } from "@/components/ConfirmHost";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, QueryCache } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { AppLayout } from "@/components/Layout/AppLayout";
@@ -36,8 +38,23 @@ import SinAcceso from "./pages/SinAcceso";
 // F0.7.20 · 30 s de datos frescos: navegar entre pantallas no recarga todo.
 // Al volver a la ventana sí se recarga lo viejo (varias personas editan a la vez),
 // y las mutaciones siguen invalidando lo que cambian.
-const queryClient = new QueryClient({
+// F0.7.10 · red global: si una carga inicial falla, se avisa con "Reintentar"
+// en lugar de mostrar una lista vacía como si no hubiera datos.
+const queryClient: QueryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000 } },
+  queryCache: new QueryCache({
+    onError: (error, query) => {
+      if (query.state.data !== undefined) return; // ya hay datos en pantalla
+      sonnerToast.error("No se pudieron cargar los datos", {
+        id: "error-de-carga", // varios fallos juntos = un solo aviso
+        description: mensajeError(error),
+        action: {
+          label: "Reintentar",
+          onClick: () => queryClient.refetchQueries({ type: "active", predicate: (q) => q.state.status === "error" }),
+        },
+      });
+    },
+  }),
 });
 
 function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: UserRole[] }) {

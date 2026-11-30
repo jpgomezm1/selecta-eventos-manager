@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useMemo, useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -328,11 +329,13 @@ export default function VersionEditorWizard() {
       nav(`/cotizaciones/${id}`);
     },
     onError: (e) =>
-      toast({ title: "Error", description: e.message, variant: "destructive" }),
+      toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   // Navigation
-  const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
+  // F0.7.12 · quien hace scroll es <main> (AppLayout), no la ventana.
+  const scrollToTop = () =>
+    (document.querySelector("main") ?? window).scrollTo({ top: 0, behavior: "smooth" });
   const goNext = () => {
     setCurrentStep((s) => Math.min(s + 1, 5));
     scrollToTop();

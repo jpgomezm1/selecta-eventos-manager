@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -71,7 +72,7 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
       toast({ title: "Orden generada", description: "La orden de menaje fue creada desde el requerimiento." });
       onChanged?.();
     } catch (err) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     } finally {
       setGenerating(false);
     }
@@ -86,7 +87,7 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
       toast({ title: "Orden regenerada" });
       onChanged?.();
     } catch (err) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     } finally {
       setGenerating(false);
     }
@@ -122,7 +123,7 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
       );
       toast({ title: "Reserva guardada" });
     } catch (err) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -153,7 +154,7 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
       toast({ title: "Orden confirmada", description: "El menaje quedó reservado y visible en el calendario de Bodega." });
       onChanged?.();
     } catch (err) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -176,7 +177,7 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
       toast({ title: "Orden cancelada" });
       onChanged?.();
     } catch (err) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     }
   };
 
@@ -187,7 +188,7 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
       await generateOrdenMenajePDF({ items, evento: eventoInfo });
       toast({ title: "PDF generado" });
     } catch (err) {
-      toast({ title: "Error al generar PDF", description: err.message, variant: "destructive" });
+      toast({ title: "Error al generar PDF", description: mensajeError(err), variant: "destructive" });
     } finally {
       setDownloadingPdf(false);
     }

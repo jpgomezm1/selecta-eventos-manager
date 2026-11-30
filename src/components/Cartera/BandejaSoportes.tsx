@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ExternalLink, Loader2, Mail, Sparkles, X } from "lucide-react";
@@ -272,7 +273,7 @@ function DetalleSoporte({
       onCambio();
     },
     onError: (e: Error) =>
-      toast({ title: "No se pudo conciliar", description: e.message, variant: "destructive" }),
+      toast({ title: "No se pudo conciliar", description: mensajeError(e), variant: "destructive" }),
   });
 
   const descartar = useMutation({
@@ -282,7 +283,7 @@ function DetalleSoporte({
       onCambio();
     },
     onError: (e: Error) =>
-      toast({ title: "No se pudo descartar", description: e.message, variant: "destructive" }),
+      toast({ title: "No se pudo descartar", description: mensajeError(e), variant: "destructive" }),
   });
 
   const yaConciliado = soporte.estado !== "pendiente";

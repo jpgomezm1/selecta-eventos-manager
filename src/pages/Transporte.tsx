@@ -1,3 +1,4 @@
+import { EstadoError } from "@/components/EstadoError";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -48,7 +49,7 @@ export default function TransportePage() {
   const [estadoFilter, setEstadoFilter] = useState("todos");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const { data: ordenes = [], isLoading } = useQuery({
+  const { data: ordenes = [], isLoading, error, refetch } = useQuery({
     queryKey: ["transporte-ordenes"],
     queryFn: listAllTransporteOrdenes,
   });
@@ -80,6 +81,8 @@ export default function TransportePage() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginated = filtered.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
+  if (error) return <EstadoError error={error} onRetry={() => refetch()} />;
 
   if (isLoading) {
     return (

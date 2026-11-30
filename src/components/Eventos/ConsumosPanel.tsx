@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Plus, Trash2, X } from "lucide-react";
@@ -117,7 +118,7 @@ export default function ConsumosPanel({ eventoId }: { eventoId: string }) {
       toast({ title: "Consumo registrado" });
     },
     onError: (e: Error) =>
-      toast({ title: "No se pudo registrar", description: e.message, variant: "destructive" }),
+      toast({ title: "No se pudo registrar", description: mensajeError(e), variant: "destructive" }),
   });
 
   const eliminar = useMutation({
@@ -127,7 +128,7 @@ export default function ConsumosPanel({ eventoId }: { eventoId: string }) {
       toast({ title: "Consumo eliminado" });
     },
     onError: (e: Error) =>
-      toast({ title: "No se pudo eliminar", description: e.message, variant: "destructive" }),
+      toast({ title: "No se pudo eliminar", description: mensajeError(e), variant: "destructive" }),
   });
 
   if (isLoading) return <Skeleton className="h-56 w-full" />;
