@@ -1,3 +1,4 @@
+import { PrefacturaCard } from "./PrefacturaCard";
 import { useCan } from "@/hooks/useCan";
 import { FaltanteEvidencia } from "./FaltanteEvidencia";
 import { mensajeError } from "@/lib/errores";
@@ -152,6 +153,8 @@ export default function CierreEventoPanel({ eventoId }: Props) {
           </p>
         </Card>
       </div>
+
+      {r.prefactura && <PrefacturaCard p={r.prefactura} />}
 
       {/* Un reporte incompleto que no lo dice es peor que no tener reporte:
           se factura de menos y nadie se entera. */}

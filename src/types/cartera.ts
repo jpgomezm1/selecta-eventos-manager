@@ -57,7 +57,20 @@ export interface FacturaCartera {
   tramo: Tramo;
   anulada: boolean;
   notas: string | null;
+  /** F1.5.5 · parte del abonado que son retenciones. */
+  retenido?: number;
+  /** F1.5.6 · comercial del evento facturado. */
+  comercial_id?: string | null;
+  comercial_nombre?: string | null;
 }
+
+export type TipoAbono = "pago" | "retefuente" | "reteica" | "reteiva";
+export const TIPO_ABONO_LABEL: Record<TipoAbono, string> = {
+  pago: "Pago",
+  retefuente: "ReteFuente",
+  reteica: "ReteICA",
+  reteiva: "ReteIVA",
+};
 
 export interface Abono {
   id: string;
@@ -69,6 +82,8 @@ export interface Abono {
   soporte_url: string | null;
   notas: string | null;
   created_at: string;
+  tipo?: TipoAbono;
+  certificado_path?: string | null;
 }
 
 export interface TotalesCartera {

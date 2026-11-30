@@ -717,6 +717,8 @@ export type Database = {
       }
       factura_abonos: {
         Row: {
+          tipo: string
+          certificado_path: string | null
           cuota_id: string | null
           created_at: string
           factura_id: string | null
@@ -730,6 +732,8 @@ export type Database = {
           soporte_url: string | null
         }
         Insert: {
+          tipo?: string
+          certificado_path?: string | null
           cuota_id?: string | null
           created_at?: string
           factura_id?: string | null
@@ -743,6 +747,8 @@ export type Database = {
           soporte_url?: string | null
         }
         Update: {
+          tipo?: string
+          certificado_path?: string | null
           cuota_id?: string | null
           created_at?: string
           factura_id?: string

@@ -1,3 +1,4 @@
+import { CarteraPorComercial, SIN_COMERCIAL } from "@/components/Cartera/CarteraPorComercial";
 import { EstadoError } from "@/components/EstadoError";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -45,6 +46,8 @@ export default function CarteraPage() {
   const [abonando, setAbonando] = useState<FacturaCartera | null>(null);
   const [creando, setCreando] = useState(false);
   const [importando, setImportando] = useState(false);
+  // F1.5.6 · filtro por comercial (del evento facturado)
+  const [comercialId, setComercialId] = useState<string | null>(null);
 
   const { data: emisoras = [] } = useQuery({
     queryKey: ["cartera-emisoras"],
@@ -184,11 +187,18 @@ export default function CarteraPage() {
           ) : cargandoFacturas ? (
             <Skeleton className="h-64 w-full" />
           ) : (
+            <div className="space-y-4">
+            <CarteraPorComercial facturas={facturas} seleccionado={comercialId} onSeleccionar={setComercialId} />
             <TablaFacturas
-              facturas={facturas}
+              facturas={
+                comercialId
+                  ? facturas.filter((f) => (f.comercial_id ?? SIN_COMERCIAL) === comercialId)
+                  : facturas
+              }
               onAbonar={setAbonando}
               puedeAbonar={puedeAbonar}
             />
+            </div>
           )}
         </TabsContent>
 

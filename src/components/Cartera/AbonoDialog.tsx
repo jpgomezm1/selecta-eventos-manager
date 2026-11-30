@@ -15,8 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { borrarAbono, listAbonos, registrarAbono } from "@/integrations/supabase/apiCartera";
-import type { FacturaCartera } from "@/types/cartera";
+import { borrarAbono, listAbonos, registrarAbono, subirCertificadoRetencion, urlCertificado } from "@/integrations/supabase/apiCartera";
+import { TIPO_ABONO_LABEL, type FacturaCartera, type TipoAbono } from "@/types/cartera";
 import { fechaCorta, hoyISO, money } from "./formato";
 import { useConfirm } from "@/hooks/useConfirm";
 
@@ -42,6 +42,9 @@ export default function AbonoDialog({ factura, onClose }: Props) {
   const [monto, setMonto] = useState("");
   const [metodo, setMetodo] = useState(METODOS[0]);
   const [referencia, setReferencia] = useState("");
+  // F1.5.5 · retenciones como forma de abono, con su certificado
+  const [tipo, setTipo] = useState<TipoAbono>("pago");
+  const [certificado, setCertificado] = useState<File | null>(null);
   const { confirm, dialog } = useConfirm();
 
   const { data: abonos = [], isLoading } = useQuery({
@@ -57,19 +60,24 @@ export default function AbonoDialog({ factura, onClose }: Props) {
   };
 
   const crear = useMutation({
-    mutationFn: () =>
-      registrarAbono({
+    mutationFn: async () => {
+      const certificado_path = tipo !== "pago" && certificado ? await subirCertificadoRetencion(factura!.id, certificado) : null;
+      await registrarAbono({
         factura_id: factura!.id,
         fecha,
         monto: Number(monto),
-        metodo,
+        metodo: tipo === "pago" ? metodo : "Retención",
         referencia: referencia.trim() || null,
-      }),
+        tipo,
+        certificado_path,
+      });
+    },
     onSuccess: () => {
       refrescar();
       setMonto("");
       setReferencia("");
-      toast({ title: "Abono registrado" });
+      setCertificado(null);
+      toast({ title: tipo === "pago" ? "Abono registrado" : `${TIPO_ABONO_LABEL[tipo]} registrada` });
     },
     onError: (e: Error) =>
       toast({ title: "No se pudo registrar", description: mensajeError(e), variant: "destructive" }),
@@ -108,6 +116,21 @@ export default function AbonoDialog({ factura, onClose }: Props) {
           </DialogDescription>
         </DialogHeader>
 
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tipo de abono">
+          {(Object.keys(TIPO_ABONO_LABEL) as TipoAbono[]).map((t) => (
+            <Button key={t} type="button" size="sm" variant={tipo === t ? "secondary" : "outline"} aria-pressed={tipo === t} onClick={() => setTipo(t)}>
+              {TIPO_ABONO_LABEL[t]}
+            </Button>
+          ))}
+        </div>
+        {tipo !== "pago" && (
+          <div>
+            <Label htmlFor="abono-cert" className="text-xs text-muted-foreground">Certificado de retención (PDF o foto)</Label>
+            <Input id="abono-cert" type="file" accept="application/pdf,image/*" onChange={(e) => setCertificado(e.target.files?.[0] ?? null)} />
+            <p className="mt-1 text-xs text-muted-foreground">La retención cuenta como abono: baja el saldo del cliente que retiene.</p>
+          </div>
+        )}
+
         <div className="grid gap-3 sm:grid-cols-[130px_minmax(0,1fr)_150px]">
           <div>
             <Label className="text-xs text-muted-foreground">Fecha</Label>
@@ -126,6 +149,7 @@ export default function AbonoDialog({ factura, onClose }: Props) {
             <Label className="text-xs text-muted-foreground">Método</Label>
             <select
               value={metodo}
+              disabled={tipo !== "pago"}
               onChange={(e) => setMetodo(e.target.value)}
               className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
             >
@@ -184,8 +208,20 @@ export default function AbonoDialog({ factura, onClose }: Props) {
                       <span className="ml-2 text-muted-foreground">{fechaCorta(a.fecha)}</span>
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {a.metodo ?? "sin método"}
+                      {a.tipo && a.tipo !== "pago" ? TIPO_ABONO_LABEL[a.tipo] : a.metodo ?? "sin método"}
                       {a.referencia && ` · ${a.referencia}`}
+                      {a.certificado_path && (
+                        <button
+                          type="button"
+                          className="ml-2 underline underline-offset-2 hover:text-foreground"
+                          onClick={async () => {
+                            const url = await urlCertificado(a.certificado_path!);
+                            if (url) window.open(url, "_blank", "noopener");
+                          }}
+                        >
+                          ver certificado
+                        </button>
+                      )}
                     </p>
                   </div>
                   <Button
