@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -150,10 +151,11 @@ export default function NovedadesPanel({ eventoId, encargadoId }: { eventoId: st
       <PanelHeader
         kicker="Durante el evento"
         title="Compras e incidentes"
-        description="Lo que hubo que comprar sobre la marcha y lo que salió mal, con foto."
+        description="Lo que hubo que comprar sobre la marcha y lo que salió mal, con foto. Al terminar, el acta de cierre."
         actions={
           puede && !form ? (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" asChild><Link to={`/acta/${eventoId}`}>Acta de cierre</Link></Button>
               <Button size="sm" variant="outline" onClick={() => setForm("compra")}><Receipt className="mr-2 h-4 w-4" />Compra</Button>
               <Button size="sm" variant="outline" onClick={() => setForm("incidente")}><AlertTriangle className="mr-2 h-4 w-4" />Incidente</Button>
             </div>
