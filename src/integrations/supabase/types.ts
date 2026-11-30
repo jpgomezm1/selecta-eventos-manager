@@ -285,6 +285,7 @@ export type Database = {
       cotizacion_personal_items: {
         Row: {
           cantidad: number
+          horas: number | null
           cotizacion_id: string
           cotizacion_version_id: string | null
           id: string
@@ -294,6 +295,7 @@ export type Database = {
         }
         Insert: {
           cantidad: number
+          horas?: number | null
           cotizacion_id: string
           cotizacion_version_id?: string | null
           id?: string
@@ -303,6 +305,7 @@ export type Database = {
         }
         Update: {
           cantidad?: number
+          horas?: number | null
           cotizacion_id?: string
           cotizacion_version_id?: string | null
           id?: string
@@ -1071,6 +1074,7 @@ export type Database = {
       evento_requerimiento_personal: {
         Row: {
           cantidad: number
+          horas: number | null
           created_at: string | null
           evento_id: string
           id: string
@@ -1081,6 +1085,7 @@ export type Database = {
         }
         Insert: {
           cantidad: number
+          horas?: number | null
           created_at?: string | null
           evento_id: string
           id?: string
@@ -1091,6 +1096,7 @@ export type Database = {
         }
         Update: {
           cantidad?: number
+          horas?: number | null
           created_at?: string | null
           evento_id?: string
           id?: string

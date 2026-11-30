@@ -30,12 +30,17 @@ import {
   List
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { cobraPorHora, subtotalPersonal, unidadTarifaPersonal } from "@/lib/cotizacionPersonal";
 
 type Props = {
   data: PersonalCosto[];
   onAdd: (p: PersonalCosto) => void;
-  itemsSeleccionados: { personal_costo_id: string; cantidad: number; asignados?: PersonalAsignacion[] }[];
+  itemsSeleccionados: { personal_costo_id: string; cantidad: number; asignados?: PersonalAsignacion[]; horas?: number | null }[];
   onQtyChange: (id: string, qty: number) => void;
+  /** Jornada del evento (montaje + servicio) en horas; null si falta el horario. */
+  horasEvento?: number | null;
+  /** Editar a mano las horas de un cargo por hora (null = volver a la jornada). */
+  onHorasChange?: (id: string, horas: number | null) => void;
   invitados: number;
   viewMode?: "grid" | "list";
   onToggleAsignacion?: (costoId: string, persona: PersonalAsignacion) => void;
@@ -110,6 +115,8 @@ export function PersonalSelector({
   invitados,
   viewMode = "grid",
   onToggleAsignacion,
+  horasEvento = null,
+  onHorasChange,
 }: Props) {
   const [q, setQ] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("todos");
@@ -124,6 +131,49 @@ export function PersonalSelector({
     [itemsSeleccionados]
   );
   const isSelected = useCallback((id: string) => getQty(id) > 0, [getQty]);
+  const getHoras = useCallback(
+    (id: string) => itemsSeleccionados.find((x) => x.personal_costo_id === id)?.horas ?? null,
+    [itemsSeleccionados]
+  );
+  const subtotalDe = (person: PersonalCosto, qty: number) =>
+    subtotalPersonal({
+      tarifa_estimada_por_persona: Number(person.tarifa) || 0,
+      cantidad: qty,
+      horas: cobraPorHora(person.modalidad_cobro) ? getHoras(person.id) : null,
+    });
+
+  // Campo de horas para cargos por hora: arranca con la jornada del evento.
+  const renderHoras = (person: PersonalCosto, qty: number) => {
+    if (qty <= 0 || !cobraPorHora(person.modalidad_cobro)) return null;
+    const horas = getHoras(person.id);
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-md border border-border p-2">
+        <label htmlFor={`horas-${person.id}`} className="text-sm text-muted-foreground">
+          Horas por persona
+          {horas == null && (
+            <span className="block text-xs text-warning">
+              Define el horario del evento o escribe las horas
+            </span>
+          )}
+        </label>
+        <Input
+          id={`horas-${person.id}`}
+          type="number"
+          inputMode="decimal"
+          min={0.5}
+          step={0.5}
+          value={horas ?? ""}
+          placeholder={horasEvento != null ? String(horasEvento) : "h"}
+          onChange={(e) => {
+            const val = parseFloat(e.target.value);
+            onHorasChange?.(person.id, Number.isFinite(val) && val > 0 ? val : null);
+          }}
+          className="w-20 h-10 text-center tabular-nums"
+          disabled={!onHorasChange}
+        />
+      </div>
+    );
+  };
 
   // Calcular sugerencias inteligentes
   const suggestions = useMemo(() => {
@@ -165,7 +215,11 @@ export function PersonalSelector({
     const totalSelected = itemsSeleccionados.reduce((sum, item) => sum + item.cantidad, 0);
     const totalCost = itemsSeleccionados.reduce((sum, item) => {
       const person = data.find(p => p.id === item.personal_costo_id);
-      return sum + (person ? (Number(person.tarifa) || 0) * item.cantidad : 0);
+      return sum + (person ? subtotalPersonal({
+        tarifa_estimada_por_persona: Number(person.tarifa) || 0,
+        cantidad: item.cantidad,
+        horas: cobraPorHora(person.modalidad_cobro) ? item.horas : null,
+      }) : 0);
     }, 0);
     
     const byCategory = CATEGORIES.slice(1).map(category => {
@@ -243,7 +297,7 @@ export function PersonalSelector({
                 {tarifa.toLocaleString()}
               </span>
             </div>
-            <span className="kicker text-muted-foreground">Por persona</span>
+            <span className="kicker text-muted-foreground">{unidadTarifaPersonal(person.modalidad_cobro)}</span>
           </div>
 
           {/* Sugerencia */}
@@ -312,12 +366,14 @@ export function PersonalSelector({
             )}
           </div>
 
+          {renderHoras(person, qty)}
+
           {/* Costo total si está seleccionado */}
           {qty > 0 && (
             <div className="flex items-center justify-between p-2 bg-primary/5 rounded-md border border-primary/20">
               <span className="kicker text-primary">Total</span>
               <span className="font-semibold text-primary tabular-nums">
-                ${(tarifa * qty).toLocaleString()}
+                ${subtotalDe(person, qty).toLocaleString("es-CO")}
               </span>
             </div>
           )}
@@ -398,7 +454,7 @@ export function PersonalSelector({
                 </div>
                 {qty > 0 && (
                   <div className="text-sm text-muted-foreground tabular-nums">
-                    Total ${(tarifa * qty).toLocaleString()}
+                    Total ${subtotalDe(person, qty).toLocaleString("es-CO")}
                   </div>
                 )}
               </div>
@@ -442,6 +498,10 @@ export function PersonalSelector({
               </div>
             </div>
           </div>
+
+          {qty > 0 && cobraPorHora(person.modalidad_cobro) && (
+            <div className="mt-3">{renderHoras(person, qty)}</div>
+          )}
 
           {/* Asignación de personal en vista lista */}
           {qty > 0 && onToggleAsignacion && (

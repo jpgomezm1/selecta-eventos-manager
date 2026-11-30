@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "./types";
+import { totalPersonal } from "@/lib/cotizacionPersonal";
 import type {
   PlatoCatalogo,
   TransporteTarifa,
@@ -147,7 +148,7 @@ export async function getCotizacionDetalle(cotizacion_id: string): Promise<{
       ),
       cotizacion_personal_items (
         *,
-        personal_costos_catalogo (rol)
+        personal_costos_catalogo (rol, modalidad_cobro)
       ),
       cotizacion_menaje_items (
         *,
@@ -174,7 +175,7 @@ export async function getCotizacionDetalle(cotizacion_id: string): Promise<{
     id: string;
     cotizacion_platos?: Array<{ plato_id: string; precio_unitario: number; cantidad: number; platos_catalogo?: { nombre: string } | null }>;
     cotizacion_transporte_items?: Array<{ transporte_id: string; tarifa_unitaria: number; cantidad: number; transporte_tarifas?: { lugar: string } | null }>;
-    cotizacion_personal_items?: Array<{ personal_costo_id: string; tarifa_estimada_por_persona: number; cantidad: number; personal_costos_catalogo?: { rol: string } | null }>;
+    cotizacion_personal_items?: Array<{ personal_costo_id: string; tarifa_estimada_por_persona: number; cantidad: number; horas?: number | null; personal_costos_catalogo?: { rol: string; modalidad_cobro?: string } | null }>;
     cotizacion_menaje_items?: Array<{ menaje_id: string; precio_alquiler: number; cantidad: number; menaje_catalogo?: { nombre: string } | null }>;
   };
 
@@ -198,6 +199,10 @@ export async function getCotizacionDetalle(cotizacion_id: string): Promise<{
         rol: x.personal_costos_catalogo?.rol || "Rol sin especificar",
         tarifa_estimada_por_persona: Number(x.tarifa_estimada_por_persona) || 0,
         cantidad: x.cantidad,
+        modalidad_cobro: x.personal_costos_catalogo?.modalidad_cobro,
+        horas: x.horas != null ? Number(x.horas) : null,
+        // Lo guardado se respeta: si tenía horas, no se sobrescriben al abrir.
+        horas_manual: x.horas != null,
       })),
       menaje: (ver.cotizacion_menaje_items ?? []).map((x) => ({
         menaje_id: x.menaje_id,
@@ -295,6 +300,7 @@ export async function createCotizacionWithVersions(
           personal_costo_id: p.personal_costo_id,
           cantidad: p.cantidad,
           tarifa_estimada_por_persona: p.tarifa_estimada_por_persona,
+          horas: p.horas ?? null,
         })),
         transportes: v.items.transportes.map((t) => ({
           transporte_id: t.transporte_id,
@@ -371,7 +377,7 @@ export async function updateVersionCotizacion(
 
   const total =
     items.platos.reduce((a, p) => a + p.precio_unitario * p.cantidad, 0) +
-    items.personal.reduce((a, p) => a + p.tarifa_estimada_por_persona * p.cantidad, 0) +
+    totalPersonal(items.personal) +
     items.transportes.reduce((a, t) => a + t.tarifa_unitaria * t.cantidad, 0) +
     (items.menaje ?? []).reduce((a, m) => a + m.precio_alquiler * m.cantidad, 0) +
     lugarPrecio;
@@ -549,6 +555,7 @@ export async function getEventoRequerimiento(evento_id: string): Promise<EventoR
         rol: x.rol ?? "",
         tarifa_estimada_por_persona: Number(x.tarifa_estimada_por_persona) || 0,
         cantidad: x.cantidad,
+        horas: x.horas != null ? Number(x.horas) : null,
         subtotal: Number(x.subtotal),
       })),
       menaje: mapMenaje(m.data),
@@ -578,6 +585,7 @@ export async function getEventoRequerimiento(evento_id: string): Promise<EventoR
       rol: x.rol ?? "",
       tarifa_estimada_por_persona: Number(x.tarifa_estimada_por_persona) || 0,
       cantidad: x.cantidad,
+      horas: x.horas != null ? Number(x.horas) : null,
       subtotal: Number(x.subtotal),
     })),
     menaje: mapMenaje(m.data),
@@ -713,7 +721,8 @@ async function insertItemsForVersion(
       personal_costo_id: p.personal_costo_id,
       cantidad: p.cantidad,
       tarifa_estimada_por_persona: p.tarifa_estimada_por_persona,
-      subtotal: safeSubtotal(p.tarifa_estimada_por_persona, p.cantidad, "personal"),
+      horas: p.horas ?? null,
+      subtotal: safeSubtotal(p.tarifa_estimada_por_persona, p.cantidad * (p.horas && p.horas > 0 ? p.horas : 1), "personal"),
     }));
     const { error } = await supabase.from("cotizacion_personal_items").insert(rows);
     if (error) throw error;

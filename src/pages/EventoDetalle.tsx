@@ -32,6 +32,7 @@ import CierreEventoPanel from "@/components/Eventos/CierreEventoPanel";
 import ConsumosPanel from "@/components/Eventos/ConsumosPanel";
 import RentabilidadPanel from "@/components/Eventos/RentabilidadPanel";
 import { cn } from "@/lib/utils";
+import { nombrePersonal, precioPorPersona } from "@/lib/cotizacionPersonal";
 
 type EventoHead = {
   id: string;
@@ -239,7 +240,7 @@ export default function EventoDetallePage() {
                 titulo="Personal requerido"
                 emptyHint="No se definió personal en la cotización."
                 icon={Users}
-                rows={req.personal.map((p) => ({ nombre: p.rol, precio: p.tarifa_estimada_por_persona, cantidad: p.cantidad, subtotal: p.subtotal }))}
+                rows={req.personal.map((p) => ({ nombre: nombrePersonal(p), precio: precioPorPersona(p), cantidad: p.cantidad, subtotal: p.subtotal }))}
               />
               <SeccionTabla
                 titulo="Logística y transporte"

@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import type { CotizacionItemsState } from "@/types/cotizador";
 import { cn } from "@/lib/utils";
+import { nombrePersonal, precioPorPersona, subtotalPersonal, totalPersonal } from "@/lib/cotizacionPersonal";
 
 type Props = {
   invitados: number;
@@ -118,10 +119,10 @@ export function ResumenCotizacion({
       items: items.personal.map(p => ({
         tipo: "personal" as const,
         id: p.personal_costo_id,
-        nombre: p.rol,
-        precio: p.tarifa_estimada_por_persona,
+        nombre: nombrePersonal(p),
+        precio: precioPorPersona(p),
         cantidad: p.cantidad,
-        subtotal: p.cantidad * p.tarifa_estimada_por_persona
+        subtotal: subtotalPersonal(p)
       })),
       subtotal: subtotales.personal,
       percentage: personalPercentage
