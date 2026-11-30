@@ -653,3 +653,10 @@ export async function regenerateOrdenMenaje(
 
   return generateOrdenMenaje(eventoId, fechaEvento);
 }
+
+/** F0.5.6 · "ok", "alerta" (el cliente debe y su control es avisar) o error si bloquea. */
+export async function validarDespacho(eventoId: string): Promise<"ok" | "alerta"> {
+  const { data, error } = await supabase.rpc("fn_validar_despacho", { p_evento_id: eventoId });
+  if (error) throw error;
+  return data === "alerta" ? "alerta" : "ok";
+}

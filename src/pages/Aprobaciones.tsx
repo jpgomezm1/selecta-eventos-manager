@@ -31,7 +31,12 @@ const ESTADO: Record<Aprobacion["estado"], { label: string; clase: string }> = {
 function Impacto({ a }: { a: Aprobacion }) {
   const filas = Object.entries({ ...a.payload, ...a.impacto });
   if (filas.length === 0) return null;
-  const etiqueta = (k: string) => k.replace(/_/g, " ");
+  const ROTULOS: Record<string, string> = {
+    total_override: "Total propuesto",
+    total_actual: "Total actual",
+    diferencia: "Diferencia",
+  };
+  const etiqueta = (k: string) => ROTULOS[k] ?? k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ");
   return (
     <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
       {filas.map(([k, v]) => (

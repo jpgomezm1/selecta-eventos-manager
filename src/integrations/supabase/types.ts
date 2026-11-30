@@ -2578,6 +2578,10 @@ export type Database = {
         Args: { p_evento_id: string }
         Returns: Json
       }
+      fn_reprogramar_evento: {
+        Args: { p_evento_id: string; p_nueva_fecha: string; p_motivo: string }
+        Returns: undefined
+      }
       fn_resolver_aprobacion: {
         Args: { p_id: string; p_decision: string; p_comentario?: string }
         Returns: undefined
@@ -2674,6 +2678,10 @@ export type Database = {
       fn_upsert_plato_ingredientes_atomic: {
         Args: { p_items: Json; p_plato_id: string }
         Returns: undefined
+      }
+      fn_validar_despacho: {
+        Args: { p_evento_id: string }
+        Returns: string
       }
       generate_comprobante_number: { Args: never; Returns: string }
       get_parametro: {

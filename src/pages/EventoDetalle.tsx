@@ -212,6 +212,7 @@ export default function EventoDetallePage() {
               horaInicio={head.hora_inicio}
               horaFin={head.hora_fin}
               horaMontaje={head.hora_montaje_inicio}
+              fechaEvento={head.fecha_evento}
             />
             <StatusPill tone={head.estado_liquidacion === "liquidado" ? "primary" : "warning"}>
               {head.estado_liquidacion === "liquidado" ? "Liquidado" : "Pendiente de liquidar"}
