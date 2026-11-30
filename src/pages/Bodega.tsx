@@ -3,22 +3,30 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import InventarioTable from "@/components/Bodega/InventarioTable";
 import ReservasCalendar from "@/components/Bodega/ReservasCalendar";
 import MovimientosPanel from "@/components/Bodega/MovimientosPanel";
-import { Package, Calendar, ArrowUpDown } from "lucide-react";
+import { Package, Calendar, ArrowUpDown, ClipboardList } from "lucide-react";
+import SolicitudesBodega from "@/components/Bodega/SolicitudesBodega";
 import { PageHeader } from "@/components/Layout/PageHeader";
 
 export default function BodegaPage() {
-  const [tab, setTab] = useState("inventario");
+  const [tab, setTab] = useState("solicitudes");
 
   return (
     <div className="space-y-8">
       <PageHeader
         kicker="Cocina"
         title="Menaje"
-        description="Inventario, reservas y movimientos — vajilla, cristalería y utilería que viaja a cada evento."
+        description="Solicitudes, inventario, reservas y movimientos de lo que viaja a cada evento."
       />
 
       <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="grid w-full max-w-2xl grid-cols-3 bg-muted/60 p-1">
+        <TabsList className="grid h-auto w-full max-w-3xl grid-cols-2 bg-muted/60 p-1 sm:grid-cols-4">
+          <TabsTrigger
+            value="solicitudes"
+            className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+          >
+            <ClipboardList className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Solicitudes
+          </TabsTrigger>
           <TabsTrigger
             value="inventario"
             className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
@@ -42,6 +50,9 @@ export default function BodegaPage() {
           </TabsTrigger>
         </TabsList>
 
+        <TabsContent value="solicitudes" className="mt-6">
+          <SolicitudesBodega />
+        </TabsContent>
         <TabsContent value="inventario" className="mt-6">
           <InventarioTable />
         </TabsContent>

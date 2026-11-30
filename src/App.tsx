@@ -23,6 +23,7 @@ const CotizacionEditorPage = lazy(() => import("./pages/CotizacionEditor"));
 const VersionEditorWizard = lazy(() => import("./pages/VersionEditorWizard"));
 const EventoDetallePage = lazy(() => import("./pages/EventoDetalle"));
 const BodegaPage = lazy(() => import("./pages/Bodega"));
+const AlistamientoPage = lazy(() => import("./pages/Alistamiento"));
 const RecetarioPage = lazy(() => import("./pages/Recetario"));
 const CocinaProduccionPage = lazy(() => import("./pages/CocinaProduccion"));
 const InventarioPage = lazy(() => import("./pages/Inventario"));
@@ -310,6 +311,14 @@ const App = () => (
               element={
                 <ProtectedRoute allowedRoles={ACCESO.bodega}>
                   <BodegaPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/bodega/alistamiento/:id"
+              element={
+                <ProtectedRoute allowedRoles={ACCESO.bodega}>
+                  <AlistamientoPage />
                 </ProtectedRoute>
               }
             />
