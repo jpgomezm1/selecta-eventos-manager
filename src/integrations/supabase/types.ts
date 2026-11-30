@@ -528,6 +528,7 @@ export type Database = {
       }
       cotizaciones: {
         Row: {
+          comercial_id: string | null
           cliente_id: string | null
           cliente_nombre: string | null
           comercial_encargado: string
@@ -553,6 +554,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          comercial_id?: string | null
           cliente_id?: string | null
           cliente_nombre?: string | null
           comercial_encargado?: string
@@ -578,6 +580,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          comercial_id?: string | null
           cliente_id?: string | null
           cliente_nombre?: string | null
           comercial_encargado?: string
@@ -1223,6 +1226,7 @@ export type Database = {
       }
       eventos: {
         Row: {
+          encargado_id: string | null
           cotizacion_version_id: string | null
           created_at: string | null
           descripcion: string | null
@@ -1236,6 +1240,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          encargado_id?: string | null
           cotizacion_version_id?: string | null
           created_at?: string | null
           descripcion?: string | null
@@ -1249,6 +1254,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          encargado_id?: string | null
           cotizacion_version_id?: string | null
           created_at?: string | null
           descripcion?: string | null
@@ -2114,6 +2120,45 @@ export type Database = {
         }
         Relationships: []
       }
+      perfiles: {
+        Row: {
+          nombre: string
+          telefono: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          nombre: string
+          telefono?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          nombre?: string
+          telefono?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_permisos: {
+        Row: {
+          created_at: string
+          permiso: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          permiso: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          permiso?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
@@ -2217,6 +2262,10 @@ export type Database = {
           p_ubicacion: string
         }
         Returns: string
+      }
+      fn_comerciales: {
+        Args: never
+        Returns: { nombre: string; telefono: string | null; user_id: string }[]
       }
       fn_cotizacion_publica: {
         Args: { p_token: string }

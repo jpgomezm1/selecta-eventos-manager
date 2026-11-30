@@ -1,3 +1,4 @@
+import { listComerciales } from "@/integrations/supabase/apiUsuarios";
 import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { fechaLocal } from "@/lib/formato";
@@ -137,6 +138,8 @@ export default function Cotizador() {
   ]);
 
   // Catálogos
+  const { data: comerciales } = useQuery({ queryKey: ["comerciales"], queryFn: listComerciales });
+
   const { data: platos } = useQuery({
     queryKey: ["platosCatalogo"],
     queryFn: getPlatosCatalogo,
@@ -868,9 +871,16 @@ export default function Cotizador() {
                   </label>
                   <Input
                     placeholder="Nombre del comercial responsable"
+                    list="comerciales-registrados"
                     {...register("comercial_encargado")}
                     className="h-12"
                   />
+                  {/* F0.3.5 · elegir un comercial registrado liga la cotización a su usuario */}
+                  <datalist id="comerciales-registrados">
+                    {(comerciales ?? []).map((c) => (
+                      <option key={c.user_id} value={c.nombre} />
+                    ))}
+                  </datalist>
                 </div>
               </div>
 

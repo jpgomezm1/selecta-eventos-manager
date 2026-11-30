@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Dialog,
@@ -32,6 +33,9 @@ import { TableSkeleton } from "@/components/ui/skeletons";
 import { ROLE_LABELS, ROLES_ASIGNABLES, type UserRole } from "@/types/roles";
 import {
   listUsersWithRoles,
+  listPerfiles,
+  guardarPerfil,
+  type Perfil,
   assignRole,
   revokeRole,
   createUserWithRole,
@@ -51,6 +55,9 @@ export default function UsuariosPage() {
     queryKey: ["usuarios"],
     queryFn: listUsersWithRoles,
   });
+  const perfilesQuery = useQuery({ queryKey: ["perfiles"], queryFn: listPerfiles });
+  const perfilDe = (userId: string) => perfilesQuery.data?.find((p) => p.user_id === userId);
+  const [editandoPerfil, setEditandoPerfil] = useState<{ userId: string; email: string } | null>(null);
 
   const assignMut = useMutation({
     mutationFn: ({ userId, role }: { userId: string; role: UserRole }) =>
@@ -189,7 +196,8 @@ export default function UsuariosPage() {
               {filtrados.map((u) => (
                 <TableRow key={u.user_id} className="group">
                   <TableCell>
-                    <div className="font-medium text-foreground">{u.email}</div>
+                    <div className="font-medium text-foreground">{perfilDe(u.user_id)?.nombre ?? u.email}</div>
+                    {perfilDe(u.user_id) && <div className="text-[12px] text-muted-foreground">{u.email}</div>}
                     <div className="text-[11.5px] text-muted-foreground tabular-nums">
                       Creada {format(new Date(u.created_at), "d MMM yyyy", { locale: es })}
                     </div>
@@ -217,6 +225,9 @@ export default function UsuariosPage() {
                       : "—"}
                   </TableCell>
                   <TableCell className="text-right">
+                    <Button variant="ghost" size="sm" className="mr-1 h-8" onClick={() => setEditandoPerfil({ userId: u.user_id, email: u.email })}>
+                      Perfil
+                    </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" size="sm" className="h-8">
@@ -257,7 +268,68 @@ export default function UsuariosPage() {
       </Card>
 
       <NuevoUsuarioDialog open={crearOpen} onOpenChange={setCrearOpen} />
+      <PerfilDialog usuario={editandoPerfil} perfil={editandoPerfil ? perfilDe(editandoPerfil.userId) : undefined} onClose={() => setEditandoPerfil(null)} />
     </div>
+  );
+}
+
+function PerfilDialog({
+  usuario,
+  perfil,
+  onClose,
+}: {
+  usuario: { userId: string; email: string } | null;
+  perfil?: Perfil;
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [nombre, setNombre] = useState("");
+  const [telefono, setTelefono] = useState("");
+  const [abiertoPara, setAbiertoPara] = useState<string | null>(null);
+  if (usuario && abiertoPara !== usuario.userId) {
+    setAbiertoPara(usuario.userId);
+    setNombre(perfil?.nombre ?? "");
+    setTelefono(perfil?.telefono ?? "");
+  }
+  const guardar = useMutation({
+    mutationFn: () => guardarPerfil({ user_id: usuario!.userId, nombre, telefono: telefono.trim() || null }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["perfiles"] });
+      queryClient.invalidateQueries({ queryKey: ["comerciales"] });
+      toast({ title: "Perfil guardado" });
+      setAbiertoPara(null);
+      onClose();
+    },
+    onError: (e) => toast({ title: "No se pudo guardar", description: mensajeError(e), variant: "destructive" }),
+  });
+  return (
+    <Dialog open={usuario != null} onOpenChange={(o) => { if (!o) { setAbiertoPara(null); onClose(); } }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Perfil de {usuario?.email}</DialogTitle>
+          <DialogDescription>
+            El nombre es el que aparece en las cotizaciones y en la analítica comercial.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="perfil-nombre">Nombre *</Label>
+            <Input id="perfil-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej: Catalina Mejía" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="perfil-telefono">Teléfono</Label>
+            <Input id="perfil-telefono" type="tel" inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="300 123 4567" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => { setAbiertoPara(null); onClose(); }}>Cancelar</Button>
+          <Button onClick={() => guardar.mutate()} disabled={!nombre.trim() || guardar.isPending}>
+            Guardar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

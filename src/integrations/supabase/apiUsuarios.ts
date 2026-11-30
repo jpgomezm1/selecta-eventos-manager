@@ -77,3 +77,29 @@ export async function createUserWithRole(input: CreateUserInput): Promise<Create
   }
   return { user_id: data.user_id, warning: data.warning };
 }
+
+/* ── Perfiles (F0.3.5): nombre y teléfono de cada usuario ── */
+export type Perfil = { user_id: string; nombre: string; telefono: string | null };
+
+export async function listPerfiles(): Promise<Perfil[]> {
+  const { data, error } = await supabase.from("perfiles").select("user_id, nombre, telefono");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function guardarPerfil(perfil: Perfil): Promise<void> {
+  const { error } = await supabase
+    .from("perfiles")
+    .upsert({ ...perfil, nombre: perfil.nombre.trim(), updated_at: new Date().toISOString() });
+  if (error) {
+    if (error.code === "23505") throw new Error(`Ya hay otra persona con el nombre "${perfil.nombre.trim()}".`);
+    throw error;
+  }
+}
+
+/** Comerciales (y administración) con perfil: alimentan el selector del cotizador. */
+export async function listComerciales(): Promise<Perfil[]> {
+  const { data, error } = await supabase.rpc("fn_comerciales");
+  if (error) throw error;
+  return (data ?? []) as Perfil[];
+}
