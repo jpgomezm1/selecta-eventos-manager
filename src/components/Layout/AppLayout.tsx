@@ -1,3 +1,4 @@
+import { useReintentoConteos } from "@/hooks/useColaConteos";
 import { SidebarProvider } from "@/hooks/useSidebar";
 import { useLocation } from "react-router-dom";
 import { AppSidebar } from "./AppSidebar";
@@ -12,6 +13,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { pathname } = useLocation();
   const current = matchNavItem(pathname);
 
+  useReintentoConteos();
   return (
     <SidebarProvider>
       <div className="flex h-[100dvh] w-full overflow-hidden bg-paper">

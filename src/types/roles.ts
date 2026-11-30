@@ -74,6 +74,8 @@ export const ACCESO = {
   transporte: ["admin", "logistica", "bodega", "conductor"],
   bodega: ["admin", "bodega", "logistica"],
   menajeCatalogo: ["admin", "bodega"],
+  /** F1.3.7 · además el encargado del evento, sea cual sea su rol (lo filtra la base). */
+  conteo: ["admin", "bodega", "logistica", "conductor"],
   inventario: ["admin", "compras", "produccion"],
   recetario: ["admin", "produccion", "compras"],
   recetarioCrearPlato: ["admin", "produccion"],
