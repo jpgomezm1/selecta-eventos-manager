@@ -3,7 +3,9 @@ import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { menajeCatalogoList, menajeCatalogoCreate, menajeCatalogoUpdate, menajeCatalogoDelete } from "@/integrations/supabase/apiMenaje";
-import { MenajeCatalogo } from "@/types/menaje";
+import { MenajeCatalogo, TIPOS_BODEGA, type TipoBodega } from "@/types/menaje";
+import { FichaBodegaDialog } from "./FichaBodegaDialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -218,7 +220,25 @@ export default function InventarioTable() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="kicker text-muted-foreground">Categoría</label>
+                  <label className="kicker text-muted-foreground" htmlFor="nuevo-tipo">Tipo</label>
+                  <Select
+                    value={newItem.tipo_bodega ?? "menaje"}
+                    onValueChange={(v) => setNewItem((p) => ({ ...p, tipo_bodega: v as TipoBodega }))}
+                  >
+                    <SelectTrigger id="nuevo-tipo">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TIPOS_BODEGA.map((t) => (
+                        <SelectItem key={t.value} value={t.value}>
+                          {t.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="kicker text-muted-foreground">Subcategoría</label>
                   <Input
                     placeholder="Ej: Vajilla"
                     value={newItem.categoria ?? ""}
@@ -307,7 +327,7 @@ export default function InventarioTable() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="py-12 text-center">
+                  <TableCell colSpan={8} className="py-12 text-center">
                     <div className="flex flex-col items-center gap-3">
                       <div className="h-8 w-8 animate-pulse rounded-full bg-muted" />
                       <span className="text-sm text-muted-foreground">Cargando inventario…</span>
@@ -316,7 +336,7 @@ export default function InventarioTable() {
                 </TableRow>
               ) : filteredData.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="py-16 text-center">
+                  <TableCell colSpan={8} className="py-16 text-center">
                     <div className="flex flex-col items-center gap-3">
                       <Package className="h-10 w-10 text-muted-foreground/40" strokeWidth={1.25} />
                       <div>
@@ -349,7 +369,16 @@ export default function InventarioTable() {
                         ) : (
                           <div className="flex items-center gap-2.5">
                             <Package className="h-4 w-4 text-muted-foreground/60" strokeWidth={1.5} />
-                            <span className="text-foreground">{item.nombre}</span>
+                            <div className="flex flex-col">
+                              <span className="text-foreground">{item.nombre}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {TIPOS_BODEGA.find((t) => t.value === item.tipo_bodega)?.label ?? "Menaje"}
+                                {item.ubicacion_bodega ? ` · ${item.ubicacion_bodega}` : ""}
+                                {item.unidades_por_embalaje
+                                  ? ` · ${item.unidades_por_embalaje} por ${item.embalaje_nombre || "embalaje"}`
+                                  : ""}
+                              </span>
+                            </div>
                           </div>
                         )}
                       </TableCell>
@@ -486,6 +515,7 @@ export default function InventarioTable() {
                             </>
                           ) : (
                             <>
+                              <FichaBodegaDialog item={item} puedeEditar={puedeGestionar} />
                               <Button
                                 variant="ghost"
                                 size="sm"
