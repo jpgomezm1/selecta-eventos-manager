@@ -30,20 +30,23 @@ const ESTADO: Record<Aprobacion["estado"], { label: string; clase: string }> = {
 
 /** Muestra el impacto de forma legible: los montos como pesos. */
 function Impacto({ a }: { a: Aprobacion }) {
-  const filas = Object.entries({ ...a.payload, ...a.impacto });
+  const filas = Object.entries({ ...a.payload, ...a.impacto }).filter(([k]) => !k.endsWith("_id"));
   if (filas.length === 0) return null;
   const ROTULOS: Record<string, string> = {
     total_override: "Total propuesto",
     total_actual: "Total actual",
     diferencia: "Diferencia",
+    item: "Artículo",
+    valor: "Valor que no se cobraría",
   };
+  const DINERO = new Set(["total_override", "total_actual", "diferencia", "valor", "delta_precio", "delta_costo"]);
   const etiqueta = (k: string) => ROTULOS[k] ?? k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ");
   return (
     <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
       {filas.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-muted-foreground">{etiqueta(k)}</dt>
-          <dd className="tabular-nums">{typeof v === "number" ? formatCOP(v) : String(v)}</dd>
+          <dd className="tabular-nums">{typeof v === "number" && DINERO.has(k) ? formatCOP(v) : String(v)}</dd>
         </div>
       ))}
     </dl>

@@ -3016,6 +3016,10 @@ export type Database = {
         Args: { p_evento_id: string; p_cambio: Json; p_motivo: string }
         Returns: string
       }
+      fn_solicitar_no_cobrar: {
+        Args: { p_evento_id: string; p_menaje_id: string; p_cantidad: number; p_motivo: string }
+        Returns: string
+      }
       fn_total_version: {
         Args: { p_version_id: string }
         Returns: number

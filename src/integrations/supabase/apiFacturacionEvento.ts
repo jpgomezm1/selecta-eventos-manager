@@ -26,9 +26,29 @@ export interface RenglonMenajePerdido {
   faltante: number;
   costo_reposicion: number;
   valor_perdido: number;
+  /** F1.3.10 · no cobro aprobado (unidades) y su valor; pendiente de aprobación. */
+  exonerado: number;
+  valor_exonerado: number;
+  exoneracion_pendiente: number;
+  motivo_exoneracion: string | null;
+  /** Lo que registraron los conteos en sitio y en bodega. */
+  evidencia: EvidenciaConteo[];
   causas: string | null;
   notas: string | null;
 }
+
+export interface EvidenciaConteo {
+  tipo: "sitio" | "bodega";
+  contado_nombre: string;
+  contado_at: string;
+  buenos: number;
+  rotos: number;
+  perdidos: number;
+  nota: string | null;
+  foto_path: string | null;
+}
+
+export type MenajeFacturacion = RenglonMenajePerdido;
 
 export interface EstadoReporte {
   hubo_despacho: boolean;
@@ -62,6 +82,8 @@ export interface ReporteFacturacion {
   menaje_no_despachado: number;
   menaje_no_despachado_items: { nombre: string; no_despachado: number; valor: number }[];
   menaje_perdido: number;
+  /** F1.3.10 · lo que se aprobó no cobrar. */
+  menaje_exonerado: number;
   /** Lo que se consumió de más durante el evento. */
   consumos_adicionales: number;
   total_a_facturar: number;
@@ -95,6 +117,7 @@ export async function getReporteFacturacion(eventoId: string): Promise<ReporteFa
       valor: num(m.valor),
     })),
     menaje_perdido: num(raw.menaje_perdido),
+    menaje_exonerado: num(raw.menaje_exonerado),
     consumos_adicionales: num(raw.consumos_adicionales),
     total_a_facturar: num(raw.total_a_facturar),
     menaje: ((raw.menaje ?? []) as Record<string, unknown>[]).map((m) => ({
@@ -108,6 +131,16 @@ export async function getReporteFacturacion(eventoId: string): Promise<ReporteFa
       faltante: num(m.faltante),
       costo_reposicion: num(m.costo_reposicion),
       valor_perdido: num(m.valor_perdido),
+      exonerado: num(m.exonerado),
+      valor_exonerado: num(m.valor_exonerado),
+      exoneracion_pendiente: num(m.exoneracion_pendiente),
+      motivo_exoneracion: (m.motivo_exoneracion as string) ?? null,
+      evidencia: ((m.evidencia ?? []) as EvidenciaConteo[]).map((e) => ({
+        ...e,
+        buenos: num(e.buenos),
+        rotos: num(e.rotos),
+        perdidos: num(e.perdidos),
+      })),
       causas: (m.causas as string) ?? null,
       notas: (m.notas as string) ?? null,
     })),
@@ -127,4 +160,15 @@ export async function getReporteFacturacion(eventoId: string): Promise<ReporteFa
       ya_facturado: Boolean(est.ya_facturado),
     },
   };
+}
+
+/** F1.3.10 · pedir no cobrar un faltante (va a aprobación). */
+export async function solicitarNoCobrar(eventoId: string, menajeId: string, cantidad: number, motivo: string) {
+  const { error } = await supabase.rpc("fn_solicitar_no_cobrar", {
+    p_evento_id: eventoId,
+    p_menaje_id: menajeId,
+    p_cantidad: cantidad,
+    p_motivo: motivo,
+  });
+  if (error) throw error;
 }
