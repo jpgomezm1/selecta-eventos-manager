@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
@@ -42,6 +42,8 @@ import { LugaresSelector } from "@/components/Cotizador/LugaresSelector";
 import type { Cliente, ContactoCliente } from "@/integrations/supabase/apiClientes";
 import type { LugarOption } from "@/types/cotizador";
 import { useAuth } from "@/hooks/useAuth";
+import { horasJornadaEvento } from "@/lib/horasTurno";
+import { cobraPorHora, totalPersonal } from "@/lib/cotizacionPersonal";
 
 import {
   Users,
@@ -113,6 +115,12 @@ export default function Cotizador() {
   const invitados = watch("numero_invitados") || 0;
   const nombreCotizacion = watch("nombre_cotizacion");
 
+  // Horas que se le cobran a cada cargo "por hora": montaje + evento (F0.2.1).
+  const horaMontajeInicio = watch("hora_montaje_inicio");
+  const horaInicio = watch("hora_inicio");
+  const horaFin = watch("hora_fin");
+  const horasEvento = horasJornadaEvento({ horaMontajeInicio, horaInicio, horaFin });
+
   // Wizard step
   const [currentStep, setCurrentStep] = useState(1);
 
@@ -164,7 +172,7 @@ export default function Cotizador() {
 
   const calcSubtotales = (it: CotizacionItemsState) => {
     const platos = it.platos.reduce((a, p) => a + p.precio_unitario * p.cantidad, 0);
-    const personal = it.personal.reduce((a, p) => a + p.tarifa_estimada_por_persona * p.cantidad, 0);
+    const personal = totalPersonal(it.personal);
     const transportes = it.transportes.reduce((a, t) => a + t.tarifa_unitaria * t.cantidad, 0);
     const menaje = (it.menaje ?? []).reduce((a, m) => a + m.precio_alquiler * m.cantidad, 0);
     return { platos, personal, transportes, menaje, lugar: lugarCosto, total: platos + personal + transportes + menaje + lugarCosto };
@@ -266,6 +274,31 @@ export default function Cotizador() {
     setOpciones((prev) => prev.map((o) => (o.key === activeKey ? { ...o, items: updater(o.items) } : o)));
   };
 
+  // Horas editadas a mano en un cargo: quedan fijas aunque cambie el horario.
+  const updateHorasPersonal = (id: string, horas: number | null) =>
+    mutateAdd((it) => ({
+      ...it,
+      personal: it.personal.map((x) =>
+        x.personal_costo_id === id ? { ...x, horas, horas_manual: horas != null } : x
+      ),
+    }));
+
+  // Si cambia el horario del evento, los cargos por hora que no se editaron a
+  // mano siguen la jornada nueva, en todas las opciones.
+  useEffect(() => {
+    setOpciones((prev) =>
+      prev.map((o) => ({
+        ...o,
+        items: {
+          ...o.items,
+          personal: o.items.personal.map((x) =>
+            cobraPorHora(x.modalidad_cobro) && !x.horas_manual ? { ...x, horas: horasEvento } : x
+          ),
+        },
+      }))
+    );
+  }, [horasEvento]);
+
   const addPlato = (plato: PlatoCatalogo) =>
     mutateAdd((it) => {
       const idx = it.platos.findIndex((p) => p.plato_id === plato.id);
@@ -278,7 +311,8 @@ export default function Cotizador() {
         ...it,
         platos: [
           ...it.platos,
-          { plato_id: plato.id, nombre: plato.nombre, precio_unitario: Number(plato.precio), cantidad: 1 },
+          // F0.2.14: arranca con una porción por invitado, no con 1.
+          { plato_id: plato.id, nombre: plato.nombre, precio_unitario: Number(plato.precio), cantidad: Math.max(1, Number(invitados) || 1) },
         ],
       };
     });
@@ -295,7 +329,14 @@ export default function Cotizador() {
         ...it,
         personal: [
           ...it.personal,
-          { personal_costo_id: p.id, rol: p.rol, tarifa_estimada_por_persona: Number(p.tarifa) || 0, cantidad: 1 },
+          {
+            personal_costo_id: p.id,
+            rol: p.rol,
+            tarifa_estimada_por_persona: Number(p.tarifa) || 0,
+            cantidad: 1,
+            modalidad_cobro: p.modalidad_cobro,
+            horas: cobraPorHora(p.modalidad_cobro) ? horasEvento : null,
+          },
         ],
       };
     });
@@ -940,8 +981,11 @@ export default function Cotizador() {
                 personal_costo_id: p.personal_costo_id,
                 cantidad: p.cantidad,
                 asignados: p.asignados,
+                horas: p.horas,
               }))}
               onQtyChange={(id, qty) => updateQty("personal", id, qty)}
+              horasEvento={horasEvento}
+              onHorasChange={updateHorasPersonal}
               invitados={invitados}
               onToggleAsignacion={toggleAsignacion}
             />

@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import type { Cotizacion } from '@/types/cotizador';
 import { formatLocalDate } from '@/lib/dateLocal';
+import { nombrePersonal, precioPorPersona, totalPersonal } from "@/lib/cotizacionPersonal";
 
 interface CotizacionDetalle {
   cotizacion: Cotizacion;
@@ -12,7 +13,7 @@ interface CotizacionDetalle {
     total_override?: number | null;
     items: {
       platos: Array<{ nombre: string; precio_unitario: number; cantidad: number }>;
-      personal: Array<{ rol: string; tarifa_estimada_por_persona: number; cantidad: number }>;
+      personal: Array<{ rol: string; tarifa_estimada_por_persona: number; cantidad: number; horas?: number | null }>;
       transportes: Array<{ lugar: string; tarifa_unitaria: number; cantidad: number }>;
       menaje?: Array<{ nombre: string; precio_alquiler: number; cantidad: number }>;
     };
@@ -225,7 +226,7 @@ export async function generateSelectaPremiumPDF(
         title: 'EQUIPO PROFESIONAL',
         items: version.items.personal,
         color: selectaColors.primary,
-        getValue: (item) => ({ name: item.rol, price: item.tarifa_estimada_por_persona, qty: item.cantidad })
+        getValue: (item) => ({ name: nombrePersonal(item), price: precioPorPersona(item), qty: item.cantidad })
       },
       {
         title: 'LOGÍSTICA Y TRANSPORTE',
@@ -320,7 +321,7 @@ export async function generateSelectaPremiumPDF(
     if (version.total_override != null) return Number(version.total_override);
     return (
       version.items.platos.reduce((sum: number, p) => sum + (p.precio_unitario * p.cantidad), 0) +
-      version.items.personal.reduce((sum: number, p) => sum + (p.tarifa_estimada_por_persona * p.cantidad), 0) +
+      totalPersonal(version.items.personal) +
       version.items.transportes.reduce((sum: number, t) => sum + (t.tarifa_unitaria * t.cantidad), 0) +
       (version.items.menaje ?? []).reduce((sum: number, m) => sum + (m.precio_alquiler * m.cantidad), 0)
     );

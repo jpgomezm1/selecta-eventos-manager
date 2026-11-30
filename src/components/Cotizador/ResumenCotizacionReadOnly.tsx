@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CotizacionItemsState } from "@/types/cotizador";
+import { nombrePersonal, precioPorPersona, subtotalPersonal, totalPersonal } from "@/lib/cotizacionPersonal";
 
 const SECTION_CONFIG = {
   platos: { icon: Utensils, label: "Platos y menú" },
@@ -79,10 +80,10 @@ export function ResumenCotizacionReadOnly({
       ...SECTION_CONFIG.personal,
       items: items.personal.map((p) => ({
         id: p.personal_costo_id,
-        nombre: p.rol,
-        precio: p.tarifa_estimada_por_persona,
+        nombre: nombrePersonal(p),
+        precio: precioPorPersona(p),
         cantidad: p.cantidad,
-        subtotal: p.cantidad * p.tarifa_estimada_por_persona,
+        subtotal: subtotalPersonal(p),
       })),
       subtotal: subtotales.personal,
       percentage: personalPercentage,

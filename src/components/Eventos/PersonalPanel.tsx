@@ -17,6 +17,7 @@ import { DollarSign, Plus, Trash2, Users, Clock, AlertTriangle, CheckCircle, Sav
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { LiquidacionDialog } from "@/components/Forms/LiquidacionDialog";
 import { calcularPagoPersonal, getModalidadCobroLabel, requiereRegistroHoras } from "@/lib/calcularPagoPersonal";
+import { horasEntre } from "@/lib/horasTurno";
 import { PanelHeader } from "@/components/Layout/PageHeader";
 import type { Personal, PersonalAsignado, EventoConPersonal } from "@/types/database";
 
@@ -138,29 +139,9 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
     }
   };
 
-  // Devuelve null si no hay rango completo o si el rango cruza medianoche en
-  // una modalidad distinta de jornada_nocturna (probable typo, no auto-derivar).
-  const derivarHorasDesdeRango = (
-    inicio: string | null | undefined,
-    fin: string | null | undefined,
-    modalidad: string
-  ): number | null => {
-    if (!inicio || !fin) return null;
-    const [hi, mi] = inicio.split(":").map(Number);
-    const [hf, mf] = fin.split(":").map(Number);
-    if ([hi, mi, hf, mf].some((n) => Number.isNaN(n))) return null;
-    let mins = hf * 60 + mf - (hi * 60 + mi);
-    if (mins < 0) {
-      if (modalidad === "jornada_nocturna") {
-        mins += 24 * 60;
-      } else {
-        return null;
-      }
-    }
-    if (mins === 0) return null;
-    return Math.round((mins / 60) * 100) / 100;
-  };
-
+  // Cada cambio de hora recalcula horas y pago desde cero. Antes, si el rango
+  // quedaba incompleto o cruzaba la medianoche, se conservaban las horas y el
+  // pago anteriores (un turno de 17:00 a 02:00 quedaba pagado como 6 h).
   const handleHoraRangoChange = (
     p: PersonalAsignado,
     field: "hora_inicio" | "hora_fin",
@@ -169,21 +150,30 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
     const epId = p.evento_personal_id!;
     const inicio = field === "hora_inicio" ? value : p.hora_inicio;
     const fin = field === "hora_fin" ? value : p.hora_fin;
-    const horas = derivarHorasDesdeRango(inicio, fin, p.modalidad_cobro);
 
-    if (horas != null && requiereRegistroHoras(p.modalidad_cobro)) {
-      const tarifa = Number(p.tarifa) || 0;
-      const tarifaExtra = Number(p.tarifa_hora_extra) || 0;
-      try {
-        const pago = calcularPagoPersonal(p.modalidad_cobro, tarifa, horas, tarifaExtra);
-        handleUpdateRow(epId, { [field]: value, horas_trabajadas: horas, pago_calculado: pago });
-        return;
-      } catch {
-        handleUpdateRow(epId, { [field]: value, horas_trabajadas: horas });
-        return;
-      }
+    if (!requiereRegistroHoras(p.modalidad_cobro)) {
+      handleUpdateRow(epId, { [field]: value, horas_trabajadas: horasEntre(inicio, fin) });
+      return;
     }
-    handleUpdateRow(epId, { [field]: value });
+
+    const horas = horasEntre(inicio, fin);
+    if (horas == null) {
+      handleUpdateRow(epId, { [field]: value, horas_trabajadas: null, pago_calculado: null });
+      return;
+    }
+    const tarifa = Number(p.tarifa) || 0;
+    const tarifaExtra = Number(p.tarifa_hora_extra) || 0;
+    try {
+      const pago = calcularPagoPersonal(p.modalidad_cobro, tarifa, horas, tarifaExtra);
+      handleUpdateRow(epId, { [field]: value, horas_trabajadas: horas, pago_calculado: pago });
+    } catch (err) {
+      toast({
+        title: "No se pudo calcular el pago",
+        description: err instanceof Error ? err.message : "Error desconocido",
+        variant: "destructive",
+      });
+      handleUpdateRow(epId, { [field]: value, horas_trabajadas: horas, pago_calculado: null });
+    }
   };
 
   const handleSaveRow = async (row: PersonalAsignado) => {

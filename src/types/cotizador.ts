@@ -203,6 +203,12 @@ export interface IngredienteCatalogo {
     tarifa_estimada_por_persona: number;
     cantidad: number;
     asignados?: PersonalAsignacion[];
+    /** Modalidad del cargo en el catálogo; "por_hora" se cobra por horas. */
+    modalidad_cobro?: string;
+    /** Horas cobradas por persona (solo cargos por hora). null = tarifa fija. */
+    horas?: number | null;
+    /** true si las horas se editaron a mano y no deben seguir el horario. */
+    horas_manual?: boolean;
   }
   
   export interface CotizacionMenajeLocal {
@@ -291,7 +297,7 @@ export interface IngredienteCatalogo {
   export interface EventoRequerimiento {
     platos: Array<{ plato_id: string; nombre: string; precio_unitario: number; cantidad: number; subtotal: number }>;
     transportes: Array<{ transporte_id: string; lugar: string; tarifa_unitaria: number; cantidad: number; subtotal: number }>;
-    personal: Array<{ personal_costo_id: string; rol: string; tarifa_estimada_por_persona: number; cantidad: number; subtotal: number }>;
+    personal: Array<{ personal_costo_id: string; rol: string; tarifa_estimada_por_persona: number; cantidad: number; horas?: number | null; subtotal: number }>;
     menaje: Array<{ menaje_id: string; nombre: string; precio_alquiler: number; cantidad: number; subtotal: number }>;
     lugar: { nombre: string; direccion: string | null; ciudad: string | null; precio: number } | null;
     totalCotizacion: number;

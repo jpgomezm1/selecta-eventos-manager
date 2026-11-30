@@ -8,6 +8,7 @@ import type {
   LugarOption,
 } from "@/types/cotizador";
 import { parseLocalDate } from "@/lib/dateLocal";
+import { nombrePersonal, precioPorPersona, subtotalPersonal, totalPersonal } from "@/lib/cotizacionPersonal";
 
 const LOGO_URL = "https://storage.googleapis.com/cluvi/Selecta-Eventos/logo_selecta_nuevo.png";
 const IMG_HERO = "https://storage.googleapis.com/cluvi/Selecta-Eventos/image1_selecta.png";
@@ -181,13 +182,13 @@ export default function CotizacionPublica() {
 
   const computeTotal = (items: CotizacionItemsState) =>
     items.platos.reduce((a, p) => a + p.precio_unitario * p.cantidad, 0) +
-    items.personal.reduce((a, p) => a + p.tarifa_estimada_por_persona * p.cantidad, 0) +
+    totalPersonal(items.personal) +
     items.transportes.reduce((a, t) => a + t.tarifa_unitaria * t.cantidad, 0) +
     (items.menaje ?? []).reduce((a, m) => a + m.precio_alquiler * m.cantidad, 0);
 
   const computeSubtotales = (items: CotizacionItemsState) => ({
     platos: items.platos.reduce((a, p) => a + p.precio_unitario * p.cantidad, 0),
-    personal: items.personal.reduce((a, p) => a + p.tarifa_estimada_por_persona * p.cantidad, 0),
+    personal: totalPersonal(items.personal),
     transportes: items.transportes.reduce((a, t) => a + t.tarifa_unitaria * t.cantidad, 0),
     menaje: (items.menaje ?? []).reduce((a, m) => a + m.precio_alquiler * m.cantidad, 0),
   });
@@ -237,8 +238,8 @@ export default function CotizacionPublica() {
         {
           label: "Personal de servicio",
           items: current.items.personal.map((p) => ({
-            nombre: p.rol,
-            unitario: p.tarifa_estimada_por_persona,
+            nombre: nombrePersonal(p),
+            unitario: precioPorPersona(p),
             cantidad: p.cantidad,
           })),
           subtotal: subtotales.personal,

@@ -57,6 +57,7 @@ import { CotizacionChecklist } from "@/components/Cotizador/CotizacionChecklist"
 import { ShareDialog } from "@/components/Cotizador/ShareDialog";
 import { AuditTimeline } from "@/components/Cotizador/AuditTimeline";
 import { formatLocalDate } from "@/lib/dateLocal";
+import { nombrePersonal, precioPorPersona, subtotalPersonal, totalPersonal } from "@/lib/cotizacionPersonal";
 
 export default function CotizacionEditorPage() {
   const { id } = useParams();
@@ -156,7 +157,7 @@ export default function CotizacionEditorPage() {
       // Calcular total
       const total =
         clonedItems.platos.reduce((a, p) => a + p.precio_unitario * p.cantidad, 0) +
-        clonedItems.personal.reduce((a, p) => a + p.tarifa_estimada_por_persona * p.cantidad, 0) +
+        totalPersonal(clonedItems.personal) +
         clonedItems.transportes.reduce((a, t) => a + t.tarifa_unitaria * t.cantidad, 0) +
         (clonedItems.menaje ?? []).reduce((a, m) => a + m.precio_alquiler * m.cantidad, 0);
 
@@ -541,10 +542,7 @@ export default function CotizacionEditorPage() {
                             (a, p) => a + p.precio_unitario * p.cantidad,
                             0
                           ),
-                          personal: v.items.personal.reduce(
-                            (a, p) => a + p.tarifa_estimada_por_persona * p.cantidad,
-                            0
-                          ),
+                          personal: totalPersonal(v.items.personal),
                           transportes: v.items.transportes.reduce(
                             (a, t) => a + t.tarifa_unitaria * t.cantidad,
                             0

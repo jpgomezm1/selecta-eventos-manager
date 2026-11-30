@@ -56,6 +56,9 @@ import {
   FileText,
   Pencil,
 } from "lucide-react";
+import { nombrePersonal, precioPorPersona, subtotalPersonal, totalPersonal } from "@/lib/cotizacionPersonal";
+import { horasJornadaEvento } from "@/lib/horasTurno";
+import { cobraPorHora } from "@/lib/cotizacionPersonal";
 
 export default function VersionEditorWizard() {
   const { id, versionId } = useParams();
@@ -140,6 +143,12 @@ export default function VersionEditorWizard() {
 
   const version = data?.versiones.find((v) => v.id === versionId);
   const invitados = data?.cotizacion.numero_invitados ?? 0;
+  // Jornada del evento para cargos por hora (F0.2.1).
+  const horasEvento = horasJornadaEvento({
+    horaMontajeInicio: data?.cotizacion.hora_montaje_inicio ?? null,
+    horaInicio: data?.cotizacion.hora_inicio ?? null,
+    horaFin: data?.cotizacion.hora_fin ?? null,
+  });
 
   // El lugar vive a nivel cotización (no versión); aplica a todas. El total
   // sugerido del Resumen DEBE incluirlo para que el override del admin sea
@@ -153,7 +162,7 @@ export default function VersionEditorWizard() {
   // Subtotals
   const calcSubtotales = (it: CotizacionItemsState) => {
     const platosTotal = it.platos.reduce((a, p) => a + p.precio_unitario * p.cantidad, 0);
-    const personal = it.personal.reduce((a, p) => a + p.tarifa_estimada_por_persona * p.cantidad, 0);
+    const personal = totalPersonal(it.personal);
     const transportesTotal = it.transportes.reduce((a, t) => a + t.tarifa_unitaria * t.cantidad, 0);
     const menaje = (it.menaje ?? []).reduce((a, m) => a + m.precio_alquiler * m.cantidad, 0);
     return {
@@ -201,7 +210,14 @@ export default function VersionEditorWizard() {
         ...it,
         personal: [
           ...it.personal,
-          { personal_costo_id: p.id, rol: p.rol, tarifa_estimada_por_persona: Number(p.tarifa) || 0, cantidad: 1 },
+          {
+            personal_costo_id: p.id,
+            rol: p.rol,
+            tarifa_estimada_por_persona: Number(p.tarifa) || 0,
+            cantidad: 1,
+            modalidad_cobro: p.modalidad_cobro,
+            horas: cobraPorHora(p.modalidad_cobro) ? horasEvento : null,
+          },
         ],
       };
     });
@@ -462,8 +478,18 @@ export default function VersionEditorWizard() {
               personal_costo_id: p.personal_costo_id,
               cantidad: p.cantidad,
               asignados: p.asignados,
+              horas: p.horas,
             }))}
             onQtyChange={(itemId, qty) => updateQty("personal", itemId, qty)}
+            horasEvento={horasEvento}
+            onHorasChange={(itemId, horas) =>
+              mutate((it) => ({
+                ...it,
+                personal: it.personal.map((x) =>
+                  x.personal_costo_id === itemId ? { ...x, horas, horas_manual: horas != null } : x
+                ),
+              }))
+            }
             invitados={invitados}
             onToggleAsignacion={toggleAsignacion}
           />

@@ -139,7 +139,7 @@ export async function getCotizacionByShareToken(token: string): Promise<{
           .eq("cotizacion_version_id", v.id),
         supabase
           .from("cotizacion_personal_items")
-          .select("*, personal_costos_catalogo(rol)")
+          .select("*, personal_costos_catalogo(rol, modalidad_cobro)")
           .eq("cotizacion_version_id", v.id),
         supabase
           .from("cotizacion_menaje_items")
@@ -165,6 +165,7 @@ export async function getCotizacionByShareToken(token: string): Promise<{
           rol: x.personal_costos_catalogo?.rol || "Rol sin especificar",
           tarifa_estimada_por_persona: Number(x.tarifa_estimada_por_persona) || 0,
           cantidad: x.cantidad,
+          horas: x.horas != null ? Number(x.horas) : null,
         })),
         menaje: (me ?? []).map((x) => ({
           menaje_id: x.menaje_id,

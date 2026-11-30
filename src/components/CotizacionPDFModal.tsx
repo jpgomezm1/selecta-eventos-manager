@@ -15,7 +15,7 @@ interface CotizacionVersion {
   total_override?: number | null;
   items: {
     platos: Array<{ nombre: string; precio_unitario: number; cantidad: number }>;
-    personal: Array<{ rol: string; tarifa_estimada_por_persona: number; cantidad: number }>;
+    personal: Array<{ rol: string; tarifa_estimada_por_persona: number; cantidad: number; horas?: number | null }>;
     transportes: Array<{ lugar: string; tarifa_unitaria: number; cantidad: number }>;
   };
 }
