@@ -174,6 +174,14 @@ export type Database = {
       }
       cotizacion_lugares: {
         Row: {
+          acceso_camion: string | null
+          direccion_normalizada: string | null
+          horario_cargue: Json | null
+          lat: number | null
+          lng: number | null
+          notas_logistica: string | null
+          place_id: string | null
+          tiene_cocina: boolean | null
           capacidad_estimada: number | null
           ciudad: string | null
           cotizacion_id: string
@@ -186,6 +194,14 @@ export type Database = {
           precio_referencia: number | null
         }
         Insert: {
+          acceso_camion?: string | null
+          direccion_normalizada?: string | null
+          horario_cargue?: Json | null
+          lat?: number | null
+          lng?: number | null
+          notas_logistica?: string | null
+          place_id?: string | null
+          tiene_cocina?: boolean | null
           capacidad_estimada?: number | null
           ciudad?: string | null
           cotizacion_id: string
@@ -198,6 +214,14 @@ export type Database = {
           precio_referencia?: number | null
         }
         Update: {
+          acceso_camion?: string | null
+          direccion_normalizada?: string | null
+          horario_cargue?: Json | null
+          lat?: number | null
+          lng?: number | null
+          notas_logistica?: string | null
+          place_id?: string | null
+          tiene_cocina?: boolean | null
           capacidad_estimada?: number | null
           ciudad?: string | null
           cotizacion_id?: string
@@ -1484,6 +1508,14 @@ export type Database = {
       }
       lugares_catalogo: {
         Row: {
+          acceso_camion: string | null
+          direccion_normalizada: string | null
+          horario_cargue: Json | null
+          lat: number | null
+          lng: number | null
+          notas_logistica: string | null
+          place_id: string | null
+          tiene_cocina: boolean | null
           activo: boolean | null
           capacidad_estimada: number | null
           ciudad: string | null
@@ -1495,6 +1527,14 @@ export type Database = {
           precio_referencia: number | null
         }
         Insert: {
+          acceso_camion?: string | null
+          direccion_normalizada?: string | null
+          horario_cargue?: Json | null
+          lat?: number | null
+          lng?: number | null
+          notas_logistica?: string | null
+          place_id?: string | null
+          tiene_cocina?: boolean | null
           activo?: boolean | null
           capacidad_estimada?: number | null
           ciudad?: string | null
@@ -1506,6 +1546,14 @@ export type Database = {
           precio_referencia?: number | null
         }
         Update: {
+          acceso_camion?: string | null
+          direccion_normalizada?: string | null
+          horario_cargue?: Json | null
+          lat?: number | null
+          lng?: number | null
+          notas_logistica?: string | null
+          place_id?: string | null
+          tiene_cocina?: boolean | null
           activo?: boolean | null
           capacidad_estimada?: number | null
           ciudad?: string | null
@@ -2386,6 +2434,45 @@ export type Database = {
           fecha_limite?: string
           estado?: string
           factura_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      depositos: {
+        Row: {
+          id: string
+          nombre: string
+          tipo: string
+          direccion: string | null
+          lat: number | null
+          lng: number | null
+          horario: Json | null
+          es_base_camiones: boolean
+          notas: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          nombre: string
+          tipo: string
+          direccion?: string | null
+          lat?: number | null
+          lng?: number | null
+          horario?: Json | null
+          es_base_camiones?: boolean
+          notas?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          nombre?: string
+          tipo?: string
+          direccion?: string | null
+          lat?: number | null
+          lng?: number | null
+          horario?: Json | null
+          es_base_camiones?: boolean
+          notas?: string | null
           created_at?: string
         }
         Relationships: []

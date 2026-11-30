@@ -41,6 +41,9 @@ begin
   where c.id = x.menaje_id and x.perdido > 0;
   delete from public.menaje_movimientos where evento_id = any(v_eventos);
 
+  -- 3a. Pagos hechos a cuotas de estos eventos (sin factura no tienen a dónde ir)
+  delete from public.factura_abonos where cuota_id in (select id from public.evento_cuotas where evento_id = any(v_eventos));
+
   -- 3. Facturas de prueba (abonos en cascada)
   delete from public.facturas_venta
   where numero like 'E2E%'
