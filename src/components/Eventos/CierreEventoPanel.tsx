@@ -1,3 +1,5 @@
+import { useCan } from "@/hooks/useCan";
+import { FaltanteEvidencia } from "./FaltanteEvidencia";
 import { mensajeError } from "@/lib/errores";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -55,6 +57,7 @@ const money = (n: number) =>
 
 export default function CierreEventoPanel({ eventoId }: Props) {
   const { toast } = useToast();
+  const can = useCan();
   const [descargando, setDescargando] = useState(false);
 
   const { data: r, isLoading, error } = useQuery({
@@ -205,8 +208,17 @@ export default function CierreEventoPanel({ eventoId }: Props) {
                     <TableRow key={m.menaje_id}>
                       <TableCell>
                         <div className="font-medium">{m.nombre}</div>
-                        {m.notas && (
+                        {m.notas && m.evidencia.length === 0 && (
                           <div className="text-xs text-muted-foreground">{m.notas}</div>
+                        )}
+                        {perdido > 0 && (
+                          <div className="mt-1">
+                            <FaltanteEvidencia
+                              eventoId={eventoId}
+                              m={m}
+                              puedePedir={can(["admin", "comercial"]) && !r.estado.ya_facturado}
+                            />
+                          </div>
                         )}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{m.despachado}</TableCell>
