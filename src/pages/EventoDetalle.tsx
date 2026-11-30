@@ -1,3 +1,4 @@
+import { EncargadoSelector } from "@/components/Eventos/EncargadoSelector";
 import { CambioEventoDialog } from "@/components/Eventos/CambioEventoDialog";
 import { PlanPagosPanel } from "@/components/Eventos/PlanPagosPanel";
 import { EstadoEventoAcciones } from "@/components/Eventos/EstadoEventoAcciones";
@@ -53,6 +54,7 @@ type EventoHead = {
   hora_fin?: string | null;
   hora_montaje_inicio?: string | null;
   numero_invitados?: number | null;
+  encargado_id?: string | null;
 };
 
 async function getEventoHead(id: string): Promise<EventoHead> {
@@ -225,6 +227,11 @@ export default function EventoDetallePage() {
                 horaFin={head.hora_fin}
               />
             )}
+            <EncargadoSelector
+              eventoId={head.id}
+              encargadoId={head.encargado_id}
+              editable={can(["admin", "comercial"]) && head.estado !== "cerrado" && head.estado !== "cancelado"}
+            />
             <StatusPill tone={head.estado_liquidacion === "liquidado" ? "primary" : "warning"}>
               {head.estado_liquidacion === "liquidado" ? "Liquidado" : "Pendiente de liquidar"}
             </StatusPill>

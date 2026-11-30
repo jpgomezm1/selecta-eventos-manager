@@ -18,6 +18,8 @@ export interface ItemConteo {
 
 export interface ConteoPendiente {
   client_id: string;
+  /** "sitio" (al recoger) o "recepcion" (al llegar al evento, F1.4.2). Por defecto sitio. */
+  tipo?: "sitio" | "recepcion";
   remision_id: string;
   numero: string;
   nombre_evento: string;
