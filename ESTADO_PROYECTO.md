@@ -76,4 +76,4 @@ Ambas en estado **Pendiente** a propósito: permiten demostrar en vivo el compar
 - Typecheck (`npx tsc --noEmit -p tsconfig.app.json`) + `npm run lint` obligatorios tras cambios. Hay 6 errores preexistentes de `jspdf` (`getNumberOfPages`) — no deben crecer. No introducir `any` nuevos.
 - UI en español neutro (sin voseo). Migraciones se corren a mano en el SQL Editor de Supabase y se registran en `supabase/migrations/`.
 - **Toda función nueva del esquema `public` nace con `execute` concedido a `anon` y `authenticated`**, y `revoke ... from public` NO se los quita: hay que nombrar a `anon` explícitamente. Ya se coló dos veces.
-- Credenciales QA: `admin@selecta.testing` / `pruebas123`.
+- Credenciales QA: `admin@selecta.testing` (en el gestor de contraseñas del equipo).

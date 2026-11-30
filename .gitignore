@@ -40,3 +40,6 @@ dist-ssr
 !src/**/*.png
 !src/**/*.jpg
 !src/**/*.jpeg
+
+# Datos personales: nunca al repo (F0.1.1)
+file_excel/
