@@ -105,7 +105,7 @@ export function FunnelStats({ cotizaciones }: Props) {
             </span>
             <span className="h-3 w-px bg-border" />
             <span>
-              Win rate{" "}
+              Tasa de cierre{" "}
               <span className="font-medium text-primary">{stats.winRate.toFixed(0)}%</span>
             </span>
           </div>

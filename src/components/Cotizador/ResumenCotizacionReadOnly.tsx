@@ -159,7 +159,7 @@ export function ResumenCotizacionReadOnly({
           <div className="text-center py-12 space-y-3">
             <Sparkles className="h-8 w-8 mx-auto text-muted-foreground" strokeWidth={1.5} />
             <div>
-              <h3 className="font-serif text-lg text-foreground mb-1">Versión sin elementos</h3>
+              <h3 className="font-serif text-lg text-foreground mb-1">Opción sin elementos</h3>
               <p className="text-sm text-muted-foreground">
                 Esta versión aún no tiene elementos asignados
               </p>

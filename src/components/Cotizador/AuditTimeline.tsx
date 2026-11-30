@@ -24,7 +24,7 @@ const FIELD_LABEL: Record<string, string> = {
   is_definitiva: "Marca de definitiva",
   total_cotizado: "Total cabecera",
   numero_invitados: "Número de invitados",
-  created: "Versión creada",
+  created: "Opción creada",
 };
 
 function formatMoney(n: number | null | undefined): string {
@@ -64,8 +64,8 @@ function describeChange(entry: AuditEntry): { icon: typeof DollarSign; text: str
   }
   if (entry.field === "is_definitiva") {
     return entry.new_value
-      ? { icon: CheckCircle2, text: "Marcó esta versión como definitiva" }
-      : { icon: CheckCircle2, text: "Desmarcó la versión como definitiva" };
+      ? { icon: CheckCircle2, text: "Marcó esta opción como definitiva" }
+      : { icon: CheckCircle2, text: "Desmarcó la opción como definitiva" };
   }
   if (entry.field === "nombre_opcion") {
     return {

@@ -323,7 +323,7 @@ export default function VersionEditorWizard() {
     onSuccess: () => {
       toast({
         title: "Cambios guardados",
-        description: "La versión ha sido actualizada exitosamente.",
+        description: "La opción se actualizó.",
       });
       qc.invalidateQueries({ queryKey: ["cotizacion", id] });
       nav(`/cotizaciones/${id}`);
@@ -401,7 +401,7 @@ export default function VersionEditorWizard() {
       <div className="flex items-center justify-center h-64">
         <div className="flex flex-col items-center space-y-4">
           <div className="w-8 h-8 rounded-full bg-muted/70 animate-pulse" />
-          <p className="text-sm text-muted-foreground">Cargando versión...</p>
+          <p className="text-sm text-muted-foreground">Cargando opción…</p>
         </div>
       </div>
     );
@@ -413,7 +413,7 @@ export default function VersionEditorWizard() {
         <div className="flex flex-col items-center space-y-4 text-center">
           <FileText className="h-8 w-8 text-destructive" strokeWidth={1.5} />
           <h3 className="text-lg font-semibold text-foreground">Error al cargar</h3>
-          <p className="text-sm text-muted-foreground">No se pudo obtener la versión de la cotización</p>
+          <p className="text-sm text-muted-foreground">No se pudo cargar esta opción de la cotización</p>
           <Button onClick={() => nav(`/cotizaciones/${id}`)} variant="outline">
             <ArrowLeft className="h-4 w-4 mr-2" />
             Volver a la cotización
@@ -448,7 +448,7 @@ export default function VersionEditorWizard() {
     <div className="pb-28 space-y-6">
       {/* Header */}
       <PageHeader
-        kicker={`Editar versión · ${data.cotizacion.nombre_cotizacion}`}
+        kicker={`Editar opción · ${data.cotizacion.nombre_cotizacion}`}
         title={
           editingName ? (
             <Input
@@ -465,7 +465,7 @@ export default function VersionEditorWizard() {
             <button
               type="button"
               onClick={() => setEditingName(true)}
-              aria-label="Editar nombre de versión"
+              aria-label="Editar nombre de la opción"
               className="group inline-flex items-center gap-2 text-left transition-colors hover:text-primary"
             >
               {versionName || version.nombre_opcion}

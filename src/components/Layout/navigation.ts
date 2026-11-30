@@ -40,7 +40,7 @@ export const navSections: NavSection[] = [
     items: [
       { title: "Panorama", url: "/panorama", icon: LayoutDashboard, match: /^\/panorama/ },
       { title: "Eventos", url: "/eventos", icon: Calendar, match: /^\/eventos/ },
-      { title: "Pipeline", url: "/pipeline", icon: TrendingUp, match: /^\/pipeline/, roles: ACCESO.pipeline },
+      { title: "Embudo comercial", url: "/pipeline", icon: TrendingUp, match: /^\/pipeline/, roles: ACCESO.pipeline },
       { title: "Cotizaciones", url: "/cotizaciones", icon: FileText, match: /^\/cotizaciones|^\/cotizador/, roles: ACCESO.cotizacionesVer },
     ],
   },
@@ -63,8 +63,8 @@ export const navSections: NavSection[] = [
     items: [
       { title: "Producción", url: "/cocina", icon: ChefHat, match: /^\/cocina/, roles: ACCESO.produccion },
       { title: "Recetario", url: "/recetario", icon: CookingPot, match: /^\/recetario/, roles: ACCESO.recetario },
-      { title: "Inventario", url: "/inventario", icon: Warehouse, match: /^\/inventario/, roles: ACCESO.inventario },
-      { title: "Menaje", url: "/bodega", icon: Boxes, match: /^\/bodega/, roles: ACCESO.bodega },
+      { title: "Insumos", url: "/inventario", icon: Warehouse, match: /^\/inventario/, roles: ACCESO.inventario },
+      { title: "Bodega", url: "/bodega", icon: Boxes, match: /^\/bodega/, roles: ACCESO.bodega },
     ],
   },
   {
