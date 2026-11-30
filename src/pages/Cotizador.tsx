@@ -842,7 +842,7 @@ export default function Cotizador() {
           <span className="flex-1">
             Tienes una cotización sin guardar
             {borradorPendiente.valores?.nombre_cotizacion ? ` ("${borradorPendiente.valores.nombre_cotizacion}")` : ""} de{" "}
-            {new Date(borradorPendiente.ts).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}.
+            {new Date(borradorPendiente.ts).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}
           </span>
           <Button size="sm" onClick={recuperarBorrador}>
             Recuperar
