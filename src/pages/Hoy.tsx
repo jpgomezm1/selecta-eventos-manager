@@ -98,6 +98,9 @@ function TarjetaEvento({ e }: { e: EventoDelDia }) {
             <Link to={`/conteo/${e.remision.id}`}><ClipboardCheck className="mr-2 h-4 w-4" />Contar al recoger</Link>
           </Button>
         )}
+        <Button asChild variant="outline" className="h-11">
+          <Link to={`/eventos/${e.id}?tab=consumos`}>Consumos, compras e incidentes</Link>
+        </Button>
         <Button asChild variant="ghost" className="h-11">
           <Link to={`/eventos/${e.id}`}>Ver el evento</Link>
         </Button>

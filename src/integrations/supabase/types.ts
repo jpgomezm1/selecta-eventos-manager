@@ -2789,6 +2789,99 @@ export type Database = {
         }
         Relationships: []
       }
+      evento_compras_emergencia: {
+        Row: {
+          id: string
+          evento_id: string
+          descripcion: string
+          proveedor: string | null
+          monto: number
+          causa: string
+          pagado_por: string
+          pago_empresa: boolean
+          reembolso_estado: string
+          foto_path: string | null
+          costo_id: string | null
+          cargo_id: string | null
+          registrado_por: string | null
+          reembolsado_por: string | null
+          reembolsado_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          evento_id: string
+          descripcion: string
+          proveedor?: string | null
+          monto: number
+          causa: string
+          pagado_por: string
+          pago_empresa?: boolean
+          reembolso_estado?: string
+          foto_path?: string | null
+          costo_id?: string | null
+          cargo_id?: string | null
+          registrado_por?: string | null
+          reembolsado_por?: string | null
+          reembolsado_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          evento_id?: string
+          descripcion?: string
+          proveedor?: string | null
+          monto?: number
+          causa?: string
+          pagado_por?: string
+          pago_empresa?: boolean
+          reembolso_estado?: string
+          foto_path?: string | null
+          costo_id?: string | null
+          cargo_id?: string | null
+          registrado_por?: string | null
+          reembolsado_por?: string | null
+          reembolsado_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      evento_incidentes: {
+        Row: {
+          id: string
+          evento_id: string
+          descripcion: string
+          causa: string
+          responsable: string | null
+          gravedad: string
+          foto_path: string | null
+          registrado_por: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          evento_id: string
+          descripcion: string
+          causa: string
+          responsable?: string | null
+          gravedad?: string
+          foto_path?: string | null
+          registrado_por?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          evento_id?: string
+          descripcion?: string
+          causa?: string
+          responsable?: string | null
+          gravedad?: string
+          foto_path?: string | null
+          registrado_por?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
@@ -3025,6 +3118,10 @@ export type Database = {
         Args: { p_orden_id: string }
         Returns: string
       }
+      fn_marcar_reembolso: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       fn_marcar_solicitud_lista: {
         Args: { p_solicitud_id: string }
         Returns: Json
@@ -3053,9 +3150,17 @@ export type Database = {
         Args: { p_evento_id: string; p_invitados: number }
         Returns: Json
       }
+      fn_registrar_compra_emergencia: {
+        Args: { p_evento_id: string; p_descripcion: string; p_monto: number; p_causa: string; p_pagado_por: string; p_pago_empresa?: boolean; p_proveedor?: string | null; p_foto_path?: string | null }
+        Returns: string
+      }
       fn_registrar_conteo: {
         Args: { p_client_id: string; p_remision_id: string; p_tipo: string; p_items: Json; p_contado_nombre: string; p_cliente_nombre: string | null; p_firma_cliente: string | null; p_cliente_acepta: boolean; p_contado_at: string; p_observaciones?: string | null }
         Returns: Json
+      }
+      fn_registrar_incidente: {
+        Args: { p_evento_id: string; p_descripcion: string; p_causa: string; p_responsable?: string | null; p_gravedad?: string; p_foto_path?: string | null }
+        Returns: string
       }
       fn_reporte_facturacion_evento: {
         Args: { p_evento_id: string }
