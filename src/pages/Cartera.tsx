@@ -1,10 +1,11 @@
+import { ComisionesPanel } from "@/components/Cartera/ComisionesPanel";
 import { BandejaCobranza } from "@/components/Cartera/BandejaCobranza";
 import { BandejaFacturasCorreo } from "@/components/Cartera/BandejaFacturasCorreo";
 import { CarteraPorComercial, SIN_COMERCIAL } from "@/components/Cartera/CarteraPorComercial";
 import { EstadoError } from "@/components/EstadoError";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FileSpreadsheet, Inbox, LayoutList, Mail, Plus, Send, Table2, Upload } from "lucide-react";
+import { FileSpreadsheet, Inbox, LayoutList, Mail, Percent, Plus, Send, Table2, Upload } from "lucide-react";
 
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -135,7 +136,7 @@ export default function CarteraPage() {
       </div>
 
       <Tabs defaultValue="resumen" className="w-full">
-        <TabsList className="grid h-auto w-full max-w-5xl grid-cols-2 bg-muted/60 p-1 sm:grid-cols-6">
+        <TabsList className="grid h-auto w-full max-w-6xl grid-cols-2 bg-muted/60 p-1 sm:grid-cols-4 lg:grid-cols-7">
           <TabsTrigger
             value="resumen"
             className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
@@ -174,6 +175,12 @@ export default function CarteraPage() {
               <Send className="h-3.5 w-3.5" strokeWidth={1.75} /> Cobranza
             </TabsTrigger>
           )}
+          <TabsTrigger
+            value="comisiones"
+            className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+          >
+            <Percent className="h-3.5 w-3.5" strokeWidth={1.75} /> Comisiones
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="resumen" className="mt-6">
@@ -236,6 +243,11 @@ export default function CarteraPage() {
             <BandejaCobranza />
           </TabsContent>
         )}
+
+        {/* F1.6.5 · comisiones (el comercial ve las suyas) */}
+        <TabsContent value="comisiones" className="mt-6">
+          <ComisionesPanel />
+        </TabsContent>
       </Tabs>
 
       <AbonoDialog factura={abonando} onClose={() => setAbonando(null)} />
