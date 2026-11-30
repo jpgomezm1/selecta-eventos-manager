@@ -1,3 +1,4 @@
+import { ImpactoCambio, type Impacto as ImpactoTipo } from "@/components/Eventos/ImpactoCambio";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
@@ -94,7 +95,11 @@ export default function AprobacionesPage() {
         </Badge>
       </div>
       <p className="text-sm text-foreground">{a.motivo}</p>
-      <Impacto a={a} />
+      {a.tipo === "cambio_tardio" ? (
+        <ImpactoCambio impacto={a.impacto as unknown as ImpactoTipo} />
+      ) : (
+        <Impacto a={a} />
+      )}
       {a.estado !== "pendiente" && (
         <p className="text-xs text-muted-foreground">
           {ESTADO[a.estado].label} por {nombre(a.resuelto_por)}

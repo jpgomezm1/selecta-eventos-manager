@@ -1298,6 +1298,7 @@ export type Database = {
       }
       eventos: {
         Row: {
+          numero_invitados: number | null
           alcance: string | null
           empresa_emisora_id: string | null
           estado: string
@@ -1320,6 +1321,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          numero_invitados?: number | null
           alcance?: string | null
           empresa_emisora_id?: string | null
           estado?: string
@@ -1342,6 +1344,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          numero_invitados?: number | null
           alcance?: string | null
           empresa_emisora_id?: string | null
           estado?: string
@@ -2576,6 +2579,42 @@ export type Database = {
         }
         Relationships: []
       }
+      evento_versiones: {
+        Row: {
+          id: string
+          evento_id: string
+          numero: number
+          snapshot: Json
+          cambio: Json
+          impacto: Json
+          motivo: string | null
+          autor: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          evento_id: string
+          numero: number
+          snapshot: Json
+          cambio: Json
+          impacto?: Json
+          motivo?: string | null
+          autor?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          evento_id?: string
+          numero?: number
+          snapshot?: Json
+          cambio?: Json
+          impacto?: Json
+          motivo?: string | null
+          autor?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
@@ -2700,6 +2739,10 @@ export type Database = {
         Args: { p_evento_id: string }
         Returns: number
       }
+      fn_impacto_cambio_evento: {
+        Args: { p_evento_id: string; p_cambio: Json }
+        Returns: Json
+      }
       fn_inventario_movimiento_confirmar: {
         Args: { p_movimiento_id: string }
         Returns: {
@@ -2782,6 +2825,10 @@ export type Database = {
       }
       fn_solicitar_aprobacion: {
         Args: { p_tipo: string; p_entidad: string; p_entidad_id: string; p_motivo: string; p_payload?: Json; p_impacto?: Json }
+        Returns: string
+      }
+      fn_solicitar_cambio_evento: {
+        Args: { p_evento_id: string; p_cambio: Json; p_motivo: string }
         Returns: string
       }
       fn_total_version: {

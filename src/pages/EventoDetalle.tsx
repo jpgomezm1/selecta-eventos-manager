@@ -1,3 +1,4 @@
+import { CambioEventoDialog } from "@/components/Eventos/CambioEventoDialog";
 import { PlanPagosPanel } from "@/components/Eventos/PlanPagosPanel";
 import { EstadoEventoAcciones } from "@/components/Eventos/EstadoEventoAcciones";
 import type { EstadoEvento } from "@/lib/estadosEvento";
@@ -51,6 +52,7 @@ type EventoHead = {
   hora_inicio?: string | null;
   hora_fin?: string | null;
   hora_montaje_inicio?: string | null;
+  numero_invitados?: number | null;
 };
 
 async function getEventoHead(id: string): Promise<EventoHead> {
@@ -214,6 +216,15 @@ export default function EventoDetallePage() {
               horaMontaje={head.hora_montaje_inicio}
               fechaEvento={head.fecha_evento}
             />
+            {["tentativo", "confirmado", "congelado"].includes(head.estado ?? "") && can(["admin", "comercial"]) && (
+              <CambioEventoDialog
+                eventoId={head.id}
+                estado={head.estado ?? ""}
+                invitados={head.numero_invitados}
+                horaInicio={head.hora_inicio}
+                horaFin={head.hora_fin}
+              />
+            )}
             <StatusPill tone={head.estado_liquidacion === "liquidado" ? "primary" : "warning"}>
               {head.estado_liquidacion === "liquidado" ? "Liquidado" : "Pendiente de liquidar"}
             </StatusPill>
