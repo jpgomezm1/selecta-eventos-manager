@@ -18,10 +18,11 @@ export interface DatosRentabilidad {
   /** Precio del lugar, que no se copia a las tablas de requerimiento. */
   precioLugar: number;
   consumosAdicionales: Array<{ plato_id: string | null; cantidad: number; subtotal: number }>;
+  menajeNoDespachado: number;
 }
 
 export async function getDatosRentabilidad(eventoId: string): Promise<DatosRentabilidad> {
-  const [platos, personal, menaje, transporte, pagos, costos, evento, cargos] = await Promise.all([
+  const [platos, personal, menaje, transporte, pagos, costos, evento, cargos, reporte] = await Promise.all([
     supabase
       .from("evento_requerimiento_platos")
       .select("plato_id,cantidad,subtotal")
@@ -54,6 +55,8 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
       .from("evento_cargos_adicionales")
       .select("plato_id,cantidad,subtotal")
       .eq("evento_id", eventoId),
+    // El cierre ya calcula el menaje que no salió: la rentabilidad usa el mismo número.
+    supabase.rpc("fn_reporte_facturacion_evento", { p_evento_id: eventoId }),
   ]);
 
   const primerError =
@@ -64,7 +67,8 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
     pagos.error ??
     costos.error ??
     evento.error ??
-    cargos.error;
+    cargos.error ??
+    reporte.error;
   if (primerError) throw primerError;
 
   type LugarRow = { precio_referencia?: number | null; es_seleccionado?: boolean; orden?: number };
@@ -106,6 +110,9 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
       estado_pago: c.estado_pago as EstadoPagoCosto,
     })),
     imprevistoPct: Number(evento.data?.imprevisto_pct ?? 0),
+    menajeNoDespachado: Number(
+      ((reporte.data ?? {}) as { menaje_no_despachado?: number }).menaje_no_despachado ?? 0
+    ),
     consumosAdicionales: (cargos.data ?? []).map((c) => ({
       plato_id: c.plato_id ?? null,
       cantidad: Number(c.cantidad),

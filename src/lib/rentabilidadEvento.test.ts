@@ -56,3 +56,18 @@ describe("rentabilidad del evento", () => {
     expect(r.costosFaltantes[0]).toMatch(/Personal/);
   });
 });
+
+describe("rentabilidad cuadra con el cierre", () => {
+  it("resta el menaje que no salió y marca el menaje sin costo como faltante", () => {
+    const r = calcularRentabilidad({
+      ...base,
+      menaje: [{ subtotal: 2_000_000 }],
+      totalCotizado: 8_000_000,
+      menajeNoDespachado: 500_000,
+      consumosAdicionales: [{ plato_id: "p1", cantidad: 5, subtotal: 32_500 }],
+    });
+    expect(r.ingresos.total).toBe(8_000_000 - 500_000 + 32_500);
+    expect(r.costosFaltantes).toContain("Menaje (cobrado, sin costo de lavado, alquiler o reposición)");
+    expect(r.semaforo).toBe("parcial");
+  });
+});

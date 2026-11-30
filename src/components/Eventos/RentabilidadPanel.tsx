@@ -98,6 +98,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       precioLugar: data.precioLugar,
       consumosAdicionales: data.consumosAdicionales,
       personalSinLiquidar: data.pagosPersonal.filter((p) => p.pago_calculado == null).length,
+      menajeNoDespachado: data.menajeNoDespachado,
     });
   }, [data, platoIngredientes]);
 
@@ -291,6 +292,17 @@ export default function RentabilidadPanel({ eventoId }: Props) {
               </div>
             )}
 
+            {rent.ingresos.menajeNoDespachado > 0 && (
+              <div className="flex justify-between border-b border-border pb-2">
+                <dt className="text-muted-foreground">
+                  Menaje que no salió <span className="text-xs">· no se cobra</span>
+                </dt>
+                <dd className="tabular-nums text-destructive">
+                  {fmt(-rent.ingresos.menajeNoDespachado)}
+                </dd>
+              </div>
+            )}
+
             {rent.ingresos.consumos > 0 && (
               <div className="flex justify-between border-b border-border pb-2">
                 <dt className="text-muted-foreground">
@@ -301,7 +313,11 @@ export default function RentabilidadPanel({ eventoId }: Props) {
             )}
 
             <div className="flex justify-between pt-1 font-medium">
-              <dt>{rent.ingresos.consumos > 0 ? "Total a cobrar" : "Total cotizado"}</dt>
+              <dt>
+                {rent.ingresos.consumos > 0 || rent.ingresos.menajeNoDespachado > 0
+                  ? "Total a cobrar"
+                  : "Total cotizado"}
+              </dt>
               <dd className="tabular-nums">{fmt(rent.ingresos.total)}</dd>
             </div>
           </dl>

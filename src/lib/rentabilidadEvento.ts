@@ -69,6 +69,8 @@ export interface IngresosEvento {
   ajuste: number;
   /** Consumos adicionales cobrados durante el evento (evento_cargos_adicionales). */
   consumos: number;
+  /** Alquiler del menaje cotizado que no salió de bodega (se resta, como en el cierre). */
+  menajeNoDespachado: number;
   /** Lo que realmente se le cobra al cliente: total cotizado + consumos adicionales. */
   total: number;
 }
@@ -173,6 +175,8 @@ export function calcularRentabilidad(input: {
   consumosAdicionales?: ConsumoAdicional[];
   /** Cantidad de personas asignadas al evento sin pago liquidado. */
   personalSinLiquidar?: number;
+  /** Del reporte de facturación: menaje cotizado que no se despachó. */
+  menajeNoDespachado?: number;
 }): Rentabilidad {
   const consumosAdicionales = input.consumosAdicionales ?? [];
   const lineas = {
@@ -193,12 +197,15 @@ export function calcularRentabilidad(input: {
   const usaCotizado = Number(input.totalCotizado) > 0;
   const totalCotizado = usaCotizado ? Number(input.totalCotizado) : sumaLineas;
   const consumos = sumarSubtotales(consumosAdicionales);
+  const menajeNoDespachado = Number(input.menajeNoDespachado) || 0;
 
   const ingresos: IngresosEvento = {
     ...lineas,
     ajuste: totalCotizado - sumaLineas,
     consumos,
-    total: totalCotizado + consumos,
+    menajeNoDespachado,
+    // Mismo total que el cierre: cotizado − menaje que no salió + consumos.
+    total: totalCotizado - menajeNoDespachado + consumos,
   };
 
   const costoPlatos = (items: Array<{ plato_id: string | null; cantidad: number }>) =>
@@ -244,6 +251,8 @@ export function calcularRentabilidad(input: {
     input.costosManuales.some((c) => c.categoria === categoria && Number(c.monto) > 0);
   if (lineas.transporte > 0 && !tieneManual("Transporte y fletes"))
     costosFaltantes.push("Transporte (cobrado, sin costo cargado)");
+  if (lineas.menaje > 0 && !tieneManual("Alquiler de menaje"))
+    costosFaltantes.push("Menaje (cobrado, sin costo de lavado, alquiler o reposición)");
 
   let semaforo: Rentabilidad["semaforo"];
   if (margen === null || costos.total === 0) {
