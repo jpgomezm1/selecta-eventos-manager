@@ -60,6 +60,7 @@ export function AlertasPanel() {
           )
         `
         )
+        .neq("estado", "cancelado") // F0.5.8
         .gte("fecha_evento", new Date().toISOString().split("T")[0])
         .order("fecha_evento", { ascending: true });
 

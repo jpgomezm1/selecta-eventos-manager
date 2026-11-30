@@ -85,6 +85,7 @@ export function ProximosEventos() {
           )
         `
         )
+        .neq("estado", "cancelado") // F0.5.8
         .gte("fecha_evento", hoy.toISOString().split("T")[0])
         .lte("fecha_evento", fechaFin.toISOString().split("T")[0])
         .order("fecha_evento", { ascending: true });
@@ -132,6 +133,7 @@ export function ProximosEventos() {
           )
         `
         )
+        .neq("estado", "cancelado") // F0.5.8
         .eq("evento_personal.personal_id", empleadoSeleccionado.id)
         .gte("fecha_evento", new Date().toISOString().split("T")[0])
         .lte("fecha_evento", fechaFin.toISOString().split("T")[0])
