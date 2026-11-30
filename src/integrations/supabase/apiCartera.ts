@@ -101,6 +101,7 @@ export async function listFacturas(empresaId?: string | null): Promise<FacturaCa
     edad_dias: num(f.edad_dias),
     dias_mora: num(f.dias_mora),
     dias_credito: num(f.dias_credito),
+    retenido: num(f.retenido),
   }));
 }
 
@@ -178,6 +179,22 @@ export interface AbonoInput {
   metodo?: string | null;
   referencia?: string | null;
   notas?: string | null;
+  tipo?: import("@/types/cartera").TipoAbono;
+  certificado_path?: string | null;
+}
+
+/** F1.5.5 · certificado de retención (bucket soportes-pago). */
+export async function subirCertificadoRetencion(facturaId: string, archivo: File): Promise<string> {
+  const ext = (archivo.name.split(".").pop() || "pdf").toLowerCase();
+  const ruta = `retenciones/${facturaId}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from("soportes-pago").upload(ruta, archivo, { contentType: archivo.type || undefined });
+  if (error) throw error;
+  return ruta;
+}
+
+export async function urlCertificado(ruta: string): Promise<string | null> {
+  const { data, error } = await supabase.storage.from("soportes-pago").createSignedUrl(ruta, 600);
+  return error ? null : data.signedUrl;
 }
 
 export async function registrarAbono(input: AbonoInput): Promise<void> {

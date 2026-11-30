@@ -246,6 +246,34 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
   pdf.setTextColor(...colors.white);
   pdf.text(formatCurrency(r.total_a_facturar), pageWidth - 20, y + 9.5, { align: 'right' });
 
+  // F1.5.1 · prefactura: IVA, anticipos y saldo
+  if (r.prefactura) {
+    const p = r.prefactura;
+    y += 20;
+    if (y > pageHeight - 50) { pdf.addPage(); createHeader(); y = 56; }
+    const filas: Array<[string, string]> = [
+      ['Subtotal', formatCurrency(p.subtotal)],
+      [p.modo_iva === 'incluido' ? `IVA ${p.iva_pct}% (incluido)` : p.modo_iva === 'no_aplica' ? 'IVA (no aplica)' : `IVA ${p.iva_pct}%`,
+       p.modo_iva === 'no_aplica' ? '—' : formatCurrency(p.iva)],
+      ['Total', formatCurrency(p.total)],
+      ['Anticipos abonados', `− ${formatCurrency(p.anticipos)}`],
+      ['Saldo a cobrar', formatCurrency(p.saldo)],
+    ];
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(9);
+    pdf.setTextColor(...colors.darkText);
+    pdf.text(p.lista ? 'PREFACTURA (lista para facturar)' : 'PREFACTURA (preliminar: el evento no está cerrado)', 15, y);
+    y += 6;
+    filas.forEach(([k, v], i) => {
+      const fuerte = i === 2 || i === 4;
+      pdf.setFont('helvetica', fuerte ? 'bold' : 'normal');
+      pdf.setFontSize(9);
+      pdf.text(k, 20, y);
+      pdf.text(v, pageWidth - 20, y, { align: 'right' });
+      y += 6;
+    });
+  }
+
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(7);
   pdf.setTextColor(...colors.lightText);

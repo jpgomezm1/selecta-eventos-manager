@@ -68,6 +68,19 @@ export interface CargoEnReporte {
   notas: string | null;
 }
 
+/** F1.5.1 · prefactura: IVA según el modo de la cotización, anticipos y saldo. */
+export interface Prefactura {
+  modo_iva: string;
+  iva_pct: number;
+  subtotal: number;
+  iva: number;
+  total: number;
+  anticipos: number;
+  saldo: number;
+  lista: boolean;
+  estado_evento: string | null;
+}
+
 export interface ReporteFacturacion {
   evento: {
     id: string;
@@ -82,6 +95,7 @@ export interface ReporteFacturacion {
   menaje_no_despachado: number;
   menaje_no_despachado_items: { nombre: string; no_despachado: number; valor: number }[];
   menaje_perdido: number;
+  prefactura: Prefactura | null;
   /** F1.3.10 · lo que se aprobó no cobrar. */
   menaje_exonerado: number;
   /** Lo que se consumió de más durante el evento. */
@@ -117,6 +131,22 @@ export async function getReporteFacturacion(eventoId: string): Promise<ReporteFa
       valor: num(m.valor),
     })),
     menaje_perdido: num(raw.menaje_perdido),
+    prefactura: raw.prefactura
+      ? (() => {
+          const p = raw.prefactura as Record<string, unknown>;
+          return {
+            modo_iva: String(p.modo_iva ?? "sumado_indicado"),
+            iva_pct: num(p.iva_pct),
+            subtotal: num(p.subtotal),
+            iva: num(p.iva),
+            total: num(p.total),
+            anticipos: num(p.anticipos),
+            saldo: num(p.saldo),
+            lista: Boolean(p.lista),
+            estado_evento: (p.estado_evento as string) ?? null,
+          };
+        })()
+      : null,
     menaje_exonerado: num(raw.menaje_exonerado),
     consumos_adicionales: num(raw.consumos_adicionales),
     total_a_facturar: num(raw.total_a_facturar),
