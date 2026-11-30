@@ -1,3 +1,6 @@
+import { NotificacionesBoton } from "./NotificacionesBoton";
+import { contarAprobacionesPendientes } from "@/integrations/supabase/apiAprobaciones";
+import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { LogOut, ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
@@ -44,6 +47,12 @@ export function AppSidebar() {
       return next;
     });
   const primaryRole = roles[0];
+  // F0.4.5 · solicitudes pendientes (la RLS solo deja ver las que le tocan)
+  const { data: pendientes = 0 } = useQuery({
+    queryKey: ["aprobaciones-pendientes"],
+    queryFn: contarAprobacionesPendientes,
+    refetchInterval: 60_000,
+  });
   const estaPlegada = (section: { label: string; items: NavItem[] }) =>
     plegadas.includes(section.label) && !section.items.some((i) => i.match?.test(location.pathname));
 
@@ -96,6 +105,17 @@ export function AppSidebar() {
           strokeWidth={active ? 2 : 1.75}
         />
         {!isCollapsed && <span className="truncate tracking-tight">{item.title}</span>}
+        {item.url === "/aprobaciones" && pendientes > 0 && (
+          <span
+            aria-label={`${pendientes} pendientes`}
+            className={cn(
+              "rounded-full bg-warning px-1.5 text-[10px] font-semibold leading-4 text-warning-foreground tabular-nums",
+              isCollapsed ? "absolute -right-1 -top-1" : "ml-auto"
+            )}
+          >
+            {pendientes}
+          </span>
+        )}
         {!isCollapsed && active && (
           <span className="ml-auto h-1 w-1 rounded-full bg-sidebar-primary-foreground/60" />
         )}
@@ -287,6 +307,8 @@ export function AppSidebar() {
               </TooltipContent>
             </Tooltip>
           )}
+
+          <NotificacionesBoton compacto={isCollapsed} />
 
           <Tooltip delayDuration={0}>
             <TooltipTrigger asChild>

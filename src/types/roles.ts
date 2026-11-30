@@ -79,6 +79,7 @@ export const ACCESO = {
   recetarioCrearPlato: ["admin", "produccion"],
   produccion: ["admin", "produccion", "compras"],
   catalogos: ["admin"],
+  parametros: ["admin", "finanzas"],
   usuarios: ["admin"],
 } satisfies Record<string, UserRole[]>;
 

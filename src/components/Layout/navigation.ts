@@ -13,6 +13,8 @@ import {
   Truck,
   LayoutDashboard,
   ShieldCheck,
+  Stamp,
+  Settings2,
   type LucideIcon,
 } from "lucide-react";
 import { ACCESO, hasAnyRole, type UserRole } from "@/types/roles";
@@ -68,6 +70,8 @@ export const navSections: NavSection[] = [
   {
     label: "Ajustes",
     items: [
+      { title: "Aprobaciones", url: "/aprobaciones", icon: Stamp, match: /^\/aprobaciones/ },
+      { title: "Parámetros", url: "/parametros", icon: Settings2, match: /^\/parametros/, roles: ACCESO.parametros },
       { title: "Catálogos", url: "/catalogos", icon: SlidersHorizontal, match: /^\/catalogos/, roles: ACCESO.catalogos },
       { title: "Usuarios", url: "/usuarios", icon: ShieldCheck, match: /^\/usuarios/, roles: ACCESO.usuarios },
     ],

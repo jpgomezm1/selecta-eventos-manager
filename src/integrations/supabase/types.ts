@@ -2159,6 +2159,156 @@ export type Database = {
         }
         Relationships: []
       }
+      parametros: {
+        Row: {
+          id: string
+          clave: string
+          valor: Json
+          alcance: string
+          alcance_id: string | null
+          area: string
+          descripcion: string
+          unidad: string | null
+          valor_por_defecto: Json
+          vigente_desde: string
+          actualizado_por: string | null
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          clave: string
+          valor: Json
+          alcance?: string
+          alcance_id?: string | null
+          area: string
+          descripcion: string
+          unidad?: string | null
+          valor_por_defecto: Json
+          vigente_desde?: string
+          actualizado_por?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          clave?: string
+          valor?: Json
+          alcance?: string
+          alcance_id?: string | null
+          area?: string
+          descripcion?: string
+          unidad?: string | null
+          valor_por_defecto?: Json
+          vigente_desde?: string
+          actualizado_por?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      parametros_historial: {
+        Row: {
+          id: number
+          parametro_id: string
+          valor_anterior: Json | null
+          valor_nuevo: Json
+          cambiado_por: string | null
+          cambiado_at: string
+        }
+        Insert: {
+          id?: number
+          parametro_id: string
+          valor_anterior?: Json | null
+          valor_nuevo: Json
+          cambiado_por?: string | null
+          cambiado_at?: string
+        }
+        Update: {
+          id?: number
+          parametro_id?: string
+          valor_anterior?: Json | null
+          valor_nuevo?: Json
+          cambiado_por?: string | null
+          cambiado_at?: string
+        }
+        Relationships: []
+      }
+      notificaciones: {
+        Row: {
+          id: string
+          user_id: string
+          titulo: string
+          cuerpo: string | null
+          enlace: string | null
+          leida_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          titulo: string
+          cuerpo?: string | null
+          enlace?: string | null
+          leida_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          titulo?: string
+          cuerpo?: string | null
+          enlace?: string | null
+          leida_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      aprobaciones: {
+        Row: {
+          id: string
+          tipo: string
+          entidad: string
+          entidad_id: string
+          payload: Json
+          motivo: string
+          impacto: Json
+          estado: string
+          solicitado_por: string | null
+          solicitado_at: string
+          resuelto_por: string | null
+          resuelto_at: string | null
+          comentario: string | null
+        }
+        Insert: {
+          id?: string
+          tipo: string
+          entidad: string
+          entidad_id: string
+          payload?: Json
+          motivo: string
+          impacto?: Json
+          estado?: string
+          solicitado_por?: string | null
+          solicitado_at?: string
+          resuelto_por?: string | null
+          resuelto_at?: string | null
+          comentario?: string | null
+        }
+        Update: {
+          id?: string
+          tipo?: string
+          entidad?: string
+          entidad_id?: string
+          payload?: Json
+          motivo?: string
+          impacto?: Json
+          estado?: string
+          solicitado_por?: string | null
+          solicitado_at?: string
+          resuelto_por?: string | null
+          resuelto_at?: string | null
+          comentario?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
@@ -2339,9 +2489,17 @@ export type Database = {
         Args: { p_evento_id: string }
         Returns: Json
       }
+      fn_resolver_aprobacion: {
+        Args: { p_id: string; p_decision: string; p_comentario?: string }
+        Returns: undefined
+      }
       fn_set_proveedor_principal: {
         Args: { p_ingrediente_id: string; p_proveedor_id: string }
         Returns: undefined
+      }
+      fn_solicitar_aprobacion: {
+        Args: { p_tipo: string; p_entidad: string; p_entidad_id: string; p_motivo: string; p_payload?: Json; p_impacto?: Json }
+        Returns: string
       }
       fn_total_version: {
         Args: { p_version_id: string }
@@ -2429,6 +2587,10 @@ export type Database = {
         Returns: undefined
       }
       generate_comprobante_number: { Args: never; Returns: string }
+      get_parametro: {
+        Args: { p_clave: string; p_contexto?: Json }
+        Returns: Json
+      }
       has_any_role: {
         Args: { _roles: Database["public"]["Enums"]["user_role"][] }
         Returns: boolean

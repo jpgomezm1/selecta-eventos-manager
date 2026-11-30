@@ -1,3 +1,6 @@
+import { SolicitarPrecioEspecial } from "@/components/Aprobaciones/SolicitarPrecioEspecial";
+import { ACCESO } from "@/types/roles";
+import { useCan } from "@/hooks/useCan";
 import { mensajeError } from "@/lib/errores";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -61,6 +64,8 @@ import { formatLocalDate } from "@/lib/dateLocal";
 import { nombrePersonal, precioPorPersona, subtotalPersonal, totalPersonal } from "@/lib/cotizacionPersonal";
 
 export default function CotizacionEditorPage() {
+  const can = useCan();
+  const esAdmin = can(["admin"]);
   const { id } = useParams();
   const nav = useNavigate();
   const qc = useQueryClient();
@@ -460,7 +465,11 @@ export default function CotizacionEditorPage() {
 
                         {/* Action buttons */}
                         {!v.is_definitiva && (
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {/* F0.4.7 · sin ser admin, el precio especial se pide */}
+                            {!esAdmin && can(ACCESO.cotizacionesEditar) && (
+                              <SolicitarPrecioEspecial versionId={v.id} nombreOpcion={v.nombre_opcion} totalActual={Number(v.total_override ?? v.total) || 0} />
+                            )}
                             <Button
                               onClick={() => nav(`/cotizaciones/${id}/editar/${v.id}`)}
                               size="sm"
