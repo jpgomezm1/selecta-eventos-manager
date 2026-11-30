@@ -1,3 +1,8 @@
+import { cn } from "@/lib/utils";
+import { getAllPlatoIngredientes } from "@/integrations/supabase/apiCotizador";
+import { useParametro } from "@/hooks/useParametro";
+import { construirCostoPorPlato } from "@/lib/rentabilidadEvento";
+import { margenAlimentos } from "@/lib/margenCotizacion";
 import { precioConLista, listaVigente, type ItemTipo } from "@/lib/listasPrecio";
 import { getListaDeCliente } from "@/integrations/supabase/apiListasPrecio";
 import { MODO_IVA_LABEL, type ModoIva } from "@/lib/impuestos";
@@ -707,6 +712,14 @@ export default function Cotizador() {
     [nombreCotizacion, comercialEncargado, current.items]
   );
 
+  // F1.1.7 · margen estimado de alimentos
+  const { data: platoIngredientes = [] } = useQuery({ queryKey: ["plato-ingredientes-all"], queryFn: getAllPlatoIngredientes });
+  const metaAlimentos = useParametro("margen_alimentos_pct", 43);
+  const margen = useMemo(
+    () => margenAlimentos(current.items.platos, construirCostoPorPlato(platoIngredientes), Number(metaAlimentos)),
+    [current.items.platos, platoIngredientes, metaAlimentos]
+  );
+
   // F1.1.5 · lista de precios del cliente: se aplica al añadir ítems
   const { data: listaCliente } = useQuery({
     queryKey: ["lista-cliente", selectedCliente?.id],
@@ -1263,6 +1276,32 @@ export default function Cotizador() {
         {/* ─── Step 6: Resumen y Guardado ─── */}
         {currentStep === 6 && (
           <div className="space-y-6">
+            {/* F1.1.7 · margen estimado de alimentos contra la meta */}
+            {margen.margenPct !== null && (
+              <div
+                role="status"
+                className={cn(
+                  "rounded-md border px-4 py-3 text-sm",
+                  margen.bajoMeta ? "border-warning/40 bg-warning/10" : "border-border bg-muted/30"
+                )}
+              >
+                <span className="font-medium">
+                  Margen estimado de alimentos ({current.nombre_opcion}): {Math.round(margen.margenPct)}%
+                </span>{" "}
+                <span className="text-muted-foreground">· meta {metaAlimentos}%</span>
+                {margen.bajoMeta && (
+                  <p className="mt-1 text-foreground/85">
+                    Queda por debajo de la meta. Revisa precios o pide aprobación con el motivo.
+                  </p>
+                )}
+                {margen.platosSinCosto > 0 && (
+                  <p className="mt-1 text-muted-foreground">
+                    {margen.platosSinCosto} {margen.platosSinCosto === 1 ? "plato no tiene" : "platos no tienen"} costo de
+                    receta: el margen real será menor.
+                  </p>
+                )}
+              </div>
+            )}
             {/* Comparison table when multiple options */}
             {opciones.length >= 2 && (
               <Card>

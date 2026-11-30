@@ -144,3 +144,28 @@ export async function getCotizacionByShareToken(token: string): Promise<{
     condiciones: r.condiciones ?? [],
   };
 }
+
+export type ResultadoAceptacion =
+  | { estado: "aceptada"; total: number; anticipo: number; pct_anticipo: number; condiciones: string[] }
+  | { estado: "ya_aceptada"; aceptada_at: string };
+
+/** F1.1.9 · el cliente acepta desde el enlace (sin sesión). */
+export async function aceptarPropuesta(token: string, versionId: string, nombre: string, documento: string): Promise<ResultadoAceptacion> {
+  const { data, error } = await supabase.rpc("fn_aceptar_propuesta", {
+    p_token: token,
+    p_version_id: versionId,
+    p_nombre: nombre,
+    p_documento: documento,
+    p_user_agent: navigator.userAgent,
+  });
+  if (error) throw error;
+  const r = data as Record<string, unknown>;
+  if (r.estado === "ya_aceptada") return { estado: "ya_aceptada", aceptada_at: String(r.aceptada_at) };
+  return {
+    estado: "aceptada",
+    total: Number(r.total),
+    anticipo: Number(r.anticipo),
+    pct_anticipo: Number(r.pct_anticipo),
+    condiciones: (r.condiciones as string[]) ?? [],
+  };
+}

@@ -1,3 +1,4 @@
+import { formatFecha } from "@/lib/formato";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MODO_IVA_LABEL, type ModoIva } from "@/lib/impuestos";
 import { SolicitarPrecioEspecial } from "@/components/Aprobaciones/SolicitarPrecioEspecial";
@@ -357,6 +358,17 @@ export default function CotizacionEditorPage() {
               <Badge variant="outline" className={cn("font-normal shrink-0", statusConfig.cls)}>
                 {statusConfig.label}
               </Badge>
+              {/* F1.1.9 · el cliente aceptó desde el enlace */}
+              {(cotizacion as { aceptada_at?: string | null }).aceptada_at && (
+                <Badge variant="outline" className="shrink-0 border-primary/40 bg-primary/5 font-normal text-primary">
+                  Aceptada por el cliente el {formatFecha((cotizacion as { aceptada_at?: string }).aceptada_at!)}
+                </Badge>
+              )}
+              {(cotizacion as { vence_at?: string | null }).vence_at && (
+                <span className="text-xs text-muted-foreground">
+                  Vigente hasta {formatFecha((cotizacion as { vence_at?: string }).vence_at!)}
+                </span>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 text-sm text-muted-foreground">
               {cotizacion.cliente?.nombre && <span className="truncate max-w-full">{cotizacion.cliente.nombre}</span>}
