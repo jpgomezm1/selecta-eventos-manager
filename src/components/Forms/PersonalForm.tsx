@@ -8,7 +8,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { Personal, PersonalFormData, ROLES_PERSONAL, MODALIDADES_COBRO } from "@/types/database";
 import { getTarifaHelpText } from "@/lib/calcularPagoPersonal";
-import { User, IdCard, Briefcase, DollarSign, Save, X, Clock } from "lucide-react";
+import { User, IdCard, Briefcase, DollarSign, Save, X, Clock, Phone } from "lucide-react";
 
 interface PersonalFormProps {
   personal?: Personal | null;
@@ -28,6 +28,7 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
       tarifa: personal?.tarifa || 0,
       modalidad_cobro: personal?.modalidad_cobro || "por_hora",
       tarifa_hora_extra: personal?.tarifa_hora_extra || undefined,
+      telefono: personal?.telefono || "",
     },
   });
 
@@ -42,6 +43,7 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
         tarifa: personal.tarifa,
         modalidad_cobro: personal.modalidad_cobro,
         tarifa_hora_extra: personal.tarifa_hora_extra,
+        telefono: personal.telefono || "",
       });
     }
   }, [personal, form]);
@@ -56,6 +58,7 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
         tarifa: data.tarifa,
         modalidad_cobro: data.modalidad_cobro,
         tarifa_hora_extra: data.tarifa_hora_extra || null,
+        telefono: data.telefono?.trim() || null,
       };
 
       if (personal) {
@@ -174,6 +177,25 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
                     {...field}
                     className="h-10"
                   />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Celular (para el link de turno por WhatsApp) */}
+          <FormField
+            control={form.control}
+            name="telefono"
+            rules={{ pattern: { value: /^[\d\s+()-]*$/, message: "Solo números" } }}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-slate-700 font-medium flex items-center gap-2">
+                  <Phone className="h-4 w-4 text-slate-400" />
+                  Celular
+                </FormLabel>
+                <FormControl>
+                  <Input inputMode="tel" placeholder="Ej: 300 123 4567" {...field} className="h-10" />
                 </FormControl>
                 <FormMessage />
               </FormItem>

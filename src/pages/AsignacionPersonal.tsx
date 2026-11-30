@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarDays, Clock, Loader2, MapPin, Plus, UserPlus, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Link2, Loader2, MapPin, Plus, UserPlus, X } from "lucide-react";
+import { LinksTurnoDialog } from "@/components/Personal/LinksTurnoDialog";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -207,6 +208,7 @@ export default function AsignacionPersonal() {
   const [soloLibres, setSoloLibres] = useState(true);
   const [asignando, setAsignando] = useState<CupoBandeja | null>(null);
   const [nuevoCupo, setNuevoCupo] = useState<{ id: string; nombre: string } | null>(null);
+  const [links, setLinks] = useState<{ id: string; nombre: string; fecha: string } | null>(null);
 
   const bandeja = useQuery({ queryKey: ["bandeja-cupos", desde, hasta], queryFn: () => listBandejaCupos(desde, hasta) });
   const equivalencias = useQuery({ queryKey: ["cargo-equivalencias"], queryFn: listEquivalencias });
@@ -278,6 +280,9 @@ export default function AsignacionPersonal() {
                   <span className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{e.ubicacion}</span>
                 )}
                 <span className="flex-1" />
+                <Button variant="ghost" size="sm" onClick={() => setLinks({ id: e.id, nombre: e.nombre, fecha: e.fecha })}>
+                  <Link2 className="mr-1 h-4 w-4" />Links y WhatsApp
+                </Button>
                 <Button variant="ghost" size="sm" onClick={() => setNuevoCupo({ id: e.id, nombre: e.nombre })}>
                   <Plus className="mr-1 h-4 w-4" />Cupo adicional
                 </Button>
@@ -294,7 +299,8 @@ export default function AsignacionPersonal() {
                         </p>
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {c.asignados.map((a) => (
-                            <Badge key={a.evento_personal_id} variant="outline" className="gap-1 font-normal">
+                            <Badge key={a.evento_personal_id} variant="outline" className={cn("gap-1 font-normal", a.confirmado && "border-primary/40")}>
+                              {a.confirmado && <CheckCircle2 className="h-3 w-3 text-primary" aria-label="Confirmó" />}
                               {a.nombre}
                               {a.estado_pago !== "pagado" && (
                                 <button
@@ -334,6 +340,7 @@ export default function AsignacionPersonal() {
           onClose={() => setAsignando(null)}
         />
       )}
+      {links && <LinksTurnoDialog evento={links} onClose={() => setLinks(null)} />}
       {nuevoCupo && <NuevoCupoDialog eventoId={nuevoCupo.id} eventoNombre={nuevoCupo.nombre} onClose={() => setNuevoCupo(null)} />}
     </div>
   );

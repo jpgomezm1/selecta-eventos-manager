@@ -17,6 +17,7 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Personal = lazy(() => import("./pages/Personal"));
 const PersonalDetalle = lazy(() => import("./pages/PersonalDetalle"));
 const AsignacionPersonal = lazy(() => import("./pages/AsignacionPersonal"));
+const TurnoPublico = lazy(() => import("./pages/TurnoPublico"));
 const Eventos = lazy(() => import("./pages/Eventos"));
 const Auth = lazy(() => import("./pages/Auth"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -158,6 +159,7 @@ const App = () => (
             <Routes>
             <Route path="/auth" element={<Auth />} />
             <Route path="/compartido/:token" element={<CotizacionPublica />} />
+            <Route path="/turno/:token" element={<TurnoPublico />} />
             {/* Públicas a propósito: se le mandan al cliente para que complete
                 su catálogo, y no tiene usuario en la app.
                   /carga         → las plantillas .xlsx para descargar

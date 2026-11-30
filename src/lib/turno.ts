@@ -1,0 +1,44 @@
+/** Mensajes y enlaces del link personal de turno (F2.1.3–F2.1.4). Lógica pura. */
+import { format, parseISO } from "date-fns";
+import { es } from "date-fns/locale";
+
+/**
+ * Número para wa.me: solo dígitos y con indicativo. Un celular colombiano de 10
+ * dígitos (empieza por 3) recibe el 57. Devuelve null si no parece un número.
+ */
+export function telefonoWhatsApp(tel: string | null | undefined): string | null {
+  const d = (tel ?? "").replace(/\D/g, "");
+  if (d.length === 10 && d.startsWith("3")) return `57${d}`;
+  if (d.length === 12 && d.startsWith("573")) return d;
+  if (d.length >= 11 && d.length <= 15) return d;
+  return null;
+}
+
+/** Enlace de WhatsApp con el texto. Sin número abre WhatsApp para elegir el contacto. */
+export function enlaceWhatsApp(tel: string | null | undefined, texto: string): string {
+  const n = telefonoWhatsApp(tel);
+  return `https://wa.me/${n ?? ""}?text=${encodeURIComponent(texto)}`;
+}
+
+export interface DatosMensajeTurno {
+  nombre: string;
+  evento: string;
+  fecha: string; // yyyy-MM-dd
+  horaInicio: string | null; // HH:mm[:ss]
+  horaFin: string | null;
+  cargo: string;
+  url: string;
+}
+
+const hora = (t: string | null) => (t ? t.slice(0, 5) : null);
+
+export function mensajeTurno(d: DatosMensajeTurno): string {
+  const primerNombre = d.nombre.trim().split(/\s+/)[0] ?? d.nombre;
+  const dia = format(parseISO(d.fecha), "EEEE d 'de' MMMM", { locale: es });
+  const franja = hora(d.horaInicio) ? ` de ${hora(d.horaInicio)}${hora(d.horaFin) ? ` a ${hora(d.horaFin)}` : ""}` : "";
+  return [
+    `Hola ${primerNombre}, te programamos en Selecta:`,
+    `*${d.evento}* · ${dia}${franja} · ${d.cargo}.`,
+    `Aquí ves la dirección y el mapa, y confirmas que vas: ${d.url}`,
+  ].join("\n");
+}
