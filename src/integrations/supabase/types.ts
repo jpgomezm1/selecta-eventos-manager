@@ -2636,6 +2636,126 @@ export type Database = {
         }
         Relationships: []
       }
+      bodega_remisiones: {
+        Row: {
+          id: string
+          numero: string
+          solicitud_id: string
+          evento_id: string
+          movimiento_id: string | null
+          entrega_user: string | null
+          entrega_nombre: string
+          recibe_nombre: string
+          recibe_documento: string
+          placa: string | null
+          firma_entrega: string
+          firma_recibe: string
+          foto_path: string | null
+          observaciones: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          numero?: string
+          solicitud_id: string
+          evento_id: string
+          movimiento_id?: string | null
+          entrega_user?: string | null
+          entrega_nombre: string
+          recibe_nombre: string
+          recibe_documento: string
+          placa?: string | null
+          firma_entrega: string
+          firma_recibe: string
+          foto_path?: string | null
+          observaciones?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          numero?: string
+          solicitud_id?: string
+          evento_id?: string
+          movimiento_id?: string | null
+          entrega_user?: string | null
+          entrega_nombre?: string
+          recibe_nombre?: string
+          recibe_documento?: string
+          placa?: string | null
+          firma_entrega?: string
+          firma_recibe?: string
+          foto_path?: string | null
+          observaciones?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      bodega_remision_items: {
+        Row: {
+          id: string
+          remision_id: string
+          menaje_id: string
+          cantidad_pedida: number
+          cantidad: number
+          nota: string | null
+        }
+        Insert: {
+          id?: string
+          remision_id: string
+          menaje_id: string
+          cantidad_pedida: number
+          cantidad: number
+          nota?: string | null
+        }
+        Update: {
+          id?: string
+          remision_id?: string
+          menaje_id?: string
+          cantidad_pedida?: number
+          cantidad?: number
+          nota?: string | null
+        }
+        Relationships: []
+      }
+      bodega_solicitudes: {
+        Row: {
+          id: string
+          evento_id: string
+          estado: string
+          fecha_salida: string
+          alistado_por: string | null
+          lista_at: string | null
+          con_faltantes: boolean
+          notas: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          evento_id: string
+          estado?: string
+          fecha_salida: string
+          alistado_por?: string | null
+          lista_at?: string | null
+          con_faltantes?: boolean
+          notas?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          evento_id?: string
+          estado?: string
+          fecha_salida?: string
+          alistado_por?: string | null
+          lista_at?: string | null
+          con_faltantes?: boolean
+          notas?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
@@ -2762,6 +2882,10 @@ export type Database = {
       }
       fn_cotizacion_publica: {
         Args: { p_token: string }
+        Returns: Json
+      }
+      fn_emitir_remision: {
+        Args: { p_solicitud_id: string; p_items: Json; p_entrega_nombre: string; p_recibe_nombre: string; p_recibe_documento: string; p_placa: string; p_firma_entrega: string; p_firma_recibe: string; p_foto_path?: string | null; p_observaciones?: string | null }
         Returns: Json
       }
       fn_generar_cuotas_evento: {
