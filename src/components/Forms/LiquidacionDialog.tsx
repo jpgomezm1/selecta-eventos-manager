@@ -1,3 +1,4 @@
+import { fechaLocal } from "@/lib/formato";
 import { useState, useEffect } from "react";
 import {
   CalendarDays,
@@ -119,7 +120,7 @@ export function LiquidacionDialog({
 
       toast({
         title: "Liquidación confirmada",
-        description: `${empleadosPendientes.length} empleados · $${totalPendientes.toLocaleString()}`,
+        description: `${empleadosPendientes.length} empleados · $${totalPendientes.toLocaleString("es-CO")}`,
       });
 
       setShowConfirmDialog(false);
@@ -192,7 +193,7 @@ export function LiquidacionDialog({
               </div>
               <div className="border border-border rounded-md px-4 py-2 text-center">
                 <div className="font-semibold text-primary tabular-nums">
-                  ${totalGeneral.toLocaleString()}
+                  ${totalGeneral.toLocaleString("es-CO")}
                 </div>
                 <div className="kicker text-muted-foreground mt-0.5">Total</div>
               </div>
@@ -241,7 +242,7 @@ export function LiquidacionDialog({
                   {empleadosPendientes.length}
                 </div>
                 <div className="text-sm text-warning font-medium tabular-nums mt-2">
-                  ${totalPendientes.toLocaleString()}
+                  ${totalPendientes.toLocaleString("es-CO")}
                 </div>
               </CardContent>
             </Card>
@@ -256,7 +257,7 @@ export function LiquidacionDialog({
                   {empleadosPagados.length}
                 </div>
                 <div className="text-sm text-primary font-medium tabular-nums mt-2">
-                  ${totalPagados.toLocaleString()}
+                  ${totalPagados.toLocaleString("es-CO")}
                 </div>
               </CardContent>
             </Card>
@@ -271,7 +272,7 @@ export function LiquidacionDialog({
                   {empleadosPendientes.length + empleadosPagados.length}
                 </div>
                 <div className="text-sm text-muted-foreground tabular-nums mt-2">
-                  ${totalGeneral.toLocaleString()}
+                  ${totalGeneral.toLocaleString("es-CO")}
                 </div>
               </CardContent>
             </Card>
@@ -314,7 +315,7 @@ export function LiquidacionDialog({
                               <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
                               <span>Pendientes de pago ({empleadosPendientes.length})</span>
                               <span className="font-mono tabular-nums normal-case tracking-normal text-warning">
-                                ${totalPendientes.toLocaleString()}
+                                ${totalPendientes.toLocaleString("es-CO")}
                               </span>
                             </div>
                           </td>
@@ -365,7 +366,7 @@ export function LiquidacionDialog({
                             <td className="px-5 py-3 text-right">
                               <div className="flex flex-col items-end">
                                 <span className="font-mono tabular-nums text-foreground">
-                                  ${(Number(person.tarifa) || 0).toLocaleString()}
+                                  ${(Number(person.tarifa) || 0).toLocaleString("es-CO")}
                                 </span>
                                 <span className="kicker text-muted-foreground mt-0.5">
                                   {getModalidadCobroLabel(person.modalidad_cobro)}
@@ -374,7 +375,7 @@ export function LiquidacionDialog({
                             </td>
                             <td className="px-5 py-3 text-right">
                               <span className="font-semibold text-primary tabular-nums">
-                                ${Number(person.pago_calculado || 0).toLocaleString()}
+                                ${Number(person.pago_calculado || 0).toLocaleString("es-CO")}
                               </span>
                             </td>
                             <td className="px-5 py-3 text-center">
@@ -403,7 +404,7 @@ export function LiquidacionDialog({
                               <CheckCircle className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} />
                               <span>Ya pagados ({empleadosPagados.length})</span>
                               <span className="font-mono tabular-nums normal-case tracking-normal text-primary">
-                                ${totalPagados.toLocaleString()}
+                                ${totalPagados.toLocaleString("es-CO")}
                               </span>
                             </div>
                           </td>
@@ -441,7 +442,7 @@ export function LiquidacionDialog({
                             <td className="px-5 py-3 text-right">
                               <div className="flex flex-col items-end">
                                 <span className="font-mono tabular-nums text-muted-foreground">
-                                  ${(Number(person.tarifa) || 0).toLocaleString()}
+                                  ${(Number(person.tarifa) || 0).toLocaleString("es-CO")}
                                 </span>
                                 <span className="kicker text-muted-foreground mt-0.5">
                                   {getModalidadCobroLabel(person.modalidad_cobro)}
@@ -450,7 +451,7 @@ export function LiquidacionDialog({
                             </td>
                             <td className="px-5 py-3 text-right">
                               <span className="font-semibold text-primary tabular-nums">
-                                ${Number(person.pago_calculado || 0).toLocaleString()}
+                                ${Number(person.pago_calculado || 0).toLocaleString("es-CO")}
                               </span>
                             </td>
                             <td className="px-5 py-3 text-center">
@@ -461,7 +462,7 @@ export function LiquidacionDialog({
                                 </Badge>
                                 {person.fecha_pago && (
                                   <span className="text-[10px] text-muted-foreground tabular-nums">
-                                    {new Date(person.fecha_pago).toLocaleDateString("es-CO")}
+                                    {fechaLocal(person.fecha_pago).toLocaleDateString("es-CO")}
                                   </span>
                                 )}
                                 {person.metodo_pago && (
@@ -489,7 +490,7 @@ export function LiquidacionDialog({
                     </div>
                     <div className="text-right">
                       <div className="font-serif text-2xl font-semibold text-primary tabular-nums">
-                        ${totalPendientes.toLocaleString()}
+                        ${totalPendientes.toLocaleString("es-CO")}
                       </div>
                       <div className="kicker text-muted-foreground">
                         {empleadosPendientes.length} empleados
@@ -505,7 +506,7 @@ export function LiquidacionDialog({
                       <span className="kicker text-muted-foreground">Total ya pagado</span>
                     </div>
                     <span className="font-mono text-base text-primary tabular-nums">
-                      ${totalPagados.toLocaleString()}
+                      ${totalPagados.toLocaleString("es-CO")}
                     </span>
                   </div>
                 )}
@@ -597,13 +598,13 @@ export function LiquidacionDialog({
                     <div>
                       <div className="kicker text-muted-foreground">Total</div>
                       <div className="font-semibold text-primary tabular-nums mt-0.5">
-                        ${totalPendientes.toLocaleString()}
+                        ${totalPendientes.toLocaleString("es-CO")}
                       </div>
                     </div>
                     <div>
                       <div className="kicker text-muted-foreground">Fecha</div>
                       <div className="font-mono tabular-nums text-foreground mt-0.5">
-                        {new Date(formulario.fecha_pago).toLocaleDateString("es-CO")}
+                        {fechaLocal(formulario.fecha_pago).toLocaleDateString("es-CO")}
                       </div>
                     </div>
                     <div>
@@ -634,7 +635,7 @@ export function LiquidacionDialog({
                     <Award className="h-4 w-4" strokeWidth={1.75} />
                     <span>
                       Última liquidación:{" "}
-                      {new Date(empleadosPagados[0].fecha_pago).toLocaleDateString("es-CO")}
+                      {fechaLocal(empleadosPagados[0].fecha_pago).toLocaleDateString("es-CO")}
                     </span>
                   </div>
                 )}
@@ -668,7 +669,7 @@ export function LiquidacionDialog({
                         variant="outline"
                         className="ml-2 font-normal tabular-nums bg-primary-foreground/10 text-primary-foreground border-primary-foreground/20"
                       >
-                        ${totalPendientes.toLocaleString()}
+                        ${totalPendientes.toLocaleString("es-CO")}
                       </Badge>
                     </>
                   ) : (
@@ -708,13 +709,13 @@ export function LiquidacionDialog({
                           <div>
                             <span className="text-muted-foreground">Total a liquidar: </span>
                             <strong className="text-primary tabular-nums">
-                              ${totalPendientes.toLocaleString()}
+                              ${totalPendientes.toLocaleString("es-CO")}
                             </strong>
                           </div>
                           <div>
                             <span className="text-muted-foreground">Fecha: </span>
                             <strong className="text-foreground">
-                              {new Date(formulario.fecha_pago).toLocaleDateString("es-CO")}
+                              {fechaLocal(formulario.fecha_pago).toLocaleDateString("es-CO")}
                             </strong>
                           </div>
                           <div>

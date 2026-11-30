@@ -161,7 +161,7 @@ export function PlatosSelector({
           <div className="flex items-baseline gap-1 py-2 mb-4">
             <span className="text-xs text-muted-foreground">$</span>
             <span className="font-semibold text-lg text-primary tabular-nums">
-              {precio.toLocaleString()}
+              {precio.toLocaleString("es-CO")}
             </span>
           </div>
 
@@ -202,7 +202,7 @@ export function PlatosSelector({
 
                 <div className="text-center py-1.5 rounded-md bg-primary/5 border border-primary/20">
                   <span className="text-sm font-medium text-primary tabular-nums">
-                    ${(precio * qty).toLocaleString()}
+                    ${(precio * qty).toLocaleString("es-CO")}
                   </span>
                 </div>
               </div>
@@ -279,11 +279,11 @@ export function PlatosSelector({
               <div className="flex items-baseline gap-1">
                 <span className="text-xs text-muted-foreground">$</span>
                 <span className="font-semibold text-primary tabular-nums">
-                  {precio.toLocaleString()}
+                  {precio.toLocaleString("es-CO")}
                 </span>
                 {qty > 0 && (
                   <span className="text-sm text-muted-foreground ml-2">
-                    · Total ${(precio * qty).toLocaleString()}
+                    · Total ${(precio * qty).toLocaleString("es-CO")}
                   </span>
                 )}
               </div>
@@ -351,7 +351,7 @@ export function PlatosSelector({
                     {totalSelected} platos seleccionados
                   </div>
                   <div className="text-sm text-primary/70 tabular-nums">
-                    Total ${totalCost.toLocaleString()}
+                    Total ${totalCost.toLocaleString("es-CO")}
                   </div>
                 </div>
               </div>

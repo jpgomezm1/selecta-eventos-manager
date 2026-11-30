@@ -147,7 +147,7 @@ export function ResumenCotizacionReadOnly({
               <TrendingUp className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
             </div>
             <div className="font-semibold text-foreground tabular-nums">
-              ${costPerGuest.toLocaleString()}
+              ${costPerGuest.toLocaleString("es-CO")}
             </div>
             <div className="kicker text-muted-foreground">Por invitado</div>
           </div>
@@ -187,7 +187,7 @@ export function ResumenCotizacionReadOnly({
                       <Progress value={section.percentage} className="h-1.5" />
                     </div>
                     <span className="text-sm font-semibold text-primary tabular-nums">
-                      ${section.subtotal.toLocaleString()}
+                      ${section.subtotal.toLocaleString("es-CO")}
                     </span>
                   </div>
                 ))}
@@ -208,7 +208,7 @@ export function ResumenCotizacionReadOnly({
                       </Badge>
                     </div>
                     <div className="font-semibold text-primary tabular-nums">
-                      ${section.subtotal.toLocaleString()}
+                      ${section.subtotal.toLocaleString("es-CO")}
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -223,14 +223,14 @@ export function ResumenCotizacionReadOnly({
                               {item.nombre}
                             </h4>
                             <div className="flex items-baseline gap-1 text-sm text-muted-foreground tabular-nums">
-                              <span>${item.precio.toLocaleString()}</span>
+                              <span>${item.precio.toLocaleString("es-CO")}</span>
                               <span>×</span>
                               <span>{item.cantidad}</span>
                             </div>
                           </div>
                           <div className="text-right">
                             <div className="font-semibold text-primary tabular-nums">
-                              ${item.subtotal.toLocaleString()}
+                              ${item.subtotal.toLocaleString("es-CO")}
                             </div>
                           </div>
                         </div>
@@ -249,12 +249,12 @@ export function ResumenCotizacionReadOnly({
                 <div className={cn(
                   "font-serif text-3xl font-semibold text-primary tabular-nums mb-2"
                 )}>
-                  ${total.toLocaleString()}
+                  ${total.toLocaleString("es-CO")}
                 </div>
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                   <span>Cotización aprobada</span>
                   <span className="tabular-nums">
-                    {invitados > 0 && `$${costPerGuest.toLocaleString()} por invitado`}
+                    {invitados > 0 && `$${costPerGuest.toLocaleString("es-CO")} por invitado`}
                   </span>
                 </div>
               </div>

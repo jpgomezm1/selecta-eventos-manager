@@ -1,3 +1,4 @@
+import { confirmar } from "@/lib/confirmar";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { menajeCatalogoList, menajeCatalogoCreate, menajeCatalogoUpdate, menajeCatalogoDelete } from "@/integrations/supabase/apiMenaje";
 import { MenajeCatalogo } from "@/types/menaje";
@@ -415,7 +416,7 @@ export default function InventarioTable() {
                           />
                         ) : (
                           <span className="font-mono text-sm tabular-nums text-foreground/80">
-                            ${item.precio_alquiler.toLocaleString()}
+                            ${item.precio_alquiler.toLocaleString("es-CO")}
                           </span>
                         )}
                       </TableCell>
@@ -435,7 +436,7 @@ export default function InventarioTable() {
                           />
                         ) : item.costo_reposicion > 0 ? (
                           <span className="font-mono text-sm tabular-nums text-foreground/80">
-                            ${item.costo_reposicion.toLocaleString()}
+                            ${item.costo_reposicion.toLocaleString("es-CO")}
                           </span>
                         ) : (
                           <span className="text-xs text-warning">sin cargar</span>
@@ -495,8 +496,8 @@ export default function InventarioTable() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => {
-                                  if (window.confirm(`¿Eliminar "${item.nombre}" del inventario?`)) {
+                                onClick={async () => {
+                                  if (await confirmar({ title: `¿Eliminar "${item.nombre}" del inventario?`, description: "Se borra del catálogo de bodega.", destructive: true })) {
                                     delMut.mutate(item.id);
                                   }
                                 }}

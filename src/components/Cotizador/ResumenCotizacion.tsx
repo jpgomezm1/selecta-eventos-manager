@@ -178,7 +178,7 @@ export function ResumenCotizacion({
 
       <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
         <div className="flex items-baseline gap-1 text-sm text-muted-foreground tabular-nums min-w-0">
-          <span className="truncate">${item.precio.toLocaleString()}</span>
+          <span className="truncate">${item.precio.toLocaleString("es-CO")}</span>
           <span>×</span>
           <span>{item.cantidad}</span>
         </div>
@@ -212,7 +212,7 @@ export function ResumenCotizacion({
         </div>
 
         <div className="font-semibold text-right text-primary tabular-nums shrink-0">
-          ${item.subtotal.toLocaleString()}
+          ${item.subtotal.toLocaleString("es-CO")}
         </div>
       </div>
     </div>
@@ -251,7 +251,7 @@ export function ResumenCotizacion({
               <TrendingUp className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
             </div>
             <div className="font-semibold text-foreground tabular-nums">
-              ${costPerGuest.toLocaleString()}
+              ${costPerGuest.toLocaleString("es-CO")}
             </div>
             <div className="kicker text-muted-foreground">Por invitado</div>
           </div>
@@ -293,7 +293,7 @@ export function ResumenCotizacion({
                       <Progress value={section.percentage} className="h-1.5" />
                     </div>
                     <span className="text-sm font-semibold text-primary tabular-nums">
-                      ${section.subtotal.toLocaleString()}
+                      ${section.subtotal.toLocaleString("es-CO")}
                     </span>
                   </div>
                 ))}
@@ -308,7 +308,7 @@ export function ResumenCotizacion({
                       <Progress value={lugarPercentage} className="h-1.5" />
                     </div>
                     <span className="text-sm font-semibold text-primary tabular-nums">
-                      ${lugarCosto.toLocaleString()}
+                      ${lugarCosto.toLocaleString("es-CO")}
                     </span>
                   </div>
                 )}
@@ -333,7 +333,7 @@ export function ResumenCotizacion({
                     </div>
 
                     <div className="font-semibold text-primary tabular-nums">
-                      ${section.subtotal.toLocaleString()}
+                      ${section.subtotal.toLocaleString("es-CO")}
                     </div>
                   </div>
 
@@ -393,11 +393,11 @@ export function ResumenCotizacion({
                         type="button"
                         onClick={() => onTotalOverrideChange?.(null)}
                         className="ml-1 inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground"
-                        title={`Restaurar al total calculado $${total.toLocaleString()}`}
+                        title={`Restaurar al total calculado $${total.toLocaleString("es-CO")}`}
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         <span className="line-through tabular-nums">
-                          ${total.toLocaleString()}
+                          ${total.toLocaleString("es-CO")}
                         </span>
                       </button>
                     )}
@@ -409,10 +409,10 @@ export function ResumenCotizacion({
                       fullWidth ? "text-4xl" : "text-3xl"
                     )}
                   >
-                    ${totalEfectivo.toLocaleString()}
+                    ${totalEfectivo.toLocaleString("es-CO")}
                     {totalAjustado && (
                       <span className="ml-3 text-[12px] font-normal text-muted-foreground">
-                        sugerido <span className="line-through">${total.toLocaleString()}</span>
+                        sugerido <span className="line-through">${total.toLocaleString("es-CO")}</span>
                       </span>
                     )}
                   </div>

@@ -242,7 +242,7 @@ export default function PersonalPage() {
                     <TableCell>
                       <div>
                         <span className="font-medium text-slate-900">
-                          ${Number(person.tarifa).toLocaleString()}
+                          ${Number(person.tarifa).toLocaleString("es-CO")}
                         </span>
                         <span className="text-slate-500 text-xs ml-1">
                           {person.modalidad_cobro === 'por_hora' && '/ hora'}

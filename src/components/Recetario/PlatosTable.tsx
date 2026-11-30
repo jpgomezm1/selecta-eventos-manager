@@ -139,9 +139,9 @@ export default function PlatosTable() {
                   <TableCell>
                     {p.categoria ? (
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground">{p.categoria}</span>
-                    ) : <span className="text-slate-300">—</span>}
+                    ) : <span className="text-muted-foreground">—</span>}
                   </TableCell>
-                  <TableCell className="text-right">{p.precio > 0 ? fmt(p.precio) : <span className="text-slate-300">—</span>}</TableCell>
+                  <TableCell className="text-right">{p.precio > 0 ? fmt(p.precio) : <span className="text-muted-foreground">—</span>}</TableCell>
                   <TableCell className="text-right">
                     {costo > 0 ? (
                       fmt(costo)
@@ -151,10 +151,10 @@ export default function PlatosTable() {
                       // que una receta que falta cargar.
                       <span className="text-xs text-muted-foreground">no lleva insumos</span>
                     ) : (
-                      <span className="text-slate-300">—</span>
+                      <span className="text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">{p.porciones_receta ?? <span className="text-slate-300">—</span>}</TableCell>
+                  <TableCell className="text-right">{p.porciones_receta ?? <span className="text-muted-foreground">—</span>}</TableCell>
                   <TableCell>
                     <Button size="icon" variant="ghost" className="h-10 w-10 sm:h-7 sm:w-7" onClick={(e) => { e.stopPropagation(); openDetail(p.id); }}>
                       <Eye className="h-4 w-4" />

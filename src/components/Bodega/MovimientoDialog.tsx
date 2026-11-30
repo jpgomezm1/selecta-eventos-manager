@@ -509,7 +509,7 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                       <TableRow>
                         <TableCell colSpan={8} className="py-12 text-center">
                           <div className="flex flex-col items-center space-y-3">
-                            <Package className="h-8 w-8 text-slate-300" />
+                            <Package className="h-8 w-8 text-muted-foreground" />
                             <div>
                               <h3 className="font-medium text-slate-700">Sin elementos</h3>
                               <p className="text-sm text-slate-500 mt-1">

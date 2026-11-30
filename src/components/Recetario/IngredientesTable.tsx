@@ -1,3 +1,4 @@
+import { confirmar } from "@/lib/confirmar";
 import { useState, Fragment } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -120,13 +121,15 @@ export default function IngredientesTable() {
     setEditValues({ nombre: ing.nombre, unidad: ing.unidad });
   };
 
-  const saveEdit = () => {
+  const saveEdit = async () => {
     if (!editingId) return;
     const original = ingredientes.find((i) => i.id === editingId);
     if (original && editValues.unidad && editValues.unidad !== original.unidad) {
-      const ok = window.confirm(
-        `Cambiar la unidad base de "${original.nombre}" (${original.unidad} → ${editValues.unidad}) invalida los costos calculados de los proveedores actuales. Revisar cada proveedor después del cambio. ¿Continuar?`
-      );
+      const ok = await confirmar({
+        title: `¿Cambiar la unidad de "${original.nombre}" (${original.unidad} → ${editValues.unidad})?`,
+        description: "Los costos calculados de sus proveedores dejan de ser válidos. Revisa cada proveedor después del cambio.",
+        confirmText: "Cambiar la unidad",
+      });
       if (!ok) return;
     }
     updateMut.mutate({ id: editingId, updates: editValues });
@@ -582,8 +585,8 @@ function ProveedoresSubtable({ ingrediente }: { ingrediente: IngredienteCatalogo
                           size="icon"
                           variant="ghost"
                           className="h-10 w-10 sm:h-7 sm:w-7 text-muted-foreground hover:text-destructive"
-                          onClick={() => {
-                            if (window.confirm(`¿Eliminar el proveedor "${p.proveedor}" de ${ingrediente.nombre}?`)) {
+                          onClick={async () => {
+                            if (await confirmar({ title: `¿Eliminar el proveedor "${p.proveedor}" de ${ingrediente.nombre}?`, destructive: true })) {
                               deleteMut.mutate(p.id);
                             }
                           }}

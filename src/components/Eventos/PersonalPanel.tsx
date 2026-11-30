@@ -1,3 +1,4 @@
+import { confirmar } from "@/lib/confirmar";
 import { useEffect, useMemo, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -110,6 +111,14 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
   };
 
   const handleRemove = async (evento_personal_id: string) => {
+    const persona = asignados.find((a) => a.evento_personal_id === evento_personal_id);
+    const ok = await confirmar({
+      title: `¿Quitar a ${persona?.nombre_completo ?? "esta persona"} del evento?`,
+      description: "Se borran sus horas y su pago calculado para este evento.",
+      confirmText: "Quitar",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await removeEventoPersonal(evento_personal_id);
       await fetchData();
@@ -261,7 +270,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
               ) : (
                 noAsignadosCatalog.map(p => (
                   <SelectItem key={p.id} value={p.id}>
-                    {p.nombre_completo} — {p.rol} · ${(Number(p.tarifa) || 0).toLocaleString()} ({getModalidadCobroLabel(p.modalidad_cobro)})
+                    {p.nombre_completo} — {p.rol} · ${(Number(p.tarifa) || 0).toLocaleString("es-CO")} ({getModalidadCobroLabel(p.modalidad_cobro)})
                   </SelectItem>
                 ))
               )}
@@ -314,7 +323,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                         <div className="font-medium text-foreground">{p.nombre_completo}</div>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           <span className="text-xs text-muted-foreground">
-                            {getModalidadCobroLabel(p.modalidad_cobro)} · ${(Number(p.tarifa) || 0).toLocaleString()}{p.modalidad_cobro === 'por_hora' ? '/h' : ''}
+                            {getModalidadCobroLabel(p.modalidad_cobro)} · ${(Number(p.tarifa) || 0).toLocaleString("es-CO")}{p.modalidad_cobro === 'por_hora' ? '/h' : ''}
                           </span>
                           {p.modalidad_cobro === 'jornada_hasta_10h' && Number(p.tarifa_hora_extra) > 0 && (
                             <TooltipProvider>
@@ -323,7 +332,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                                   <Info className="h-3 w-3 text-muted-foreground/70 cursor-help" />
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                  <p>Hora extra: ${Number(p.tarifa_hora_extra).toLocaleString()}</p>
+                                  <p>Hora extra: ${Number(p.tarifa_hora_extra).toLocaleString("es-CO")}</p>
                                 </TooltipContent>
                               </Tooltip>
                             </TooltipProvider>
@@ -437,7 +446,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
               <div className="w-px h-10 bg-slate-200" />
               <div className="text-center">
                 <div className="kicker text-muted-foreground">Total calculado</div>
-                <div className="text-xl font-semibold text-primary tabular-nums">${totalCalculado.toLocaleString()}</div>
+                <div className="text-xl font-semibold text-primary tabular-nums">${totalCalculado.toLocaleString("es-CO")}</div>
               </div>
             </div>
 

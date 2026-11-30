@@ -21,7 +21,7 @@ npm run lint        # eslint .
 npm run preview     # preview built bundle
 ```
 
-No test runner is configured. No typecheck script — use `npx tsc --noEmit -p tsconfig.app.json` if needed.
+Tests: `npm test` (Vitest). No typecheck script — use `npx tsc --noEmit -p tsconfig.app.json` if needed.
 
 Deployment target is **Netlify** (`netlify.toml` — publish `dist/`), prod URL `https://selecta-eventos.netlify.app`. SPA redirects are handled by `public/_redirects` (the netlify.toml block stays commented on purpose) — direct URL navigation and refresh work in prod.
 
@@ -86,6 +86,10 @@ Timestamped migrations live in [supabase/migrations/](supabase/migrations/) but 
 
 ## Conventions
 
+- **Confirmaciones**: nunca `window.confirm`. Usar `await confirmar({ title, description?, confirmText?, destructive? })` de `@/lib/confirmar` (la muestra `<ConfirmHost/>`, montado en `App.tsx`; sirve también dentro de hooks). Toda acción irreversible (borrar, cancelar, pagar) confirma y **nombra el objeto** ("¿Eliminar el abono de $ 3.864.300?").
+- **Dinero y fechas**: `formatCOP`, `formatNumero`, `formatFecha`, `formatFechaLarga` y `fechaLocal` de `@/lib/formato`. Nunca `toLocaleString()` sin `"es-CO"` ni `new Date("yyyy-MM-dd")` (en Colombia resta un día).
+- **Colores**: solo tokens (`text-muted-foreground`, `text-warning`, `text-destructive`, `border-input` solo en campos). Contraste validado ≥ 4,5:1 para texto y ≥ 3:1 para bordes de campo.
+- **Pruebas**: `npm test` (Vitest). La lógica de dinero vive en `src/lib/` con sus `*.test.ts`.
 - Path alias: `@/` → `./src/` (configured in both `vite.config.ts` and `tsconfig.json`).
 - UI components are shadcn-ui, installed into [src/components/ui/](src/components/ui/). Base color is `slate`, CSS variables enabled. Add new shadcn components via `npx shadcn@latest add <component>`.
 - Toasts: two systems coexist — `@/components/ui/toaster` (shadcn/radix) and `sonner`. Prefer `sonner` for new code; `useToast()` is still used in legacy places.

@@ -1,3 +1,4 @@
+import { confirmar } from "@/lib/confirmar";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -183,11 +184,13 @@ export default function MovimientosPanel() {
                                   variant="ghost"
                                   size="icon"
                                   className="h-8 w-8 text-primary"
-                                  onClick={() => {
+                                  onClick={async () => {
                                     const etiqueta = tipoBadge[mov.tipo]?.label ?? mov.tipo;
-                                    if (window.confirm(
-                                      `Confirmar este movimiento (${etiqueta}) aplica el cambio de stock para ${mov.items.length} ingrediente(s). ¿Continuar?`
-                                    )) {
+                                    if (await confirmar({
+                                      title: `¿Confirmar este movimiento (${etiqueta})?`,
+                                      description: `Aplica el cambio de stock a ${mov.items.length} ${mov.items.length === 1 ? "insumo" : "insumos"}.`,
+                                      confirmText: "Confirmar movimiento",
+                                    })) {
                                       confirmarMut.mutate(mov);
                                     }
                                   }}

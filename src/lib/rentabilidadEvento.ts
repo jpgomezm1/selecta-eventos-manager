@@ -244,7 +244,8 @@ export function calcularRentabilidad(input: {
   // así que un margen rojo ya es rojo; uno verde o amarillo todavía no se sabe.
   const costosFaltantes: string[] = [];
   if (costoAlimentosIncompleto) costosFaltantes.push("Alimentos (los ingredientes no tienen costo)");
-  if (lineas.personal > 0 && personal === 0) costosFaltantes.push("Personal (nadie asignado con pago)");
+  if (lineas.personal > 0 && personal === 0 && !(input.personalSinLiquidar ?? 0))
+    costosFaltantes.push("Personal (nadie asignado todavía)");
   else if ((input.personalSinLiquidar ?? 0) > 0)
     costosFaltantes.push(`Personal (${input.personalSinLiquidar} sin pago calculado)`);
   const tieneManual = (categoria: string) =>

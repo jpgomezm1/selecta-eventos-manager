@@ -14,7 +14,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <SidebarProvider>
-      <div className="flex h-screen w-full overflow-hidden bg-paper">
+      <div className="flex h-[100dvh] w-full overflow-hidden bg-paper">
         <AppSidebar />
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">

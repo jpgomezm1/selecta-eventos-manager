@@ -211,12 +211,12 @@ export default function CierreEventoPanel({ eventoId }: Props) {
                       <TableCell className="text-right tabular-nums">{m.despachado}</TableCell>
                       <TableCell className="text-right tabular-nums">{m.devuelto}</TableCell>
                       <TableCell
-                        className={`text-right tabular-nums ${m.merma > 0 ? "text-destructive" : "text-slate-300"}`}
+                        className={`text-right tabular-nums ${m.merma > 0 ? "text-destructive" : "text-muted-foreground"}`}
                       >
                         {m.merma || "—"}
                       </TableCell>
                       <TableCell
-                        className={`text-right tabular-nums ${m.faltante > 0 ? "text-destructive" : "text-slate-300"}`}
+                        className={`text-right tabular-nums ${m.faltante > 0 ? "text-destructive" : "text-muted-foreground"}`}
                       >
                         {m.faltante || "—"}
                       </TableCell>
@@ -226,11 +226,11 @@ export default function CierreEventoPanel({ eventoId }: Props) {
                         ) : perdido > 0 ? (
                           <span className="text-warning">sin cargar</span>
                         ) : (
-                          <span className="text-slate-300">—</span>
+                          <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
                       <TableCell className="text-right font-semibold tabular-nums">
-                        {m.valor_perdido > 0 ? money(m.valor_perdido) : <span className="text-slate-300">—</span>}
+                        {m.valor_perdido > 0 ? money(m.valor_perdido) : <span className="text-muted-foreground">—</span>}
                       </TableCell>
                     </TableRow>
                   );

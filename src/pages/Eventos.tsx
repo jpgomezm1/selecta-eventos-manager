@@ -482,7 +482,7 @@ export default function EventosPage() {
                             <div className="text-right">
                               <div className="kicker text-muted-foreground">Cotizado</div>
                               <div className="font-mono text-sm font-medium tabular-nums text-foreground">
-                                ${(evento.costo_total || 0).toLocaleString()}
+                                ${(evento.costo_total || 0).toLocaleString("es-CO")}
                               </div>
                             </div>
                           </div>

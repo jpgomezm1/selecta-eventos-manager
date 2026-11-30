@@ -63,7 +63,7 @@ export function FunnelStats({ cotizaciones }: Props) {
   const formatCOP = (val: number) => {
     if (val >= 1_000_000) return `$${(val / 1_000_000).toFixed(1)}M`;
     if (val >= 1_000) return `$${(val / 1_000).toFixed(0)}K`;
-    return `$${val.toLocaleString()}`;
+    return `$${val.toLocaleString("es-CO")}`;
   };
 
   return (

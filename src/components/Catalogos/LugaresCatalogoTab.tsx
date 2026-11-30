@@ -1,3 +1,4 @@
+import { confirmar } from "@/lib/confirmar";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   lugaresCatalogoList,
@@ -358,7 +359,7 @@ export default function LugaresCatalogoTab() {
                           />
                         ) : (
                           <span className="font-mono text-sm tabular-nums text-muted-foreground">
-                            {item.capacidad_estimada ? item.capacidad_estimada.toLocaleString() : "—"}
+                            {item.capacidad_estimada ? item.capacidad_estimada.toLocaleString("es-CO") : "—"}
                           </span>
                         )}
                       </TableCell>
@@ -430,9 +431,9 @@ export default function LugaresCatalogoTab() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => {
+                                onClick={async () => {
                                   const where = item.ciudad ? ` (${item.ciudad})` : "";
-                                  if (window.confirm(`¿Eliminar el lugar "${item.nombre}"${where}?`)) {
+                                  if (await confirmar({ title: `¿Eliminar el lugar "${item.nombre}"${where}?`, destructive: true })) {
                                     delMut.mutate(item.id);
                                   }
                                 }}

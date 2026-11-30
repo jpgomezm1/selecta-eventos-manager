@@ -1,3 +1,4 @@
+import { confirmar } from "@/lib/confirmar";
 import { useState, useMemo, useCallback } from "react";
 import { useToast } from "@/components/ui/use-toast";
 import { nextOpcionLetra } from "@/lib/cotizadorOpciones";
@@ -116,7 +117,7 @@ export function useCotizadorWizard() {
     setEditingName("");
   }, []);
 
-  const removeOpcion = useCallback((key: string) => {
+  const removeOpcion = useCallback(async (key: string) => {
     if (opciones.length === 1) {
       toast({
         title: "No se puede eliminar",
@@ -132,9 +133,14 @@ export function useCotizadorWizard() {
     const totalItems = items
       ? items.platos.length + items.personal.length + items.transportes.length + (items.menaje?.length ?? 0)
       : 0;
-    if (totalItems > 0 && !window.confirm(
-      `"${optionName}" tiene ${totalItems} item(s) cargado(s). Eliminar esta opción borra todo su contenido. ¿Continuar?`
-    )) {
+    if (
+      totalItems > 0 &&
+      !(await confirmar({
+        title: `¿Eliminar la opción "${optionName}"?`,
+        description: `Tiene ${totalItems} ${totalItems === 1 ? "ítem cargado" : "ítems cargados"} y se borra todo su contenido.`,
+        destructive: true,
+      }))
+    ) {
       return;
     }
 

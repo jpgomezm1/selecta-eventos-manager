@@ -1,3 +1,4 @@
+import { confirmar } from "@/lib/confirmar";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { movimientosList, movimientoCreate, movimientoUpdate, movimientoUpsertItems, movimientoConfirmar, movimientoDelete } from "@/integrations/supabase/apiMenaje";
@@ -466,11 +467,13 @@ export default function MovimientosPanel() {
                           {m.estado !== "confirmado" && (
                             <Button
                               size="sm"
-                              onClick={() => {
+                              onClick={async () => {
                                 if (
-                                  window.confirm(
-                                    `Confirmar este ${m.tipo} aplica el cambio de stock y no se puede revertir fácilmente. ¿Continuar?`
-                                  )
+                                  await confirmar({
+                                    title: `¿Confirmar este movimiento de ${m.tipo}?`,
+                                    description: "Aplica el cambio de stock y no se puede revertir fácilmente.",
+                                    confirmText: "Confirmar movimiento",
+                                  })
                                 ) {
                                   confirmMut.mutate(m.id);
                                 }
@@ -491,10 +494,10 @@ export default function MovimientosPanel() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => {
+                            onClick={async () => {
                               const etiqueta = m.tipo === "ingreso" ? "ingreso" : "salida";
                               const fecha = formatLocalDate(m.fecha);
-                              if (window.confirm(`¿Eliminar este movimiento de ${etiqueta} del ${fecha}?`)) {
+                              if (await confirmar({ title: `¿Eliminar este movimiento de ${etiqueta} del ${fecha}?`, destructive: true })) {
                                 deleteMut.mutate(m.id);
                               }
                             }}

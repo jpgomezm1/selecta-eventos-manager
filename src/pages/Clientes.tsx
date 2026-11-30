@@ -1,3 +1,4 @@
+import { confirmar } from "@/lib/confirmar";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Search, Edit, Trash2, UserCircle, UserPlus, ChevronLeft, ChevronRight, Phone, Mail, Building2, User, Plus, IdCard, Briefcase, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -227,7 +228,7 @@ export default function ClientesPage() {
   };
 
   const handleDeleteContacto = async (contacto: ContactoCliente) => {
-    if (!window.confirm(`¿Eliminar el contacto "${contacto.nombre}"?`)) return;
+    if (!(await confirmar({ title: `¿Eliminar el contacto "${contacto.nombre}"?`, destructive: true }))) return;
     try {
       await deleteContacto(contacto.id);
       setContactos((prev) => prev.filter((c) => c.id !== contacto.id));

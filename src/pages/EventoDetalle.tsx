@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -76,7 +76,18 @@ async function getEventoHead(id: string): Promise<EventoHead> {
 export default function EventoDetallePage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("requerimientos");
+  // F0.7.13 · la pestaña vive en la dirección (?tab=): recargar o compartir el enlace la mantiene.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") ?? "requerimientos";
+  const setActiveTab = (tab: string) =>
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        p.set("tab", tab);
+        return p;
+      },
+      { replace: true }
+    );
 
   const { data: head, isLoading: loadingHead, error: errorHead } = useQuery({
     queryKey: ["evento-head", id],
@@ -193,7 +204,7 @@ export default function EventoDetallePage() {
         <div className="text-right">
           <div className="kicker mb-2">Presupuesto estimado</div>
           <div className="font-serif text-[34px] leading-none tracking-[-0.025em] tabular-nums text-foreground md:text-[42px]">
-            ${totalRequerimiento.toLocaleString()}
+            ${totalRequerimiento.toLocaleString("es-CO")}
           </div>
         </div>
       </header>
@@ -210,7 +221,7 @@ export default function EventoDetallePage() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="animate-rise stagger-3">
-        <TabsList className="flex h-auto w-full flex-wrap gap-1 bg-muted/60 p-1">
+        <TabsList className="flex h-auto w-full justify-start gap-1 overflow-x-auto bg-muted/60 p-1 sm:flex-wrap">
           <EditorialTab value="requerimientos" icon={FileText} label="Requerimientos" />
           <EditorialTab value="personal" icon={Users} label="Personal" />
           <EditorialTab value="menaje" icon={UtensilsCrossed} label="Menaje" />
@@ -271,7 +282,7 @@ export default function EventoDetallePage() {
               <div className="flex items-baseline justify-between border-t border-border pt-5">
                 <span className="kicker">Total estimado</span>
                 <span className="font-serif text-[28px] leading-none tracking-tight tabular-nums text-primary">
-                  ${totalRequerimiento.toLocaleString()}
+                  ${totalRequerimiento.toLocaleString("es-CO")}
                 </span>
               </div>
             </div>
@@ -476,13 +487,13 @@ function SeccionTabla({
                 <TableRow key={i} className="border-border">
                   <TableCell className="text-[13px] text-foreground">{r.nombre}</TableCell>
                   <TableCell className="text-right tabular-nums text-muted-foreground">
-                    ${r.precio.toLocaleString()}
+                    ${r.precio.toLocaleString("es-CO")}
                   </TableCell>
                   <TableCell className="text-center tabular-nums text-foreground">
                     {r.cantidad}
                   </TableCell>
                   <TableCell className="text-right font-medium tabular-nums text-foreground">
-                    ${r.subtotal.toLocaleString()}
+                    ${r.subtotal.toLocaleString("es-CO")}
                   </TableCell>
                 </TableRow>
               ))}

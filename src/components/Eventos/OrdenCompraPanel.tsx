@@ -329,11 +329,11 @@ export default function OrdenCompraPanel({ eventoId, eventoInfo, onChanged }: Pr
                         onChange={(e) => handleItemUpdate(item, "costo_unitario", Number(e.target.value))}
                       />
                     ) : (
-                      <span className="text-muted-foreground">${item.costo_unitario.toLocaleString()}</span>
+                      <span className="text-muted-foreground">${item.costo_unitario.toLocaleString("es-CO")}</span>
                     )}
                   </TableCell>
                   <TableCell className="text-right font-medium text-foreground">
-                    ${item.subtotal.toLocaleString()}
+                    ${item.subtotal.toLocaleString("es-CO")}
                   </TableCell>
                 </TableRow>
               ))}
@@ -347,7 +347,7 @@ export default function OrdenCompraPanel({ eventoId, eventoInfo, onChanged }: Pr
         <div className="flex justify-end">
           <div className="rounded-md border border-border p-4 text-right">
             <p className="kicker text-muted-foreground mb-1">Total estimado</p>
-            <p className="text-xl font-semibold text-primary tabular-nums">${totalCalculado.toLocaleString()}</p>
+            <p className="text-xl font-semibold text-primary tabular-nums">${totalCalculado.toLocaleString("es-CO")}</p>
           </div>
         </div>
       )}
