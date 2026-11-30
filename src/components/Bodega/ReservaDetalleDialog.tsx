@@ -1,3 +1,5 @@
+import { validarDespacho } from "@/integrations/supabase/apiMenaje";
+import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
 import { useCallback, useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -121,6 +123,19 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
     }
     setDispatching(true);
     try {
+      // F0.5.6 · si el cliente debe y su control es "avisar", se confirma antes
+      // (si es "bloquear", la base lo rechaza con el mensaje para pedir aprobación).
+      if ((await validarDespacho(reservaCal.evento_id)) === "alerta") {
+        const seguir = await confirmar({
+          title: "Este cliente tiene pagos pendientes de este evento",
+          description: "Puedes despachar, pero avisa a finanzas o al comercial para que gestionen el cobro.",
+          confirmText: "Despachar de todos modos",
+        });
+        if (!seguir) {
+          setDispatching(false);
+          return;
+        }
+      }
       await despacharMenajeDesdeReserva(
         reservaCal.reserva_id,
         reservaCal.evento_id,
