@@ -222,6 +222,7 @@ function FormConteo({ remisionId, recepcion }: { remisionId: string; recepcion: 
     else if (sigue.rechazo) toast.error("El conteo no se aceptó", { description: sigue.rechazo });
     else toast.info("Sin señal: el conteo quedó guardado en el teléfono y se enviará solo");
     qc.invalidateQueries({ queryKey: ["conteos-pendientes"] });
+    qc.invalidateQueries({ queryKey: ["mis-eventos"] });
     if (r !== null || sigue) navigate(recepcion ? "/hoy" : "/conteo");
   };
 
