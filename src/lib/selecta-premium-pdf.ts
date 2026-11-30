@@ -1,3 +1,5 @@
+import { formatCOP } from "./formato";
+import { desgloseIva, type ModoIva } from "./impuestos";
 import jsPDF from 'jspdf';
 import type { Cotizacion } from '@/types/cotizador';
 import { formatLocalDate } from '@/lib/dateLocal';
@@ -162,7 +164,10 @@ export async function generateSelectaPremiumPDF(
       yPos = 70;
     }
 
-    const total = calculateVersionTotal(version);
+    const totalCotizado = calculateVersionTotal(version);
+    const cab = data.cotizacion as unknown as { modo_iva?: ModoIva; iva_pct?: number };
+    const iva = desgloseIva(totalCotizado, cab.modo_iva, cab.iva_pct ?? 19);
+    const total = iva.mostrarMonto ? iva.total : totalCotizado;
     const isRecommended = version.is_definitiva;
 
     // Card principal
@@ -203,6 +208,17 @@ export async function generateSelectaPremiumPDF(
     pdf.setTextColor(...selectaColors.primary);
     const totalWidth = pdf.getTextWidth(totalText);
     pdf.text(totalText, pageWidth - 25 - totalWidth, yPos + 30);
+
+    // Nota de IVA bajo el total (modo de la cotización)
+    const notaIva = iva.mostrarMonto
+      ? `Subtotal ${formatCOP(iva.base)} + IVA (${cab.iva_pct ?? 19}%) ${formatCOP(iva.iva)}`
+      : iva.nota;
+    if (notaIva) {
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(8);
+      pdf.setTextColor(...selectaColors.lightText);
+      pdf.text(notaIva, pageWidth - 25 - pdf.getTextWidth(notaIva), yPos + 38);
+    }
 
     yPos += 60;
 

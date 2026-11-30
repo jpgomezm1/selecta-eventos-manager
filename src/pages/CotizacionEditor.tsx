@@ -1,3 +1,5 @@
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MODO_IVA_LABEL, type ModoIva } from "@/lib/impuestos";
 import { SolicitarPrecioEspecial } from "@/components/Aprobaciones/SolicitarPrecioEspecial";
 import { ACCESO } from "@/types/roles";
 import { useCan } from "@/hooks/useCan";
@@ -322,6 +324,28 @@ export default function CotizacionEditorPage() {
             <Share2 className="h-4 w-4 mr-1.5" strokeWidth={1.75} />
             Compartir
           </Button>
+          {can(ACCESO.cotizacionesEditar) && (
+            <Select
+              value={(cotizacion as { modo_iva?: string }).modo_iva ?? "sumado_indicado"}
+              onValueChange={async (v) => {
+                const { error } = await supabase.from("cotizaciones").update({ modo_iva: v }).eq("id", cotizacion.id);
+                if (error) toast({ title: "No se pudo cambiar el IVA", description: mensajeError(error), variant: "destructive" });
+                else {
+                  toast({ title: "IVA actualizado", description: MODO_IVA_LABEL[v as ModoIva] });
+                  qc.invalidateQueries();
+                }
+              }}
+            >
+              <SelectTrigger aria-label="IVA en la propuesta" className="h-9 w-auto gap-2 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(MODO_IVA_LABEL) as ModoIva[]).map((m) => (
+                  <SelectItem key={m} value={m}>{MODO_IVA_LABEL[m]}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
               <h1
