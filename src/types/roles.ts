@@ -70,6 +70,7 @@ export const ACCESO = {
   clientes: ["admin", "comercial", "finanzas"],
   cartera: ["admin", "comercial", "finanzas"],
   personal: ["admin", "personal", "finanzas"],
+  asignacion: ["admin", "personal"],
   personalGestionar: ["admin", "personal"],
   transporte: ["admin", "logistica", "bodega", "conductor"],
   bodega: ["admin", "bodega", "logistica"],
