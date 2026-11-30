@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, Camera, Check, ChevronRight, CloudOff, RefreshCw, Trash2 } from "lucide-react";
@@ -29,6 +29,11 @@ import { cn } from "@/lib/utils";
 type Fila = { buenos: string; rotos: string; nota: string; foto?: string };
 
 const claveBorrador = (id: string) => `selecta.conteo.borrador.${id}`;
+/** F1.4.2 · en la recepción las columnas significan otra cosa. */
+const ROT = {
+  sitio: { buenos: "Buenos", rotos: "Rotos", perdidos: "Perdidos", todo: "Todo bien", salieron: "Salieron", titulo: "conteo en sitio", enviar: "Enviar conteo" },
+  recepcion: { buenos: "Llegaron", rotos: "Llegaron rotos", perdidos: "No llegaron", todo: "Llegó completo", salieron: "Despachados", titulo: "recepción en el evento", enviar: "Confirmar recepción" },
+};
 const leerBorrador = (id: string): Record<string, Fila> => {
   try {
     return JSON.parse(localStorage.getItem(claveBorrador(id)) ?? "{}");
@@ -133,14 +138,16 @@ function ListaConteos() {
   );
 }
 
-function FormConteo({ remisionId }: { remisionId: string }) {
+function FormConteo({ remisionId, recepcion }: { remisionId: string; recepcion: boolean }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const lista = useQuery({ queryKey: ["conteos-pendientes"], queryFn: conteosPendientes });
   const det = useQuery({ queryKey: ["conteo-detalle", remisionId], queryFn: () => conteoDetalle(remisionId) });
   const rem = lista.data?.find((r) => r.remision_id === remisionId);
+  const t = recepcion ? ROT.recepcion : ROT.sitio;
+  const claveB = recepcion ? `${remisionId}.recepcion` : remisionId;
 
-  const [filas, setFilas] = useState<Record<string, Fila>>(() => leerBorrador(remisionId));
+  const [filas, setFilas] = useState<Record<string, Fila>>(() => leerBorrador(recepcion ? `${remisionId}.recepcion` : remisionId));
   const [contador, setContador] = useState("");
   const [cliente, setCliente] = useState("");
   const [firma, setFirma] = useState<string | null>(null);
@@ -150,11 +157,11 @@ function FormConteo({ remisionId }: { remisionId: string }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(claveBorrador(remisionId), JSON.stringify(filas));
+      localStorage.setItem(claveBorrador(claveB), JSON.stringify(filas));
     } catch {
       /* sin espacio */
     }
-  }, [filas, remisionId]);
+  }, [filas, claveB]);
 
   const items = useMemo(() => det.data ?? [], [det.data]);
   const valor = (i: ItemPorContar) => {
@@ -172,7 +179,7 @@ function FormConteo({ remisionId }: { remisionId: string }) {
     const v = valor(i);
     return v.buenos !== null && v.buenos + v.rotos > i.despachado;
   });
-  const listo = contados === items.length && items.length > 0 && excede.length === 0 && contador.trim() && (firma || (acepta && cliente.trim()));
+  const listo = contados === items.length && items.length > 0 && excede.length === 0 && contador.trim() && (recepcion || firma || (acepta && cliente.trim()));
 
   const set = (id: string, p: Partial<Fila>) =>
     setFilas((x) => ({ ...x, [id]: { buenos: x[id]?.buenos ?? "", rotos: x[id]?.rotos ?? "", nota: x[id]?.nota ?? "", foto: x[id]?.foto, ...p } }));
@@ -181,7 +188,7 @@ function FormConteo({ remisionId }: { remisionId: string }) {
   if (det.isLoading) return <p className="py-16 text-center text-sm text-muted-foreground">Cargando remisión…</p>;
 
   const enviar = async () => {
-    if (novedades > 0 && !(await confirmar({ title: `¿Enviar con ${novedades} ${novedades === 1 ? "ítem con novedad" : "ítems con novedad"}?`, description: "Se avisa enseguida a bodega y al comercial.", confirmText: "Enviar conteo" })))
+    if (novedades > 0 && !(await confirmar({ title: `¿Enviar con ${novedades} ${novedades === 1 ? "ítem con novedad" : "ítems con novedad"}?`, description: recepcion ? "Se pide envío urgente a bodega y logística, y se avisa al comercial." : "Se avisa enseguida a bodega y al comercial.", confirmText: t.enviar })))
       return;
     setEnviando(true);
     const conteoItems: ItemConteo[] = items.map((i) => {
@@ -190,6 +197,7 @@ function FormConteo({ remisionId }: { remisionId: string }) {
     });
     colaConteos.encolar({
       client_id: crypto.randomUUID(),
+      tipo: recepcion ? "recepcion" : "sitio",
       remision_id: remisionId,
       numero: rem?.numero ?? "Remisión",
       nombre_evento: rem?.nombre_evento ?? "",
@@ -203,27 +211,27 @@ function FormConteo({ remisionId }: { remisionId: string }) {
       intentos: 0,
     });
     try {
-      localStorage.removeItem(claveBorrador(remisionId));
+      localStorage.removeItem(claveBorrador(claveB));
     } catch {
       /* nada */
     }
     const r = await enviarConteosPendientes().catch(() => null);
     setEnviando(false);
-    const sigue = colaConteos.listar().find((c) => c.remision_id === remisionId);
-    if (!sigue) toast.success("Conteo enviado");
+    const sigue = colaConteos.listar().find((c) => c.remision_id === remisionId && (c.tipo ?? "sitio") === (recepcion ? "recepcion" : "sitio"));
+    if (!sigue) toast.success(recepcion ? (novedades > 0 ? "Recepción confirmada: se pidió el envío urgente" : "Recepción confirmada") : "Conteo enviado");
     else if (sigue.rechazo) toast.error("El conteo no se aceptó", { description: sigue.rechazo });
     else toast.info("Sin señal: el conteo quedó guardado en el teléfono y se enviará solo");
     qc.invalidateQueries({ queryKey: ["conteos-pendientes"] });
-    if (r !== null || sigue) navigate("/conteo");
+    if (r !== null || sigue) navigate(recepcion ? "/hoy" : "/conteo");
   };
 
   return (
     <div className="mx-auto max-w-xl space-y-4 pb-10">
       <Button asChild variant="ghost" size="sm" className="-ml-2">
-        <Link to="/conteo"><ArrowLeft className="mr-1 h-4 w-4" />Remisiones</Link>
+        <Link to={recepcion ? "/hoy" : "/conteo"}><ArrowLeft className="mr-1 h-4 w-4" />{recepcion ? "Mis eventos" : "Remisiones"}</Link>
       </Button>
       <div>
-        <p className="kicker text-muted-foreground">{rem?.numero ?? "Remisión"} · conteo en sitio</p>
+        <p className="kicker text-muted-foreground">{rem?.numero ?? "Remisión"} · {t.titulo}</p>
         <h1 className="font-serif text-2xl">{rem?.nombre_evento ?? "Evento"}</h1>
         <p className="text-sm text-muted-foreground" role="status">
           {contados} de {items.length} contados{novedades > 0 && <span className="text-warning"> · {novedades} con novedad</span>}
@@ -241,23 +249,23 @@ function FormConteo({ remisionId }: { remisionId: string }) {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="font-medium">{i.nombre}</p>
-                  <p className="text-xs text-muted-foreground tabular-nums">Salieron {formatNumero(i.despachado)}</p>
+                  <p className="text-xs text-muted-foreground tabular-nums">{t.salieron} {formatNumero(i.despachado)}</p>
                 </div>
                 <Button size="sm" variant={v.buenos === i.despachado && v.rotos === 0 ? "secondary" : "outline"} onClick={() => set(i.menaje_id, { buenos: String(i.despachado), rotos: "" })}>
-                  <Check className="mr-1 h-4 w-4" />Todo bien
+                  <Check className="mr-1 h-4 w-4" />{t.todo}
                 </Button>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-xs" htmlFor={`b-${i.menaje_id}`}>Buenos</Label>
+                  <Label className="text-xs" htmlFor={`b-${i.menaje_id}`}>{t.buenos}</Label>
                   <Input id={`b-${i.menaje_id}`} inputMode="numeric" className="h-11 text-center text-base tabular-nums" value={filas[i.menaje_id]?.buenos ?? ""} onChange={(e) => set(i.menaje_id, { buenos: e.target.value.replace(/\D/g, "") })} />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs" htmlFor={`r-${i.menaje_id}`}>Rotos</Label>
+                  <Label className="text-xs" htmlFor={`r-${i.menaje_id}`}>{t.rotos}</Label>
                   <Input id={`r-${i.menaje_id}`} inputMode="numeric" className="h-11 text-center text-base tabular-nums" value={filas[i.menaje_id]?.rotos ?? ""} onChange={(e) => set(i.menaje_id, { rotos: e.target.value.replace(/\D/g, "") })} />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs font-medium">Perdidos</p>
+                  <p className="text-xs font-medium">{t.perdidos}</p>
                   <p className={cn("flex h-11 items-center justify-center rounded-md bg-muted/40 text-base tabular-nums", per > 0 && "text-warning")}>{v.buenos === null ? "—" : per}</p>
                 </div>
               </div>
@@ -296,9 +304,11 @@ function FormConteo({ remisionId }: { remisionId: string }) {
 
       <Card className="space-y-3 p-3">
         <div className="space-y-1.5">
-          <Label htmlFor="conteo-quien">Quién cuenta *</Label>
+          <Label htmlFor="conteo-quien">{recepcion ? "Quién recibe *" : "Quién cuenta *"}</Label>
           <Input id="conteo-quien" value={contador} onChange={(e) => setContador(e.target.value)} placeholder="Nombre completo" />
         </div>
+        {!recepcion && (
+        <>
         <div className="space-y-1.5">
           <Label htmlFor="conteo-cliente">Contacto del cliente</Label>
           <Input id="conteo-cliente" value={cliente} onChange={(e) => setCliente(e.target.value)} placeholder="Nombre de quien recibe por el cliente" />
@@ -308,6 +318,8 @@ function FormConteo({ remisionId }: { remisionId: string }) {
           <Checkbox checked={acepta} onCheckedChange={(v) => setAcepta(v === true)} className="mt-0.5" />
           <span>El cliente no puede firmar: acepta el conteo de palabra (requiere su nombre).</span>
         </label>
+        </>
+        )}
         <div className="space-y-1.5">
           <Label htmlFor="conteo-obs">Observaciones</Label>
           <Textarea id="conteo-obs" rows={2} value={obs} onChange={(e) => setObs(e.target.value)} />
@@ -315,13 +327,13 @@ function FormConteo({ remisionId }: { remisionId: string }) {
       </Card>
 
       <Button className="h-12 w-full text-base" disabled={!listo || enviando} onClick={enviar}>
-        {enviando ? "Enviando…" : "Enviar conteo"}
+        {enviando ? "Enviando…" : t.enviar}
       </Button>
       {!listo && (
         <p className="text-center text-xs text-muted-foreground">
           {contados < items.length ? `Faltan ${items.length - contados} ítems por contar. ` : ""}
           {!contador.trim() ? "Falta quién cuenta. " : ""}
-          {!firma && !(acepta && cliente.trim()) ? "Falta la firma del cliente o su aceptación con nombre." : ""}
+          {!recepcion && !firma && !(acepta && cliente.trim()) ? "Falta la firma del cliente o su aceptación con nombre." : ""}
         </p>
       )}
       <Badge variant="outline" className="mx-auto flex w-fit font-normal">Se guarda en el teléfono mientras cuentas</Badge>
@@ -332,5 +344,6 @@ function FormConteo({ remisionId }: { remisionId: string }) {
 /** Conteo en sitio (F1.3.7). /conteo lista las remisiones; /conteo/:id cuenta una. */
 export default function ConteoPage() {
   const { id } = useParams();
-  return id ? <FormConteo remisionId={id} /> : <ListaConteos />;
+  const [q] = useSearchParams();
+  return id ? <FormConteo key={`${id}-${q.get("tipo")}`} remisionId={id} recepcion={q.get("tipo") === "recepcion"} /> : <ListaConteos />;
 }

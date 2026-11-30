@@ -1,3 +1,5 @@
+import { misEventos } from "@/integrations/supabase/apiEncargado";
+import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { mensajeError } from "@/lib/errores";
 import { toast as sonnerToast } from "sonner";
@@ -25,6 +27,7 @@ const EventoDetallePage = lazy(() => import("./pages/EventoDetalle"));
 const BodegaPage = lazy(() => import("./pages/Bodega"));
 const AlistamientoPage = lazy(() => import("./pages/Alistamiento"));
 const ConteoPage = lazy(() => import("./pages/Conteo"));
+const HoyPage = lazy(() => import("./pages/Hoy"));
 const RecetarioPage = lazy(() => import("./pages/Recetario"));
 const CocinaProduccionPage = lazy(() => import("./pages/CocinaProduccion"));
 const InventarioPage = lazy(() => import("./pages/Inventario"));
@@ -94,6 +97,12 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
 /** F0.3.7 · cada rol aterriza en su pantalla al entrar. */
 function InicioPorRol() {
   const { user, loading, roles, rolesLoaded } = useAuth();
+  // F1.4.1 · el encargado de un evento hoy aterriza en "Mis eventos de hoy".
+  const eventosHoy = useQuery({
+    queryKey: ["mis-eventos-inicio", user?.id],
+    queryFn: () => misEventos().catch(() => []),
+    enabled: !!user && rolesLoaded && roles.length > 0,
+  });
   if (loading || (user && !rolesLoaded)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -103,6 +112,14 @@ function InicioPorRol() {
   }
   if (!user) return <Navigate to="/auth" replace />;
   if (roles.length === 0) return <Navigate to="/sin-acceso" replace />;
+  if (eventosHoy.isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="h-10 w-10 rounded-full bg-muted/70 animate-pulse" />
+      </div>
+    );
+  }
+  if ((eventosHoy.data ?? []).length > 0) return <Navigate to="/hoy" replace />;
   return <Navigate to={inicioDeRoles(roles)} replace />;
 }
 
@@ -316,6 +333,8 @@ const App = () => (
               }
             />
             {/* F1.3.7 · conteo en sitio: también el encargado del evento (lo filtra la base) */}
+            {/* F1.4.1 · vista del encargado: cualquier rol (filtra la base) */}
+            <Route path="/hoy" element={<ProtectedRoute><HoyPage /></ProtectedRoute>} />
             <Route path="/conteo" element={<ProtectedRoute><ConteoPage /></ProtectedRoute>} />
             <Route path="/conteo/:id" element={<ProtectedRoute><ConteoPage /></ProtectedRoute>} />
             <Route

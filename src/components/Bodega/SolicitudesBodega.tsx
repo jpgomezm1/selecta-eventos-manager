@@ -1,3 +1,4 @@
+import { EnviosUrgentes } from "./EnviosUrgentes";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -31,6 +32,7 @@ export default function SolicitudesBodega() {
 
   return (
     <div className="space-y-4">
+      <EnviosUrgentes />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           {abiertas.length} {abiertas.length === 1 ? "solicitud abierta" : "solicitudes abiertas"}, ordenadas por fecha de salida.

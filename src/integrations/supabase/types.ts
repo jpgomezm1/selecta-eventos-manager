@@ -2868,6 +2868,10 @@ export type Database = {
         Args: { p_solicitud_id: string }
         Returns: Json
       }
+      fn_asignar_encargado: {
+        Args: { p_evento_id: string; p_user_id: string | null }
+        Returns: undefined
+      }
       fn_bandeja_bodega: {
         Args: never
         Returns: Json
@@ -2898,6 +2902,10 @@ export type Database = {
       }
       fn_emitir_remision: {
         Args: { p_solicitud_id: string; p_items: Json; p_entrega_nombre: string; p_recibe_nombre: string; p_recibe_documento: string; p_placa: string; p_firma_entrega: string; p_firma_recibe: string; p_foto_path?: string | null; p_observaciones?: string | null }
+        Returns: Json
+      }
+      fn_envios_urgentes: {
+        Args: never
         Returns: Json
       }
       fn_estado_conteos: {
@@ -2964,6 +2972,10 @@ export type Database = {
         Args: { p_movimiento_id: string }
         Returns: undefined
       }
+      fn_marcar_envio_urgente: {
+        Args: { p_id: string; p_estado: string }
+        Returns: undefined
+      }
       fn_marcar_orden_comprada: {
         Args: { p_orden_id: string }
         Returns: string
@@ -2986,6 +2998,10 @@ export type Database = {
       }
       fn_bulk_upsert_costos_proveedor: {
         Args: { p_payload: Json }
+        Returns: Json
+      }
+      fn_mis_eventos: {
+        Args: { p_fecha?: string | null; p_todos?: boolean }
         Returns: Json
       }
       fn_registrar_conteo: {

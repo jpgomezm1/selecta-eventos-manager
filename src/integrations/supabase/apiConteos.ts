@@ -76,7 +76,7 @@ export const enviadorConteos: Enviador = {
     const { error } = await supabase.rpc("fn_registrar_conteo", {
       p_client_id: c.client_id,
       p_remision_id: c.remision_id,
-      p_tipo: "sitio",
+      p_tipo: c.tipo ?? "sitio",
       p_items: c.items.map((i) => ({
         menaje_id: i.menaje_id,
         buenos: i.buenos,
