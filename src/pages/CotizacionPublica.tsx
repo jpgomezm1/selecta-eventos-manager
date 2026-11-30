@@ -22,6 +22,7 @@ type PageData = {
   cotizacion: Cotizacion;
   versiones: Array<CotizacionVersion & { items: CotizacionItemsState }>;
   lugares: LugarOption[];
+  condiciones?: string[];
 };
 
 const fmt = (n: number) =>
@@ -557,6 +558,21 @@ export default function CotizacionPublica() {
           <img src={IMG_EVENTO} alt="" className="w-full h-full object-cover" />
         </div>
       </figure>
+
+      {/* ════════ CONDICIONES (F1.1.10) ════════ */}
+      {data.condiciones && data.condiciones.length > 0 && (
+        <section className="mx-auto max-w-3xl px-6 py-12">
+          <h2 className="kicker mb-4 text-muted-foreground">Condiciones</h2>
+          <ul className="space-y-2 text-sm leading-relaxed text-foreground/85">
+            {data.condiciones.map((c) => (
+              <li key={c} className="flex gap-2">
+                <span aria-hidden className="text-primary">·</span>
+                <span>{c}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* ════════ FOOTER — olive sólido ════════ */}
       <footer ref={footerRef} className="bg-primary text-primary-foreground">

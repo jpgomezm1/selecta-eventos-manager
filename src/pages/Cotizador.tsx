@@ -1,3 +1,4 @@
+import { listEmpresasEmisoras } from "@/integrations/supabase/apiCartera";
 import { ErrorCampo } from "@/components/ErrorCampo";
 import { leerBorrador, guardarBorrador, borrarBorrador, type BorradorCotizador } from "@/lib/borradorCotizador";
 import { listComerciales } from "@/integrations/supabase/apiUsuarios";
@@ -46,7 +47,8 @@ import { ClienteSelector } from "@/components/Cotizador/ClienteSelector";
 import { ContactoSelector } from "@/components/Cotizador/ContactoSelector";
 import { LugaresSelector } from "@/components/Cotizador/LugaresSelector";
 import type { Cliente, ContactoCliente } from "@/integrations/supabase/apiClientes";
-import type { LugarOption } from "@/types/cotizador";
+import type { LugarOption, Alcance } from "@/types/cotizador";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
 import { horasJornadaEvento } from "@/lib/horasTurno";
 import { cobraPorHora, totalPersonal } from "@/lib/cotizacionPersonal";
@@ -627,6 +629,10 @@ export default function Cotizador() {
           ? selectedContacto?.correo || selectedCliente?.correo || v.contacto_correo?.trim() || null
           : selectedCliente?.correo || v.contacto_correo?.trim() || null,
         contacto_id: selectedContacto?.id || null,
+        tipo_evento: tipoEvento || null,
+        alcance,
+        lugar_pagado_por_cliente: lugarPagado,
+        empresa_emisora_id: emisoraId || emisoraSugerida || null,
         hora_inicio: v.hora_inicio || null,
         hora_fin: v.hora_fin || null,
         hora_montaje_inicio: v.hora_montaje_inicio || null,
@@ -697,6 +703,18 @@ export default function Cotizador() {
     [nombreCotizacion, comercialEncargado, current.items]
   );
 
+  // F1.1.1 / F1.1.2 · tipo, alcance, lugar pagado y empresa que factura
+  const [tipoEvento, setTipoEvento] = useState<string>("");
+  const [alcance, setAlcance] = useState<Alcance>("completo");
+  const [lugarPagado, setLugarPagado] = useState(false);
+  const [emisoraId, setEmisoraId] = useState<string>("");
+  const { data: emisoras = [] } = useQuery({ queryKey: ["cartera-emisoras"], queryFn: listEmpresasEmisoras });
+  const emisoraSugerida =
+    selectedCliente?.tipo === "empresa" ? emisoras.find((e) => e.nombre === "Selecta")?.id ?? "" : "";
+  // El alcance decide qué pasos aplican.
+  const pasosOmitidos: number[] =
+    alcance === "solo_alimentos" ? [3, 4, 5] : alcance === "alimentos_personal" ? [4, 5] : [];
+
   // F0.7.16 · validación del paso 1
   const [erroresPaso1, setErroresPaso1] = useState<Record<string, string>>({});
   const validarPaso1 = () => {
@@ -730,11 +748,19 @@ export default function Cotizador() {
         return;
       }
     }
-    setCurrentStep((s) => Math.min(s + 1, 6));
+    setCurrentStep((s) => {
+      let n = Math.min(s + 1, 6);
+      while (pasosOmitidos.includes(n) && n < 6) n++;
+      return n;
+    });
     scrollToTop();
   };
   const goPrev = () => {
-    setCurrentStep((s) => Math.max(s - 1, 1));
+    setCurrentStep((s) => {
+      let n = Math.max(s - 1, 1);
+      while (pasosOmitidos.includes(n) && n > 1) n--;
+      return n;
+    });
     scrollToTop();
   };
   const goToStep = (step: number) => {
@@ -978,6 +1004,60 @@ export default function Cotizador() {
                   </datalist>
                 </div>
               </div>
+
+              {/* F1.1.1 / F1.1.2 · qué incluye el evento y quién factura */}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <div className="space-y-2">
+                  <label htmlFor="campo-tipo-evento" className="text-sm font-medium text-foreground">Tipo de evento</label>
+                  <Select value={tipoEvento} onValueChange={setTipoEvento}>
+                    <SelectTrigger id="campo-tipo-evento" className="h-12"><SelectValue placeholder="Elegir" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="boda">Boda</SelectItem>
+                      <SelectItem value="corporativo">Corporativo</SelectItem>
+                      <SelectItem value="social">Social (cumpleaños, grado, aniversario)</SelectItem>
+                      <SelectItem value="coctel">Cóctel</SelectItem>
+                      <SelectItem value="otro">Otro</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="campo-alcance" className="text-sm font-medium text-foreground">Qué incluye</label>
+                  <Select value={alcance} onValueChange={(v) => setAlcance(v as Alcance)}>
+                    <SelectTrigger id="campo-alcance" className="h-12"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="solo_alimentos">Solo alimentos</SelectItem>
+                      <SelectItem value="alimentos_personal">Alimentos y personal</SelectItem>
+                      <SelectItem value="completo">Completo (con transporte y menaje)</SelectItem>
+                      <SelectItem value="con_lugar">Completo con lugar</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {pasosOmitidos.length > 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      Se omiten los pasos de {alcance === "solo_alimentos" ? "personal, transporte y menaje" : "transporte y menaje"}.
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="campo-emisora" className="text-sm font-medium text-foreground">Empresa que factura</label>
+                  <Select value={emisoraId || emisoraSugerida} onValueChange={setEmisoraId}>
+                    <SelectTrigger id="campo-emisora" className="h-12"><SelectValue placeholder="Elegir" /></SelectTrigger>
+                    <SelectContent>
+                      {emisoras.map((e) => (
+                        <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {selectedCliente?.tipo === "empresa" ? "A empresas se les factura por Selecta." : "Persona natural: elige Selecta o Isabela."}
+                  </p>
+                </div>
+              </div>
+              {alcance !== "con_lugar" && (
+                <label className="flex items-center gap-2 text-sm text-foreground">
+                  <input type="checkbox" className="h-4 w-4" checked={lugarPagado} onChange={(e) => setLugarPagado(e.target.checked)} />
+                  El cliente paga el lugar directamente (no se cobra en la cotización)
+                </label>
+              )}
 
               {/* Ubicaciones */}
               <div className="space-y-2">
