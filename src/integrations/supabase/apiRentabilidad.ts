@@ -43,7 +43,7 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
       .select(
         `imprevisto_pct,
          cotizacion_versiones (
-           cotizaciones (
+           cotizaciones:cotizaciones!cotizacion_versiones_cotizacion_id_fkey (
              total_cotizado,
              cotizacion_lugares ( precio_referencia, es_seleccionado, orden )
            )

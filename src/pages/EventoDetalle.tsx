@@ -61,7 +61,7 @@ async function getEventoHead(id: string): Promise<EventoHead> {
     .select(`
       *,
       cotizacion_versiones (
-        cotizaciones (
+        cotizaciones:cotizaciones!cotizacion_versiones_cotizacion_id_fkey (
           ubicacion_evento,
           comercial_encargado
         )

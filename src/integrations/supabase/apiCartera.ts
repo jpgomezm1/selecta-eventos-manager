@@ -125,7 +125,7 @@ export interface EventoFacturable {
 export async function listEventosDeCliente(clienteId: string): Promise<EventoFacturable[]> {
   const { data, error } = await supabase
     .from("eventos")
-    .select("id, nombre_evento, fecha_evento, cotizacion_versiones!inner(cotizaciones!inner(cliente_id))")
+    .select("id, nombre_evento, fecha_evento, cotizacion_versiones!inner(cotizaciones!cotizacion_versiones_cotizacion_id_fkey!inner(cliente_id))")
     .eq("cotizacion_versiones.cotizaciones.cliente_id", clienteId)
     .order("fecha_evento", { ascending: false })
     .limit(30);
