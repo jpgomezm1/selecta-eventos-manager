@@ -28,6 +28,7 @@ const BodegaPage = lazy(() => import("./pages/Bodega"));
 const AlistamientoPage = lazy(() => import("./pages/Alistamiento"));
 const ConteoPage = lazy(() => import("./pages/Conteo"));
 const HoyPage = lazy(() => import("./pages/Hoy"));
+const ActaPage = lazy(() => import("./pages/Acta"));
 const RecetarioPage = lazy(() => import("./pages/Recetario"));
 const CocinaProduccionPage = lazy(() => import("./pages/CocinaProduccion"));
 const InventarioPage = lazy(() => import("./pages/Inventario"));
@@ -335,6 +336,8 @@ const App = () => (
             {/* F1.3.7 · conteo en sitio: también el encargado del evento (lo filtra la base) */}
             {/* F1.4.1 · vista del encargado: cualquier rol (filtra la base) */}
             <Route path="/hoy" element={<ProtectedRoute><HoyPage /></ProtectedRoute>} />
+            {/* F1.4.7 · acta de cierre (el permiso lo filtra la base) */}
+            <Route path="/acta/:eventoId" element={<ProtectedRoute><ActaPage /></ProtectedRoute>} />
             <Route path="/conteo" element={<ProtectedRoute><ConteoPage /></ProtectedRoute>} />
             <Route path="/conteo/:id" element={<ProtectedRoute><ConteoPage /></ProtectedRoute>} />
             <Route

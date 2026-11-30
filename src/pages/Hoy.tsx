@@ -1,3 +1,4 @@
+import { useParametro } from "@/hooks/useParametro";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -36,6 +37,7 @@ function Telefono({ etiqueta, nombre, tel }: { etiqueta: string; nombre?: string
 }
 
 function TarjetaEvento({ e }: { e: EventoDelDia }) {
+  const actaActiva = Number(useParametro("acta_cierre_activa", 1)) !== 0;
   const mapa = enlaceMapa(e);
   const cronograma = [
     e.hora_montaje && `Montaje ${e.hora_montaje}`,
@@ -101,6 +103,11 @@ function TarjetaEvento({ e }: { e: EventoDelDia }) {
         <Button asChild variant="outline" className="h-11">
           <Link to={`/eventos/${e.id}?tab=consumos`}>Consumos, compras e incidentes</Link>
         </Button>
+        {actaActiva && (
+          <Button asChild variant="outline" className="h-11">
+            <Link to={`/acta/${e.id}`}>Acta de cierre</Link>
+          </Button>
+        )}
         <Button asChild variant="ghost" className="h-11">
           <Link to={`/eventos/${e.id}`}>Ver el evento</Link>
         </Button>

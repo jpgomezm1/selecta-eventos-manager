@@ -2882,6 +2882,45 @@ export type Database = {
         }
         Relationships: []
       }
+      evento_actas: {
+        Row: {
+          id: string
+          evento_id: string
+          resumen: Json
+          observaciones: string | null
+          cliente_nombre: string
+          cliente_documento: string | null
+          firma_cliente: string
+          encargado_nombre: string
+          firmado_por: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          evento_id: string
+          resumen: Json
+          observaciones?: string | null
+          cliente_nombre: string
+          cliente_documento?: string | null
+          firma_cliente: string
+          encargado_nombre: string
+          firmado_por?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          evento_id?: string
+          resumen?: Json
+          observaciones?: string | null
+          cliente_nombre?: string
+          cliente_documento?: string | null
+          firma_cliente?: string
+          encargado_nombre?: string
+          firmado_por?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
@@ -3050,6 +3089,10 @@ export type Database = {
         Args: { p_remision_id: string }
         Returns: Json
       }
+      fn_firmar_acta: {
+        Args: { p_evento_id: string; p_cliente_nombre: string; p_cliente_documento: string | null; p_firma: string; p_encargado_nombre: string; p_observaciones?: string | null }
+        Returns: string
+      }
       fn_generar_cuotas_evento: {
         Args: { p_evento_id: string }
         Returns: number
@@ -3173,6 +3216,10 @@ export type Database = {
       fn_resolver_aprobacion: {
         Args: { p_id: string; p_decision: string; p_comentario?: string }
         Returns: undefined
+      }
+      fn_resumen_acta: {
+        Args: { p_evento_id: string }
+        Returns: Json
       }
       fn_set_proveedor_principal: {
         Args: { p_ingrediente_id: string; p_proveedor_id: string }
