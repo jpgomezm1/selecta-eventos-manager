@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EstadoError } from "@/components/EstadoError";
+import { RemisionPanel } from "@/components/Bodega/RemisionPanel";
 import {
   alistamientoDetalle,
   ESTADO_SOLICITUD,
@@ -134,6 +135,8 @@ export default function AlistamientoPage() {
           </Button>
         )}
       </div>
+
+      <RemisionPanel solicitud={s} items={items} puedeEmitir={puedeAlistar} />
 
       {items.length === 0 ? (
         <Card className="py-12 text-center text-sm text-muted-foreground">La reserva de este evento no tiene ítems.</Card>

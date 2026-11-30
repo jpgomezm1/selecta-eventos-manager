@@ -1,3 +1,6 @@
+import { solicitudDeEvento } from "@/integrations/supabase/apiBodega";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { validarDespacho } from "@/integrations/supabase/apiMenaje";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
@@ -52,6 +55,13 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
   const [loading, setLoading] = useState(true);
   const [despachado, setDespachado] = useState(false);
   const [estado, setEstado] = useState(reservaCal.estado);
+
+  // F1.3.6 · con solicitud a bodega el despacho va por la remisión firmada
+  const { data: solicitud } = useQuery({
+    queryKey: ["bodega-solicitud-evento", reservaCal.evento_id],
+    queryFn: () => solicitudDeEvento(reservaCal.evento_id),
+    enabled: !!reservaCal.evento_id,
+  });
 
   // Despacho
   const [showDespacho, setShowDespacho] = useState(false);
@@ -307,7 +317,15 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
           {/* Actions */}
           {!showDespacho && !showDevolucion && (
             <div className="flex justify-end gap-2">
-              {estado === "confirmado" && !despachado && (
+              {estado === "confirmado" && !despachado && solicitud && (
+                <Button size="sm" asChild>
+                  <Link to={`/bodega/alistamiento/${solicitud.id}`}>
+                    <Truck className="h-3.5 w-3.5 mr-1" />
+                    Alistar y despachar con remisión
+                  </Link>
+                </Button>
+              )}
+              {estado === "confirmado" && !despachado && !solicitud && (
                 <Button size="sm" onClick={handleStartDespacho}>
                   <Truck className="h-3.5 w-3.5 mr-1" />
                   Aprobar Despacho

@@ -76,3 +76,93 @@ export async function marcarSolicitudLista(solicitudId: string): Promise<{ falta
   if (error) throw error;
   return data as unknown as { faltantes: string | null };
 }
+
+/** F1.3.6 · remisión de salida. */
+export interface Remision {
+  id: string;
+  numero: string;
+  created_at: string;
+  entrega_nombre: string;
+  recibe_nombre: string;
+  recibe_documento: string;
+  placa: string | null;
+  firma_entrega: string;
+  firma_recibe: string;
+  foto_path: string | null;
+  observaciones: string | null;
+  items: Array<{ menaje_id: string; cantidad_pedida: number; cantidad: number; nota: string | null; nombre: string; unidad: string }>;
+}
+
+export async function remisionDeSolicitud(solicitudId: string): Promise<Remision | null> {
+  const { data, error } = await supabase
+    .from("bodega_remisiones")
+    .select(
+      "id, numero, created_at, entrega_nombre, recibe_nombre, recibe_documento, placa, firma_entrega, firma_recibe, foto_path, observaciones, bodega_remision_items(menaje_id, cantidad_pedida, cantidad, nota, menaje_catalogo(nombre, unidad))"
+    )
+    .eq("solicitud_id", solicitudId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  type ItemRaw = { menaje_id: string; cantidad_pedida: number; cantidad: number; nota: string | null; menaje_catalogo: { nombre: string; unidad: string } | null };
+  const { bodega_remision_items, ...rest } = data as unknown as Omit<Remision, "items"> & { bodega_remision_items: ItemRaw[] };
+  return {
+    ...rest,
+    items: (bodega_remision_items ?? [])
+      .map((i) => ({ ...i, nombre: i.menaje_catalogo?.nombre ?? "", unidad: i.menaje_catalogo?.unidad ?? "unidad" }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
+  };
+}
+
+export async function subirFotoRemision(solicitudId: string, archivo: File): Promise<string> {
+  const ext = (archivo.name.split(".").pop() || "jpg").toLowerCase();
+  const ruta = `${solicitudId}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from("remisiones").upload(ruta, archivo, { contentType: archivo.type });
+  if (error) throw error;
+  return ruta;
+}
+
+export async function urlFotoRemision(ruta: string): Promise<string | null> {
+  const { data, error } = await supabase.storage.from("remisiones").createSignedUrl(ruta, 600);
+  if (error) return null;
+  return data.signedUrl;
+}
+
+export async function emitirRemision(p: {
+  solicitudId: string;
+  items: Array<{ menaje_id: string; cantidad: number; nota?: string | null }>;
+  entregaNombre: string;
+  recibeNombre: string;
+  recibeDocumento: string;
+  placa: string;
+  firmaEntrega: string;
+  firmaRecibe: string;
+  fotoPath?: string | null;
+  observaciones?: string;
+}): Promise<{ id: string; numero: string }> {
+  const { data, error } = await supabase.rpc("fn_emitir_remision", {
+    p_solicitud_id: p.solicitudId,
+    p_items: p.items as unknown as import("./types").Json,
+    p_entrega_nombre: p.entregaNombre,
+    p_recibe_nombre: p.recibeNombre,
+    p_recibe_documento: p.recibeDocumento,
+    p_placa: p.placa,
+    p_firma_entrega: p.firmaEntrega,
+    p_firma_recibe: p.firmaRecibe,
+    p_foto_path: p.fotoPath ?? null,
+    p_observaciones: p.observaciones ?? null,
+  });
+  if (error) throw error;
+  return data as unknown as { id: string; numero: string };
+}
+
+/** Solicitud a bodega del evento (si tiene), para llevar el despacho a la remisión. */
+export async function solicitudDeEvento(eventoId: string): Promise<{ id: string; estado: EstadoSolicitud } | null> {
+  const { data, error } = await supabase
+    .from("bodega_solicitudes")
+    .select("id, estado")
+    .eq("evento_id", eventoId)
+    .neq("estado", "cancelada")
+    .maybeSingle();
+  if (error) throw error;
+  return (data as { id: string; estado: EstadoSolicitud } | null) ?? null;
+}
