@@ -1,3 +1,5 @@
+import { CondicionesPagoFields } from "@/components/Clientes/CondicionesPagoFields";
+import { CONDICIONES_VACIAS, condicionesAPayload, condicionesDesdeCliente, type CondicionesPago } from "@/lib/condicionesPago";
 import { confirmar } from "@/lib/confirmar";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Search, Edit, Trash2, UserCircle, UserPlus, ChevronLeft, ChevronRight, Phone, Mail, Building2, User, Plus, IdCard, Briefcase, Star } from "lucide-react";
@@ -38,6 +40,8 @@ export default function ClientesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterTipo, setFilterTipo] = useState<string>("all");
   const [selectedCliente, setSelectedCliente] = useState<Cliente | null>(null);
+  // F0.5.3 · condiciones de pago
+  const [condiciones, setCondiciones] = useState<CondicionesPago>(CONDICIONES_VACIAS);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [saving, setSaving] = useState(false);
@@ -98,6 +102,7 @@ export default function ClientesPage() {
   const openCreate = () => {
     setSelectedCliente(null);
     setForm(emptyForm);
+    setCondiciones(CONDICIONES_VACIAS);
     setContactos([]);
     setIsDialogOpen(true);
   };
@@ -114,6 +119,7 @@ export default function ClientesPage() {
       tipo: cliente.tipo || "persona_natural",
       cedula: cliente.cedula || "",
     });
+    setCondiciones(condicionesDesdeCliente(cliente as unknown as Record<string, unknown>));
     setIsDialogOpen(true);
 
     // Load contactos for empresa
@@ -150,6 +156,7 @@ export default function ClientesPage() {
         telefono: form.telefono?.trim() || null,
         correo: form.correo?.trim() || null,
         notas: form.notas?.trim() || null,
+        ...condicionesAPayload(condiciones),
       };
 
       if (form.tipo === 'persona_natural') {
@@ -609,6 +616,8 @@ export default function ClientesPage() {
                 </div>
               </>
             )}
+
+            <CondicionesPagoFields value={condiciones} onChange={setCondiciones} />
 
             <div className="space-y-2">
               <label className="text-sm font-medium">Notas</label>

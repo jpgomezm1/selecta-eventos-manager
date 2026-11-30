@@ -1,3 +1,4 @@
+import { PlanPagosPanel } from "@/components/Eventos/PlanPagosPanel";
 import { EstadoEventoAcciones } from "@/components/Eventos/EstadoEventoAcciones";
 import type { EstadoEvento } from "@/lib/estadosEvento";
 import { useCan } from "@/hooks/useCan";
@@ -370,6 +371,7 @@ export default function EventoDetallePage() {
         </TabsContent>
 
         {verFinanzas && <TabsContent value="financiero" className="mt-5 space-y-5">
+          <PlanPagosPanel eventoId={head.id} />
           <Card className="overflow-hidden border-border shadow-soft">
             <div className="border-b border-border px-5 py-4">
               <span className="kicker">Rentabilidad</span>

@@ -57,6 +57,13 @@ export type Database = {
       }
       clientes: {
         Row: {
+          control_despacho: string
+          cupo_credito: number | null
+          dias_limite_anticipo: number | null
+          dias_limite_saldo: number | null
+          modalidad_pago: string
+          pct_anticipo: number | null
+          plazo_credito: number | null
           cedula: string | null
           correo: string | null
           created_at: string | null
@@ -71,6 +78,13 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          control_despacho?: string
+          cupo_credito?: number | null
+          dias_limite_anticipo?: number | null
+          dias_limite_saldo?: number | null
+          modalidad_pago?: string
+          pct_anticipo?: number | null
+          plazo_credito?: number | null
           cedula?: string | null
           correo?: string | null
           created_at?: string | null
@@ -85,6 +99,13 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          control_despacho?: string
+          cupo_credito?: number | null
+          dias_limite_anticipo?: number | null
+          dias_limite_saldo?: number | null
+          modalidad_pago?: string
+          pct_anticipo?: number | null
+          plazo_credito?: number | null
           cedula?: string | null
           correo?: string | null
           created_at?: string | null
@@ -648,8 +669,9 @@ export type Database = {
       }
       factura_abonos: {
         Row: {
+          cuota_id: string | null
           created_at: string
-          factura_id: string
+          factura_id: string | null
           fecha: string
           id: string
           metodo: string | null
@@ -660,8 +682,9 @@ export type Database = {
           soporte_url: string | null
         }
         Insert: {
+          cuota_id?: string | null
           created_at?: string
-          factura_id: string
+          factura_id?: string | null
           fecha?: string
           id?: string
           metodo?: string | null
@@ -672,6 +695,7 @@ export type Database = {
           soporte_url?: string | null
         }
         Update: {
+          cuota_id?: string | null
           created_at?: string
           factura_id?: string
           fecha?: string
@@ -2333,6 +2357,39 @@ export type Database = {
         }
         Relationships: []
       }
+      evento_cuotas: {
+        Row: {
+          id: string
+          evento_id: string
+          tipo: string
+          monto: number
+          fecha_limite: string
+          estado: string
+          factura_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          evento_id: string
+          tipo: string
+          monto: number
+          fecha_limite: string
+          estado?: string
+          factura_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          evento_id?: string
+          tipo?: string
+          monto?: number
+          fecha_limite?: string
+          estado?: string
+          factura_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
@@ -2448,6 +2505,10 @@ export type Database = {
       fn_cotizacion_publica: {
         Args: { p_token: string }
         Returns: Json
+      }
+      fn_generar_cuotas_evento: {
+        Args: { p_evento_id: string }
+        Returns: number
       }
       fn_inventario_movimiento_confirmar: {
         Args: { p_movimiento_id: string }
