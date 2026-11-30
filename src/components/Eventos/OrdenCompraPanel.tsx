@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,7 @@ export default function OrdenCompraPanel({ eventoId, eventoInfo, onChanged }: Pr
       toast({ title: "Orden generada", description: "La orden de compra fue creada desde el requerimiento." });
       onChanged?.();
     } catch (err) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     } finally {
       setGenerating(false);
     }
@@ -83,7 +84,7 @@ export default function OrdenCompraPanel({ eventoId, eventoInfo, onChanged }: Pr
       toast({ title: "Orden regenerada" });
       onChanged?.();
     } catch (err) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     } finally {
       setGenerating(false);
     }
@@ -100,7 +101,7 @@ export default function OrdenCompraPanel({ eventoId, eventoInfo, onChanged }: Pr
       toast({ title: "Estado actualizado", description: desc });
       onChanged?.();
     } catch (err) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     }
   };
 
@@ -111,7 +112,7 @@ export default function OrdenCompraPanel({ eventoId, eventoInfo, onChanged }: Pr
       await generateOrdenCompraPDF({ orden, items, evento: eventoInfo });
       toast({ title: "PDF generado" });
     } catch (err) {
-      toast({ title: "Error al generar PDF", description: err.message, variant: "destructive" });
+      toast({ title: "Error al generar PDF", description: mensajeError(err), variant: "destructive" });
     } finally {
       setDownloadingPdf(false);
     }
@@ -162,7 +163,7 @@ export default function OrdenCompraPanel({ eventoId, eventoInfo, onChanged }: Pr
           if (result) setOrden(result.orden);
         }
       } catch (err) {
-        toast({ title: "Error", description: (err as Error).message, variant: "destructive" });
+        toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
         loadOrden();
       }
     }, 400);

@@ -1,3 +1,4 @@
+import { EstadoError } from "@/components/EstadoError";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileSpreadsheet, LayoutList, Mail, Plus, Table2, Upload } from "lucide-react";
@@ -50,12 +51,12 @@ export default function CarteraPage() {
     queryFn: listEmpresasEmisoras,
   });
 
-  const { data: resumen, isLoading: cargandoResumen } = useQuery({
+  const { data: resumen, isLoading: cargandoResumen, error: errorResumen, refetch: recargarResumen } = useQuery({
     queryKey: ["cartera-resumen", fechaCorte, emisoraId],
     queryFn: () => getResumenCartera(fechaCorte, emisoraId),
   });
 
-  const { data: facturas = [], isLoading: cargandoFacturas } = useQuery({
+  const { data: facturas = [], isLoading: cargandoFacturas, error: errorFacturas, refetch: recargarFacturas } = useQuery({
     queryKey: ["cartera-facturas", emisoraId],
     queryFn: () => listFacturas(emisoraId),
   });
@@ -156,7 +157,9 @@ export default function CarteraPage() {
         </TabsList>
 
         <TabsContent value="resumen" className="mt-6">
-          {cargandoResumen || !resumen ? (
+          {errorResumen ? (
+            <EstadoError error={errorResumen} onRetry={() => recargarResumen()} />
+          ) : cargandoResumen || !resumen ? (
             <Skeleton className="h-64 w-full" />
           ) : resumen.totales.facturas === 0 ? (
             <Vacio puedeGestionar={puedeGestionar} onImportar={() => setImportando(true)} />
@@ -166,7 +169,9 @@ export default function CarteraPage() {
         </TabsContent>
 
         <TabsContent value="edades" className="mt-6">
-          {cargandoResumen || !resumen ? (
+          {errorResumen ? (
+            <EstadoError error={errorResumen} onRetry={() => recargarResumen()} />
+          ) : cargandoResumen || !resumen ? (
             <Skeleton className="h-64 w-full" />
           ) : (
             <MatrizEdades resumen={resumen} />
@@ -174,7 +179,9 @@ export default function CarteraPage() {
         </TabsContent>
 
         <TabsContent value="facturas" className="mt-6">
-          {cargandoFacturas ? (
+          {errorFacturas ? (
+            <EstadoError error={errorFacturas} onRetry={() => recargarFacturas()} />
+          ) : cargandoFacturas ? (
             <Skeleton className="h-64 w-full" />
           ) : (
             <TablaFacturas

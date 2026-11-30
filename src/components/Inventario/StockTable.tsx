@@ -1,3 +1,4 @@
+import { EstadoError } from "@/components/EstadoError";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ingredientesConStock } from "@/integrations/supabase/apiInventario";
@@ -16,7 +17,7 @@ export default function StockTable() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
 
-  const { data: ingredientes = [], isLoading } = useQuery({
+  const { data: ingredientes = [], isLoading, error, refetch } = useQuery({
     queryKey: ["ingredientes-stock"],
     queryFn: ingredientesConStock,
   });
@@ -37,6 +38,8 @@ export default function StockTable() {
 
   const fmt = (n: number) =>
     `$ ${n.toLocaleString("es-CO", { minimumFractionDigits: 0 })}`;
+
+  if (error) return <EstadoError error={error} onRetry={() => refetch()} />;
 
   if (isLoading) {
     return (

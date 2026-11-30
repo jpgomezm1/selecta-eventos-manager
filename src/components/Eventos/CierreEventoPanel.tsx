@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useMutation } from "@tanstack/react-query";
@@ -67,7 +68,7 @@ export default function CierreEventoPanel({ eventoId }: Props) {
       await generateReporteFacturacionPDF(r!);
     },
     onError: (e: Error) =>
-      toast({ title: "No se pudo generar el PDF", description: e.message, variant: "destructive" }),
+      toast({ title: "No se pudo generar el PDF", description: mensajeError(e), variant: "destructive" }),
     onSettled: () => setDescargando(false),
   });
 

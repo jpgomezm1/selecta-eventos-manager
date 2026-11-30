@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -67,7 +68,7 @@ export default function MovimientosPanel() {
       toast({ title: "Movimiento confirmado" });
     },
     onError: (err) => {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     },
   });
 
@@ -84,7 +85,7 @@ export default function MovimientosPanel() {
       toast({ title: "Movimiento eliminado" });
     },
     onError: (err) => {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     },
   });
 

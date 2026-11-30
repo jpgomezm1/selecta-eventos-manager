@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, AlertTriangle, Info } from "lucide-react";
@@ -112,7 +113,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       toast({ title: "Costo agregado" });
     },
     onError: (e: Error) =>
-      toast({ title: "Error", description: e.message, variant: "destructive" }),
+      toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const borrarMut = useMutation({
@@ -122,7 +123,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       toast({ title: "Costo eliminado" });
     },
     onError: (e: Error) =>
-      toast({ title: "Error", description: e.message, variant: "destructive" }),
+      toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const pctMut = useMutation({
@@ -132,7 +133,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       setPctInput(null);
     },
     onError: (e: Error) =>
-      toast({ title: "Error", description: e.message, variant: "destructive" }),
+      toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   if (isLoading) {

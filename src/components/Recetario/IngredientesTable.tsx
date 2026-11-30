@@ -1,3 +1,5 @@
+import { mensajeError } from "@/lib/errores";
+import { EstadoError } from "@/components/EstadoError";
 import { confirmar } from "@/lib/confirmar";
 import { useState, Fragment } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -85,7 +87,7 @@ export default function IngredientesTable() {
   const [page, setPage] = useState(0);
   const pageSize = 20;
 
-  const { data: ingredientes = [], isLoading } = useQuery({
+  const { data: ingredientes = [], isLoading, error, refetch } = useQuery({
     queryKey: ["ingredientes-catalogo"],
     queryFn: getIngredientesCatalogo,
   });
@@ -98,7 +100,7 @@ export default function IngredientesTable() {
       setEditingId(null);
       toast({ title: "Ingrediente actualizado" });
     },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const deleteMut = useMutation({
@@ -107,7 +109,7 @@ export default function IngredientesTable() {
       queryClient.invalidateQueries({ queryKey: ["ingredientes-catalogo"] });
       toast({ title: "Ingrediente eliminado" });
     },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const filtered = ingredientes.filter(
@@ -140,6 +142,8 @@ export default function IngredientesTable() {
   const toggleExpand = (id: string) => {
     setExpandedId(expandedId === id ? null : id);
   };
+
+  if (error) return <EstadoError error={error} onRetry={() => refetch()} />;
 
   if (isLoading) {
     return (
@@ -348,7 +352,7 @@ function NuevoIngredienteDialog({ open, onOpenChange }: { open: boolean; onOpenC
       resetForm();
       onOpenChange(false);
     } catch (e) {
-      toast({ title: "Error", description: (e as Error).message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(e), variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -488,19 +492,19 @@ function ProveedoresSubtable({ ingrediente }: { ingrediente: IngredienteCatalogo
       setNewCantidad("");
       setNewPrecio("");
     },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const deleteMut = useMutation({
     mutationFn: deleteProveedor,
     onSuccess: () => { invalidate(); toast({ title: "Proveedor eliminado" }); },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const principalMut = useMutation({
     mutationFn: (provId: string) => setProveedorPrincipal(ingrediente.id, provId),
     onSuccess: () => { invalidate(); toast({ title: "Proveedor principal actualizado" }); },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const handleAdd = () => {

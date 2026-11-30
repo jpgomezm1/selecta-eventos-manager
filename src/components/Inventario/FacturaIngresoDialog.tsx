@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useState, useCallback, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -127,7 +128,7 @@ export default function FacturaIngresoDialog({ open, onOpenChange }: Props) {
       setStep("review");
     },
     onError: (err) => {
-      toast({ title: "Error al escanear", description: err.message, variant: "destructive" });
+      toast({ title: "Error al escanear", description: mensajeError(err), variant: "destructive" });
       setStep("upload");
     },
   });
@@ -271,7 +272,7 @@ export default function FacturaIngresoDialog({ open, onOpenChange }: Props) {
       resetAndClose();
     },
     onError: (err) => {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     },
   });
 

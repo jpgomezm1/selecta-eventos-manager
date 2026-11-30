@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { fechaLocal } from "@/lib/formato";
 import { useEffect, useMemo, useState } from "react";
@@ -484,7 +485,7 @@ export default function Cotizador() {
     onError: (e) => {
       toast({
         title: "Error al crear cotización",
-        description: e.message ?? "Ocurrió un error inesperado.",
+        description: mensajeError(e),
         variant: "destructive",
       });
     },
@@ -641,7 +642,9 @@ export default function Cotizador() {
   );
 
   // Navigation — scroll to top on every step change
-  const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
+  // F0.7.12 · quien hace scroll es <main> (AppLayout), no la ventana.
+  const scrollToTop = () =>
+    (document.querySelector("main") ?? window).scrollTo({ top: 0, behavior: "smooth" });
 
   const goNext = () => {
     if (currentStep === 1) {

@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -125,7 +126,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
         toast({ title: "Plato creado" });
       }
     },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const updateMut = useMutation({
@@ -136,7 +137,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
       queryClient.invalidateQueries({ queryKey: ["plato-detail", effectiveId] });
       toast({ title: "Plato actualizado" });
     },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const upsertIngMut = useMutation({
@@ -147,7 +148,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
       queryClient.invalidateQueries({ queryKey: ["plato-ingredientes-all"] });
       toast({ title: "Ingredientes guardados" });
     },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   // Costo de ingredientes (calculado desde la receta)
@@ -242,7 +243,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
       }
       toast({ title: "Receta generada", description: "Revisa los datos y ajusta lo que necesites." });
     } catch (e) {
-      toast({ title: "Error al generar receta", description: e.message, variant: "destructive" });
+      toast({ title: "Error al generar receta", description: mensajeError(e), variant: "destructive" });
     } finally {
       setAiLoading(false);
     }

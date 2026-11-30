@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Trash2 } from "lucide-react";
@@ -71,7 +72,7 @@ export default function AbonoDialog({ factura, onClose }: Props) {
       toast({ title: "Abono registrado" });
     },
     onError: (e: Error) =>
-      toast({ title: "No se pudo registrar", description: e.message, variant: "destructive" }),
+      toast({ title: "No se pudo registrar", description: mensajeError(e), variant: "destructive" }),
   });
 
   const eliminar = useMutation({
@@ -81,7 +82,7 @@ export default function AbonoDialog({ factura, onClose }: Props) {
       toast({ title: "Abono eliminado" });
     },
     onError: (e: Error) =>
-      toast({ title: "No se pudo eliminar", description: e.message, variant: "destructive" }),
+      toast({ title: "No se pudo eliminar", description: mensajeError(e), variant: "destructive" }),
   });
 
   if (!factura) return null;

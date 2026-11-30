@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -76,7 +77,7 @@ export default function TransporteTarifasTab() {
       setIsCreateOpen(false);
       toast({ title: "Tarifa creada", description: "La tarifa de transporte se agregó correctamente." });
     },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const updateMut = useMutation({
@@ -88,7 +89,7 @@ export default function TransporteTarifasTab() {
       setEditDraft({});
       toast({ title: "Actualizado", description: "Los cambios se guardaron correctamente." });
     },
-    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
   const delMut = useMutation({

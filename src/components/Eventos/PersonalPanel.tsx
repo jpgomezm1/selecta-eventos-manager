@@ -1,3 +1,4 @@
+import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useEffect, useMemo, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -56,7 +57,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
       setCatalogo(catalog);
       setAsignados(assigned);
     } catch (err) {
-      toast({ title: "Error", description: err.message ?? "No se pudo cargar personal.", variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -106,7 +107,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
       onChanged?.();
       toast({ title: "Personal asignado", description: `${persona.nombre_completo} agregado al evento.` });
     } catch (err) {
-      toast({ title: "Error", description: err.message ?? "No se pudo asignar.", variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     }
   };
 
@@ -124,7 +125,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
       await fetchData();
       onChanged?.();
     } catch (err) {
-      toast({ title: "Error", description: err.message ?? "No se pudo eliminar.", variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     }
   };
 
@@ -200,7 +201,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
       });
       toast({ title: "Guardado", description: `${row.nombre_completo}: cambios aplicados.` });
     } catch (err) {
-      toast({ title: "Error", description: err.message ?? "No se pudo guardar.", variant: "destructive" });
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
       await fetchData();
     }
   };
