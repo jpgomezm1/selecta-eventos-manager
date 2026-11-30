@@ -16,6 +16,13 @@ export interface Cliente {
 
 export interface ClienteInsert {
   nombre: string;
+  modalidad_pago?: string;
+  pct_anticipo?: number | null;
+  dias_limite_anticipo?: number | null;
+  dias_limite_saldo?: number | null;
+  plazo_credito?: number | null;
+  cupo_credito?: number | null;
+  control_despacho?: string;
   telefono?: string | null;
   correo?: string | null;
   empresa?: string | null;
