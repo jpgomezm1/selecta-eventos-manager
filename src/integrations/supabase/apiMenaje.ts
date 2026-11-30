@@ -662,3 +662,14 @@ export async function validarDespacho(eventoId: string): Promise<"ok" | "alerta"
   if (error) throw error;
   return data === "alerta" ? "alerta" : "ok";
 }
+
+/** F1.3.2 · carga masiva del inventario: crea o actualiza por nombre, todo o nada. */
+export async function importarInventario(
+  filas: import("@/lib/importarInventario").FilaInventario[]
+): Promise<{ creados: number; actualizados: number }> {
+  const { data, error } = await supabase.rpc("fn_importar_inventario", {
+    p_filas: filas as unknown as import("./types").Json,
+  });
+  if (error) throw error;
+  return data as unknown as { creados: number; actualizados: number };
+}
