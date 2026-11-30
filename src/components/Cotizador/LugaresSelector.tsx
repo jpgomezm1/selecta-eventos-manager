@@ -1,3 +1,4 @@
+import { BuscarLugarGoogle } from "./BuscarLugarGoogle";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
@@ -242,6 +243,32 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
                     </Badge>
                   )}
                 </div>
+
+                {/* F0.6.3 · Google Maps llena dirección, ciudad y coordenadas */}
+                <BuscarLugarGoogle
+                  onElegir={(g) => {
+                    const updated = lugares.map((l, i) =>
+                      i === idx
+                        ? {
+                            ...l,
+                            nombre: l.nombre?.trim() ? l.nombre : g.nombre,
+                            direccion: g.direccion,
+                            ciudad: g.ciudad ?? l.ciudad,
+                            lat: g.lat,
+                            lng: g.lng,
+                            place_id: g.place_id,
+                            direccion_normalizada: g.direccion_normalizada,
+                          }
+                        : l
+                    );
+                    onChange(updated);
+                  }}
+                />
+                {lugar.lat != null && (
+                  <p className="text-xs text-muted-foreground">
+                    Con ubicación: {lugar.direccion_normalizada ?? `${lugar.lat.toFixed(4)}, ${lugar.lng?.toFixed(4)}`}
+                  </p>
+                )}
 
                 {/* Input manual para nombre (siempre visible para editar o escribir custom) */}
                 <Input

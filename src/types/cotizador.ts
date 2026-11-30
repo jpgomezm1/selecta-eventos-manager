@@ -130,6 +130,11 @@ export interface IngredienteCatalogo {
     notas?: string | null;
     es_seleccionado: boolean;
     orden?: number;
+    /** F0.6 · coordenadas de Google (si se eligió en el autocompletar) */
+    lat?: number | null;
+    lng?: number | null;
+    place_id?: string | null;
+    direccion_normalizada?: string | null;
   }
 
   export interface Cotizacion {
