@@ -1,3 +1,4 @@
+import { ConteoBodegaPanel } from "./ConteoBodegaPanel";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -57,27 +58,43 @@ export function RemisionPanel({
 
   const cantidad = (i: ItemAlistamiento) => {
     const v = cant[i.menaje_id];
-    return v === undefined || v === "" ? (i.cantidad_alistada ?? i.cantidad_pedida) : Number(v);
+    return v === undefined || v === ""
+      ? (i.cantidad_alistada ?? i.cantidad_pedida)
+      : Number(v);
   };
   const nota = (i: ItemAlistamiento) => notas[i.menaje_id] ?? i.nota ?? "";
-  const incompletosSinNota = items.filter((i) => cantidad(i) < i.cantidad_pedida && !nota(i).trim());
+  const incompletosSinNota = items.filter(
+    (i) => cantidad(i) < i.cantidad_pedida && !nota(i).trim(),
+  );
   const listo =
-    entrega.trim() && recibe.trim() && doc.trim() && firmaEntrega && firmaRecibe && incompletosSinNota.length === 0;
+    entrega.trim() &&
+    recibe.trim() &&
+    doc.trim() &&
+    firmaEntrega &&
+    firmaRecibe &&
+    incompletosSinNota.length === 0;
 
   const emitir = useMutation({
     mutationFn: async () => {
       if ((await validarDespacho(solicitud.evento_id)) === "alerta") {
         const seguir = await confirmar({
           title: "Este cliente tiene pagos pendientes de este evento",
-          description: "Puedes despachar, pero avisa a finanzas o al comercial para que gestionen el cobro.",
+          description:
+            "Puedes despachar, pero avisa a finanzas o al comercial para que gestionen el cobro.",
           confirmText: "Despachar de todos modos",
         });
         if (!seguir) return null;
       }
-      const fotoPath = foto ? await subirFotoRemision(solicitud.id, foto) : null;
+      const fotoPath = foto
+        ? await subirFotoRemision(solicitud.id, foto)
+        : null;
       return emitirRemision({
         solicitudId: solicitud.id,
-        items: items.map((i) => ({ menaje_id: i.menaje_id, cantidad: cantidad(i), nota: nota(i) || null })),
+        items: items.map((i) => ({
+          menaje_id: i.menaje_id,
+          cantidad: cantidad(i),
+          nota: nota(i) || null,
+        })),
         entregaNombre: entrega,
         recibeNombre: recibe,
         recibeDocumento: doc,
@@ -97,7 +114,10 @@ export function RemisionPanel({
       qc.invalidateQueries({ queryKey: ["bodega-alistamiento", solicitud.id] });
       qc.invalidateQueries({ queryKey: ["bodega-bandeja"] });
     },
-    onError: (e) => toast.error("No se pudo emitir la remisión", { description: mensajeError(e) }),
+    onError: (e) =>
+      toast.error("No se pudo emitir la remisión", {
+        description: mensajeError(e),
+      }),
   });
 
   const descargar = async () => {
@@ -106,16 +126,32 @@ export function RemisionPanel({
       await generarRemisionPDF({
         numero: remision.numero,
         emitida: remision.created_at,
-        evento: { nombre: solicitud.nombre_evento, fecha: solicitud.fecha_evento, salida: solicitud.fecha_salida },
+        evento: {
+          nombre: solicitud.nombre_evento,
+          fecha: solicitud.fecha_evento,
+          salida: solicitud.fecha_salida,
+        },
         entrega: remision.entrega_nombre,
-        recibe: { nombre: remision.recibe_nombre, documento: remision.recibe_documento, placa: remision.placa },
-        items: remision.items.map((i) => ({ nombre: i.nombre, unidad: i.unidad, pedida: i.cantidad_pedida, cantidad: i.cantidad, nota: i.nota })),
+        recibe: {
+          nombre: remision.recibe_nombre,
+          documento: remision.recibe_documento,
+          placa: remision.placa,
+        },
+        items: remision.items.map((i) => ({
+          nombre: i.nombre,
+          unidad: i.unidad,
+          pedida: i.cantidad_pedida,
+          cantidad: i.cantidad,
+          nota: i.nota,
+        })),
         firmaEntrega: remision.firma_entrega,
         firmaRecibe: remision.firma_recibe,
         observaciones: remision.observaciones,
       });
     } catch (e) {
-      toast.error("No se pudo generar el PDF", { description: mensajeError(e) });
+      toast.error("No se pudo generar el PDF", {
+        description: mensajeError(e),
+      });
     }
   };
 
@@ -129,32 +165,45 @@ export function RemisionPanel({
   if (isLoading) return null;
 
   if (remision) {
-    const incompletos = remision.items.filter((i) => i.cantidad < i.cantidad_pedida).length;
+    const incompletos = remision.items.filter(
+      (i) => i.cantidad < i.cantidad_pedida,
+    ).length;
     return (
-      <Card className="space-y-3 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="kicker text-muted-foreground">Remisión de salida</p>
-            <p className="font-serif text-xl">{remision.numero}</p>
-          </div>
-          <div className="flex gap-2">
-            {remision.foto_path && (
-              <Button variant="outline" size="sm" onClick={verFoto}>
-                <Camera className="mr-2 h-4 w-4" />Ver foto
+      <div className="space-y-4">
+        <Card className="space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="kicker text-muted-foreground">Remisión de salida</p>
+              <p className="font-serif text-xl">{remision.numero}</p>
+            </div>
+            <div className="flex gap-2">
+              {remision.foto_path && (
+                <Button variant="outline" size="sm" onClick={verFoto}>
+                  <Camera className="mr-2 h-4 w-4" />
+                  Ver foto
+                </Button>
+              )}
+              <Button size="sm" onClick={descargar}>
+                <FileDown className="mr-2 h-4 w-4" />
+                Descargar PDF
               </Button>
-            )}
-            <Button size="sm" onClick={descargar}>
-              <FileDown className="mr-2 h-4 w-4" />Descargar PDF
-            </Button>
+            </div>
           </div>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {new Date(remision.created_at).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })} · entregó{" "}
-          {remision.entrega_nombre} · recibió {remision.recibe_nombre} (CC {remision.recibe_documento})
-          {remision.placa ? ` · placa ${remision.placa}` : ""}
-          {incompletos > 0 ? ` · ${incompletos} ${incompletos === 1 ? "ítem salió incompleto" : "ítems salieron incompletos"}` : ""}
-        </p>
-      </Card>
+          <p className="text-sm text-muted-foreground">
+            {new Date(remision.created_at).toLocaleString("es-CO", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}{" "}
+            · entregó {remision.entrega_nombre} · recibió{" "}
+            {remision.recibe_nombre} (CC {remision.recibe_documento})
+            {remision.placa ? ` · placa ${remision.placa}` : ""}
+            {incompletos > 0
+              ? ` · ${incompletos} ${incompletos === 1 ? "ítem salió incompleto" : "ítems salieron incompletos"}`
+              : ""}
+          </p>
+        </Card>
+        <ConteoBodegaPanel remisionId={remision.id} puedeContar={puedeEmitir} />
+      </div>
     );
   }
 
@@ -163,9 +212,13 @@ export function RemisionPanel({
   if (!abierto)
     return (
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <p className="text-sm">La solicitud está lista. Al cargar el vehículo, emite la remisión con las firmas.</p>
+        <p className="text-sm">
+          La solicitud está lista. Al cargar el vehículo, emite la remisión con
+          las firmas.
+        </p>
         <Button onClick={() => setAbierto(true)}>
-          <Truck className="mr-2 h-4 w-4" />Emitir remisión
+          <Truck className="mr-2 h-4 w-4" />
+          Emitir remisión
         </Button>
       </Card>
     );
@@ -173,8 +226,12 @@ export function RemisionPanel({
   return (
     <Card className="space-y-5 p-4">
       <div>
-        <p className="kicker text-muted-foreground">Remisión de salida · {formatFecha(solicitud.fecha_salida)}</p>
-        <p className="text-sm text-muted-foreground">Ajusta lo que efectivamente sale. Lo incompleto necesita nota.</p>
+        <p className="kicker text-muted-foreground">
+          Remisión de salida · {formatFecha(solicitud.fecha_salida)}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Ajusta lo que efectivamente sale. Lo incompleto necesita nota.
+        </p>
       </div>
 
       <ul className="divide-y divide-border rounded-md border border-border">
@@ -185,13 +242,20 @@ export function RemisionPanel({
             <li key={i.menaje_id} className="space-y-2 px-3 py-2">
               <div className="flex items-center gap-3 text-sm">
                 <span className="flex-1">{i.nombre}</span>
-                <span className="text-xs text-muted-foreground tabular-nums">pedido {formatNumero(i.cantidad_pedida)}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  pedido {formatNumero(i.cantidad_pedida)}
+                </span>
                 <Input
                   aria-label={`Sale de ${i.nombre}`}
                   inputMode="numeric"
                   className="h-8 w-20 text-right tabular-nums"
                   value={cant[i.menaje_id] ?? String(c)}
-                  onChange={(e) => setCant((x) => ({ ...x, [i.menaje_id]: e.target.value.replace(/\D/g, "") }))}
+                  onChange={(e) =>
+                    setCant((x) => ({
+                      ...x,
+                      [i.menaje_id]: e.target.value.replace(/\D/g, ""),
+                    }))
+                  }
                 />
               </div>
               {corto && (
@@ -200,7 +264,9 @@ export function RemisionPanel({
                   className="h-8"
                   placeholder="Nota: por qué sale incompleto"
                   value={nota(i)}
-                  onChange={(e) => setNotas((x) => ({ ...x, [i.menaje_id]: e.target.value }))}
+                  onChange={(e) =>
+                    setNotas((x) => ({ ...x, [i.menaje_id]: e.target.value }))
+                  }
                 />
               )}
             </li>
@@ -211,44 +277,84 @@ export function RemisionPanel({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="rem-entrega">Entrega (bodega) *</Label>
-          <Input id="rem-entrega" value={entrega} onChange={(e) => setEntrega(e.target.value)} placeholder="Nombre completo" />
+          <Input
+            id="rem-entrega"
+            value={entrega}
+            onChange={(e) => setEntrega(e.target.value)}
+            placeholder="Nombre completo"
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="rem-recibe">Recibe (conductor) *</Label>
-          <Input id="rem-recibe" value={recibe} onChange={(e) => setRecibe(e.target.value)} placeholder="Nombre completo" />
+          <Input
+            id="rem-recibe"
+            value={recibe}
+            onChange={(e) => setRecibe(e.target.value)}
+            placeholder="Nombre completo"
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="rem-doc">Cédula de quien recibe *</Label>
-          <Input id="rem-doc" inputMode="numeric" value={doc} onChange={(e) => setDoc(e.target.value)} />
+          <Input
+            id="rem-doc"
+            inputMode="numeric"
+            value={doc}
+            onChange={(e) => setDoc(e.target.value)}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="rem-placa">Placa del vehículo</Label>
-          <Input id="rem-placa" value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} placeholder="ABC123" />
+          <Input
+            id="rem-placa"
+            value={placa}
+            onChange={(e) => setPlaca(e.target.value.toUpperCase())}
+            placeholder="ABC123"
+          />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="rem-foto">Foto del cargue (opcional)</Label>
-          <Input id="rem-foto" type="file" accept="image/*" capture="environment" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
+          <Input
+            id="rem-foto"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => setFoto(e.target.files?.[0] ?? null)}
+          />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="rem-obs">Observaciones</Label>
-          <Textarea id="rem-obs" rows={2} value={obs} onChange={(e) => setObs(e.target.value)} />
+          <Textarea
+            id="rem-obs"
+            rows={2}
+            value={obs}
+            onChange={(e) => setObs(e.target.value)}
+          />
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FirmaPad etiqueta="Firma de quien entrega" onChange={setFirmaEntrega} />
+        <FirmaPad
+          etiqueta="Firma de quien entrega"
+          onChange={setFirmaEntrega}
+        />
         <FirmaPad etiqueta="Firma del conductor" onChange={setFirmaRecibe} />
       </div>
 
       {incompletosSinNota.length > 0 && (
         <p className="text-sm text-warning" role="alert">
-          Falta la nota de: {incompletosSinNota.map((i) => i.nombre).join(", ")}.
+          Falta la nota de: {incompletosSinNota.map((i) => i.nombre).join(", ")}
+          .
         </p>
       )}
 
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={() => setAbierto(false)}>Cancelar</Button>
-        <Button disabled={!listo || emitir.isPending} onClick={() => emitir.mutate()}>
+        <Button variant="ghost" onClick={() => setAbierto(false)}>
+          Cancelar
+        </Button>
+        <Button
+          disabled={!listo || emitir.isPending}
+          onClick={() => emitir.mutate()}
+        >
           {emitir.isPending ? "Emitiendo…" : "Emitir remisión y despachar"}
         </Button>
       </div>

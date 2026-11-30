@@ -331,7 +331,15 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
                   Aprobar Despacho
                 </Button>
               )}
-              {despachado && estado !== "devuelto" && (
+              {despachado && estado !== "devuelto" && solicitud && (
+                <Button size="sm" variant="outline" asChild>
+                  <Link to={`/bodega/alistamiento/${solicitud.id}`}>
+                    <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                    Contar al llegar a bodega
+                  </Link>
+                </Button>
+              )}
+              {despachado && estado !== "devuelto" && !solicitud && (
                 <Button size="sm" variant="outline" onClick={handleStartDevolucion}>
                   <RotateCcw className="h-3.5 w-3.5 mr-1" />
                   Registrar Devolución

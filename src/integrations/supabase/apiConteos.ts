@@ -117,3 +117,54 @@ export async function comprimirFoto(archivo: File, lado = 1280, calidad = 0.6): 
     URL.revokeObjectURL(url);
   }
 }
+
+/** F1.3.8 · conteo en bodega y comparación con el del sitio. */
+export interface FilaComparacion {
+  menaje_id: string;
+  nombre: string;
+  despachado: number;
+  sitio_buenos: number | null;
+  sitio_rotos: number | null;
+  sitio_perdidos: number | null;
+  bodega_buenos: number | null;
+  bodega_rotos: number | null;
+  bodega_perdidos: number | null;
+  diferencia: boolean;
+}
+
+export interface EstadoConteos {
+  sitio: { contado_nombre: string; cliente_nombre: string | null; cliente_acepta: boolean; firma: boolean; contado_at: string } | null;
+  bodega: { contado_nombre: string; contado_at: string } | null;
+}
+
+export async function estadoConteos(remisionId: string): Promise<EstadoConteos> {
+  const { data, error } = await supabase.rpc("fn_estado_conteos", { p_remision_id: remisionId });
+  if (error) throw error;
+  return (data as unknown as EstadoConteos) ?? { sitio: null, bodega: null };
+}
+
+export async function comparacionConteos(remisionId: string): Promise<FilaComparacion[]> {
+  const { data, error } = await supabase.rpc("fn_comparacion_conteos", { p_remision_id: remisionId });
+  if (error) throw error;
+  return (data ?? []) as unknown as FilaComparacion[];
+}
+
+export async function registrarConteoBodega(
+  remisionId: string,
+  items: Array<{ menaje_id: string; buenos: number; rotos: number }>,
+  contadoNombre: string
+): Promise<{ faltantes: string | null; diferencias: string | null }> {
+  const { data, error } = await supabase.rpc("fn_registrar_conteo", {
+    p_client_id: crypto.randomUUID(),
+    p_remision_id: remisionId,
+    p_tipo: "bodega",
+    p_items: items as unknown as import("./types").Json,
+    p_contado_nombre: contadoNombre,
+    p_cliente_nombre: null,
+    p_firma_cliente: null,
+    p_cliente_acepta: false,
+    p_contado_at: new Date().toISOString(),
+  });
+  if (error) throw error;
+  return data as unknown as { faltantes: string | null; diferencias: string | null };
+}
