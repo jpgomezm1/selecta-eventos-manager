@@ -1,0 +1,340 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { AlertTriangle, CalendarDays, Clock, Loader2, MapPin, Plus, UserPlus, X } from "lucide-react";
+import { PageHeader } from "@/components/Layout/PageHeader";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EstadoError } from "@/components/EstadoError";
+import {
+  asignarCupo,
+  crearCupo,
+  hhmm,
+  listBandejaCupos,
+  listEquivalencias,
+  quitarAsignacion,
+  seCruzan,
+  turnosDelDia,
+  type CupoBandeja,
+} from "@/integrations/supabase/apiCupos";
+import { listPersonal } from "@/integrations/supabase/apiPersonal";
+import { confirmar } from "@/lib/confirmar";
+import { mensajeError } from "@/lib/errores";
+import { fechaLocal, formatFechaLarga } from "@/lib/formato";
+import { cn } from "@/lib/utils";
+
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const enDias = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return iso(d);
+};
+
+function AsignarDialog({ cupo, sugeridos, onClose }: { cupo: CupoBandeja; sugeridos: string[]; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [busca, setBusca] = useState("");
+  const [soloSugeridos, setSoloSugeridos] = useState(sugeridos.length > 0);
+  const [elegidos, setElegidos] = useState<string[]>([]);
+  const libres = cupo.cantidad - cupo.asignados.length;
+  const personal = useQuery({ queryKey: ["personal"], queryFn: listPersonal });
+  const turnos = useQuery({ queryKey: ["turnos-dia", cupo.fecha_evento], queryFn: () => turnosDelDia(cupo.fecha_evento) });
+
+  const yaEnEvento = new Set(cupo.asignados.map((a) => a.personal_id));
+  const lista = useMemo(() => {
+    const q = busca.trim().toLowerCase();
+    return (personal.data ?? [])
+      .filter((p) => !soloSugeridos || sugeridos.includes(p.rol ?? ""))
+      .filter((p) => !q || p.nombre_completo.toLowerCase().includes(q) || (p.numero_cedula ?? "").includes(q))
+      .map((p) => {
+        const delDia = (turnos.data ?? []).filter((t) => t.personal_id === p.id);
+        const enEste = delDia.some((t) => t.evento_id === cupo.evento_id) || yaEnEvento.has(p.id);
+        const cruces = delDia.filter((t) => t.evento_id !== cupo.evento_id && seCruzan(t.hora_inicio, t.hora_fin, cupo.hora_inicio, cupo.hora_fin));
+        const otros = delDia.filter((t) => t.evento_id !== cupo.evento_id && !cruces.includes(t));
+        return { p, enEste, cruces, otros };
+      })
+      .sort((a, b) => Number(a.enEste) - Number(b.enEste) || a.cruces.length - b.cruces.length || a.p.nombre_completo.localeCompare(b.p.nombre_completo));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [personal.data, turnos.data, busca, soloSugeridos]);
+
+  const asignar = useMutation({
+    mutationFn: () => asignarCupo(cupo.cupo_id, elegidos),
+    onSuccess: (n) => {
+      toast.success(`${n} ${n === 1 ? "persona asignada" : "personas asignadas"} a ${cupo.cargo}`);
+      qc.invalidateQueries({ queryKey: ["bandeja-cupos"] });
+      qc.invalidateQueries({ queryKey: ["turnos-dia"] });
+      onClose();
+    },
+    onError: (e) => toast.error("No se pudo asignar", { description: mensajeError(e) }),
+  });
+
+  const alternar = (id: string) =>
+    setElegidos((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= libres ? s : [...s, id]));
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="text-base">
+            {cupo.cargo} · {cupo.evento_nombre}
+          </DialogTitle>
+          <p className="text-xs text-muted-foreground">
+            {formatFechaLarga(cupo.fecha_evento)} · {hhmm(cupo.hora_inicio)}–{hhmm(cupo.hora_fin)} · {libres} {libres === 1 ? "cupo libre" : "cupos libres"}
+          </p>
+        </DialogHeader>
+        <div className="flex flex-wrap items-center gap-3">
+          <Input className="flex-1" placeholder="Buscar por nombre o cédula" value={busca} onChange={(e) => setBusca(e.target.value)} autoFocus />
+          {sugeridos.length > 0 && (
+            <div className="flex items-center gap-2 text-xs">
+              <Switch id="solo-sugeridos" checked={soloSugeridos} onCheckedChange={setSoloSugeridos} />
+              <Label htmlFor="solo-sugeridos">Solo {sugeridos.join(" / ")}</Label>
+            </div>
+          )}
+        </div>
+        <div className="max-h-[50vh] divide-y divide-border overflow-y-auto rounded-md border border-border">
+          {personal.isLoading || turnos.isLoading ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">Cargando…</p>
+          ) : lista.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">Nadie coincide.</p>
+          ) : (
+            lista.map(({ p, enEste, cruces, otros }) => {
+              const marcado = elegidos.includes(p.id);
+              const lleno = !marcado && elegidos.length >= libres;
+              return (
+                <label
+                  key={p.id}
+                  className={cn("flex cursor-pointer items-start gap-3 px-3 py-2 text-sm", (enEste || lleno) && "cursor-not-allowed opacity-60", marcado && "bg-primary/5")}
+                >
+                  <Checkbox className="mt-0.5" checked={marcado} disabled={enEste || lleno} onCheckedChange={() => alternar(p.id)} />
+                  <span className="min-w-0 flex-1">
+                    <span className="font-medium">{p.nombre_completo}</span>
+                    <span className="text-xs text-muted-foreground"> · {p.rol}</span>
+                    {enEste && <span className="block text-xs text-muted-foreground">Ya está en este evento</span>}
+                    {cruces.map((t) => (
+                      <span key={t.evento_id} className="flex items-center gap-1 text-xs text-warning">
+                        <AlertTriangle className="h-3 w-3" />
+                        Se cruza: {t.evento_nombre} {hhmm(t.hora_inicio)}–{hhmm(t.hora_fin)}
+                      </span>
+                    ))}
+                    {otros.map((t) => (
+                      <span key={t.evento_id} className="block text-xs text-muted-foreground">
+                        Ese día también: {t.evento_nombre} {hhmm(t.hora_inicio)}–{hhmm(t.hora_fin)}
+                      </span>
+                    ))}
+                  </span>
+                </label>
+              );
+            })
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button disabled={elegidos.length === 0 || asignar.isPending} onClick={() => asignar.mutate()}>
+            {asignar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Asignar {elegidos.length || ""}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function NuevoCupoDialog({ eventoId, eventoNombre, onClose }: { eventoId: string; eventoNombre: string; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [cargo, setCargo] = useState("");
+  const [cantidad, setCantidad] = useState("1");
+  const [ini, setIni] = useState("");
+  const [fin, setFin] = useState("");
+  const crear = useMutation({
+    mutationFn: () => crearCupo(eventoId, cargo, Number(cantidad), ini || null, fin || null),
+    onSuccess: () => {
+      toast.success("Cupo agregado");
+      qc.invalidateQueries({ queryKey: ["bandeja-cupos"] });
+      onClose();
+    },
+    onError: (e) => toast.error("No se pudo agregar", { description: mensajeError(e) }),
+  });
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="text-base">Cupo adicional · {eventoNombre}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <Label htmlFor="cupo-cargo" className="text-xs">Cargo</Label>
+            <Input id="cupo-cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Ej.: Auxiliar de cocina" />
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="space-y-1">
+              <Label htmlFor="cupo-cant" className="text-xs">Cantidad</Label>
+              <Input id="cupo-cant" type="number" min={1} value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="cupo-ini" className="text-xs">Desde</Label>
+              <Input id="cupo-ini" type="time" value={ini} onChange={(e) => setIni(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="cupo-fin" className="text-xs">Hasta</Label>
+              <Input id="cupo-fin" type="time" value={fin} onChange={(e) => setFin(e.target.value)} />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">Para personal que no estaba en la cotización. No cambia lo cotizado al cliente.</p>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button disabled={!cargo.trim() || Number(cantidad) < 1 || crear.isPending} onClick={() => crear.mutate()}>Agregar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Asignación de turnos (F2.1.2): bandeja de cupos por evento. Los cupos salen
+ * de lo cotizado (F2.1.1); al elegir personas se ven los cruces del mismo día.
+ */
+export default function AsignacionPersonal() {
+  const qc = useQueryClient();
+  const [desde, setDesde] = useState(enDias(0));
+  const [hasta, setHasta] = useState(enDias(14));
+  const [soloLibres, setSoloLibres] = useState(true);
+  const [asignando, setAsignando] = useState<CupoBandeja | null>(null);
+  const [nuevoCupo, setNuevoCupo] = useState<{ id: string; nombre: string } | null>(null);
+
+  const bandeja = useQuery({ queryKey: ["bandeja-cupos", desde, hasta], queryFn: () => listBandejaCupos(desde, hasta) });
+  const equivalencias = useQuery({ queryKey: ["cargo-equivalencias"], queryFn: listEquivalencias });
+
+  const quitar = useMutation({
+    mutationFn: quitarAsignacion,
+    onSuccess: () => {
+      toast.success("Asignación quitada");
+      qc.invalidateQueries({ queryKey: ["bandeja-cupos"] });
+    },
+    onError: (e) => toast.error("No se pudo quitar", { description: mensajeError(e) }),
+  });
+
+  const eventos = useMemo(() => {
+    const m = new Map<string, { id: string; nombre: string; fecha: string; ubicacion: string | null; cupos: CupoBandeja[] }>();
+    for (const c of bandeja.data ?? []) {
+      const e = m.get(c.evento_id) ?? { id: c.evento_id, nombre: c.evento_nombre, fecha: c.fecha_evento, ubicacion: c.ubicacion, cupos: [] };
+      e.cupos.push(c);
+      m.set(c.evento_id, e);
+    }
+    const todos = [...m.values()].map((e) => ({ ...e, libres: e.cupos.reduce((s, c) => s + Math.max(0, c.cantidad - c.asignados.length), 0) }));
+    return soloLibres ? todos.filter((e) => e.libres > 0) : todos;
+  }, [bandeja.data, soloLibres]);
+
+  const totalLibres = eventos.reduce((s, e) => s + e.libres, 0);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader kicker="Personal" title="Asignación de turnos" description="Quién trabaja en cada evento, según lo cotizado." />
+
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="space-y-1">
+          <Label htmlFor="asig-desde" className="text-xs">Desde</Label>
+          <Input id="asig-desde" type="date" className="w-40" value={desde} onChange={(e) => setDesde(e.target.value || enDias(0))} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="asig-hasta" className="text-xs">Hasta</Label>
+          <Input id="asig-hasta" type="date" className="w-40" value={hasta} onChange={(e) => setHasta(e.target.value || enDias(14))} />
+        </div>
+        <div className="flex items-center gap-2 pb-2 text-sm">
+          <Switch id="solo-libres" checked={soloLibres} onCheckedChange={setSoloLibres} />
+          <Label htmlFor="solo-libres">Solo eventos con cupos sin llenar</Label>
+        </div>
+        {!bandeja.isLoading && (
+          <p className="pb-2 text-sm text-muted-foreground">
+            {totalLibres} {totalLibres === 1 ? "cupo sin llenar" : "cupos sin llenar"} en {eventos.length} {eventos.length === 1 ? "evento" : "eventos"}
+          </p>
+        )}
+      </div>
+
+      {bandeja.error ? (
+        <EstadoError titulo="No se pudo cargar la bandeja" error={bandeja.error} onRetry={() => bandeja.refetch()} />
+      ) : bandeja.isLoading ? (
+        <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
+      ) : eventos.length === 0 ? (
+        <Card className="py-12 text-center text-sm text-muted-foreground">
+          {soloLibres ? "Todos los cupos de esas fechas están llenos." : "No hay eventos con personal cotizado en esas fechas."}
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {eventos.map((e) => (
+            <Card key={e.id} className="overflow-hidden">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border bg-muted/30 px-4 py-3">
+                <Link to={`/eventos/${e.id}`} className="font-medium hover:underline">{e.nombre}</Link>
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <CalendarDays className="h-3.5 w-3.5" />{formatFechaLarga(fechaLocal(e.fecha))}
+                </span>
+                {e.ubicacion && (
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{e.ubicacion}</span>
+                )}
+                <span className="flex-1" />
+                <Button variant="ghost" size="sm" onClick={() => setNuevoCupo({ id: e.id, nombre: e.nombre })}>
+                  <Plus className="mr-1 h-4 w-4" />Cupo adicional
+                </Button>
+              </div>
+              <div className="divide-y divide-border">
+                {e.cupos.map((c) => {
+                  const libres = c.cantidad - c.asignados.length;
+                  return (
+                    <div key={c.cupo_id} className="flex flex-wrap items-start gap-3 px-4 py-3">
+                      <div className="min-w-[14rem] flex-1">
+                        <p className="text-sm font-medium">{c.cargo}</p>
+                        <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <Clock className="h-3 w-3" />{hhmm(c.hora_inicio)}–{hhmm(c.hora_fin)}
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {c.asignados.map((a) => (
+                            <Badge key={a.evento_personal_id} variant="outline" className="gap-1 font-normal">
+                              {a.nombre}
+                              {a.estado_pago !== "pagado" && (
+                                <button
+                                  type="button"
+                                  aria-label={`Quitar a ${a.nombre}`}
+                                  className="rounded-sm text-muted-foreground hover:text-destructive"
+                                  onClick={async () => {
+                                    if (await confirmar({ title: `¿Quitar a ${a.nombre} de ${c.cargo}?`, confirmText: "Quitar", destructive: true })) quitar.mutate(a.evento_personal_id);
+                                  }}
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              )}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                      <Badge variant="outline" className={cn("font-normal tabular-nums", libres > 0 ? "border-warning/40" : "border-primary/40 text-primary")}>
+                        {c.asignados.length}/{c.cantidad}
+                      </Badge>
+                      <Button size="sm" variant={libres > 0 ? "default" : "outline"} disabled={libres <= 0} onClick={() => setAsignando(c)}>
+                        <UserPlus className="mr-1 h-4 w-4" />Asignar
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {asignando && (
+        <AsignarDialog
+          cupo={asignando}
+          sugeridos={asignando.personal_costo_id ? equivalencias.data?.get(asignando.personal_costo_id) ?? [] : []}
+          onClose={() => setAsignando(null)}
+        />
+      )}
+      {nuevoCupo && <NuevoCupoDialog eventoId={nuevoCupo.id} eventoNombre={nuevoCupo.nombre} onClose={() => setNuevoCupo(null)} />}
+    </div>
+  );
+}

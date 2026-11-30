@@ -16,6 +16,7 @@ import { ACCESO, hasAnyRole, inicioDeRoles, type UserRole } from "@/types/roles"
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Personal = lazy(() => import("./pages/Personal"));
 const PersonalDetalle = lazy(() => import("./pages/PersonalDetalle"));
+const AsignacionPersonal = lazy(() => import("./pages/AsignacionPersonal"));
 const Eventos = lazy(() => import("./pages/Eventos"));
 const Auth = lazy(() => import("./pages/Auth"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -192,6 +193,14 @@ const App = () => (
               element={
                 <ProtectedRoute allowedRoles={ACCESO.personal}>
                   <Personal />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/personal/asignacion"
+              element={
+                <ProtectedRoute allowedRoles={ACCESO.asignacion}>
+                  <AsignacionPersonal />
                 </ProtectedRoute>
               }
             />

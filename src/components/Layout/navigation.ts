@@ -1,5 +1,6 @@
 import {
   Users,
+  UserCheck,
   Calendar,
   FileText,
   Boxes,
@@ -50,7 +51,8 @@ export const navSections: NavSection[] = [
   {
     label: "Recursos",
     items: [
-      { title: "Personal", url: "/personal", icon: Users, match: /^\/personal/, roles: ACCESO.personal },
+      { title: "Personal", url: "/personal", icon: Users, match: /^\/personal(?!\/asignacion)/, roles: ACCESO.personal },
+      { title: "Asignación de turnos", url: "/personal/asignacion", icon: UserCheck, match: /^\/personal\/asignacion/, roles: ACCESO.asignacion },
       { title: "Clientes", url: "/clientes", icon: UserCircle, match: /^\/clientes/, roles: ACCESO.clientes },
       { title: "Transporte", url: "/transporte", icon: Truck, match: /^\/transporte/, roles: ACCESO.transporte },
     ],
