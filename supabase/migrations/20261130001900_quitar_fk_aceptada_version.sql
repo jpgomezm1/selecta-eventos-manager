@@ -5,3 +5,8 @@
 -- que ya valida que la versión pertenece a la cotización.
 alter table public.cotizaciones drop constraint if exists cotizaciones_aceptada_version_id_fkey;
 notify pgrst, 'reload schema';
+
+-- cotizacion_aceptaciones (cotizacion_id → cotizaciones, version_id → versiones)
+-- también hacía de tabla puente entre las dos: se quita la FK de versión.
+alter table public.cotizacion_aceptaciones drop constraint if exists cotizacion_aceptaciones_version_id_fkey;
+notify pgrst, 'reload schema';
