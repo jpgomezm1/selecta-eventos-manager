@@ -2680,6 +2680,10 @@ export type Database = {
         }
         Returns: string
       }
+      fn_aceptar_propuesta: {
+        Args: { p_token: string; p_version_id: string; p_nombre: string; p_documento: string; p_user_agent?: string }
+        Returns: Json
+      }
       fn_cambiar_estado_evento: {
         Args: { p_evento_id: string; p_nuevo: string; p_motivo?: string }
         Returns: undefined

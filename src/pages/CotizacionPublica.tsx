@@ -1,3 +1,4 @@
+import { AceptarPropuesta } from "@/components/Cotizador/AceptarPropuesta";
 import { desgloseIva, type ModoIva } from "@/lib/impuestos";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -535,6 +536,18 @@ export default function CotizacionPublica() {
             </p>
           ) : (
             iva.nota && <p className="mt-4 text-sm font-medium text-muted-foreground">{iva.nota}</p>
+          )}
+
+          {/* F1.1.9 · aceptación */}
+          {token && current && (
+            <div className="mt-8">
+              <AceptarPropuesta
+                token={token}
+                versionId={current.id}
+                nombreOpcion={current.nombre_opcion}
+                aceptadaAt={(cotizacion as unknown as { aceptada_at?: string | null }).aceptada_at}
+              />
+            </div>
           )}
 
           {/* Subtotales desglose compacto */}
