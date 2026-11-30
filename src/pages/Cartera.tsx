@@ -1,9 +1,10 @@
+import { BandejaCobranza } from "@/components/Cartera/BandejaCobranza";
 import { BandejaFacturasCorreo } from "@/components/Cartera/BandejaFacturasCorreo";
 import { CarteraPorComercial, SIN_COMERCIAL } from "@/components/Cartera/CarteraPorComercial";
 import { EstadoError } from "@/components/EstadoError";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FileSpreadsheet, Inbox, LayoutList, Mail, Plus, Table2, Upload } from "lucide-react";
+import { FileSpreadsheet, Inbox, LayoutList, Mail, Plus, Send, Table2, Upload } from "lucide-react";
 
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -41,6 +42,7 @@ export default function CarteraPage() {
   const can = useCan();
   const puedeGestionar = can(["admin"]);
   const puedeAbonar = can(["admin", "comercial"]);
+  const puedeCobrar = can(["admin", "finanzas"]);
 
   const [emisoraId, setEmisoraId] = useState<string | null>(null);
   const [fechaCorte, setFechaCorte] = useState(hoyISO());
@@ -133,7 +135,7 @@ export default function CarteraPage() {
       </div>
 
       <Tabs defaultValue="resumen" className="w-full">
-        <TabsList className="grid h-auto w-full max-w-4xl grid-cols-2 bg-muted/60 p-1 sm:grid-cols-5">
+        <TabsList className="grid h-auto w-full max-w-5xl grid-cols-2 bg-muted/60 p-1 sm:grid-cols-6">
           <TabsTrigger
             value="resumen"
             className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
@@ -164,6 +166,14 @@ export default function CarteraPage() {
           >
             <Inbox className="h-3.5 w-3.5" strokeWidth={1.75} /> Por correo
           </TabsTrigger>
+          {puedeCobrar && (
+            <TabsTrigger
+              value="cobranza"
+              className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+            >
+              <Send className="h-3.5 w-3.5" strokeWidth={1.75} /> Cobranza
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="resumen" className="mt-6">
@@ -219,6 +229,13 @@ export default function CarteraPage() {
         <TabsContent value="facturas-correo" className="mt-6">
           <BandejaFacturasCorreo emisoras={emisoras} />
         </TabsContent>
+
+        {/* F1.6 · cobranza por correo (modo borrador por defecto) */}
+        {puedeCobrar && (
+          <TabsContent value="cobranza" className="mt-6">
+            <BandejaCobranza />
+          </TabsContent>
+        )}
       </Tabs>
 
       <AbonoDialog factura={abonando} onClose={() => setAbonando(null)} />
