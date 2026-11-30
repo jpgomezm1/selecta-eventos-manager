@@ -2880,6 +2880,10 @@ export type Database = {
         Args: never
         Returns: { nombre: string; telefono: string | null; user_id: string }[]
       }
+      fn_comparacion_conteos: {
+        Args: { p_remision_id: string }
+        Returns: Json
+      }
       fn_conteo_detalle: {
         Args: { p_remision_id: string }
         Returns: Json
@@ -2894,6 +2898,10 @@ export type Database = {
       }
       fn_emitir_remision: {
         Args: { p_solicitud_id: string; p_items: Json; p_entrega_nombre: string; p_recibe_nombre: string; p_recibe_documento: string; p_placa: string; p_firma_entrega: string; p_firma_recibe: string; p_foto_path?: string | null; p_observaciones?: string | null }
+        Returns: Json
+      }
+      fn_estado_conteos: {
+        Args: { p_remision_id: string }
         Returns: Json
       }
       fn_generar_cuotas_evento: {
