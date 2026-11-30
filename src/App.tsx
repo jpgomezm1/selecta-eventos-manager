@@ -24,6 +24,7 @@ const VersionEditorWizard = lazy(() => import("./pages/VersionEditorWizard"));
 const EventoDetallePage = lazy(() => import("./pages/EventoDetalle"));
 const BodegaPage = lazy(() => import("./pages/Bodega"));
 const AlistamientoPage = lazy(() => import("./pages/Alistamiento"));
+const ConteoPage = lazy(() => import("./pages/Conteo"));
 const RecetarioPage = lazy(() => import("./pages/Recetario"));
 const CocinaProduccionPage = lazy(() => import("./pages/CocinaProduccion"));
 const InventarioPage = lazy(() => import("./pages/Inventario"));
@@ -314,6 +315,9 @@ const App = () => (
                 </ProtectedRoute>
               }
             />
+            {/* F1.3.7 · conteo en sitio: también el encargado del evento (lo filtra la base) */}
+            <Route path="/conteo" element={<ProtectedRoute><ConteoPage /></ProtectedRoute>} />
+            <Route path="/conteo/:id" element={<ProtectedRoute><ConteoPage /></ProtectedRoute>} />
             <Route
               path="/bodega/alistamiento/:id"
               element={

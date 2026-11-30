@@ -2880,6 +2880,14 @@ export type Database = {
         Args: never
         Returns: { nombre: string; telefono: string | null; user_id: string }[]
       }
+      fn_conteo_detalle: {
+        Args: { p_remision_id: string }
+        Returns: Json
+      }
+      fn_conteos_pendientes: {
+        Args: never
+        Returns: Json
+      }
       fn_cotizacion_publica: {
         Args: { p_token: string }
         Returns: Json
@@ -2970,6 +2978,10 @@ export type Database = {
       }
       fn_bulk_upsert_costos_proveedor: {
         Args: { p_payload: Json }
+        Returns: Json
+      }
+      fn_registrar_conteo: {
+        Args: { p_client_id: string; p_remision_id: string; p_tipo: string; p_items: Json; p_contado_nombre: string; p_cliente_nombre: string | null; p_firma_cliente: string | null; p_cliente_acepta: boolean; p_contado_at: string; p_observaciones?: string | null }
         Returns: Json
       }
       fn_reporte_facturacion_evento: {

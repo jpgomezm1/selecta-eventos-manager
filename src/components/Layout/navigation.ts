@@ -3,6 +3,7 @@ import {
   Calendar,
   FileText,
   Boxes,
+  ClipboardCheck,
   ChefHat,
   CookingPot,
   Warehouse,
@@ -66,6 +67,7 @@ export const navSections: NavSection[] = [
       { title: "Recetario", url: "/recetario", icon: CookingPot, match: /^\/recetario/, roles: ACCESO.recetario },
       { title: "Insumos", url: "/inventario", icon: Warehouse, match: /^\/inventario/, roles: ACCESO.inventario },
       { title: "Bodega", url: "/bodega", icon: Boxes, match: /^\/bodega/, roles: ACCESO.bodega },
+      { title: "Conteos", url: "/conteo", icon: ClipboardCheck, match: /^\/conteo/, roles: ACCESO.conteo },
     ],
   },
   {
