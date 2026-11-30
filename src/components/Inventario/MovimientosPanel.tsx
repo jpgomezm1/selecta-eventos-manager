@@ -1,3 +1,4 @@
+import { ACCESO } from "@/types/roles";
 import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useState } from "react";
@@ -48,7 +49,7 @@ export default function MovimientosPanel() {
   const { toast } = useToast();
   const qc = useQueryClient();
   const can = useCan();
-  const puedeGestionar = can(["admin", "cocina"]);
+  const puedeGestionar = can(ACCESO.inventario);
   const [page, setPage] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [facturaDialogOpen, setFacturaDialogOpen] = useState(false);

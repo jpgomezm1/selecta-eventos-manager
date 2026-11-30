@@ -1,3 +1,4 @@
+import { hasAnyRole } from "@/types/roles";
 import { useState, useEffect } from "react";
 import { AlertTriangle, Clock, Info, CheckCircle, X, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ const SEV_LABEL: Record<Severidad, string> = {
 
 export function AlertasPanel() {
   const { roles } = useAuth();
-  const canSeeOpsAlerts = roles.includes("admin") || roles.includes("operaciones");
+  const canSeeOpsAlerts = hasAnyRole(roles, ["admin", "bodega", "logistica", "personal"]);
   const [alertas, setAlertas] = useState<Alerta[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();

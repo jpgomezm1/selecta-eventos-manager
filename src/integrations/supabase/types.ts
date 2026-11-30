@@ -2380,6 +2380,14 @@ export type Database = {
         Returns: undefined
       }
       generate_comprobante_number: { Args: never; Returns: string }
+      has_any_role: {
+        Args: { _roles: Database["public"]["Enums"]["user_role"][] }
+        Returns: boolean
+      }
+      has_permiso: {
+        Args: { _permiso: string }
+        Returns: boolean
+      }
       has_role: {
         Args: { _role: Database["public"]["Enums"]["user_role"] }
         Returns: boolean
@@ -2441,7 +2449,7 @@ export type Database = {
       }
     }
     Enums: {
-      user_role: "admin" | "comercial" | "operaciones" | "cocina"
+      user_role: "admin" | "comercial" | "operaciones" | "cocina" | "finanzas" | "compras" | "produccion" | "bodega" | "logistica" | "personal" | "conductor"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2569,7 +2577,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      user_role: ["admin", "comercial", "operaciones", "cocina"],
+      user_role: ["admin", "comercial", "operaciones", "cocina", "finanzas", "compras", "produccion", "bodega", "logistica", "personal", "conductor"],
     },
   },
 } as const

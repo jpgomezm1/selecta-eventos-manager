@@ -1,3 +1,4 @@
+import { useCan } from "@/hooks/useCan";
 import { useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -77,8 +78,12 @@ export default function EventoDetallePage() {
   const { id } = useParams();
   const navigate = useNavigate();
   // F0.7.13 · la pestaña vive en la dirección (?tab=): recargar o compartir el enlace la mantiene.
+  // F0.1.8 · márgenes y costos solo para administración, comercial y finanzas.
+  const can = useCan();
+  const verFinanzas = can(["admin", "comercial", "finanzas"]);
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get("tab") ?? "requerimientos";
+  const tabPedida = searchParams.get("tab") ?? "requerimientos";
+  const activeTab = tabPedida === "financiero" && !verFinanzas ? "requerimientos" : tabPedida;
   const setActiveTab = (tab: string) =>
     setSearchParams(
       (prev) => {
@@ -228,7 +233,7 @@ export default function EventoDetallePage() {
           <EditorialTab value="compras" icon={ShoppingCart} label="Compras" />
           <EditorialTab value="transporte" icon={Truck} label="Transporte" />
           <EditorialTab value="consumos" icon={PlusCircle} label="Consumos" />
-          <EditorialTab value="financiero" icon={DollarSign} label="Financiero" />
+          {verFinanzas && <EditorialTab value="financiero" icon={DollarSign} label="Financiero" />}
         </TabsList>
 
         {/* Tab: Requerimientos */}
@@ -352,7 +357,7 @@ export default function EventoDetallePage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="financiero" className="mt-5 space-y-5">
+        {verFinanzas && <TabsContent value="financiero" className="mt-5 space-y-5">
           <Card className="overflow-hidden border-border shadow-soft">
             <div className="border-b border-border px-5 py-4">
               <span className="kicker">Rentabilidad</span>
@@ -379,7 +384,7 @@ export default function EventoDetallePage() {
               <CierreEventoPanel eventoId={head.id} />
             </div>
           </Card>
-        </TabsContent>
+        </TabsContent>}
       </Tabs>
     </div>
   );

@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
-import type { UserRole } from "@/types/roles";
+import { ACCESO, hasAnyRole, type UserRole } from "@/types/roles";
 
 export type NavSection = {
   label: string;
@@ -38,38 +38,38 @@ export const navSections: NavSection[] = [
     items: [
       { title: "Panorama", url: "/panorama", icon: LayoutDashboard, match: /^\/panorama/ },
       { title: "Eventos", url: "/eventos", icon: Calendar, match: /^\/eventos/ },
-      { title: "Pipeline", url: "/pipeline", icon: TrendingUp, match: /^\/pipeline/, roles: ["admin", "comercial"] },
-      { title: "Cotizaciones", url: "/cotizaciones", icon: FileText, match: /^\/cotizaciones|^\/cotizador/, roles: ["admin", "comercial", "operaciones"] },
+      { title: "Pipeline", url: "/pipeline", icon: TrendingUp, match: /^\/pipeline/, roles: ACCESO.pipeline },
+      { title: "Cotizaciones", url: "/cotizaciones", icon: FileText, match: /^\/cotizaciones|^\/cotizador/, roles: ACCESO.cotizacionesVer },
     ],
   },
   {
     label: "Recursos",
     items: [
-      { title: "Personal", url: "/personal", icon: Users, match: /^\/personal/, roles: ["admin", "operaciones"] },
-      { title: "Clientes", url: "/clientes", icon: UserCircle, match: /^\/clientes/, roles: ["admin", "comercial"] },
-      { title: "Transporte", url: "/transporte", icon: Truck, match: /^\/transporte/, roles: ["admin", "operaciones"] },
+      { title: "Personal", url: "/personal", icon: Users, match: /^\/personal/, roles: ACCESO.personal },
+      { title: "Clientes", url: "/clientes", icon: UserCircle, match: /^\/clientes/, roles: ACCESO.clientes },
+      { title: "Transporte", url: "/transporte", icon: Truck, match: /^\/transporte/, roles: ACCESO.transporte },
     ],
   },
   {
     label: "Finanzas",
     items: [
-      { title: "Cartera", url: "/cartera", icon: Wallet, match: /^\/cartera/, roles: ["admin", "comercial"] },
+      { title: "Cartera", url: "/cartera", icon: Wallet, match: /^\/cartera/, roles: ACCESO.cartera },
     ],
   },
   {
     label: "Cocina y bodega",
     items: [
-      { title: "Producción", url: "/cocina", icon: ChefHat, match: /^\/cocina/, roles: ["admin", "cocina"] },
-      { title: "Recetario", url: "/recetario", icon: CookingPot, match: /^\/recetario/, roles: ["admin", "cocina"] },
-      { title: "Inventario", url: "/inventario", icon: Warehouse, match: /^\/inventario/, roles: ["admin", "cocina"] },
-      { title: "Menaje", url: "/bodega", icon: Boxes, match: /^\/bodega/, roles: ["admin", "operaciones"] },
+      { title: "Producción", url: "/cocina", icon: ChefHat, match: /^\/cocina/, roles: ACCESO.produccion },
+      { title: "Recetario", url: "/recetario", icon: CookingPot, match: /^\/recetario/, roles: ACCESO.recetario },
+      { title: "Inventario", url: "/inventario", icon: Warehouse, match: /^\/inventario/, roles: ACCESO.inventario },
+      { title: "Menaje", url: "/bodega", icon: Boxes, match: /^\/bodega/, roles: ACCESO.bodega },
     ],
   },
   {
     label: "Ajustes",
     items: [
-      { title: "Catálogos", url: "/catalogos", icon: SlidersHorizontal, match: /^\/catalogos/, roles: ["admin"] },
-      { title: "Usuarios", url: "/usuarios", icon: ShieldCheck, match: /^\/usuarios/, roles: ["admin"] },
+      { title: "Catálogos", url: "/catalogos", icon: SlidersHorizontal, match: /^\/catalogos/, roles: ACCESO.catalogos },
+      { title: "Usuarios", url: "/usuarios", icon: ShieldCheck, match: /^\/usuarios/, roles: ACCESO.usuarios },
     ],
   },
 ];
@@ -84,7 +84,7 @@ export function filterNavSectionsByRoles(roles: UserRole[]): NavSection[] {
   return navSections
     .map((section) => ({
       ...section,
-      items: section.items.filter((item) => !item.roles || item.roles.some((r) => roles.includes(r))),
+      items: section.items.filter((item) => !item.roles || hasAnyRole(roles, item.roles)),
     }))
     .filter((section) => section.items.length > 0);
 }

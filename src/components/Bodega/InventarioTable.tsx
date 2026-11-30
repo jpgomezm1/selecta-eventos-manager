@@ -1,3 +1,4 @@
+import { ACCESO } from "@/types/roles";
 import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -39,7 +40,7 @@ export default function InventarioTable() {
   const qc = useQueryClient();
   const { toast } = useToast();
   const can = useCan();
-  const puedeGestionar = can(["admin", "operaciones"]);
+  const puedeGestionar = can(ACCESO.menajeCatalogo);
   const { data, isLoading } = useQuery({ queryKey: ["menaje-catalogo"], queryFn: menajeCatalogoList });
 
   const [newItem, setNewItem] = useState<Partial<MenajeCatalogo>>({

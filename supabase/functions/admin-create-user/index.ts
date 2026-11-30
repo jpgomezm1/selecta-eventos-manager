@@ -6,7 +6,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const VALID_ROLES = ["admin", "comercial", "operaciones", "cocina"] as const;
+// Roles por área (F0.3.1). Los heredados (operaciones, cocina) ya no se asignan.
+const VALID_ROLES = ["admin", "comercial", "finanzas", "compras", "produccion", "bodega", "logistica", "personal", "conductor"] as const;
 type Role = (typeof VALID_ROLES)[number];
 
 type Body = {
