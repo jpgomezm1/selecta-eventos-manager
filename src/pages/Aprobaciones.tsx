@@ -1,0 +1,163 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { formatDistanceToNow } from "date-fns";
+import { es } from "date-fns/locale";
+import { toast } from "sonner";
+import { PageHeader } from "@/components/Layout/PageHeader";
+import { EstadoError } from "@/components/EstadoError";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  listAprobaciones,
+  resolverAprobacion,
+  soyAprobador,
+  TIPO_APROBACION_LABEL,
+  type Aprobacion,
+} from "@/integrations/supabase/apiAprobaciones";
+import { listPerfiles } from "@/integrations/supabase/apiUsuarios";
+import { mensajeError } from "@/lib/errores";
+import { formatCOP } from "@/lib/formato";
+
+const ESTADO: Record<Aprobacion["estado"], { label: string; clase: string }> = {
+  pendiente: { label: "Pendiente", clase: "border-warning/40 text-warning" },
+  aprobada: { label: "Aprobada", clase: "border-primary/40 text-primary" },
+  rechazada: { label: "Rechazada", clase: "border-destructive/40 text-destructive" },
+  vencida: { label: "Vencida", clase: "text-muted-foreground" },
+};
+
+/** Muestra el impacto de forma legible: los montos como pesos. */
+function Impacto({ a }: { a: Aprobacion }) {
+  const filas = Object.entries({ ...a.payload, ...a.impacto });
+  if (filas.length === 0) return null;
+  const etiqueta = (k: string) => k.replace(/_/g, " ");
+  return (
+    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      {filas.map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="text-muted-foreground">{etiqueta(k)}</dt>
+          <dd className="tabular-nums">{typeof v === "number" ? formatCOP(v) : String(v)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * Bandeja de aprobaciones (F0.4.5). Las aprobadoras resuelven; el resto ve el
+ * estado de lo que pidió. La primera respuesta gana (lo garantiza la base).
+ */
+export default function AprobacionesPage() {
+  const qc = useQueryClient();
+  const { data = [], isLoading, error, refetch } = useQuery({ queryKey: ["aprobaciones"], queryFn: listAprobaciones });
+  const { data: aprobador = false } = useQuery({ queryKey: ["soy-aprobador"], queryFn: soyAprobador });
+  const { data: perfiles = [] } = useQuery({ queryKey: ["perfiles"], queryFn: listPerfiles });
+  const [comentarios, setComentarios] = useState<Record<string, string>>({});
+  const nombre = (id: string | null) => perfiles.find((p) => p.user_id === id)?.nombre ?? "Alguien del equipo";
+
+  const resolver = useMutation({
+    mutationFn: ({ id, decision }: { id: string; decision: "aprobada" | "rechazada" }) =>
+      resolverAprobacion(id, decision, comentarios[id]),
+    onSuccess: (_, { decision }) => {
+      qc.invalidateQueries({ queryKey: ["aprobaciones"] });
+      qc.invalidateQueries({ queryKey: ["aprobaciones-pendientes"] });
+      toast.success(decision === "aprobada" ? "Solicitud aprobada" : "Solicitud rechazada");
+    },
+    onError: (e) => {
+      qc.invalidateQueries({ queryKey: ["aprobaciones"] });
+      toast.error("No se pudo resolver", { description: mensajeError(e) });
+    },
+  });
+
+  if (error) return <EstadoError error={error} onRetry={() => refetch()} />;
+
+  const pendientes = data.filter((a) => a.estado === "pendiente");
+  const resueltas = data.filter((a) => a.estado !== "pendiente");
+
+  const Tarjeta = ({ a }: { a: Aprobacion }) => (
+    <Card className="space-y-3 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="font-medium text-foreground">{TIPO_APROBACION_LABEL[a.tipo] ?? a.tipo}</p>
+          <p className="text-xs text-muted-foreground">
+            {nombre(a.solicitado_por)} · hace {formatDistanceToNow(new Date(a.solicitado_at), { locale: es })}
+          </p>
+        </div>
+        <Badge variant="outline" className={ESTADO[a.estado].clase}>
+          {ESTADO[a.estado].label}
+        </Badge>
+      </div>
+      <p className="text-sm text-foreground">{a.motivo}</p>
+      <Impacto a={a} />
+      {a.estado !== "pendiente" && (
+        <p className="text-xs text-muted-foreground">
+          {ESTADO[a.estado].label} por {nombre(a.resuelto_por)}
+          {a.comentario ? ` · "${a.comentario}"` : ""}
+        </p>
+      )}
+      {a.estado === "pendiente" && aprobador && (
+        <div className="space-y-2">
+          <Textarea
+            aria-label="Comentario"
+            placeholder="Comentario (opcional)"
+            rows={2}
+            value={comentarios[a.id] ?? ""}
+            onChange={(e) => setComentarios((c) => ({ ...c, [a.id]: e.target.value }))}
+          />
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              disabled={resolver.isPending}
+              onClick={() => resolver.mutate({ id: a.id, decision: "aprobada" })}
+            >
+              Aprobar
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={resolver.isPending}
+              onClick={() => resolver.mutate({ id: a.id, decision: "rechazada" })}
+            >
+              Rechazar
+            </Button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        kicker="Equipo"
+        title="Aprobaciones"
+        description={
+          aprobador
+            ? "Excepciones que esperan tu decisión. La primera respuesta es la que vale."
+            : "El estado de lo que has pedido."
+        }
+      />
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground">Cargando…</p>
+      ) : (
+        <>
+          <section className="space-y-3">
+            <h2 className="kicker text-muted-foreground">Pendientes · {pendientes.length}</h2>
+            {pendientes.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No hay solicitudes pendientes.</p>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2">{pendientes.map((a) => <Tarjeta key={a.id} a={a} />)}</div>
+            )}
+          </section>
+          {resueltas.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="kicker text-muted-foreground">Resueltas</h2>
+              <div className="grid gap-3 md:grid-cols-2">{resueltas.map((a) => <Tarjeta key={a.id} a={a} />)}</div>
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

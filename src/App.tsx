@@ -35,6 +35,8 @@ const CatalogosPage = lazy(() => import("./pages/Catalogos"));
 const PipelinePage = lazy(() => import("./pages/Pipeline"));
 const TransportePage = lazy(() => import("./pages/Transporte"));
 const UsuariosPage = lazy(() => import("./pages/Usuarios"));
+const AprobacionesPage = lazy(() => import("./pages/Aprobaciones"));
+const ParametrosPage = lazy(() => import("./pages/Parametros"));
 const SinAcceso = lazy(() => import("./pages/SinAcceso"));
 
 // F0.7.20 · 30 s de datos frescos: navegar entre pantallas no recarga todo.
@@ -263,6 +265,22 @@ const App = () => (
             />
 
             {/* Backward-compat redirects */}
+            <Route
+              path="/aprobaciones"
+              element={
+                <ProtectedRoute>
+                  <AprobacionesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/parametros"
+              element={
+                <ProtectedRoute allowedRoles={ACCESO.parametros}>
+                  <ParametrosPage />
+                </ProtectedRoute>
+              }
+            />
             <Route path="/cotizador" element={<Navigate to="/cotizaciones/nueva" replace />} />
             <Route path="/cotizador/nueva" element={<Navigate to="/cotizaciones/nueva" replace />} />
             <Route path="/cotizador/:id" element={<Navigate to="/cotizaciones" replace />} />
