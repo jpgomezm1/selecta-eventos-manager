@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { computeChecklist } from "@/lib/eventoChecklist";
+import { faltantesPorRol } from "@/lib/cargosPersonal";
 import type { ChecklistData } from "@/lib/eventoChecklist";
 
 type Props = {
@@ -41,11 +42,11 @@ async function fetchChecklistData(versionId: string) {
   ] = await Promise.all([
     supabase
       .from("evento_requerimiento_personal")
-      .select("id")
+      .select("rol, cantidad")
       .eq("evento_id", eventoId),
     supabase
       .from("evento_personal")
-      .select("id")
+      .select("id, personal(rol)")
       .eq("evento_id", eventoId),
     supabase
       .from("evento_orden_compra")
@@ -82,7 +83,14 @@ async function fetchChecklistData(versionId: string) {
 
   const checklistData: ChecklistData = {
     personalAsignadoCount: (personalAsig ?? []).length,
-    personalRequeridoCount: (personalReq ?? []).length,
+    // Personas cotizadas, no filas: "8 meseros" es una fila con cantidad 8.
+    personalRequeridoCount: (personalReq ?? []).reduce((s, r) => s + (Number(r.cantidad) || 0), 0),
+    personalFaltante: faltantesPorRol(
+      personalReq ?? [],
+      (personalAsig ?? []).map((a) => ({
+        rol: (a.personal as { rol?: string | null } | null)?.rol ?? null,
+      }))
+    ),
     ordenCompra: ordenCompra ?? null,
     menajeReserva: menajeReserva ?? null,
     transporteOrden: transporteOrden ?? null,

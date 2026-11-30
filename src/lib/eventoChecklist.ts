@@ -12,9 +12,13 @@ export interface ChecklistResult {
   percent: number;
 }
 
+import type { FaltantePorRol } from "./cargosPersonal";
+
 export interface ChecklistData {
   personalAsignadoCount: number;
   personalRequeridoCount: number;
+  /** Roles con menos personas asignadas que las cotizadas (F0.2.19). */
+  personalFaltante?: FaltantePorRol[];
   ordenCompra: { estado: string } | null;
   menajeReserva: { estado: string } | null;
   transporteOrden: { estado: string } | null;
@@ -27,10 +31,17 @@ export function computeChecklist(data: ChecklistData): ChecklistResult {
   const items: ChecklistItem[] = [
     {
       key: "personal_asignado",
-      label: "Personal asignado",
-      completed: data.personalRequeridoCount > 0
-        ? data.personalAsignadoCount >= data.personalRequeridoCount
-        : data.personalAsignadoCount > 0,
+      label:
+        data.personalFaltante && data.personalFaltante.length > 0
+          ? `Personal asignado · falta ${data.personalFaltante
+              .map((f) => `${f.requerido - f.asignado} ${f.rol}`)
+              .join(", ")}`
+          : "Personal asignado",
+      completed:
+        data.personalRequeridoCount > 0
+          ? data.personalAsignadoCount >= data.personalRequeridoCount &&
+            (data.personalFaltante ?? []).length === 0
+          : data.personalAsignadoCount > 0,
       tab: "personal",
     },
     {
