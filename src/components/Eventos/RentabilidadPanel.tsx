@@ -409,7 +409,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Button
+                    <Button aria-label="Eliminar"
                       variant="ghost"
                       size="icon"
                       onClick={() => borrarMut.mutate(c.id)}

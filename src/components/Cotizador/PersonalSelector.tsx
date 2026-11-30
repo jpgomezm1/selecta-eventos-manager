@@ -314,7 +314,7 @@ export function PersonalSelector({
           <div className="flex items-center justify-between pt-2">
             {qty > 0 ? (
               <div className="flex items-center space-x-2">
-                <Button
+                <Button aria-label="Restar uno"
                   variant="outline"
                   size="sm"
                   onClick={() => onQtyChange(person.id, Math.max(0, qty - 1))}
@@ -332,7 +332,7 @@ export function PersonalSelector({
                   }}
                   className="w-16 h-8 text-center text-sm font-medium tabular-nums"
                 />
-                <Button
+                <Button aria-label="Sumar uno"
                   variant="outline"
                   size="sm"
                   onClick={() => onQtyChange(person.id, qty + 1)}
@@ -462,7 +462,7 @@ export function PersonalSelector({
               <div className="flex items-center space-x-2">
                 {qty > 0 ? (
                   <>
-                    <Button
+                    <Button aria-label="Restar uno"
                       variant="outline"
                       size="sm"
                       onClick={() => onQtyChange(person.id, Math.max(0, qty - 1))}
@@ -480,7 +480,7 @@ export function PersonalSelector({
                       }}
                       className="w-16 h-8 text-center text-sm font-medium tabular-nums"
                     />
-                    <Button
+                    <Button aria-label="Sumar uno"
                       variant="outline"
                       size="sm"
                       onClick={() => onQtyChange(person.id, qty + 1)}

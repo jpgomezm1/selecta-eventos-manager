@@ -205,7 +205,7 @@ export default function NuevoMovimientoDialog({ open, onOpenChange }: Props) {
                     ))}
                 </SelectContent>
               </Select>
-              <Button variant="outline" size="icon" onClick={addItem} disabled={!selIngrediente}>
+              <Button aria-label="Agregar" variant="outline" size="icon" onClick={addItem} disabled={!selIngrediente}>
                 <Plus className="h-4 w-4" />
               </Button>
             </div>
@@ -249,7 +249,7 @@ export default function NuevoMovimientoDialog({ open, onOpenChange }: Props) {
                         </TableCell>
                       )}
                       <TableCell>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => removeItem(idx)}>
+                        <Button aria-label="Eliminar" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => removeItem(idx)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </TableCell>

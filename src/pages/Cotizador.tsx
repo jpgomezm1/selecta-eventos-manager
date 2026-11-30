@@ -723,17 +723,17 @@ export default function Cotizador() {
                 }}
                 autoFocus
               />
-              <Button variant="ghost" size="sm" onClick={saveOptionName} className="text-primary">
+              <Button aria-label="Confirmar" variant="ghost" size="sm" onClick={saveOptionName} className="text-primary">
                 <Check className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" size="sm" onClick={cancelEditingOption} className="text-muted-foreground hover:text-destructive">
+              <Button aria-label="Quitar" variant="ghost" size="sm" onClick={cancelEditingOption} className="text-muted-foreground hover:text-destructive">
                 <X className="h-4 w-4" />
               </Button>
             </div>
           ) : (
             <>
               <h3 className="font-serif text-lg text-foreground">{current.nombre_opcion}</h3>
-              <Button
+              <Button aria-label="Editar"
                 variant="ghost"
                 size="sm"
                 onClick={() => startEditingOption(current.key, current.nombre_opcion)}
@@ -766,7 +766,7 @@ export default function Cotizador() {
           </div>
 
           {opciones.length > 1 && (
-            <Button
+            <Button aria-label="Eliminar"
               variant="ghost"
               size="sm"
               onClick={() => removeOpcion(current.key)}

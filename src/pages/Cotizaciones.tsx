@@ -274,7 +274,7 @@ export default function CotizacionesListPage() {
                   className="pl-10 h-12"
                 />
                 {searchTerm && (
-                  <Button
+                  <Button aria-label="Quitar"
                     variant="ghost"
                     size="sm"
                     onClick={() => setSearchTerm("")}

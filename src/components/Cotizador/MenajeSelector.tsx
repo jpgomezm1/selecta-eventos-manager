@@ -150,7 +150,7 @@ export function MenajeSelector({
             {qty > 0 ? (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Button
+                  <Button aria-label="Restar uno"
                     variant="outline"
                     size="sm"
                     onClick={() => onQtyChange(item.id, Math.max(0, qty - 1))}
@@ -175,7 +175,7 @@ export function MenajeSelector({
                     </div>
                   </div>
 
-                  <Button
+                  <Button aria-label="Sumar uno"
                     variant="outline"
                     size="sm"
                     onClick={() => onQtyChange(item.id, qty + 1)}
@@ -245,7 +245,7 @@ export function MenajeSelector({
             <div className="flex items-center space-x-2 shrink-0">
               {qty > 0 ? (
                 <>
-                  <Button variant="outline" size="sm" onClick={() => onQtyChange(item.id, Math.max(0, qty - 1))} className="h-8 w-8 p-0">
+                  <Button aria-label="Restar uno" variant="outline" size="sm" onClick={() => onQtyChange(item.id, Math.max(0, qty - 1))} className="h-8 w-8 p-0">
                     <Minus className="h-3 w-3" />
                   </Button>
                   <input
@@ -258,7 +258,7 @@ export function MenajeSelector({
                     }}
                     className="w-16 text-center font-semibold bg-transparent border border-border rounded-md outline-none focus:ring-1 focus:ring-primary h-8 tabular-nums"
                   />
-                  <Button variant="outline" size="sm" onClick={() => onQtyChange(item.id, qty + 1)} className="h-8 w-8 p-0">
+                  <Button aria-label="Sumar uno" variant="outline" size="sm" onClick={() => onQtyChange(item.id, qty + 1)} className="h-8 w-8 p-0">
                     <Plus className="h-3 w-3" />
                   </Button>
                 </>
@@ -308,7 +308,7 @@ export function MenajeSelector({
               className="pl-11 h-10"
             />
             {q && (
-              <Button variant="ghost" size="sm" onClick={() => setQ("")} className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 p-0">
+              <Button aria-label="Quitar" variant="ghost" size="sm" onClick={() => setQ("")} className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 p-0">
                 <X className="h-4 w-4" />
               </Button>
             )}

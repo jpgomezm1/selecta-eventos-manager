@@ -795,7 +795,7 @@ export default function PersonalDetalle() {
                                 </Button>
                               )
                             )}
-                            <Button
+                            <Button aria-label="Ver detalle"
                               variant="ghost"
                               size="sm"
                               onClick={() => navigate(`/eventos/${trabajo.evento.id}`)}
@@ -817,7 +817,7 @@ export default function PersonalDetalle() {
                       {startIndex + 1}-{Math.min(endIndex, trabajosFiltrados.length)} de {trabajosFiltrados.length}
                     </p>
                     <div className="flex items-center gap-1">
-                      <Button
+                      <Button aria-label="Anterior"
                         variant="outline"
                         size="sm"
                         onClick={() => goToPage(currentPage - 1)}
@@ -853,7 +853,7 @@ export default function PersonalDetalle() {
                         ))
                       }
 
-                      <Button
+                      <Button aria-label="Siguiente"
                         variant="outline"
                         size="sm"
                         onClick={() => goToPage(currentPage + 1)}

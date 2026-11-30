@@ -618,7 +618,7 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                             </TableCell>
 
                             <TableCell className="text-right">
-                              <Button
+                              <Button aria-label="Eliminar"
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => removeItem(i.menaje_id)}

@@ -375,7 +375,7 @@ export default function ClientesPage() {
                     <TableCell className="text-slate-600">{cliente.correo || "—"}</TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button
+                        <Button aria-label="Editar"
                           variant="ghost"
                           size="sm"
                           onClick={() => openEdit(cliente)}
@@ -385,7 +385,7 @@ export default function ClientesPage() {
                         </Button>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                            <Button aria-label="Eliminar" variant="ghost" size="sm" className="h-8 w-8 p-0">
                               <Trash2 className="h-4 w-4 text-slate-500" />
                             </Button>
                           </AlertDialogTrigger>
@@ -421,7 +421,7 @@ export default function ClientesPage() {
                   {startIndex + 1}-{Math.min(endIndex, filteredClientes.length)} de {filteredClientes.length}
                 </p>
                 <div className="flex items-center gap-1">
-                  <Button
+                  <Button aria-label="Anterior"
                     variant="outline"
                     size="sm"
                     onClick={() => goToPage(currentPage - 1)}
@@ -455,7 +455,7 @@ export default function ClientesPage() {
                     ))
                   }
 
-                  <Button
+                  <Button aria-label="Siguiente"
                     variant="outline"
                     size="sm"
                     onClick={() => goToPage(currentPage + 1)}
@@ -551,7 +551,7 @@ export default function ClientesPage() {
                       <Phone className="h-3 w-3" /> Teléfono
                     </label>
                     <Input
-                      placeholder="300 123 4567"
+                      type="tel" inputMode="tel" placeholder="300 123 4567"
                       value={form.telefono || ""}
                       onChange={(e) => setForm((p) => ({ ...p, telefono: e.target.value }))}
                       className="h-10"
@@ -588,7 +588,7 @@ export default function ClientesPage() {
                       <Phone className="h-3 w-3" /> Teléfono
                     </label>
                     <Input
-                      placeholder="300 123 4567"
+                      type="tel" inputMode="tel" placeholder="300 123 4567"
                       value={form.telefono || ""}
                       onChange={(e) => setForm((p) => ({ ...p, telefono: e.target.value }))}
                       className="h-10"
@@ -689,7 +689,7 @@ export default function ClientesPage() {
                           >
                             <Edit className="h-3.5 w-3.5 text-slate-500" />
                           </Button>
-                          <Button
+                          <Button aria-label="Eliminar"
                             variant="ghost"
                             size="sm"
                             className="h-7 w-7 p-0"
@@ -722,7 +722,7 @@ export default function ClientesPage() {
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <Input
-                        placeholder="Teléfono"
+                        type="tel" inputMode="tel" placeholder="Teléfono"
                         value={contactoForm.telefono}
                         onChange={(e) => setContactoForm((p) => ({ ...p, telefono: e.target.value }))}
                         className="h-9 bg-white"

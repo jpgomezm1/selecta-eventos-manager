@@ -556,7 +556,7 @@ export default function EventosPage() {
                     {filteredEventos.length}
                   </p>
                   <div className="flex items-center gap-1">
-                    <Button
+                    <Button aria-label="Anterior"
                       variant="outline"
                       size="sm"
                       onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
@@ -587,7 +587,7 @@ export default function EventosPage() {
                           </Button>
                         </span>
                       ))}
-                    <Button
+                    <Button aria-label="Siguiente"
                       variant="outline"
                       size="sm"
                       onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}

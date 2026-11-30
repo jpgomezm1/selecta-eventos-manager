@@ -139,7 +139,7 @@ export default function IngredienteBuscador({ availableIngredientes, onAdd }: Pr
                               = {fmt(subtotal)}
                             </span>
                           )}
-                          <Button
+                          <Button aria-label="Agregar"
                             size="icon"
                             variant="default"
                             className="h-10 w-10 sm:h-7 sm:w-7 shrink-0"

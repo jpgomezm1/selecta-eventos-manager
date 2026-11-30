@@ -214,8 +214,8 @@ export default function IngredientesTable() {
                       <TableCell className="text-right text-muted-foreground">{fmt(ing.costo_por_unidad)}</TableCell>
                       <TableCell>
                         <div className="flex gap-1">
-                          <Button size="icon" variant="ghost" className="h-10 w-10 sm:h-7 sm:w-7" onClick={saveEdit}><Check className="h-4 w-4 text-primary" /></Button>
-                          <Button size="icon" variant="ghost" className="h-10 w-10 sm:h-7 sm:w-7" onClick={() => setEditingId(null)}><X className="h-4 w-4 text-muted-foreground" /></Button>
+                          <Button aria-label="Confirmar" size="icon" variant="ghost" className="h-10 w-10 sm:h-7 sm:w-7" onClick={saveEdit}><Check className="h-4 w-4 text-primary" /></Button>
+                          <Button aria-label="Quitar" size="icon" variant="ghost" className="h-10 w-10 sm:h-7 sm:w-7" onClick={() => setEditingId(null)}><X className="h-4 w-4 text-muted-foreground" /></Button>
                         </div>
                       </TableCell>
                     </>
@@ -233,10 +233,10 @@ export default function IngredientesTable() {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-1">
-                          <Button size="icon" variant="ghost" className="h-10 w-10 sm:h-7 sm:w-7" onClick={() => startEdit(ing)}><Pencil className="h-4 w-4" /></Button>
+                          <Button aria-label="Editar" size="icon" variant="ghost" className="h-10 w-10 sm:h-7 sm:w-7" onClick={() => startEdit(ing)}><Pencil className="h-4 w-4" /></Button>
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button size="icon" variant="ghost" className="h-10 w-10 sm:h-7 sm:w-7 text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                              <Button aria-label="Eliminar" size="icon" variant="ghost" className="h-10 w-10 sm:h-7 sm:w-7 text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                               <AlertDialogHeader>
@@ -274,11 +274,11 @@ export default function IngredientesTable() {
         <p className="text-sm text-muted-foreground">{filtered.length} ingredientes</p>
         {totalPages > 1 && (
           <div className="flex items-center gap-2">
-            <Button size="icon" variant="outline" className="h-10 w-10 sm:h-8 sm:w-8" disabled={page === 0} onClick={() => setPage(page - 1)}>
+            <Button aria-label="Anterior" size="icon" variant="outline" className="h-10 w-10 sm:h-8 sm:w-8" disabled={page === 0} onClick={() => setPage(page - 1)}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <span className="text-sm text-muted-foreground">{page + 1} / {totalPages}</span>
-            <Button size="icon" variant="outline" className="h-10 w-10 sm:h-8 sm:w-8" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>
+            <Button aria-label="Siguiente" size="icon" variant="outline" className="h-10 w-10 sm:h-8 sm:w-8" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>

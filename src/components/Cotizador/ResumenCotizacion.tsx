@@ -166,7 +166,7 @@ export function ResumenCotizacion({
         <h4 className="font-medium text-foreground break-words flex-1">
           {item.nombre}
         </h4>
-        <Button
+        <Button aria-label="Eliminar"
           variant="ghost"
           size="sm"
           onClick={() => onRemove(item.tipo, item.id)}
@@ -184,7 +184,7 @@ export function ResumenCotizacion({
         </div>
 
         <div className="flex items-center space-x-1 bg-muted/40 rounded-md p-1 shrink-0">
-          <Button
+          <Button aria-label="Restar uno"
             variant="ghost"
             size="sm"
             onClick={() => onQtyChange(item.tipo, item.id, Math.max(1, item.cantidad - 1))}
@@ -201,7 +201,7 @@ export function ResumenCotizacion({
             className="w-14 h-7 text-center text-sm border-0 bg-transparent focus:bg-card focus:border focus:border-border tabular-nums"
           />
 
-          <Button
+          <Button aria-label="Sumar uno"
             variant="ghost"
             size="sm"
             onClick={() => onQtyChange(item.tipo, item.id, item.cantidad + 1)}
