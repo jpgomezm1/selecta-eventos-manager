@@ -66,143 +66,77 @@ export async function deactivateShareToken(tokenId: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Fetch full cotizacion data using a public share token (no auth required) */
+/** El enlace existe pero pasó su fecha de vencimiento (F0.1.4b). */
+export class PropuestaVencida extends Error {
+  constructor() {
+    super("La propuesta venció");
+    this.name = "PropuestaVencida";
+  }
+}
+
+type RpcItems = {
+  platos: Array<{ plato_id: string; nombre: string; precio_unitario: number | string; cantidad: number }>;
+  transportes: Array<{ transporte_id: string; lugar: string; tarifa_unitaria: number | string; cantidad: number }>;
+  personal: Array<{
+    personal_costo_id: string;
+    rol: string;
+    modalidad_cobro: string | null;
+    tarifa_estimada_por_persona: number | string;
+    cantidad: number;
+    horas: number | string | null;
+  }>;
+  menaje: Array<{ menaje_id: string; nombre: string; precio_alquiler: number | string; cantidad: number }>;
+};
+
+/**
+ * Propuesta pública por token (sin sesión). Todo pasa por la RPC
+ * fn_cotizacion_publica: el visitante anónimo no puede leer tablas (F0.1.3),
+ * y la RPC devuelve solo lo que muestra la propuesta y solo si el token está
+ * activo y vigente. Devuelve null si el enlace no existe o fue desactivado;
+ * lanza PropuestaVencida si venció.
+ */
 export async function getCotizacionByShareToken(token: string): Promise<{
   cotizacion: Cotizacion;
   versiones: Array<CotizacionVersion & { items: CotizacionItemsState }>;
   lugares: LugarOption[];
 } | null> {
-  // 1. Validate token and get cotizacion_id
-  const { data: tokenRow, error: tokenErr } = await supabase
-    .from("cotizacion_share_tokens")
-    .select("cotizacion_id")
-    .eq("token", token)
-    .eq("is_active", true)
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("fn_cotizacion_publica", { p_token: token });
+  if (error) throw error;
 
-  if (tokenErr) throw tokenErr;
-  if (!tokenRow) return null;
+  const r = (data ?? {}) as {
+    estado?: string;
+    cotizacion?: Record<string, unknown>;
+    versiones?: Array<Record<string, unknown> & { items: RpcItems }>;
+    lugares?: LugarOption[];
+  };
+  if (r.estado === "vencido") throw new PropuestaVencida();
+  if (r.estado !== "ok" || !r.cotizacion) return null;
 
-  const cotizacion_id = tokenRow.cotizacion_id;
+  const n = (v: unknown) => Number(v) || 0;
+  const versiones = (r.versiones ?? []).map((v) => ({
+    ...(v as unknown as CotizacionVersion),
+    total: n(v.total),
+    total_override: v.total_override != null ? Number(v.total_override) : null,
+    items: {
+      platos: v.items.platos.map((x) => ({ ...x, precio_unitario: n(x.precio_unitario) })),
+      transportes: v.items.transportes.map((x) => ({ ...x, tarifa_unitaria: n(x.tarifa_unitaria) })),
+      personal: v.items.personal.map((x) => ({
+        ...x,
+        tarifa_estimada_por_persona: n(x.tarifa_estimada_por_persona),
+        horas: x.horas != null ? Number(x.horas) : null,
+      })),
+      menaje: v.items.menaje.map((x) => ({ ...x, precio_alquiler: n(x.precio_alquiler) })),
+    } as CotizacionItemsState,
+  }));
 
-  // 2. Fetch cotizacion. Try with joins first (best-effort — RLS/schema cache
-  //    can reject the joined select even when the base table works).
-  let cot: Record<string, unknown> | null = null;
-  {
-    const { data, error } = await supabase
-      .from("cotizaciones")
-      .select("*, clientes(nombre, empresa, telefono, correo, tipo, cedula), cliente_contactos(nombre, cargo, telefono, correo)")
-      .eq("id", cotizacion_id)
-      .single();
-    if (!error) cot = data;
-  }
-
-  // Fallback without joins.
-  if (!cot) {
-    const { data, error } = await supabase
-      .from("cotizaciones")
-      .select("*")
-      .eq("id", cotizacion_id)
-      .single();
-    if (error) throw error;
-    if (!data) return null;
-    cot = data;
-  }
-
-  // 3. Fetch versions
-  const { data: vers, error: versErr } = await supabase
-    .from("cotizacion_versiones")
-    .select("*")
-    .eq("cotizacion_id", cotizacion_id)
-    .order("version_index", { ascending: true });
-  if (versErr) throw versErr;
-
-  // 4. Fetch lugares (best-effort: empty array is acceptable for the share view)
-  const { data: lugaresData } = await supabase
-    .from("cotizacion_lugares")
-    .select("*")
-    .eq("cotizacion_id", cotizacion_id)
-    .order("orden", { ascending: true });
-  const lugares = lugaresData ?? [];
-
-  // 5. Fetch items for each version (same logic as getCotizacionDetalle)
-  const versiones = await Promise.all(
-    (vers ?? []).map(async (v) => {
-      const [{ data: p }, { data: t }, { data: pe }, { data: me }] = await Promise.all([
-        supabase
-          .from("cotizacion_platos")
-          .select("*, platos_catalogo(nombre)")
-          .eq("cotizacion_version_id", v.id),
-        supabase
-          .from("cotizacion_transporte_items")
-          .select("*, transporte_tarifas(lugar)")
-          .eq("cotizacion_version_id", v.id),
-        supabase
-          .from("cotizacion_personal_items")
-          .select("*, personal_costos_catalogo(rol, modalidad_cobro)")
-          .eq("cotizacion_version_id", v.id),
-        supabase
-          .from("cotizacion_menaje_items")
-          .select("*, menaje_catalogo(nombre)")
-          .eq("cotizacion_version_id", v.id),
-      ]);
-
-      const items: CotizacionItemsState = {
-        platos: (p ?? []).map((x) => ({
-          plato_id: x.plato_id,
-          nombre: x.platos_catalogo?.nombre || "Plato sin nombre",
-          precio_unitario: Number(x.precio_unitario) || 0,
-          cantidad: x.cantidad,
-        })),
-        transportes: (t ?? []).map((x) => ({
-          transporte_id: x.transporte_id,
-          lugar: x.transporte_tarifas?.lugar || "Lugar sin especificar",
-          tarifa_unitaria: Number(x.tarifa_unitaria) || 0,
-          cantidad: x.cantidad,
-        })),
-        personal: (pe ?? []).map((x) => ({
-          personal_costo_id: x.personal_costo_id,
-          rol: x.personal_costos_catalogo?.rol || "Rol sin especificar",
-          tarifa_estimada_por_persona: Number(x.tarifa_estimada_por_persona) || 0,
-          cantidad: x.cantidad,
-          horas: x.horas != null ? Number(x.horas) : null,
-        })),
-        menaje: (me ?? []).map((x) => ({
-          menaje_id: x.menaje_id,
-          nombre: x.menaje_catalogo?.nombre || "Menaje sin nombre",
-          precio_alquiler: Number(x.precio_alquiler) || 0,
-          cantidad: x.cantidad,
-        })),
-      };
-
-      return {
-        ...(v as CotizacionVersion),
-        total: Number(v.total),
-        total_override: v.total_override != null ? Number(v.total_override) : null,
-        items,
-      };
-    })
-  );
-
-  const cotRow = cot as Record<string, unknown>;
   return {
     cotizacion: {
-      ...cotRow,
-      total_cotizado: Number(cotRow.total_cotizado as number | string),
-      cliente: (cotRow.clientes ?? null) as Cotizacion["cliente"],
-      contacto: (cotRow.cliente_contactos ?? null) as Cotizacion["contacto"],
-    } as Cotizacion,
+      ...r.cotizacion,
+      total_cotizado: n(r.cotizacion.total_cotizado),
+      cliente: (r.cotizacion.cliente ?? null) as Cotizacion["cliente"],
+      contacto: null,
+    } as unknown as Cotizacion,
     versiones,
-    lugares: (lugares ?? []).map((l) => ({
-      id: l.id,
-      nombre: l.nombre,
-      direccion: l.direccion,
-      ciudad: l.ciudad,
-      capacidad_estimada: l.capacidad_estimada,
-      precio_referencia: l.precio_referencia ?? 0,
-      notas: l.notas,
-      es_seleccionado: l.es_seleccionado,
-      orden: l.orden,
-    })) as LugarOption[],
+    lugares: (r.lugares ?? []).map((l) => ({ ...l, precio_referencia: n(l.precio_referencia) })),
   };
 }

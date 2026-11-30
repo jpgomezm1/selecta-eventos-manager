@@ -394,6 +394,7 @@ export type Database = {
           cotizacion_id: string
           created_at: string | null
           created_by: string | null
+          expires_at: string
           id: string
           is_active: boolean | null
           token: string
@@ -402,6 +403,7 @@ export type Database = {
           cotizacion_id: string
           created_at?: string | null
           created_by?: string | null
+          expires_at?: string
           id?: string
           is_active?: boolean | null
           token?: string
@@ -410,6 +412,7 @@ export type Database = {
           cotizacion_id?: string
           created_at?: string | null
           created_by?: string | null
+          expires_at?: string
           id?: string
           is_active?: boolean | null
           token?: string
@@ -2214,6 +2217,10 @@ export type Database = {
           p_ubicacion: string
         }
         Returns: string
+      }
+      fn_cotizacion_publica: {
+        Args: { p_token: string }
+        Returns: Json
       }
       fn_inventario_movimiento_confirmar: {
         Args: { p_movimiento_id: string }
