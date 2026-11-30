@@ -206,7 +206,7 @@ export function TransporteSelector({
             {qty > 0 ? (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Button
+                  <Button aria-label="Restar uno"
                     variant="outline"
                     size="sm"
                     onClick={() => onQtyChange(transporte.id, Math.max(0, qty - 1))}
@@ -226,7 +226,7 @@ export function TransporteSelector({
                     className="w-16 h-8 text-center text-sm font-medium tabular-nums"
                   />
 
-                  <Button
+                  <Button aria-label="Sumar uno"
                     variant="outline"
                     size="sm"
                     onClick={() => onQtyChange(transporte.id, qty + 1)}
@@ -317,7 +317,7 @@ export function TransporteSelector({
             <div className="flex items-center space-x-2 shrink-0">
               {qty > 0 ? (
                 <>
-                  <Button
+                  <Button aria-label="Restar uno"
                     variant="outline"
                     size="sm"
                     onClick={() => onQtyChange(transporte.id, Math.max(0, qty - 1))}
@@ -335,7 +335,7 @@ export function TransporteSelector({
                     }}
                     className="w-16 h-8 text-center text-sm font-medium tabular-nums"
                   />
-                  <Button
+                  <Button aria-label="Sumar uno"
                     variant="outline"
                     size="sm"
                     onClick={() => onQtyChange(transporte.id, qty + 1)}
@@ -428,7 +428,7 @@ export function TransporteSelector({
               className="pl-11 h-10"
             />
             {q && (
-              <Button
+              <Button aria-label="Quitar"
                 variant="ghost"
                 size="sm"
                 onClick={() => setQ("")}

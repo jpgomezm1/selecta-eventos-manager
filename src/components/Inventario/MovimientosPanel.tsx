@@ -203,7 +203,7 @@ export default function MovimientosPanel() {
                               {mov.estado === "confirmado" ? (
                                 <AlertDialog>
                                   <AlertDialogTrigger asChild>
-                                    <Button
+                                    <Button aria-label="Eliminar"
                                       variant="ghost"
                                       size="icon"
                                       className="h-8 w-8 text-muted-foreground hover:text-destructive"
@@ -233,7 +233,7 @@ export default function MovimientosPanel() {
                               ) : mov.estado === "borrador" ? (
                                 <AlertDialog>
                                   <AlertDialogTrigger asChild>
-                                    <Button
+                                    <Button aria-label="Eliminar"
                                       variant="ghost"
                                       size="icon"
                                       className="h-8 w-8 text-muted-foreground hover:text-destructive"
@@ -308,10 +308,10 @@ export default function MovimientosPanel() {
             Mostrando {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, movimientos.length)} de {movimientos.length}
           </p>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
+            <Button aria-label="Anterior" variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>
+            <Button aria-label="Siguiente" variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>

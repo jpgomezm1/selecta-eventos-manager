@@ -411,7 +411,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                           <Save className="h-3 w-3 mr-1" />
                           Guardar
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleRemove(p.evento_personal_id!)} disabled={p.estado_pago === 'pagado'} className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive">
+                        <Button aria-label="Eliminar" variant="ghost" size="sm" onClick={() => handleRemove(p.evento_personal_id!)} disabled={p.estado_pago === 'pagado'} className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>

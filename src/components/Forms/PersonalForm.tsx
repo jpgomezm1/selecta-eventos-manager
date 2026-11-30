@@ -170,7 +170,7 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
                 </FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="Ej: 12345678"
+                    inputMode="numeric" placeholder="Ej: 12345678"
                     {...field}
                     className="h-10"
                   />

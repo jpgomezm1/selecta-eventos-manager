@@ -256,7 +256,7 @@ export default function PersonalPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button
+                        <Button aria-label="Ver detalle"
                           variant="ghost"
                           size="sm"
                           onClick={() => navigate(`/personal/${person.id}`)}
@@ -264,7 +264,7 @@ export default function PersonalPage() {
                         >
                           <Eye className="h-4 w-4 text-slate-500" />
                         </Button>
-                        <Button
+                        <Button aria-label="Editar"
                           variant="ghost"
                           size="sm"
                           onClick={() => {
@@ -293,7 +293,7 @@ export default function PersonalPage() {
                   {startIndex + 1}-{Math.min(endIndex, filteredPersonal.length)} de {filteredPersonal.length}
                 </p>
                 <div className="flex items-center gap-1">
-                  <Button
+                  <Button aria-label="Anterior"
                     variant="outline"
                     size="sm"
                     onClick={() => goToPage(currentPage - 1)}
@@ -327,7 +327,7 @@ export default function PersonalPage() {
                     ))
                   }
 
-                  <Button
+                  <Button aria-label="Siguiente"
                     variant="outline"
                     size="sm"
                     onClick={() => goToPage(currentPage + 1)}

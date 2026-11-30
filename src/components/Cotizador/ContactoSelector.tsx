@@ -208,7 +208,7 @@ export function ContactoSelector({ clienteId, value, onChange }: Props) {
                   <Phone className="h-3 w-3" /> Telefono
                 </label>
                 <Input
-                  placeholder="300 123 4567"
+                  type="tel" inputMode="tel" placeholder="300 123 4567"
                   value={newContacto.telefono}
                   onChange={(e) =>
                     setNewContacto((p) => ({ ...p, telefono: e.target.value }))

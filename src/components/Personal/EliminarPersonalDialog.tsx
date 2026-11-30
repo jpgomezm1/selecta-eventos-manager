@@ -99,7 +99,7 @@ export function EliminarPersonalDialog({ person, onDeleted }: Props) {
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+        <Button aria-label="Eliminar" variant="ghost" size="sm" className="h-8 w-8 p-0">
           <Trash2 className="h-4 w-4 text-slate-500" />
         </Button>
       </AlertDialogTrigger>

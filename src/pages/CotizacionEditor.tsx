@@ -484,7 +484,7 @@ export default function CotizacionEditorPage() {
                             </Button>
 
                             {data?.versiones && data.versiones.length > 1 && (
-                              <Button
+                              <Button aria-label="Eliminar"
                                 onClick={() =>
                                   setVersionToDelete({ id: v.id, nombre: v.nombre_opcion })
                                 }

@@ -316,7 +316,7 @@ export function ClienteSelector({ value, onChange, selectedCliente }: Props) {
                       <Phone className="h-3 w-3" /> Telefono
                     </label>
                     <Input
-                      placeholder="300 123 4567"
+                      type="tel" inputMode="tel" placeholder="300 123 4567"
                       value={newCliente.telefono || ""}
                       onChange={(e) => setNewCliente((p) => ({ ...p, telefono: e.target.value }))}
                       className="h-10"
@@ -353,7 +353,7 @@ export function ClienteSelector({ value, onChange, selectedCliente }: Props) {
                       <Phone className="h-3 w-3" /> Telefono
                     </label>
                     <Input
-                      placeholder="300 123 4567"
+                      type="tel" inputMode="tel" placeholder="300 123 4567"
                       value={newCliente.telefono || ""}
                       onChange={(e) => setNewCliente((p) => ({ ...p, telefono: e.target.value }))}
                       className="h-10"

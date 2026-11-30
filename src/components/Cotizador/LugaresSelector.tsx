@@ -286,7 +286,7 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
 
               {/* Remove button */}
               {lugares.length > 1 && (
-                <Button
+                <Button aria-label="Eliminar"
                   type="button"
                   variant="ghost"
                   size="sm"

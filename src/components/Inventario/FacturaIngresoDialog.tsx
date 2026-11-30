@@ -503,7 +503,7 @@ export default function FacturaIngresoDialog({ open, onOpenChange }: Props) {
                             $ {(item.cantidad * item.costo_unitario).toLocaleString("es-CO")}
                           </TableCell>
                           <TableCell>
-                            <Button
+                            <Button aria-label="Eliminar"
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7 text-muted-foreground hover:text-destructive"
