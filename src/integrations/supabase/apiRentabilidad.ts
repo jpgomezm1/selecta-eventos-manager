@@ -17,10 +17,11 @@ export interface DatosRentabilidad {
   totalCotizado: number;
   /** Precio del lugar, que no se copia a las tablas de requerimiento. */
   precioLugar: number;
+  consumosAdicionales: Array<{ plato_id: string | null; cantidad: number; subtotal: number }>;
 }
 
 export async function getDatosRentabilidad(eventoId: string): Promise<DatosRentabilidad> {
-  const [platos, personal, menaje, transporte, pagos, costos, evento] = await Promise.all([
+  const [platos, personal, menaje, transporte, pagos, costos, evento, cargos] = await Promise.all([
     supabase
       .from("evento_requerimiento_platos")
       .select("plato_id,cantidad,subtotal")
@@ -49,6 +50,10 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
       )
       .eq("id", eventoId)
       .single(),
+    supabase
+      .from("evento_cargos_adicionales")
+      .select("plato_id,cantidad,subtotal")
+      .eq("evento_id", eventoId),
   ]);
 
   const primerError =
@@ -58,7 +63,8 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
     transporte.error ??
     pagos.error ??
     costos.error ??
-    evento.error;
+    evento.error ??
+    cargos.error;
   if (primerError) throw primerError;
 
   type LugarRow = { precio_referencia?: number | null; es_seleccionado?: boolean; orden?: number };
@@ -100,6 +106,11 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
       estado_pago: c.estado_pago as EstadoPagoCosto,
     })),
     imprevistoPct: Number(evento.data?.imprevisto_pct ?? 0),
+    consumosAdicionales: (cargos.data ?? []).map((c) => ({
+      plato_id: c.plato_id ?? null,
+      cantidad: Number(c.cantidad),
+      subtotal: Number(c.subtotal),
+    })),
   };
 }
 

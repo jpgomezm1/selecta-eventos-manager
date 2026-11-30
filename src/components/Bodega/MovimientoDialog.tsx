@@ -279,8 +279,16 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                       mov.tipo === "ingreso" ? "bg-green-100 text-green-700 border-green-200" : "bg-red-100 text-red-700 border-red-200"
                     )}>
                       {mov.tipo === "ingreso" ? (
-                        <ArrowUp className="h-3 w-3" />
-                      ) : (
+                  <div className="flex items-start gap-2 rounded-md border border-border bg-muted/40 p-3">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">
+                      Este ingreso es para menaje que entra a bodega sin venir de un evento (compra, ajuste).
+                      La <strong className="text-foreground">devolución de un evento</strong> se registra desde la
+                      reserva: <strong className="text-foreground">Calendario → abrir la reserva → Registrar devolución</strong>,
+                      donde se cuenta lo roto y lo perdido y se descuenta del inventario.
+                    </p>
+                  </div>
+                ) : (
                         <ArrowDown className="h-3 w-3" />
                       )}
                       <span className="capitalize font-medium">{mov.tipo}</span>

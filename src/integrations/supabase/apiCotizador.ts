@@ -1276,3 +1276,14 @@ export async function reabrirCotizacion(id: string) {
   if (error) throw error;
   return { ok: true };
 }
+
+/** Evento generado por una versión (si ya fue aprobada). Ver F0.2.9. */
+export async function getEventoIdDeVersion(versionId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("eventos")
+    .select("id")
+    .eq("cotizacion_version_id", versionId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.id ?? null;
+}

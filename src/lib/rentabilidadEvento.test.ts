@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { calcularRentabilidad, type EventoCosto } from "./rentabilidadEvento";
+
+const base = {
+  platos: [{ plato_id: "p1", cantidad: 100, subtotal: 5_000_000 }],
+  personal: [{ subtotal: 1_000_000 }],
+  menaje: [],
+  transporte: [] as { subtotal: number }[],
+  costoPorPlato: new Map([["p1", 15_000]]),
+  pagosPersonal: [{ pago_calculado: 600_000 }],
+  costosManuales: [] as EventoCosto[],
+  imprevistoPct: 0,
+  totalCotizado: 6_000_000,
+  precioLugar: 0,
+};
+
+describe("rentabilidad del evento", () => {
+  it("F0.2.7 · los consumos adicionales suman al ingreso y su costo de plato", () => {
+    const r = calcularRentabilidad({
+      ...base,
+      consumosAdicionales: [{ plato_id: "p1", cantidad: 10, subtotal: 815_000 }],
+    });
+    expect(r.ingresos.consumos).toBe(815_000);
+    expect(r.ingresos.total).toBe(6_815_000);
+    expect(r.ingresos.ajuste).toBe(0); // los consumos no se confunden con un descuento
+    expect(r.costos.alimentos).toBe(110 * 15_000);
+  });
+
+  it("F0.2.8 · margen alto con transporte sin costo queda parcial, no saludable", () => {
+    const r = calcularRentabilidad({
+      ...base,
+      transporte: [{ subtotal: 400_000 }],
+      totalCotizado: 6_400_000,
+    });
+    expect(r.margen).toBeGreaterThan(30);
+    expect(r.semaforo).toBe("parcial");
+    expect(r.costosFaltantes).toEqual(["Transporte (cobrado, sin costo cargado)"]);
+  });
+
+  it("F0.2.8 · con todos los costos cargados vuelve a verde", () => {
+    const r = calcularRentabilidad({
+      ...base,
+      transporte: [{ subtotal: 400_000 }],
+      totalCotizado: 6_400_000,
+      costosManuales: [
+        { id: "c", evento_id: "e", categoria: "Transporte y fletes", descripcion: null, proveedor: null, monto: 250_000, estado_pago: "pendiente" },
+      ],
+    });
+    expect(r.costosFaltantes).toEqual([]);
+    expect(r.semaforo).toBe("verde");
+  });
+
+  it("F0.2.8 · un margen rojo sigue rojo aunque falten costos", () => {
+    const r = calcularRentabilidad({ ...base, totalCotizado: 1_700_000, pagosPersonal: [{ pago_calculado: null }], personalSinLiquidar: 1 });
+    expect(r.semaforo).toBe("rojo");
+    expect(r.costosFaltantes[0]).toMatch(/Personal/);
+  });
+});

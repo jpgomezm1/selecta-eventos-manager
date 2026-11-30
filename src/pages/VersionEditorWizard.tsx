@@ -14,6 +14,7 @@ import {
   getPlatosCatalogo,
   getTransporteTarifas,
   getPersonalCostosCatalogo,
+  getEventoIdDeVersion,
 } from "@/integrations/supabase/apiCotizador";
 import { menajeCatalogoList } from "@/integrations/supabase/apiMenaje";
 
@@ -100,6 +101,13 @@ export default function VersionEditorWizard() {
   });
 
   // Load catalogues
+  // F0.2.9 · una versión con evento no se edita directo (el servidor también lo rechaza).
+  const { data: eventoDeVersion } = useQuery({
+    queryKey: ["evento-de-version", versionId],
+    queryFn: () => getEventoIdDeVersion(versionId!),
+    enabled: !!versionId,
+  });
+
   const { data: platos } = useQuery({
     queryKey: ["platosCatalogo"],
     queryFn: getPlatosCatalogo,
@@ -412,6 +420,27 @@ export default function VersionEditorWizard() {
     );
   }
 
+  if (eventoDeVersion) {
+    return (
+      <div className="mx-auto max-w-lg py-16 text-center space-y-4">
+        <FileText className="mx-auto h-8 w-8 text-warning" strokeWidth={1.5} />
+        <h3 className="text-lg font-semibold text-foreground">Esta opción ya tiene un evento en marcha</h3>
+        <p className="text-sm text-muted-foreground">
+          Fue aprobada y cocina, compras y bodega ya trabajan con ella. Editarla aquí no cambiaría el
+          evento y dejaría a las áreas con datos viejos. Los cambios de un evento aprobado se piden a
+          Catalina o Sandra.
+        </p>
+        <div className="flex justify-center gap-2">
+          <Button onClick={() => nav(`/cotizaciones/${id}`)} variant="outline">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Volver a la cotización
+          </Button>
+          <Button onClick={() => nav(`/eventos/${eventoDeVersion}`)}>Ver el evento</Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="pb-28 space-y-6">
       {/* Header */}
@@ -518,6 +547,7 @@ export default function VersionEditorWizard() {
               cantidad: m.cantidad,
             }))}
             onQtyChange={(itemId, qty) => updateQty("menaje", itemId, qty)}
+            fechaEvento={data.cotizacion.fecha_evento_estimada}
           />
         )}
 

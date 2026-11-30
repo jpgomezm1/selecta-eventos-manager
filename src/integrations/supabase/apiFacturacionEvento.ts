@@ -58,6 +58,9 @@ export interface ReporteFacturacion {
   } | null;
   cliente: { nombre: string | null; documento: string | null } | null;
   cotizado: number;
+  /** Alquiler del menaje cotizado que no salió de bodega (se resta). Solo tras el despacho. */
+  menaje_no_despachado: number;
+  menaje_no_despachado_items: { nombre: string; no_despachado: number; valor: number }[];
   menaje_perdido: number;
   /** Lo que se consumió de más durante el evento. */
   consumos_adicionales: number;
@@ -85,6 +88,12 @@ export async function getReporteFacturacion(eventoId: string): Promise<ReporteFa
     evento: (raw.evento ?? null) as ReporteFacturacion["evento"],
     cliente: (raw.cliente ?? null) as ReporteFacturacion["cliente"],
     cotizado: num(raw.cotizado),
+    menaje_no_despachado: num(raw.menaje_no_despachado),
+    menaje_no_despachado_items: ((raw.menaje_no_despachado_items ?? []) as Record<string, unknown>[]).map((m) => ({
+      nombre: String(m.nombre),
+      no_despachado: num(m.no_despachado),
+      valor: num(m.valor),
+    })),
     menaje_perdido: num(raw.menaje_perdido),
     consumos_adicionales: num(raw.consumos_adicionales),
     total_a_facturar: num(raw.total_a_facturar),

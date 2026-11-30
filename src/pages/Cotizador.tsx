@@ -1020,6 +1020,7 @@ export default function Cotizador() {
                 cantidad: m.cantidad,
               }))}
               onQtyChange={(id, qty) => updateQty("menaje", id, qty)}
+              fechaEvento={watch("fecha_evento_estimada") || null}
             />
           </div>
         )}

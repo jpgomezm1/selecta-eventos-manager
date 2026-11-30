@@ -67,7 +67,9 @@ export interface IngresosEvento {
    * esconderse: si no, las columnas no suman y nadie sabe por qué.
    */
   ajuste: number;
-  /** Lo que realmente se le cobró al cliente: `cotizaciones.total_cotizado`. */
+  /** Consumos adicionales cobrados durante el evento (evento_cargos_adicionales). */
+  consumos: number;
+  /** Lo que realmente se le cobra al cliente: total cotizado + consumos adicionales. */
   total: number;
 }
 
@@ -96,7 +98,18 @@ export interface Rentabilidad {
    * suma de las líneas. El margen sigue siendo util, pero ignora descuentos.
    */
   ingresoSinCotizacion: boolean;
-  semaforo: "verde" | "amarillo" | "rojo" | "sin-datos";
+  /**
+   * Costos que todavía no están cargados. Mientras haya alguno, un margen alto
+   * no es una buena noticia sino un dato incompleto: el semáforo queda "parcial".
+   */
+  costosFaltantes: string[];
+  semaforo: "verde" | "amarillo" | "rojo" | "parcial" | "sin-datos";
+}
+
+export interface ConsumoAdicional {
+  plato_id: string | null;
+  cantidad: number;
+  subtotal: number;
 }
 
 /** Umbrales del briefing financiero que ya usa el cliente. */
@@ -156,7 +169,12 @@ export function calcularRentabilidad(input: {
   totalCotizado: number;
   /** Precio del lugar seleccionado, que no vive en las tablas de requerimiento. */
   precioLugar: number;
+  /** Consumos adicionales del evento: suman al ingreso y, si son platos, a su costo. */
+  consumosAdicionales?: ConsumoAdicional[];
+  /** Cantidad de personas asignadas al evento sin pago liquidado. */
+  personalSinLiquidar?: number;
 }): Rentabilidad {
+  const consumosAdicionales = input.consumosAdicionales ?? [];
   const lineas = {
     platos: sumarSubtotales(input.platos),
     personal: sumarSubtotales(input.personal),
@@ -173,18 +191,22 @@ export function calcularRentabilidad(input: {
   // numero, y era el que mostraba este panel — con un descuento, el margen
   // salia inflado y no cuadraba con el reporte de facturacion.
   const usaCotizado = Number(input.totalCotizado) > 0;
-  const total = usaCotizado ? Number(input.totalCotizado) : sumaLineas;
+  const totalCotizado = usaCotizado ? Number(input.totalCotizado) : sumaLineas;
+  const consumos = sumarSubtotales(consumosAdicionales);
 
   const ingresos: IngresosEvento = {
     ...lineas,
-    ajuste: total - sumaLineas,
-    total,
+    ajuste: totalCotizado - sumaLineas,
+    consumos,
+    total: totalCotizado + consumos,
   };
 
-  const alimentos = input.platos.reduce((s, p) => {
-    const unitario = input.costoPorPlato.get(p.plato_id) ?? 0;
-    return s + unitario * (Number(p.cantidad) || 0);
-  }, 0);
+  const costoPlatos = (items: Array<{ plato_id: string | null; cantidad: number }>) =>
+    items.reduce((s, p) => {
+      const unitario = p.plato_id ? input.costoPorPlato.get(p.plato_id) ?? 0 : 0;
+      return s + unitario * (Number(p.cantidad) || 0);
+    }, 0);
+  const alimentos = costoPlatos(input.platos) + costoPlatos(consumosAdicionales);
 
   const personal = input.pagosPersonal.reduce(
     (s, p) => s + (Number(p.pago_calculado) || 0),
@@ -211,15 +233,29 @@ export function calcularRentabilidad(input: {
   const costoAlimentosIncompleto = input.platos.length > 0 && alimentos === 0;
   const ingresoSinCotizacion = !usaCotizado && sumaLineas > 0;
 
+  // Costos que faltan por cargar. Los costos solo pueden subir cuando lleguen,
+  // así que un margen rojo ya es rojo; uno verde o amarillo todavía no se sabe.
+  const costosFaltantes: string[] = [];
+  if (costoAlimentosIncompleto) costosFaltantes.push("Alimentos (los ingredientes no tienen costo)");
+  if (lineas.personal > 0 && personal === 0) costosFaltantes.push("Personal (nadie asignado con pago)");
+  else if ((input.personalSinLiquidar ?? 0) > 0)
+    costosFaltantes.push(`Personal (${input.personalSinLiquidar} sin pago calculado)`);
+  const tieneManual = (categoria: string) =>
+    input.costosManuales.some((c) => c.categoria === categoria && Number(c.monto) > 0);
+  if (lineas.transporte > 0 && !tieneManual("Transporte y fletes"))
+    costosFaltantes.push("Transporte (cobrado, sin costo cargado)");
+
   let semaforo: Rentabilidad["semaforo"];
   if (margen === null || costos.total === 0) {
     semaforo = "sin-datos";
+  } else if (margen < UMBRAL_MARGEN_AMARILLO) {
+    semaforo = "rojo";
+  } else if (costosFaltantes.length > 0) {
+    semaforo = "parcial";
   } else if (margen >= UMBRAL_MARGEN_VERDE) {
     semaforo = "verde";
-  } else if (margen >= UMBRAL_MARGEN_AMARILLO) {
-    semaforo = "amarillo";
   } else {
-    semaforo = "rojo";
+    semaforo = "amarillo";
   }
 
   return {
@@ -229,6 +265,7 @@ export function calcularRentabilidad(input: {
     margen,
     costoAlimentosIncompleto,
     ingresoSinCotizacion,
+    costosFaltantes,
     semaforo,
   };
 }

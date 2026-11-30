@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { menajeDisponiblePorRango } from "@/integrations/supabase/apiMenaje";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +23,8 @@ type Props = {
   itemsSeleccionados: { menaje_id: string; cantidad: number }[];
   onQtyChange: (id: string, qty: number) => void;
   viewMode?: "grid" | "list";
+  /** Fecha del evento (YYYY-MM-DD). Con ella se muestra la disponibilidad de ese día (F0.2.13). */
+  fechaEvento?: string | null;
 };
 
 export function MenajeSelector({
@@ -28,8 +32,32 @@ export function MenajeSelector({
   onAdd,
   itemsSeleccionados,
   onQtyChange,
-  viewMode = "grid"
+  viewMode = "grid",
+  fechaEvento,
 }: Props) {
+  const fecha = fechaEvento ? fechaEvento.slice(0, 10) : null;
+  const { data: disponibilidad } = useQuery({
+    queryKey: ["menaje-disponible", fecha],
+    queryFn: () => menajeDisponiblePorRango(fecha!, fecha!),
+    enabled: !!fecha,
+  });
+  const disponibles = useMemo(
+    () => new Map((disponibilidad ?? []).map((d) => [d.id, d.disponible])),
+    [disponibilidad]
+  );
+
+  const avisoDisponibilidad = (id: string, qty: number) => {
+    if (!fecha || !disponibles.has(id)) return null;
+    const disp = disponibles.get(id)!;
+    if (qty > disp) {
+      return (
+        <p className="text-xs font-medium text-destructive">
+          Pediste {qty}, hay {disp} disponibles ese día
+        </p>
+      );
+    }
+    return <p className="text-xs text-muted-foreground tabular-nums">{disp} disponibles ese día</p>;
+  };
   const [q, setQ] = useState("");
   const [selectedCategoria, setSelectedCategoria] = useState<string>("todos");
 
@@ -103,6 +131,7 @@ export function MenajeSelector({
               {item.categoria}
             </Badge>
           </div>
+          <div className="-mt-2 mb-2 min-h-4">{avisoDisponibilidad(item.id, qty)}</div>
 
           <div className="flex-1" />
 
@@ -200,6 +229,7 @@ export function MenajeSelector({
               </div>
               <div className="flex items-center gap-3 mb-3">
                 <Badge variant="outline" className="text-xs font-normal">{item.categoria}</Badge>
+                {avisoDisponibilidad(item.id, qty)}
               </div>
               <div className="flex items-baseline gap-1">
                 <span className="text-xs text-muted-foreground">$</span>
