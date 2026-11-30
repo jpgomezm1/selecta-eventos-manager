@@ -2927,6 +2927,60 @@ export type Database = {
         }
         Relationships: []
       }
+      facturas_correo: {
+        Row: {
+          id: string
+          message_id: string
+          remitente: string | null
+          asunto: string | null
+          recibido_at: string
+          archivo_nombre: string | null
+          xml_path: string | null
+          datos: Json
+          estado: string
+          motivo: string | null
+          factura_id: string | null
+          evento_sugerido_id: string | null
+          evento_confirmado: boolean
+          resuelto_por: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          message_id: string
+          remitente?: string | null
+          asunto?: string | null
+          recibido_at?: string
+          archivo_nombre?: string | null
+          xml_path?: string | null
+          datos?: Json
+          estado?: string
+          motivo?: string | null
+          factura_id?: string | null
+          evento_sugerido_id?: string | null
+          evento_confirmado?: boolean
+          resuelto_por?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          message_id?: string
+          remitente?: string | null
+          asunto?: string | null
+          recibido_at?: string
+          archivo_nombre?: string | null
+          xml_path?: string | null
+          datos?: Json
+          estado?: string
+          motivo?: string | null
+          factura_id?: string | null
+          evento_sugerido_id?: string | null
+          evento_confirmado?: boolean
+          resuelto_por?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
@@ -3071,6 +3125,10 @@ export type Database = {
         Args: { p_remision_id: string }
         Returns: Json
       }
+      fn_confirmar_evento_factura: {
+        Args: { p_id: string; p_evento_id: string }
+        Returns: undefined
+      }
       fn_conteo_detalle: {
         Args: { p_remision_id: string }
         Returns: Json
@@ -3082,6 +3140,10 @@ export type Database = {
       fn_cotizacion_publica: {
         Args: { p_token: string }
         Returns: Json
+      }
+      fn_descartar_factura_correo: {
+        Args: { p_id: string; p_motivo: string }
+        Returns: undefined
       }
       fn_emitir_remision: {
         Args: { p_solicitud_id: string; p_items: Json; p_entrega_nombre: string; p_recibe_nombre: string; p_recibe_documento: string; p_placa: string; p_firma_entrega: string; p_firma_recibe: string; p_foto_path?: string | null; p_observaciones?: string | null }
@@ -3222,6 +3284,10 @@ export type Database = {
       fn_resolver_aprobacion: {
         Args: { p_id: string; p_decision: string; p_comentario?: string }
         Returns: undefined
+      }
+      fn_resolver_factura_correo: {
+        Args: { p_id: string; p_emisora: string; p_cliente: string | null; p_crear_cliente?: boolean }
+        Returns: string
       }
       fn_resumen_acta: {
         Args: { p_evento_id: string }
