@@ -61,7 +61,10 @@ export function calcularMetricasComerciales(
   const porComercial = new Map<string, Cotizacion[]>();
 
   for (const c of cotizaciones) {
-    const clave = c.comercial_encargado?.trim() || SIN_ASIGNAR;
+    // F0.3.5 · por usuario cuando la cotización lo tiene; si no, por el texto
+    // (sin distinguir mayúsculas ni espacios).
+    const id = (c as { comercial_id?: string | null }).comercial_id;
+    const clave = id ? `id:${id}` : c.comercial_encargado?.trim().toLowerCase() || SIN_ASIGNAR;
     const lista = porComercial.get(clave);
     if (lista) lista.push(c);
     else porComercial.set(clave, [c]);
@@ -69,7 +72,8 @@ export function calcularMetricasComerciales(
 
   const metricas: MetricasComercial[] = [];
 
-  for (const [comercial, items] of porComercial) {
+  for (const [, items] of porComercial) {
+    const comercial = items.find((c) => c.comercial_encargado?.trim())?.comercial_encargado?.trim() || SIN_ASIGNAR;
     const pendientes = items.filter((c) => c.estado === "Pendiente por Aprobación");
     const enviadas = items.filter((c) => c.estado === "Enviada");
     const ganadas = items.filter((c) => c.estado === "Cotización Aprobada");
