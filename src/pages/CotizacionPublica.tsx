@@ -9,6 +9,7 @@ import type {
 } from "@/types/cotizador";
 import { parseLocalDate } from "@/lib/dateLocal";
 import { nombrePersonal, precioPorPersona, subtotalPersonal, totalPersonal } from "@/lib/cotizacionPersonal";
+import { enlaceContacto } from "@/lib/contactoSelecta";
 
 const LOGO_URL = "https://storage.googleapis.com/cluvi/Selecta-Eventos/logo_selecta_nuevo.png";
 const IMG_HERO = "https://storage.googleapis.com/cluvi/Selecta-Eventos/image1_selecta.png";
@@ -204,17 +205,11 @@ export default function CotizacionPublica() {
   const costPerGuest =
     cotizacion.numero_invitados > 0 ? total / cotizacion.numero_invitados : 0;
 
-  const whatsappPhone =
-    cotizacion.contacto?.telefono ||
-    cotizacion.cliente?.telefono ||
-    cotizacion.contacto_telefono ||
-    null;
-
-  const whatsappUrl = whatsappPhone
-    ? `https://wa.me/${whatsappPhone.replace(/\D/g, "")}?text=${encodeURIComponent(
-        `Hola, me interesa la propuesta "${cotizacion.nombre_cotizacion}". Me gustaría conversar sobre los detalles.`
-      )}`
-    : null;
+  // Contacto hacia Selecta (antes apuntaba al teléfono del propio cliente).
+  const contacto = enlaceContacto(
+    `Hola, me interesa la propuesta "${cotizacion.nombre_cotizacion}". Me gustaría conversar sobre los detalles.`
+  );
+  const whatsappUrl = contacto.tipo === "whatsapp" ? contacto.url : null;
 
   const validUntil = (() => {
     const base = cotizacion.fecha_envio || cotizacion.created_at;
@@ -571,19 +566,17 @@ export default function CotizacionPublica() {
 
           <div className="mt-12 w-16 h-px bg-primary-foreground/30 mx-auto" />
 
-          {whatsappPhone && (
-            <div className="mt-8 space-y-1">
-              <span className="kicker text-primary-foreground/70 block">Contacto</span>
-              <a
-                href={whatsappUrl ?? "#"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono text-sm text-primary-foreground hover:underline underline-offset-4"
-              >
-                {whatsappPhone}
-              </a>
-            </div>
-          )}
+          <div className="mt-8 space-y-1">
+            <span className="kicker text-primary-foreground/70 block">Contacto</span>
+            <a
+              href={contacto.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-mono text-sm text-primary-foreground hover:underline underline-offset-4"
+            >
+              {contacto.etiqueta}
+            </a>
+          </div>
 
           <div className="mt-14 flex items-center justify-center gap-3 text-[10px] font-mono uppercase tracking-[0.2em] text-primary-foreground/55">
             <span>Selecta Eventos</span>
@@ -619,9 +612,9 @@ export default function CotizacionPublica() {
               </div>
             </div>
 
-            {whatsappUrl && (
+            {contacto.url && (
               <a
-                href={whatsappUrl}
+                href={contacto.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="shrink-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-none hover:bg-primary/90 transition-colors"

@@ -65,3 +65,16 @@ describe("precio del personal en la cotización", () => {
     expect(cobraPorHora(undefined)).toBe(false);
   });
 });
+
+import { normalizarWhatsapp } from "./contactoSelecta";
+
+describe("normalizarWhatsapp", () => {
+  it("agrega el 57 a un celular colombiano", () => {
+    expect(normalizarWhatsapp("300 000 0000")).toBe("573000000000");
+    expect(normalizarWhatsapp("+57 300-000-0000")).toBe("573000000000");
+  });
+  it("descarta números incompletos o vacíos", () => {
+    expect(normalizarWhatsapp("")).toBeNull();
+    expect(normalizarWhatsapp("12345")).toBeNull();
+  });
+});

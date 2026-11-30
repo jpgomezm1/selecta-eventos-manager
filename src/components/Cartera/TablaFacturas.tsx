@@ -30,6 +30,7 @@ interface Props {
 
 const TONO: Record<Tramo, string> = {
   corriente: "text-muted-foreground",
+  "1-30": "text-warning",
   "31-60": "text-warning",
   "61-90": "text-warning",
   "91-120": "text-destructive",

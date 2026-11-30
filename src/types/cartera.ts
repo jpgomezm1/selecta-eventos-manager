@@ -6,13 +6,15 @@
  * `fn_cartera_tramo` en la migración `20260823001000_cartera.sql`.
  */
 
-export type Tramo = "corriente" | "31-60" | "61-90" | "91-120" | "121-150" | ">150";
+export type Tramo = "corriente" | "1-30" | "31-60" | "61-90" | "91-120" | "121-150" | ">150";
 
 /** Orden de presentación. El de la base viene sin orden garantizado. */
-export const TRAMOS: Tramo[] = ["corriente", "31-60", "61-90", "91-120", "121-150", ">150"];
+export const TRAMOS: Tramo[] = ["corriente", "1-30", "31-60", "61-90", "91-120", "121-150", ">150"];
 
 export const TRAMO_LABEL: Record<Tramo, string> = {
   corriente: "Corriente",
+  // Solo aparece con plazos menores a 30 días: factura vencida de ≤ 30 días de edad.
+  "1-30": "Vencida, hasta 30 días",
   "31-60": "31–60 días",
   "61-90": "61–90 días",
   "91-120": "91–120 días",

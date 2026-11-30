@@ -171,6 +171,21 @@ export async function updateOrdenCompraEstado(
   ordenId: string,
   estado: OrdenCompra["estado"]
 ): Promise<OrdenCompra> {
+  // "Comprada" se marca en una sola transacción con el ingreso a inventario y
+  // es idempotente (F0.2.10): antes eran dos llamadas y marcar dos veces sumaba
+  // el stock dos veces.
+  if (estado === "comprada") {
+    const { error: rpcError } = await supabase.rpc("fn_marcar_orden_comprada", { p_orden_id: ordenId });
+    if (rpcError) throw rpcError;
+    const { data: orden, error: getError } = await supabase
+      .from("evento_orden_compra")
+      .select("*")
+      .eq("id", ordenId)
+      .single();
+    if (getError) throw getError;
+    return mapOrden(orden);
+  }
+
   const { data, error } = await supabase
     .from("evento_orden_compra")
     .update({ estado, updated_at: new Date().toISOString() })
@@ -178,12 +193,6 @@ export async function updateOrdenCompraEstado(
     .select("*")
     .single();
   if (error) throw error;
-
-  // Auto-register inventory purchase when marked as "comprada"
-  if (estado === "comprada") {
-    await registrarCompraEnInventario(ordenId, data.evento_id);
-  }
-
   return mapOrden(data);
 }
 

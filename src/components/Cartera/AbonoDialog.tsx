@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { borrarAbono, listAbonos, registrarAbono } from "@/integrations/supabase/apiCartera";
 import type { FacturaCartera } from "@/types/cartera";
 import { fechaCorta, hoyISO, money } from "./formato";
+import { useConfirm } from "@/hooks/useConfirm";
 
 /**
  * Registrar un abono contra una factura.
@@ -40,6 +41,7 @@ export default function AbonoDialog({ factura, onClose }: Props) {
   const [monto, setMonto] = useState("");
   const [metodo, setMetodo] = useState(METODOS[0]);
   const [referencia, setReferencia] = useState("");
+  const { confirm, dialog } = useConfirm();
 
   const { data: abonos = [], isLoading } = useQuery({
     queryKey: ["cartera-abonos", factura?.id],
@@ -85,10 +87,14 @@ export default function AbonoDialog({ factura, onClose }: Props) {
   if (!factura) return null;
 
   const valor = Number(monto) || 0;
-  // El saldo que llega es el de antes de este abono; el que importa al operador
-  // es cómo queda la factura si confirma.
-  const saldoResultante = factura.saldo - valor;
-  const excede = valor > factura.saldo + 0.005;
+  // Saldo en vivo: la factura que llega por props es una foto de cuando se
+  // abrió el diálogo y no cambia al registrar abonos. Antes eso dejaba pasar un
+  // segundo abono sobre el saldo viejo (prueba E2E: saldo quedó negativo).
+  const saldoActual = isLoading
+    ? factura.saldo
+    : Number(factura.valor_total) - abonos.reduce((a, x) => a + (Number(x.monto) || 0), 0);
+  const saldoResultante = saldoActual - valor;
+  const excede = valor > saldoActual + 0.005;
 
   return (
     <Dialog open={Boolean(factura)} onOpenChange={(o) => !o && onClose()}>
@@ -97,7 +103,7 @@ export default function AbonoDialog({ factura, onClose }: Props) {
           <DialogTitle>Abonos de {factura.numero}</DialogTitle>
           <DialogDescription>
             {factura.cliente_nombre} · facturado {money(factura.valor_total)} · saldo actual{" "}
-            <strong className="text-foreground">{money(factura.saldo)}</strong>
+            <strong className="text-foreground">{money(saldoActual)}</strong>
           </DialogDescription>
         </DialogHeader>
 
@@ -145,7 +151,7 @@ export default function AbonoDialog({ factura, onClose }: Props) {
             {excede ? (
               <>
                 Este abono excede el saldo en{" "}
-                <strong>{money(valor - factura.saldo)}</strong>. Revisen el monto o la factura.
+                <strong>{money(valor - saldoActual)}</strong>. Revisa el monto o la factura.
               </>
             ) : (
               <>
@@ -186,7 +192,14 @@ export default function AbonoDialog({ factura, onClose }: Props) {
                     size="icon"
                     aria-label="Eliminar abono"
                     disabled={eliminar.isPending}
-                    onClick={() => eliminar.mutate(a.id)}
+                    onClick={async () => {
+                      const ok = await confirm({
+                        title: `¿Eliminar el abono de ${money(a.monto)}?`,
+                        description: `Del ${fechaCorta(a.fecha)}${a.referencia ? ` · ${a.referencia}` : ""}. El saldo de la factura vuelve a subir.`,
+                        destructive: true,
+                      });
+                      if (ok) eliminar.mutate(a.id);
+                    }}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -201,7 +214,7 @@ export default function AbonoDialog({ factura, onClose }: Props) {
             Cerrar
           </Button>
           <Button
-            disabled={valor <= 0 || excede || crear.isPending}
+            disabled={valor <= 0 || excede || crear.isPending || isLoading}
             onClick={() => crear.mutate()}
           >
             {crear.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -209,6 +222,7 @@ export default function AbonoDialog({ factura, onClose }: Props) {
           </Button>
         </DialogFooter>
       </DialogContent>
+      {dialog}
     </Dialog>
   );
 }
