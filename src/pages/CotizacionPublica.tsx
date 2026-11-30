@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { getCotizacionByShareToken } from "@/integrations/supabase/apiShare";
+import { getCotizacionByShareToken, PropuestaVencida } from "@/integrations/supabase/apiShare";
 import type {
   Cotizacion,
   CotizacionVersion,
@@ -53,6 +53,7 @@ export default function CotizacionPublica() {
   const versionFilter = searchParams.get("v");
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<PageData | null>(null);
+  const [vencida, setVencida] = useState(false);
   const [activeVersionIdx, setActiveVersionIdx] = useState(0);
   const [showStickyBar, setShowStickyBar] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
@@ -72,7 +73,10 @@ export default function CotizacionPublica() {
     setLoading(true);
     getCotizacionByShareToken(token)
       .then((result) => setData(result))
-      .catch(() => setData(null))
+      .catch((e) => {
+        setVencida(e instanceof PropuestaVencida);
+        setData(null);
+      })
       .finally(() => setLoading(false));
   }, [token]);
 
@@ -139,10 +143,13 @@ export default function CotizacionPublica() {
         <div className="flex flex-col items-center gap-6 text-center px-6 max-w-sm">
           <img src={LOGO_URL} alt="Selecta" className="h-14 opacity-40" />
           <div className="space-y-2">
-            <h2 className="font-serif text-2xl text-foreground">Enlace no disponible</h2>
+            <h2 className="font-serif text-2xl text-foreground">
+              {vencida ? "Propuesta vencida" : "Enlace no disponible"}
+            </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Este enlace ha expirado o fue desactivado. Contacta a quien te lo envió
-              para obtener uno nuevo.
+              {vencida
+                ? "Esta propuesta ya no está vigente: los precios pueden haber cambiado. Escríbenos y te enviamos una actualizada."
+                : "Este enlace fue desactivado o no existe. Contacta a quien te lo envió para obtener uno nuevo."}
             </p>
           </div>
         </div>
