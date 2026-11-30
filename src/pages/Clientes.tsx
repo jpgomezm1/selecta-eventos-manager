@@ -1,3 +1,4 @@
+import { ErrorCampo } from "@/components/ErrorCampo";
 import { CondicionesPagoFields } from "@/components/Clientes/CondicionesPagoFields";
 import { CONDICIONES_VACIAS, condicionesAPayload, condicionesDesdeCliente, type CondicionesPago } from "@/lib/condicionesPago";
 import { confirmar } from "@/lib/confirmar";
@@ -42,6 +43,7 @@ export default function ClientesPage() {
   const [selectedCliente, setSelectedCliente] = useState<Cliente | null>(null);
   // F0.5.3 · condiciones de pago
   const [condiciones, setCondiciones] = useState<CondicionesPago>(CONDICIONES_VACIAS);
+  const [errorNombre, setErrorNombre] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [saving, setSaving] = useState(false);
@@ -145,7 +147,8 @@ export default function ClientesPage() {
 
   const handleSave = async () => {
     if (!form.nombre.trim()) {
-      toast({ title: "Nombre requerido", description: "Ingresa el nombre del cliente", variant: "destructive" });
+      setErrorNombre("Escribe el nombre del cliente.");
+      document.getElementById("campo-nombre-cliente")?.focus();
       return;
     }
     setSaving(true);
@@ -528,15 +531,22 @@ export default function ClientesPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">
-                {form.tipo === 'empresa' ? 'Nombre de la Empresa *' : 'Nombre *'}
+              <label htmlFor="campo-nombre-cliente" className="text-sm font-medium">
+                {form.tipo === 'empresa' ? 'Nombre de la empresa *' : 'Nombre *'}
               </label>
               <Input
+                id="campo-nombre-cliente"
                 placeholder={form.tipo === 'empresa' ? "Nombre de la empresa" : "Nombre del cliente"}
                 value={form.nombre}
-                onChange={(e) => setForm((p) => ({ ...p, nombre: e.target.value }))}
+                onChange={(e) => {
+                  setForm((p) => ({ ...p, nombre: e.target.value }));
+                  setErrorNombre(null);
+                }}
+                aria-invalid={!!errorNombre}
+                aria-describedby={errorNombre ? "error-nombre-cliente" : undefined}
                 className="h-10"
               />
+              <ErrorCampo id="error-nombre-cliente" mensaje={errorNombre} />
             </div>
 
             {form.tipo === 'persona_natural' ? (
@@ -771,7 +781,7 @@ export default function ClientesPage() {
             <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
               Cancelar
             </Button>
-            <Button onClick={handleSave} disabled={!form.nombre.trim() || saving}>
+            <Button onClick={handleSave} disabled={saving}>
               {saving ? "Guardando..." : selectedCliente ? "Guardar Cambios" : "Crear Cliente"}
             </Button>
           </DialogFooter>

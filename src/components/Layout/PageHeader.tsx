@@ -44,8 +44,11 @@ interface PageHeaderProps {
   /** Meta slot — derecho, útil para métrica/fecha. Se ubica sobre actions si hay. */
   meta?: ReactNode;
   className?: string;
-  /** Tamaño del título (h1). Default: lg (44-56px) */
-  size?: "lg" | "md";
+  /**
+   * Tamaño. "compact" (por defecto, F0.7.17): un renglón con título y acciones,
+   * para las páginas de trabajo diario. "lg"/"md": editorial, para el Panorama.
+   */
+  size?: "lg" | "md" | "compact";
 }
 
 export function PageHeader({
@@ -56,8 +59,40 @@ export function PageHeader({
   actions,
   meta,
   className,
-  size = "lg",
+  size = "compact",
 }: PageHeaderProps) {
+  if (size === "compact") {
+    return (
+      <header
+        className={cn(
+          "flex flex-col gap-3 border-b border-border/70 pb-4 sm:flex-row sm:items-center sm:justify-between",
+          className
+        )}
+      >
+        <div className="min-w-0">
+          {kicker && <span className="kicker text-muted-foreground">{kicker}</span>}
+          <h1 className="font-serif text-[24px] leading-tight tracking-[-0.015em] text-foreground md:text-[28px]">
+            {title}
+            {accent && (
+              <>
+                {" "}
+                <span className="italic text-primary">{accent}</span>
+              </>
+            )}
+          </h1>
+          {description && (
+            <p className="hidden max-w-3xl truncate text-[13px] text-muted-foreground sm:block">{description}</p>
+          )}
+        </div>
+        {(meta || actions) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {meta}
+            {actions}
+          </div>
+        )}
+      </header>
+    );
+  }
   const titleClass =
     size === "lg"
       ? "text-[38px] leading-[1.04] tracking-[-0.028em] md:text-[48px]"

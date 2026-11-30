@@ -92,6 +92,14 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
   }, [fecha, dias]);
 
   const listo = emisoraId && clienteId && numero.trim() && fecha && monto > 0;
+  // F0.7.16 · el botón deshabilitado dice qué falta
+  const faltantes = [
+    !emisoraId && "empresa que factura",
+    !clienteId && "cliente",
+    !numero.trim() && "número de factura",
+    !fecha && "fecha",
+    !(monto > 0) && "valor",
+  ].filter(Boolean) as string[];
 
   const guardar = useMutation({
     mutationFn: () =>
@@ -276,6 +284,9 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
           </p>
         )}
 
+        {faltantes.length > 0 && (
+          <p className="text-xs text-muted-foreground">Falta: {faltantes.join(", ")}.</p>
+        )}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             Cancelar
