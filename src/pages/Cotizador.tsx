@@ -1,3 +1,4 @@
+import { ErrorCampo } from "@/components/ErrorCampo";
 import { leerBorrador, guardarBorrador, borrarBorrador, type BorradorCotizador } from "@/lib/borradorCotizador";
 import { listComerciales } from "@/integrations/supabase/apiUsuarios";
 import { mensajeError } from "@/lib/errores";
@@ -696,6 +697,23 @@ export default function Cotizador() {
     [nombreCotizacion, comercialEncargado, current.items]
   );
 
+  // F0.7.16 · validación del paso 1
+  const [erroresPaso1, setErroresPaso1] = useState<Record<string, string>>({});
+  const validarPaso1 = () => {
+    const e: Record<string, string> = {};
+    if (!watch("nombre_cotizacion")?.trim()) e.nombre = "Escribe un nombre para la cotización.";
+    const inv = Number(watch("numero_invitados"));
+    if (!Number.isFinite(inv) || inv < 1) e.invitados = "Debe haber al menos 1 invitado.";
+    if (!watch("comercial_encargado")?.trim()) e.comercial = "Indica quién es el comercial encargado.";
+    return e;
+  };
+  const limpiarError = (k: string) =>
+    setErroresPaso1((prev) => {
+      if (!prev[k]) return prev;
+      const { [k]: _fuera, ...resto } = prev;
+      return resto;
+    });
+
   // Navigation — scroll to top on every step change
   // F0.7.12 · quien hace scroll es <main> (AppLayout), no la ventana.
   const scrollToTop = () =>
@@ -703,14 +721,12 @@ export default function Cotizador() {
 
   const goNext = () => {
     if (currentStep === 1) {
-      const nombre = watch("nombre_cotizacion");
-      const comercial = watch("comercial_encargado");
-      if (!nombre?.trim() || !comercial?.trim()) {
-        toast({
-          title: "Campos requeridos",
-          description: "Completa el nombre de la cotización y el comercial encargado antes de continuar",
-          variant: "destructive",
-        });
+      // F0.7.16 · el error se ve junto al campo, no en un aviso que se va
+      const e = validarPaso1();
+      setErroresPaso1(e);
+      if (Object.keys(e).length > 0) {
+        const primero = document.getElementById(`campo-${Object.keys(e)[0]}`);
+        primero?.focus();
         return;
       }
     }
@@ -878,10 +894,14 @@ export default function Cotizador() {
                     Nombre de la Cotización *
                   </label>
                   <Input
+                    id="campo-nombre"
+                    aria-invalid={!!erroresPaso1.nombre}
+                    aria-describedby={erroresPaso1.nombre ? "error-nombre" : undefined}
                     placeholder="Ej: Boda María & Juan - Diciembre 2024"
-                    {...register("nombre_cotizacion")}
+                    {...register("nombre_cotizacion", { onChange: () => limpiarError("nombre") })}
                     className="h-12"
                   />
+                  <ErrorCampo id="error-nombre" mensaje={erroresPaso1.nombre} />
                 </div>
 
                 <div className="space-y-2">
@@ -910,12 +930,16 @@ export default function Cotizador() {
                     <span>Número de Invitados</span>
                   </label>
                   <Input
+                    id="campo-invitados"
+                    aria-invalid={!!erroresPaso1.invitados}
+                    aria-describedby={erroresPaso1.invitados ? "error-invitados" : undefined}
                     type="number"
                     min={1}
                     placeholder="50"
-                    {...register("numero_invitados", { valueAsNumber: true })}
+                    {...register("numero_invitados", { valueAsNumber: true, onChange: () => limpiarError("invitados") })}
                     className="h-12"
                   />
+                  <ErrorCampo id="error-invitados" mensaje={erroresPaso1.invitados} />
                 </div>
 
                 <div className="space-y-2">
@@ -937,11 +961,15 @@ export default function Cotizador() {
                     Comercial Encargado *
                   </label>
                   <Input
+                    id="campo-comercial"
+                    aria-invalid={!!erroresPaso1.comercial}
+                    aria-describedby={erroresPaso1.comercial ? "error-comercial" : undefined}
                     placeholder="Nombre del comercial responsable"
                     list="comerciales-registrados"
-                    {...register("comercial_encargado")}
+                    {...register("comercial_encargado", { onChange: () => limpiarError("comercial") })}
                     className="h-12"
                   />
+                  <ErrorCampo id="error-comercial" mensaje={erroresPaso1.comercial} />
                   {/* F0.3.5 · elegir un comercial registrado liga la cotización a su usuario */}
                   <datalist id="comerciales-registrados">
                     {(comerciales ?? []).map((c) => (
