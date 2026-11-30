@@ -2744,6 +2744,14 @@ export type Database = {
         Args: { p_token: string; p_version_id: string; p_nombre: string; p_documento: string; p_user_agent?: string }
         Returns: Json
       }
+      fn_alistamiento_detalle: {
+        Args: { p_solicitud_id: string }
+        Returns: Json
+      }
+      fn_bandeja_bodega: {
+        Args: never
+        Returns: Json
+      }
       fn_cambiar_estado_evento: {
         Args: { p_evento_id: string; p_nuevo: string; p_motivo?: string }
         Returns: undefined
@@ -2759,6 +2767,10 @@ export type Database = {
       fn_generar_cuotas_evento: {
         Args: { p_evento_id: string }
         Returns: number
+      }
+      fn_guardar_alistamiento: {
+        Args: { p_solicitud_id: string; p_menaje_id: string; p_cantidad: number; p_nota?: string | null }
+        Returns: undefined
       }
       fn_impacto_cambio_evento: {
         Args: { p_evento_id: string; p_cambio: Json }
@@ -2815,6 +2827,10 @@ export type Database = {
       fn_marcar_orden_comprada: {
         Args: { p_orden_id: string }
         Returns: string
+      }
+      fn_marcar_solicitud_lista: {
+        Args: { p_solicitud_id: string }
+        Returns: Json
       }
       fn_menaje_disponible: {
         Args: { _fin: string; _inicio: string }
