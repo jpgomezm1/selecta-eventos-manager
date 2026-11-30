@@ -2764,6 +2764,10 @@ export type Database = {
         Args: { p_evento_id: string; p_cambio: Json }
         Returns: Json
       }
+      fn_importar_inventario: {
+        Args: { p_filas: Json }
+        Returns: Json
+      }
       fn_inventario_movimiento_confirmar: {
         Args: { p_movimiento_id: string }
         Returns: {

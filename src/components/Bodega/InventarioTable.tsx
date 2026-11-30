@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { menajeCatalogoList, menajeCatalogoCreate, menajeCatalogoUpdate, menajeCatalogoDelete } from "@/integrations/supabase/apiMenaje";
 import { MenajeCatalogo, TIPOS_BODEGA, type TipoBodega } from "@/types/menaje";
 import { FichaBodegaDialog } from "./FichaBodegaDialog";
+import { ImportarInventarioDialog } from "./ImportarInventarioDialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -193,6 +194,7 @@ export default function InventarioTable() {
             {filteredData.length} elementos
           </span>
 
+          {puedeGestionar && <ImportarInventarioDialog />}
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             {puedeGestionar && (
               <DialogTrigger asChild>
