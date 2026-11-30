@@ -23,7 +23,7 @@ export async function listEventosConPersonal(): Promise<EventoConPersonal[]> {
         personal (*)
       ),
       cotizacion_versiones (
-        cotizaciones (
+        cotizaciones:cotizaciones!cotizacion_versiones_cotizacion_id_fkey (
           ubicacion_evento,
           comercial_encargado,
           total_cotizado

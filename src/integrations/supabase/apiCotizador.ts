@@ -461,7 +461,7 @@ export async function getEventoRequerimiento(evento_id: string): Promise<EventoR
     .from("eventos")
     .select(`
       cotizacion_versiones (
-        cotizaciones (
+        cotizaciones:cotizaciones!cotizacion_versiones_cotizacion_id_fkey (
           total_cotizado,
           cotizacion_lugares ( nombre, direccion, ciudad, precio_referencia, es_seleccionado, orden )
         )
