@@ -259,7 +259,15 @@ Deno.serve(async (req) => {
     .in("message_id", ids);
   const yaEstan = new Set((existentes ?? []).map((e) => e.message_id));
 
-  const nuevos = mensajes.filter((m) => m.message_id && !yaEstan.has(m.message_id));
+  // F1.5.2 · los correos con factura electrónica (adjunto XML o ZIP) los toma
+  // sincronizar-facturas-correo: no son soportes de pago.
+  const esFacturaElectronica = (m: MensajeLista) =>
+    (m.attachments ?? []).some((a) => {
+      if (a.content_disposition === "inline") return false;
+      const ext = String(a.filename ?? "").split(".").pop()?.toLowerCase() ?? "";
+      return ext === "xml" || ext === "zip";
+    });
+  const nuevos = mensajes.filter((m) => m.message_id && !yaEstan.has(m.message_id) && !esFacturaElectronica(m));
 
   // ---------------------------------------------------------------- guardar
   let guardados = 0;

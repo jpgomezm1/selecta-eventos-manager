@@ -1,8 +1,9 @@
+import { BandejaFacturasCorreo } from "@/components/Cartera/BandejaFacturasCorreo";
 import { CarteraPorComercial, SIN_COMERCIAL } from "@/components/Cartera/CarteraPorComercial";
 import { EstadoError } from "@/components/EstadoError";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FileSpreadsheet, LayoutList, Mail, Plus, Table2, Upload } from "lucide-react";
+import { FileSpreadsheet, Inbox, LayoutList, Mail, Plus, Table2, Upload } from "lucide-react";
 
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -132,7 +133,7 @@ export default function CarteraPage() {
       </div>
 
       <Tabs defaultValue="resumen" className="w-full">
-        <TabsList className="grid w-full max-w-3xl grid-cols-4 bg-muted/60 p-1">
+        <TabsList className="grid h-auto w-full max-w-4xl grid-cols-2 bg-muted/60 p-1 sm:grid-cols-5">
           <TabsTrigger
             value="resumen"
             className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
@@ -156,6 +157,12 @@ export default function CarteraPage() {
             className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
           >
             <Mail className="h-3.5 w-3.5" strokeWidth={1.75} /> Soportes
+          </TabsTrigger>
+          <TabsTrigger
+            value="facturas-correo"
+            className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+          >
+            <Inbox className="h-3.5 w-3.5" strokeWidth={1.75} /> Por correo
           </TabsTrigger>
         </TabsList>
 
@@ -206,6 +213,11 @@ export default function CarteraPage() {
             necesita las facturas para empatar cada comprobante contra un saldo. */}
         <TabsContent value="soportes" className="mt-6">
           <BandejaSoportes facturas={facturas} />
+        </TabsContent>
+
+        {/* F1.5.2 · facturas electrónicas que llegan al buzón */}
+        <TabsContent value="facturas-correo" className="mt-6">
+          <BandejaFacturasCorreo emisoras={emisoras} />
         </TabsContent>
       </Tabs>
 
