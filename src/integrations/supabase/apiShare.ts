@@ -99,6 +99,8 @@ export async function getCotizacionByShareToken(token: string): Promise<{
   cotizacion: Cotizacion;
   versiones: Array<CotizacionVersion & { items: CotizacionItemsState }>;
   lugares: LugarOption[];
+  /** F1.1.10 · condiciones comerciales armadas desde los parámetros */
+  condiciones: string[];
 } | null> {
   const { data, error } = await supabase.rpc("fn_cotizacion_publica", { p_token: token });
   if (error) throw error;
@@ -108,6 +110,7 @@ export async function getCotizacionByShareToken(token: string): Promise<{
     cotizacion?: Record<string, unknown>;
     versiones?: Array<Record<string, unknown> & { items: RpcItems }>;
     lugares?: LugarOption[];
+    condiciones?: string[];
   };
   if (r.estado === "vencido") throw new PropuestaVencida();
   if (r.estado !== "ok" || !r.cotizacion) return null;
@@ -138,5 +141,6 @@ export async function getCotizacionByShareToken(token: string): Promise<{
     } as unknown as Cotizacion,
     versiones,
     lugares: (r.lugares ?? []).map((l) => ({ ...l, precio_referencia: n(l.precio_referencia) })),
+    condiciones: r.condiciones ?? [],
   };
 }

@@ -230,8 +230,15 @@ export interface IngredienteCatalogo {
     menaje: CotizacionMenajeLocal[];
   }
   
+  export type Alcance = "solo_alimentos" | "alimentos_personal" | "completo" | "con_lugar";
+
   export interface CotizacionInsert {
     nombre_cotizacion: string;
+    /** F1.1.1 / F1.1.2 */
+    tipo_evento?: string | null;
+    alcance?: Alcance | null;
+    lugar_pagado_por_cliente?: boolean;
+    empresa_emisora_id?: string | null;
     cliente_nombre: string | null;
     cliente_id?: string | null;
     contacto_id?: string | null;
