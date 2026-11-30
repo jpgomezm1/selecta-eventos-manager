@@ -1,7 +1,7 @@
-import { mensajeError } from "@/lib/errores";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { History, Loader2, Minus, Plus, Search, Trash2, UserPlus, X } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,139 +9,178 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PanelHeader } from "@/components/Layout/PageHeader";
-import { useToast } from "@/hooks/use-toast";
 import { useCan } from "@/hooks/useCan";
+import { useAuth } from "@/hooks/useAuth";
 import {
+  agregarConsumo,
+  agregarInvitados,
   borrarCargoAdicional,
-  crearCargoAdicional,
+  catalogoConsumos,
+  historialConsumos,
   listCargosAdicionales,
+  previaInvitados,
+  type ItemCatalogoConsumo,
 } from "@/integrations/supabase/apiConsumos";
-import { getPlatosCatalogo } from "@/integrations/supabase/apiCotizador";
+import { supabase } from "@/integrations/supabase/client";
+import { listPerfiles } from "@/integrations/supabase/apiUsuarios";
+import { confirmar } from "@/lib/confirmar";
+import { mensajeError } from "@/lib/errores";
+import { formatCOP } from "@/lib/formato";
+import { cn } from "@/lib/utils";
 
 /**
- * Consumos adicionales durante el evento.
+ * Consumos adicionales durante el evento (F1.4.3 · F1.4.4).
  *
- * Pensado para el celular del comercial, parado en el evento: pocos campos,
- * targets grandes, y el catálogo a un toque para no tener que escribir el
- * nombre ni acordarse del precio.
- *
- * Está diseñado asumiendo que NO se va a llenar en el momento exacto. Por eso
- * la hora es editable y arranca en "ahora" pero se puede corregir: es mucho más
- * probable que esto se cargue al final de la noche, y forzar una hora falsa
- * sería peor que aceptar el registro tardío.
- *
- * Lo que se carga acá suma al total del reporte de facturación. Es lo que se le
- * COBRA al cliente — los costos de Selecta van en Rentabilidad.
+ * En el celular del comercial o del encargado: un consumo en tres toques
+ * (Agregar → ítem → Registrar). El precio lo pone la base con la lista del
+ * cliente; fuera del catálogo solo con motivo. Todo queda en la bitácora.
+ * Lo que se carga acá suma al reporte de facturación (lo que se COBRA).
  */
 
-const money = (n: number) =>
-  new Intl.NumberFormat("es-CO", {
-    style: "currency",
-    currency: "COP",
-    minimumFractionDigits: 0,
-  }).format(Math.round(n || 0));
+type Modo = null | "catalogo" | "invitados" | "libre";
+const TIPO_LABEL: Record<string, string> = { plato: "Plato", menaje: "Menaje", hora_extra: "Hora extra" };
 
-function ahoraLocal(): string {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
-export default function ConsumosPanel({ eventoId }: { eventoId: string }) {
-  const { toast } = useToast();
+export default function ConsumosPanel({ eventoId, encargadoId }: { eventoId: string; encargadoId?: string | null }) {
   const qc = useQueryClient();
   const can = useCan();
-  const puedeEditar = can(["admin", "comercial"]);
+  const { user } = useAuth();
+  const puedeEditar = can(["admin", "comercial"]) || (!!encargadoId && encargadoId === user?.id);
 
-  const [abierto, setAbierto] = useState(false);
-  const [concepto, setConcepto] = useState("");
-  const [platoId, setPlatoId] = useState<string | null>(null);
-  const [cantidad, setCantidad] = useState("1");
-  const [precio, setPrecio] = useState("");
-  const [cuando, setCuando] = useState(ahoraLocal());
-  const [notas, setNotas] = useState("");
+  const [modo, setModo] = useState<Modo>(null);
+  const [filtro, setFiltro] = useState<"menu" | "plato" | "menaje" | "hora_extra">("menu");
   const [busca, setBusca] = useState("");
+  const [sel, setSel] = useState<ItemCatalogoConsumo | null>(null);
+  const [cantidad, setCantidad] = useState(1);
+  const [precioManual, setPrecioManual] = useState("");
+  const [motivo, setMotivo] = useState("");
+  const [concepto, setConcepto] = useState("");
+  const [invitados, setInvitados] = useState("");
+  const [verHistorial, setVerHistorial] = useState(false);
 
   const { data: cargos = [], isLoading } = useQuery({
     queryKey: ["cargos-adicionales", eventoId],
     queryFn: () => listCargosAdicionales(eventoId),
   });
-
-  const { data: platos = [] } = useQuery({
-    queryKey: ["platos-catalogo"],
-    queryFn: getPlatosCatalogo,
-    enabled: abierto,
+  const { data: catalogo = [] } = useQuery({
+    queryKey: ["catalogo-consumos", eventoId],
+    queryFn: () => catalogoConsumos(eventoId),
+    enabled: modo === "catalogo",
   });
+  const { data: menu = [] } = useQuery({
+    queryKey: ["evento-platos", eventoId],
+    enabled: modo === "catalogo",
+    queryFn: async () => {
+      const { data, error } = await supabase.from("evento_requerimiento_platos").select("plato_id").eq("evento_id", eventoId);
+      if (error) throw error;
+      return (data ?? []).map((d) => d.plato_id as string);
+    },
+  });
+  const nInv = Number(invitados) || 0;
+  const { data: previa = [], isFetching: calculando } = useQuery({
+    queryKey: ["previa-invitados", eventoId, nInv],
+    queryFn: () => previaInvitados(eventoId, nInv),
+    enabled: modo === "invitados" && nInv > 0,
+  });
+  const { data: historial = [] } = useQuery({
+    queryKey: ["consumos-historial", eventoId],
+    queryFn: () => historialConsumos(eventoId),
+    enabled: verHistorial,
+  });
+  const { data: perfiles = [] } = useQuery({ queryKey: ["perfiles"], queryFn: listPerfiles, enabled: verHistorial });
 
-  const sugerencias = useMemo(() => {
+  const lista = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    if (!q) return [];
-    return platos.filter((p) => p.nombre.toLowerCase().includes(q)).slice(0, 6);
-  }, [platos, busca]);
+    let base = catalogo;
+    if (q) base = catalogo.filter((i) => i.nombre.toLowerCase().includes(q));
+    else if (filtro === "menu") base = catalogo.filter((i) => i.tipo === "plato" && menu.includes(i.item_id));
+    else base = catalogo.filter((i) => i.tipo === filtro);
+    return base.slice(0, 40);
+  }, [catalogo, busca, filtro, menu]);
 
-  const total = cargos.reduce((s, c) => s + c.subtotal, 0);
-  const previa = (Number(cantidad) || 0) * (Number(precio) || 0);
-  const listo = concepto.trim() && Number(cantidad) > 0 && Number(precio) >= 0;
-
-  const limpiar = () => {
-    setConcepto("");
-    setPlatoId(null);
-    setCantidad("1");
-    setPrecio("");
-    setNotas("");
+  const cerrar = () => {
+    setModo(null);
+    setSel(null);
     setBusca("");
-    setCuando(ahoraLocal());
+    setCantidad(1);
+    setPrecioManual("");
+    setMotivo("");
+    setConcepto("");
+    setInvitados("");
   };
-
   const refrescar = () => {
     qc.invalidateQueries({ queryKey: ["cargos-adicionales", eventoId] });
-    // El reporte de facturación los suma: si no se invalida, el total del
-    // cierre queda viejo hasta que alguien recargue la página.
     qc.invalidateQueries({ queryKey: ["reporte-facturacion", eventoId] });
+    qc.invalidateQueries({ queryKey: ["consumos-historial", eventoId] });
   };
 
-  const crear = useMutation({
+  const sinPrecio = sel?.tipo === "hora_extra" && sel.precio == null;
+  const registrar = useMutation({
     mutationFn: () =>
-      crearCargoAdicional({
-        evento_id: eventoId,
-        plato_id: platoId,
-        concepto: concepto.trim(),
-        cantidad: Number(cantidad),
-        precio_unitario: Number(precio),
-        ocurrido_at: new Date(cuando).toISOString(),
-        notas: notas.trim() || null,
-      }),
+      modo === "libre"
+        ? agregarConsumo({ eventoId, tipo: "libre", cantidad, concepto, precio: Number(precioManual), motivo })
+        : agregarConsumo({
+            eventoId,
+            tipo: sel!.tipo,
+            itemId: sel!.item_id,
+            cantidad,
+            precio: sinPrecio ? Number(precioManual) : null,
+            motivo: sinPrecio ? motivo : undefined,
+          }),
     onSuccess: () => {
       refrescar();
-      limpiar();
-      setAbierto(false);
-      toast({ title: "Consumo registrado" });
+      toast.success("Consumo registrado");
+      cerrar();
     },
-    onError: (e: Error) =>
-      toast({ title: "No se pudo registrar", description: mensajeError(e), variant: "destructive" }),
+    onError: (e) => toast.error("No se pudo registrar", { description: mensajeError(e) }),
+  });
+
+  const registrarInvitados = useMutation({
+    mutationFn: () => agregarInvitados(eventoId, nInv),
+    onSuccess: (r) => {
+      refrescar();
+      toast.success(`+${nInv} invitados: ${r.lineas} platos por ${formatCOP(r.total)}`);
+      cerrar();
+    },
+    onError: (e) => toast.error("No se pudo registrar", { description: mensajeError(e) }),
   });
 
   const eliminar = useMutation({
     mutationFn: (id: string) => borrarCargoAdicional(id),
     onSuccess: () => {
       refrescar();
-      toast({ title: "Consumo eliminado" });
+      toast.success("Consumo eliminado");
     },
-    onError: (e: Error) =>
-      toast({ title: "No se pudo eliminar", description: mensajeError(e), variant: "destructive" }),
+    onError: (e) => toast.error("No se pudo eliminar", { description: mensajeError(e) }),
   });
 
   if (isLoading) return <Skeleton className="h-56 w-full" />;
+  const total = cargos.reduce((s, c) => s + c.subtotal, 0);
+  const precioSel = sel ? (sinPrecio ? Number(precioManual) || 0 : sel.precio ?? 0) : 0;
+  const totalPrevia = previa.reduce((s, l) => s + l.subtotal, 0);
+  const nombreDe = (id: string | null) => perfiles.find((p) => p.user_id === id)?.nombre ?? "alguien";
+
+  const Cantidad = (
+    <div className="flex items-center gap-2">
+      <Button type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="Menos" onClick={() => setCantidad((c) => Math.max(1, c - 1))}>
+        <Minus className="h-4 w-4" />
+      </Button>
+      <Input aria-label="Cantidad" inputMode="numeric" className="h-11 w-20 text-center text-base tabular-nums" value={cantidad}
+        onChange={(e) => setCantidad(Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1))} />
+      <Button type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="Más" onClick={() => setCantidad((c) => c + 1)}>
+        <Plus className="h-4 w-4" />
+      </Button>
+    </div>
+  );
 
   return (
     <div className="space-y-5">
       <PanelHeader
         kicker="Durante el evento"
         title="Consumos adicionales"
-        description="Lo que se consumió de más y hay que cobrarle al cliente."
+        description="Lo que se consumió de más y hay que cobrarle al cliente, con el precio de su lista."
         actions={
-          puedeEditar && !abierto ? (
-            <Button size="sm" onClick={() => setAbierto(true)}>
+          puedeEditar && !modo ? (
+            <Button size="sm" onClick={() => setModo("catalogo")}>
               <Plus className="mr-2 h-4 w-4" />
               Agregar
             </Button>
@@ -149,154 +188,152 @@ export default function ConsumosPanel({ eventoId }: { eventoId: string }) {
         }
       />
 
-      {abierto && (
-        <Card className="border-primary/40 bg-primary/5 p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="kicker text-primary">Nuevo consumo</span>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Cerrar"
-              onClick={() => {
-                setAbierto(false);
-                limpiar();
-              }}
-            >
-              <X className="h-4 w-4" />
-            </Button>
+      {modo && (
+        <Card className="space-y-4 border-primary/40 bg-primary/5 p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tipo de consumo">
+              <Button size="sm" variant={modo === "catalogo" ? "secondary" : "ghost"} onClick={() => { setModo("catalogo"); setSel(null); }}>Catálogo</Button>
+              <Button size="sm" variant={modo === "invitados" ? "secondary" : "ghost"} onClick={() => setModo("invitados")}>
+                <UserPlus className="mr-1 h-4 w-4" />Invitados adicionales
+              </Button>
+              <Button size="sm" variant={modo === "libre" ? "secondary" : "ghost"} onClick={() => setModo("libre")}>Otro (con motivo)</Button>
+            </div>
+            <Button variant="ghost" size="icon" aria-label="Cerrar" onClick={cerrar}><X className="h-4 w-4" /></Button>
           </div>
 
-          <div className="space-y-3">
-            <div>
-              <Label className="text-xs text-muted-foreground">¿Qué se consumió?</Label>
-              {platoId ? (
-                <div className="flex h-11 items-center justify-between gap-2 rounded-md border border-input bg-background px-3">
-                  <span className="truncate text-sm">{concepto}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPlatoId(null);
-                      setConcepto("");
-                      setPrecio("");
-                    }}
-                    className="text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    cambiar
-                  </button>
+          {modo === "catalogo" && !sel && (
+            <div className="space-y-2">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input aria-label="Buscar en el catálogo" className="h-11 pl-9" placeholder="Buscar plato, bebida, menaje o cargo…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              </div>
+              {!busca && (
+                <div className="flex flex-wrap gap-1.5">
+                  {([["menu", "Del menú"], ["plato", "Platos y bebidas"], ["menaje", "Menaje"], ["hora_extra", "Hora extra"]] as const).map(([k, l]) => (
+                    <Button key={k} size="sm" variant={filtro === k ? "secondary" : "outline"} className="h-8" onClick={() => setFiltro(k)}>{l}</Button>
+                  ))}
                 </div>
+              )}
+              {lista.length === 0 ? (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  {filtro === "menu" && !busca ? "El evento no tiene platos en el menú: busca en el catálogo." : "Sin resultados."}
+                </p>
               ) : (
-                <>
-                  <Input
-                    className="h-11"
-                    value={concepto}
-                    onChange={(e) => {
-                      setConcepto(e.target.value);
-                      setBusca(e.target.value);
-                    }}
-                    placeholder="Botella de vino, hora extra de bar…"
-                  />
-                  {/* El catálogo trae el precio: evita que cada comercial cobre
-                      distinto por lo mismo. */}
-                  {sugerencias.length > 0 && (
-                    <ul className="mt-1 overflow-hidden rounded-md border border-border">
-                      {sugerencias.map((p) => (
-                        <li key={p.id}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPlatoId(p.id);
-                              setConcepto(p.nombre);
-                              setPrecio(String(Math.round(p.precio)));
-                              setBusca("");
-                            }}
-                            className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm hover:bg-accent"
-                          >
-                            <span className="truncate">{p.nombre}</span>
-                            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                              {money(p.precio)}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
+                <ul className="max-h-80 divide-y divide-border overflow-y-auto rounded-md border border-border bg-background">
+                  {lista.map((i) => (
+                    <li key={`${i.tipo}-${i.item_id}`}>
+                      <button type="button" onClick={() => { setSel(i); setCantidad(1); }}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-3 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none">
+                        <span className="min-w-0">
+                          <span className="block truncate">{i.nombre}</span>
+                          <span className="text-xs text-muted-foreground">{TIPO_LABEL[i.tipo]}{i.detalle ? ` · ${i.detalle}` : ""}</span>
+                        </span>
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{i.precio == null ? "precio a mano" : formatCOP(i.precio)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
+          )}
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs text-muted-foreground">Cantidad</Label>
-                <Input
-                  className="h-11"
-                  value={cantidad}
-                  onChange={(e) => setCantidad(e.target.value)}
-                  inputMode="decimal"
-                />
+          {modo === "catalogo" && sel && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{sel.nombre}</span>
+                  <span className="text-xs text-muted-foreground">{sinPrecio ? "Cargo por evento: escribe el precio de la hora" : `${formatCOP(sel.precio ?? 0)} c/u · precio de lista del cliente`}</span>
+                </span>
+                <Button variant="ghost" size="sm" onClick={() => setSel(null)}>Cambiar</Button>
               </div>
-              <div>
-                <Label className="text-xs text-muted-foreground">Precio unitario</Label>
-                <Input
-                  className="h-11"
-                  value={precio}
-                  onChange={(e) => setPrecio(e.target.value)}
-                  placeholder="65000"
-                  inputMode="numeric"
-                />
+              {sinPrecio && (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="c-precio" className="text-xs">Precio de la hora *</Label>
+                    <Input id="c-precio" inputMode="numeric" className="h-11" value={precioManual} onChange={(e) => setPrecioManual(e.target.value.replace(/\D/g, ""))} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="c-motivo" className="text-xs">Motivo *</Label>
+                    <Input id="c-motivo" className="h-11" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+                  </div>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {Cantidad}
+                <Button className="h-11" disabled={registrar.isPending || (sinPrecio && (!precioManual || !motivo.trim()))} onClick={() => registrar.mutate()}>
+                  {registrar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Registrar {formatCOP(cantidad * precioSel)}
+                </Button>
               </div>
             </div>
+          )}
 
-            <div>
-              <Label className="text-xs text-muted-foreground">¿Cuándo?</Label>
-              <Input
-                type="datetime-local"
-                className="h-11"
-                value={cuando}
-                onChange={(e) => setCuando(e.target.value)}
-              />
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                Arranca en la hora actual. Si lo estás cargando después, corrígela — nadie
-                espera que esto se llene en medio del evento.
-              </p>
-            </div>
-
-            <div>
-              <Label className="text-xs text-muted-foreground">Nota (opcional)</Label>
-              <Input
-                className="h-11"
-                value={notas}
-                onChange={(e) => setNotas(e.target.value)}
-                placeholder="Lo pidió el novio, autorizado por…"
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <span className="text-sm text-muted-foreground">
-                {previa > 0 ? (
-                  <>
-                    Suma <strong className="text-foreground tabular-nums">{money(previa)}</strong>
-                  </>
+          {modo === "invitados" && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="c-inv" className="text-xs">¿Cuántos invitados de más?</Label>
+                  <Input id="c-inv" inputMode="numeric" className="h-11 w-28 text-center text-base" value={invitados} onChange={(e) => setInvitados(e.target.value.replace(/\D/g, ""))} />
+                </div>
+                <p className="pb-2 text-xs text-muted-foreground">Se suman los platos del menú por persona, a precio de lista.</p>
+              </div>
+              {nInv > 0 && (
+                calculando ? (
+                  <p className="text-sm text-muted-foreground">Calculando…</p>
+                ) : previa.length === 0 ? (
+                  <p className="text-sm text-warning">El evento no tiene menú o número de invitados: no se puede calcular por persona.</p>
                 ) : (
-                  "Cantidad × precio"
-                )}
-              </span>
-              <Button
-                className="h-11"
-                disabled={!listo || crear.isPending}
-                onClick={() => crear.mutate()}
-              >
-                {crear.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Registrar
-              </Button>
+                  <ul className="divide-y divide-border rounded-md border border-border bg-background text-sm">
+                    {previa.map((l) => (
+                      <li key={l.plato_id} className="flex items-center justify-between gap-2 px-3 py-2">
+                        <span className="min-w-0 truncate">{l.nombre}</span>
+                        <span className="shrink-0 tabular-nums text-muted-foreground">{l.cantidad} × {formatCOP(l.precio)} = {formatCOP(l.subtotal)}</span>
+                      </li>
+                    ))}
+                    <li className="flex items-center justify-between px-3 py-2 font-medium">
+                      <span>Total</span><span className="tabular-nums">{formatCOP(totalPrevia)}</span>
+                    </li>
+                  </ul>
+                )
+              )}
+              <div className="flex justify-end">
+                <Button className="h-11" disabled={!nInv || previa.length === 0 || registrarInvitados.isPending} onClick={() => registrarInvitados.mutate()}>
+                  {registrarInvitados.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Agregar {nInv || ""} invitados
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
+
+          {modo === "libre" && (
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <Label htmlFor="c-concepto" className="text-xs">¿Qué se consumió? *</Label>
+                <Input id="c-concepto" className="h-11" value={concepto} onChange={(e) => setConcepto(e.target.value)} placeholder="Ej: hielo extra de un proveedor" />
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="c-precio-libre" className="text-xs">Precio unitario *</Label>
+                  <Input id="c-precio-libre" inputMode="numeric" className="h-11" value={precioManual} onChange={(e) => setPrecioManual(e.target.value.replace(/\D/g, ""))} />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="c-motivo-libre" className="text-xs">Motivo (no está en el catálogo) *</Label>
+                  <Input id="c-motivo-libre" className="h-11" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {Cantidad}
+                <Button className="h-11" disabled={!concepto.trim() || precioManual === "" || !motivo.trim() || registrar.isPending} onClick={() => registrar.mutate()}>
+                  Registrar {formatCOP(cantidad * (Number(precioManual) || 0))}
+                </Button>
+              </div>
+            </div>
+          )}
         </Card>
       )}
 
       {cargos.length === 0 ? (
-        <p className="py-8 text-center text-muted-foreground">
-          Todavía no hay consumos adicionales en este evento.
-        </p>
+        <p className="py-8 text-center text-muted-foreground">Todavía no hay consumos adicionales en este evento.</p>
       ) : (
         <Card className="divide-y divide-border">
           {cargos.map((c) => (
@@ -304,25 +341,18 @@ export default function ConsumosPanel({ eventoId }: { eventoId: string }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-medium">{c.concepto}</p>
                 <p className="text-xs tabular-nums text-muted-foreground">
-                  {c.cantidad} × {money(c.precio_unitario)} ·{" "}
-                  {new Date(c.ocurrido_at).toLocaleString("es-CO", {
-                    day: "2-digit",
-                    month: "short",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {c.cantidad} × {formatCOP(c.precio_unitario)} ·{" "}
+                  {new Date(c.ocurrido_at).toLocaleString("es-CO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
                   {c.notas && ` · ${c.notas}`}
                 </p>
               </div>
-              <span className="shrink-0 font-semibold tabular-nums">{money(c.subtotal)}</span>
+              <span className="shrink-0 font-semibold tabular-nums">{formatCOP(c.subtotal)}</span>
               {puedeEditar && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Eliminar ${c.concepto}`}
-                  disabled={eliminar.isPending}
-                  onClick={() => eliminar.mutate(c.id)}
-                >
+                <Button variant="ghost" size="icon" aria-label={`Eliminar ${c.concepto}`} disabled={eliminar.isPending}
+                  onClick={async () => {
+                    if (await confirmar({ title: `¿Eliminar "${c.concepto}" (${formatCOP(c.subtotal)})?`, description: "Queda registrado en el historial.", destructive: true }))
+                      eliminar.mutate(c.id);
+                  }}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               )}
@@ -330,10 +360,28 @@ export default function ConsumosPanel({ eventoId }: { eventoId: string }) {
           ))}
           <div className="flex items-center justify-between bg-muted/40 px-4 py-3">
             <span className="kicker text-muted-foreground">Total a sumar a la factura</span>
-            <span className="font-serif text-lg tabular-nums">{money(total)}</span>
+            <span className="font-serif text-lg tabular-nums">{formatCOP(total)}</span>
           </div>
         </Card>
       )}
+
+      <div>
+        <Button variant="ghost" size="sm" onClick={() => setVerHistorial((v) => !v)}>
+          <History className="mr-2 h-4 w-4" />
+          {verHistorial ? "Ocultar historial" : "Historial de cambios"}
+        </Button>
+        {verHistorial && (
+          <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+            {historial.length === 0 && <li>Sin cambios registrados.</li>}
+            {historial.map((h, i) => (
+              <li key={i} className={cn(h.accion === "borrado" && "text-destructive")}>
+                {new Date(h.at).toLocaleString("es-CO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} ·{" "}
+                {nombreDe(h.usuario)} {h.accion} “{h.concepto}”
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

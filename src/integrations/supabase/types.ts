@@ -2756,6 +2756,39 @@ export type Database = {
         }
         Relationships: []
       }
+      evento_cargos_log: {
+        Row: {
+          id: string
+          cargo_id: string
+          evento_id: string
+          accion: string
+          antes: Json | null
+          despues: Json | null
+          usuario: string | null
+          at: string
+        }
+        Insert: {
+          id?: string
+          cargo_id: string
+          evento_id: string
+          accion: string
+          antes?: Json | null
+          despues?: Json | null
+          usuario?: string | null
+          at?: string
+        }
+        Update: {
+          id?: string
+          cargo_id?: string
+          evento_id?: string
+          accion?: string
+          antes?: Json | null
+          despues?: Json | null
+          usuario?: string | null
+          at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
@@ -2864,6 +2897,14 @@ export type Database = {
         Args: { p_token: string; p_version_id: string; p_nombre: string; p_documento: string; p_user_agent?: string }
         Returns: Json
       }
+      fn_agregar_consumo: {
+        Args: { p_evento_id: string; p_tipo: string; p_item_id: string | null; p_cantidad: number; p_concepto?: string | null; p_precio?: number | null; p_motivo?: string | null; p_ocurrido_at?: string | null; p_notas?: string | null }
+        Returns: string
+      }
+      fn_agregar_invitados: {
+        Args: { p_evento_id: string; p_invitados: number; p_notas?: string | null }
+        Returns: Json
+      }
       fn_alistamiento_detalle: {
         Args: { p_solicitud_id: string }
         Returns: Json
@@ -2879,6 +2920,10 @@ export type Database = {
       fn_cambiar_estado_evento: {
         Args: { p_evento_id: string; p_nuevo: string; p_motivo?: string }
         Returns: undefined
+      }
+      fn_catalogo_consumos: {
+        Args: { p_evento_id: string }
+        Returns: Json
       }
       fn_comerciales: {
         Args: never
@@ -3002,6 +3047,10 @@ export type Database = {
       }
       fn_mis_eventos: {
         Args: { p_fecha?: string | null; p_todos?: boolean }
+        Returns: Json
+      }
+      fn_previa_invitados: {
+        Args: { p_evento_id: string; p_invitados: number }
         Returns: Json
       }
       fn_registrar_conteo: {

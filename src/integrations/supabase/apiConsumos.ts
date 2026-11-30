@@ -63,3 +63,101 @@ export async function borrarCargoAdicional(id: string): Promise<void> {
   const { error } = await supabase.from("evento_cargos_adicionales").delete().eq("id", id);
   if (error) throw error;
 }
+
+/** F1.4.3 · catálogo de consumos con el precio de la lista del cliente del evento. */
+export type TipoConsumo = "plato" | "menaje" | "hora_extra" | "libre";
+
+export interface ItemCatalogoConsumo {
+  tipo: Exclude<TipoConsumo, "libre">;
+  item_id: string;
+  nombre: string;
+  detalle: string | null;
+  /** null: hora extra de un cargo que se cobra por evento (se escribe a mano). */
+  precio: number | null;
+}
+
+export async function catalogoConsumos(eventoId: string): Promise<ItemCatalogoConsumo[]> {
+  const { data, error } = await supabase.rpc("fn_catalogo_consumos", { p_evento_id: eventoId });
+  if (error) throw error;
+  return ((data ?? []) as unknown as ItemCatalogoConsumo[]).map((i) => ({
+    ...i,
+    precio: i.precio == null ? null : num(i.precio),
+  }));
+}
+
+export async function agregarConsumo(p: {
+  eventoId: string;
+  tipo: TipoConsumo;
+  itemId?: string | null;
+  cantidad: number;
+  concepto?: string;
+  precio?: number | null;
+  motivo?: string;
+  ocurridoAt?: string;
+  notas?: string;
+}): Promise<void> {
+  const { error } = await supabase.rpc("fn_agregar_consumo", {
+    p_evento_id: p.eventoId,
+    p_tipo: p.tipo,
+    p_item_id: p.itemId ?? null,
+    p_cantidad: p.cantidad,
+    p_concepto: p.concepto ?? null,
+    p_precio: p.precio ?? null,
+    p_motivo: p.motivo ?? null,
+    p_ocurrido_at: p.ocurridoAt ?? null,
+    p_notas: p.notas ?? null,
+  });
+  if (error) throw error;
+}
+
+/** F1.4.4 · invitados adicionales: previa y registro. */
+export interface LineaInvitados {
+  plato_id: string;
+  nombre: string;
+  por_persona: number;
+  cantidad: number;
+  precio: number;
+  subtotal: number;
+}
+
+export async function previaInvitados(eventoId: string, invitados: number): Promise<LineaInvitados[]> {
+  const { data, error } = await supabase.rpc("fn_previa_invitados", { p_evento_id: eventoId, p_invitados: invitados });
+  if (error) throw error;
+  return ((data ?? []) as unknown as LineaInvitados[]).map((l) => ({
+    ...l,
+    por_persona: num(l.por_persona),
+    cantidad: num(l.cantidad),
+    precio: num(l.precio),
+    subtotal: num(l.subtotal),
+  }));
+}
+
+export async function agregarInvitados(eventoId: string, invitados: number, notas?: string): Promise<{ lineas: number; total: number }> {
+  const { data, error } = await supabase.rpc("fn_agregar_invitados", { p_evento_id: eventoId, p_invitados: invitados, p_notas: notas ?? null });
+  if (error) throw error;
+  return data as unknown as { lineas: number; total: number };
+}
+
+export interface CambioConsumo {
+  accion: "creado" | "editado" | "borrado";
+  at: string;
+  usuario: string | null;
+  concepto: string;
+}
+
+/** Bitácora: quién creó, editó o borró consumos del evento. */
+export async function historialConsumos(eventoId: string): Promise<CambioConsumo[]> {
+  const { data, error } = await supabase
+    .from("evento_cargos_log")
+    .select("accion, at, usuario, antes, despues")
+    .eq("evento_id", eventoId)
+    .order("at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return ((data ?? []) as Array<{ accion: CambioConsumo["accion"]; at: string; usuario: string | null; antes: { concepto?: string } | null; despues: { concepto?: string } | null }>).map((r) => ({
+    accion: r.accion,
+    at: r.at,
+    usuario: r.usuario,
+    concepto: r.despues?.concepto ?? r.antes?.concepto ?? "",
+  }));
+}
