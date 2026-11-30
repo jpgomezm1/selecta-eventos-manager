@@ -115,6 +115,28 @@ export interface FacturaInput {
   notas?: string | null;
 }
 
+export interface EventoFacturable {
+  id: string;
+  nombre_evento: string;
+  fecha_evento: string;
+}
+
+/** Eventos de un cliente (vía la cotización aprobada), para ligar la factura. */
+export async function listEventosDeCliente(clienteId: string): Promise<EventoFacturable[]> {
+  const { data, error } = await supabase
+    .from("eventos")
+    .select("id, nombre_evento, fecha_evento, cotizacion_versiones!inner(cotizaciones!inner(cliente_id))")
+    .eq("cotizacion_versiones.cotizaciones.cliente_id", clienteId)
+    .order("fecha_evento", { ascending: false })
+    .limit(30);
+  if (error) throw error;
+  return (data ?? []).map((e) => ({
+    id: e.id as string,
+    nombre_evento: e.nombre_evento as string,
+    fecha_evento: e.fecha_evento as string,
+  }));
+}
+
 export async function crearFactura(input: FacturaInput): Promise<string> {
   const { data, error } = await supabase
     .from("facturas_venta")

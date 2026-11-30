@@ -14,7 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { crearFactura } from "@/integrations/supabase/apiCartera";
+import { crearFactura, listEventosDeCliente } from "@/integrations/supabase/apiCartera";
+import { getReporteFacturacion } from "@/integrations/supabase/apiFacturacionEvento";
 import { listClientes } from "@/integrations/supabase/apiClientes";
 import type { EmpresaEmisora } from "@/types/cartera";
 import { hoyISO, money } from "./formato";
@@ -45,6 +46,7 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
   const [diasCredito, setDiasCredito] = useState("30");
   const [valor, setValor] = useState("");
   const [notas, setNotas] = useState("");
+  const [eventoId, setEventoId] = useState("");
 
   const { data: clientes = [] } = useQuery({
     queryKey: ["clientes"],
@@ -66,6 +68,19 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
   }, [clientes, buscaCliente]);
 
   const elegido = clientes.find((c) => c.id === clienteId);
+
+  // F0.2.12: la factura se liga al evento para que el cierre marque "Factura
+  // emitida" y la cartera se pueda leer por evento.
+  const { data: eventosCliente = [] } = useQuery({
+    queryKey: ["eventos-cliente", clienteId],
+    queryFn: () => listEventosDeCliente(clienteId),
+    enabled: abierto && Boolean(clienteId),
+  });
+  const { data: reporteEvento } = useQuery({
+    queryKey: ["reporte-facturacion", eventoId],
+    queryFn: () => getReporteFacturacion(eventoId),
+    enabled: abierto && Boolean(eventoId),
+  });
   const monto = Number(valor) || 0;
   const dias = Number(diasCredito) || 0;
 
@@ -87,6 +102,7 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
         fecha_emision: fecha,
         dias_credito: dias,
         valor_total: monto,
+        evento_id: eventoId || null,
         notas: notas.trim() || null,
       }),
     onSuccess: () => {
@@ -98,6 +114,7 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
       setNotas("");
       setClienteId("");
       setBuscaCliente("");
+      setEventoId("");
       onClose();
     },
     onError: (e: Error) => {
@@ -189,6 +206,39 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
             </>
           )}
         </div>
+
+        {clienteId && (
+          <div>
+            <Label htmlFor="factura-evento" className="text-xs text-muted-foreground">
+              Evento (opcional)
+            </Label>
+            <select
+              id="factura-evento"
+              value={eventoId}
+              onChange={(e) => setEventoId(e.target.value)}
+              className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+            >
+              <option value="">Sin evento asociado</option>
+              {eventosCliente.map((ev) => (
+                <option key={ev.id} value={ev.id}>
+                  {ev.nombre_evento} · {ev.fecha_evento}
+                </option>
+              ))}
+            </select>
+            {reporteEvento && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Total a facturar según el cierre del evento:{" "}
+                <button
+                  type="button"
+                  className="font-semibold text-primary underline-offset-2 hover:underline"
+                  onClick={() => setValor(String(Math.round(reporteEvento.total_a_facturar)))}
+                >
+                  {money(reporteEvento.total_a_facturar)} (usar)
+                </button>
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div>

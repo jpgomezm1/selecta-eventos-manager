@@ -2259,6 +2259,10 @@ export type Database = {
         Args: { p_movimiento_id: string }
         Returns: undefined
       }
+      fn_marcar_orden_comprada: {
+        Args: { p_orden_id: string }
+        Returns: string
+      }
       fn_menaje_disponible: {
         Args: { _fin: string; _inicio: string }
         Returns: {
@@ -2282,6 +2286,10 @@ export type Database = {
       fn_set_proveedor_principal: {
         Args: { p_ingrediente_id: string; p_proveedor_id: string }
         Returns: undefined
+      }
+      fn_total_version: {
+        Args: { p_version_id: string }
+        Returns: number
       }
       fn_update_version_cotizacion_atomic: {
         Args: { p_payload: Json }

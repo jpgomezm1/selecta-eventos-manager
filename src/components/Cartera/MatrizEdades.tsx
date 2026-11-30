@@ -98,7 +98,7 @@ export default function MatrizEdades({ resumen }: Props) {
               <TableHead>Cliente</TableHead>
               <TableHead className="text-right">Total</TableHead>
               <TableHead className="text-right">Corriente</TableHead>
-              <TableHead className="text-right">31–60</TableHead>
+              <TableHead className="text-right">Hasta 60</TableHead>
               <TableHead className="text-right">61–90</TableHead>
               <TableHead className="text-right">&gt; 90</TableHead>
               <TableHead className="text-right">% vencido</TableHead>
