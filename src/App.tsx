@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { mensajeError } from "@/lib/errores";
 import { toast as sonnerToast } from "sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -7,33 +8,34 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider, QueryCache } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
-import { AppLayout } from "@/components/Layout/AppLayout";
+// El layout interno no se descarga en la propuesta pública (F0.7.18).
+const AppLayout = lazy(() => import("@/components/Layout/AppLayout").then((m) => ({ default: m.AppLayout })));
 import type { UserRole } from "@/types/roles";
-import Dashboard from "./pages/Dashboard";
-import Personal from "./pages/Personal";
-import PersonalDetalle from "./pages/PersonalDetalle";
-import Eventos from "./pages/Eventos";
-import Auth from "./pages/Auth";
-import NotFound from "./pages/NotFound";
-import Cotizador from "./pages/Cotizador";
-import CotizacionesListPage from "./pages/Cotizaciones";
-import CotizacionEditorPage from "./pages/CotizacionEditor";
-import VersionEditorWizard from "./pages/VersionEditorWizard";
-import EventoDetallePage from "./pages/EventoDetalle";
-import BodegaPage from "./pages/Bodega"; // ⬅️ NUEVO
-import RecetarioPage from "./pages/Recetario";
-import CocinaProduccionPage from "./pages/CocinaProduccion";
-import InventarioPage from "./pages/Inventario";
-import ClientesPage from "./pages/Clientes";
-import CarteraPage from "./pages/Cartera";
-import CotizacionPublica from "./pages/CotizacionPublica";
-import CargaDatos from "./pages/CargaDatos";
-import CargaEditor from "./pages/CargaEditor";
-import CatalogosPage from "./pages/Catalogos";
-import PipelinePage from "./pages/Pipeline";
-import TransportePage from "./pages/Transporte";
-import UsuariosPage from "./pages/Usuarios";
-import SinAcceso from "./pages/SinAcceso";
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Personal = lazy(() => import("./pages/Personal"));
+const PersonalDetalle = lazy(() => import("./pages/PersonalDetalle"));
+const Eventos = lazy(() => import("./pages/Eventos"));
+const Auth = lazy(() => import("./pages/Auth"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Cotizador = lazy(() => import("./pages/Cotizador"));
+const CotizacionesListPage = lazy(() => import("./pages/Cotizaciones"));
+const CotizacionEditorPage = lazy(() => import("./pages/CotizacionEditor"));
+const VersionEditorWizard = lazy(() => import("./pages/VersionEditorWizard"));
+const EventoDetallePage = lazy(() => import("./pages/EventoDetalle"));
+const BodegaPage = lazy(() => import("./pages/Bodega"));
+const RecetarioPage = lazy(() => import("./pages/Recetario"));
+const CocinaProduccionPage = lazy(() => import("./pages/CocinaProduccion"));
+const InventarioPage = lazy(() => import("./pages/Inventario"));
+const ClientesPage = lazy(() => import("./pages/Clientes"));
+const CarteraPage = lazy(() => import("./pages/Cartera"));
+const CotizacionPublica = lazy(() => import("./pages/CotizacionPublica"));
+const CargaDatos = lazy(() => import("./pages/CargaDatos"));
+const CargaEditor = lazy(() => import("./pages/CargaEditor"));
+const CatalogosPage = lazy(() => import("./pages/Catalogos"));
+const PipelinePage = lazy(() => import("./pages/Pipeline"));
+const TransportePage = lazy(() => import("./pages/Transporte"));
+const UsuariosPage = lazy(() => import("./pages/Usuarios"));
+const SinAcceso = lazy(() => import("./pages/SinAcceso"));
 
 // F0.7.20 · 30 s de datos frescos: navegar entre pantallas no recarga todo.
 // Al volver a la ventana sí se recarga lo viejo (varias personas editan a la vez),
@@ -107,7 +109,14 @@ const App = () => (
       <Sonner />
       <AuthProvider>
         <BrowserRouter>
-          <Routes>
+          <Suspense
+              fallback={
+                <div className="flex h-[100dvh] items-center justify-center bg-paper">
+                  <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary" />
+                </div>
+              }
+            >
+            <Routes>
             <Route path="/auth" element={<Auth />} />
             <Route path="/compartido/:token" element={<CotizacionPublica />} />
             {/* Públicas a propósito: se le mandan al cliente para que complete
@@ -315,6 +324,7 @@ const App = () => (
 
             <Route path="*" element={<NotFound />} />
           </Routes>
+            </Suspense>
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>
