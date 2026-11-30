@@ -466,14 +466,20 @@ export default function CotizacionesListPage() {
                         </span>
                       </div>
 
-                      {c.created_at && (
-                        <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                          <Calendar className="h-4 w-4 text-muted-foreground/60" strokeWidth={1.5} />
-                          <span className="font-mono text-sm tabular-nums text-foreground/85">
-                            {new Date(c.created_at).toLocaleDateString("es-CO")}
+                      {/* F0.2.22 · la fecha que importa es la del evento, no la de creación */}
+                      <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                        <Calendar className="h-4 w-4 text-muted-foreground/60" strokeWidth={1.5} />
+                        {c.fecha_evento_estimada ? (
+                          <span className="text-foreground/85">
+                            Evento{" "}
+                            <span className="font-mono tabular-nums">
+                              {new Date(`${c.fecha_evento_estimada}T12:00:00`).toLocaleDateString("es-CO")}
+                            </span>
                           </span>
-                        </div>
-                      )}
+                        ) : (
+                          <span>Sin fecha de evento</span>
+                        )}
+                      </div>
                     </div>
 
                     {/* Total */}

@@ -111,7 +111,15 @@ export default function CierreEventoPanel({ eventoId }: Props) {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Card className="p-4">
           <p className="kicker mb-1 text-muted-foreground">Cotizado al cliente</p>
-          <p className="text-xl font-semibold tabular-nums">{money(r.cotizado)}</p>
+          <p className="text-xl font-semibold tabular-nums">
+            {money(r.cotizado - r.menaje_no_despachado)}
+          </p>
+          {r.menaje_no_despachado > 0 && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {money(r.cotizado)} − {money(r.menaje_no_despachado)} de menaje que no salió (
+              {r.menaje_no_despachado_items.map((m) => `${m.no_despachado} ${m.nombre}`).join(", ")})
+            </p>
+          )}
         </Card>
         <Card className="p-4">
           <p className="kicker mb-1 text-muted-foreground">Consumos adicionales</p>

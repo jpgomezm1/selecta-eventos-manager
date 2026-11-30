@@ -229,9 +229,23 @@ export async function movimientoCreate(
   payload: Omit<MenajeMovimiento, "id" | "created_at" | "updated_at">,
   items: Array<{ menaje_id: string; cantidad: number; merma?: number; nota?: string }>
 ) {
+  // F0.2.5 · Un solo camino para devolver menaje de un evento: la reserva
+  // (Bodega → Calendario → reserva), que registra devuelto, merma, faltante y
+  // causa y descuenta el inventario. Un ingreso manual desde una orden de
+  // salida no descontaba la merma si se creaba ya confirmado.
+  if (payload.tipo === "ingreso" && (payload.reserva_id || payload.evento_id)) {
+    throw new Error(
+      "La devolución de un evento se registra desde la reserva (Bodega → Calendario → abrir la reserva → Registrar devolución), donde se cuentan lo roto y lo perdido."
+    );
+  }
+
+  // Se crea siempre en borrador y, si se pidió confirmado, se confirma después
+  // de insertar los ítems: el trigger apply_merma_on_confirm corre en el UPDATE
+  // y así descuenta la merma exactamente una vez.
+  const estadoFinal = payload.estado;
   const { data: mov, error } = await supabase
     .from("menaje_movimientos")
-    .insert(payload)
+    .insert({ ...payload, estado: estadoFinal === "confirmado" ? "borrador" : estadoFinal })
     .select("*")
     .single();
   // Una reserva admite una sola salida y una sola devolución (índice
@@ -257,6 +271,9 @@ export async function movimientoCreate(
     }));
     const { error: e2 } = await supabase.from("menaje_mov_items").insert(rows);
     if (e2) throw e2;
+  }
+  if (estadoFinal === "confirmado") {
+    return movimientoUpdate((mov as MenajeMovimiento).id, { estado: "confirmado" });
   }
   return mov as MenajeMovimiento;
 }

@@ -211,9 +211,11 @@ export function PlatosSelector({
                 onClick={() => onAdd(plato)}
                 className="w-full"
                 size="sm"
+                disabled={!(precio > 0)}
+                title={precio > 0 ? undefined : "Este plato no tiene precio. Ponle precio en el Recetario antes de cotizarlo."}
               >
                 <Plus className="h-4 w-4 mr-1" strokeWidth={1.75} />
-                Añadir
+                {precio > 0 ? "Añadir" : "Sin precio"}
               </Button>
             )}
           </div>
@@ -318,9 +320,14 @@ export function PlatosSelector({
                   </Button>
                 </>
               ) : (
-                <Button onClick={() => onAdd(plato)} size="sm">
+                <Button
+                  onClick={() => onAdd(plato)}
+                  size="sm"
+                  disabled={!(precio > 0)}
+                  title={precio > 0 ? undefined : "Este plato no tiene precio. Ponle precio en el Recetario antes de cotizarlo."}
+                >
                   <Plus className="h-4 w-4 mr-1" strokeWidth={1.75} />
-                  Añadir
+                  {precio > 0 ? "Añadir" : "Sin precio"}
                 </Button>
               )}
             </div>

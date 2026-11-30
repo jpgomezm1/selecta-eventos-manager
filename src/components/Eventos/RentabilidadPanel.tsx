@@ -46,6 +46,7 @@ const SEMAFORO_STYLE = {
   verde: "border-primary/30 bg-primary/10 text-primary",
   amarillo: "border-warning/40 bg-warning/10 text-warning",
   rojo: "border-destructive/30 bg-destructive/10 text-destructive",
+  parcial: "border-warning/40 bg-warning/10 text-warning",
   "sin-datos": "border-border bg-muted/40 text-muted-foreground",
 } as const;
 
@@ -53,6 +54,7 @@ const SEMAFORO_TEXTO = {
   verde: `Margen saludable (≥ ${UMBRAL_MARGEN_VERDE}%)`,
   amarillo: `Aceptable — hay espacio para optimizar costos (≥ ${UMBRAL_MARGEN_AMARILLO}%)`,
   rojo: `Margen bajo (< ${UMBRAL_MARGEN_AMARILLO}%) — revisar antes de confirmar`,
+  parcial: "Margen parcial: faltan costos por cargar, el real será menor",
   "sin-datos": "Faltan costos para calcular el margen",
 } as const;
 
@@ -94,6 +96,8 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       imprevistoPct: data.imprevistoPct,
       totalCotizado: data.totalCotizado,
       precioLugar: data.precioLugar,
+      consumosAdicionales: data.consumosAdicionales,
+      personalSinLiquidar: data.pagosPersonal.filter((p) => p.pago_calculado == null).length,
     });
   }, [data, platoIngredientes]);
 
@@ -221,6 +225,20 @@ export default function RentabilidadPanel({ eventoId }: Props) {
         </div>
       )}
 
+      {rent.costosFaltantes.length > 0 && (
+        <div className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
+          <div>
+            <span className="font-medium">Faltan costos por cargar:</span>
+            <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+              {rent.costosFaltantes.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
       {rent.ingresoSinCotizacion && (
         <div className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
@@ -273,8 +291,17 @@ export default function RentabilidadPanel({ eventoId }: Props) {
               </div>
             )}
 
+            {rent.ingresos.consumos > 0 && (
+              <div className="flex justify-between border-b border-border pb-2">
+                <dt className="text-muted-foreground">
+                  Consumos adicionales <span className="text-xs">· durante el evento</span>
+                </dt>
+                <dd className="tabular-nums">{fmt(rent.ingresos.consumos)}</dd>
+              </div>
+            )}
+
             <div className="flex justify-between pt-1 font-medium">
-              <dt>Total cotizado</dt>
+              <dt>{rent.ingresos.consumos > 0 ? "Total a cobrar" : "Total cotizado"}</dt>
               <dd className="tabular-nums">{fmt(rent.ingresos.total)}</dd>
             </div>
           </dl>

@@ -99,7 +99,7 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
   };
 
   const anchoBloque = (pageWidth - 30 - 12) / 4;
-  bloque('Cotizado', formatCurrency(r.cotizado), 15, anchoBloque);
+  bloque('Cotizado', formatCurrency(r.cotizado - r.menaje_no_despachado), 15, anchoBloque);
   bloque('Consumos extra', formatCurrency(r.consumos_adicionales),
          15 + anchoBloque + 4, anchoBloque);
   bloque('Menaje perdido', formatCurrency(r.menaje_perdido),
@@ -112,6 +112,11 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
   // Un reporte incompleto que no lo dice es peor que no tener reporte: se
   // factura de menos y nadie se entera.
   const avisos: string[] = [];
+  if (r.menaje_no_despachado > 0)
+    avisos.push(
+      `Cotizado ${formatCurrency(r.cotizado)} menos ${formatCurrency(r.menaje_no_despachado)} de menaje que no salió de bodega (` +
+        r.menaje_no_despachado_items.map((m) => `${m.no_despachado} ${m.nombre}`).join(', ') + ').'
+    );
   if (!r.estado.hubo_despacho) avisos.push('No hay despacho de menaje registrado para este evento.');
   if (r.estado.hubo_despacho && !r.estado.hubo_devolucion)
     avisos.push('El menaje todavía no se ha devuelto: las pérdidas pueden cambiar.');
