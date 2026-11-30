@@ -1595,6 +1595,13 @@ export type Database = {
       }
       menaje_catalogo: {
         Row: {
+          tipo_bodega: string
+          embalaje_nombre: string | null
+          unidades_por_embalaje: number | null
+          volumen_embalaje_m3: number | null
+          peso_embalaje_kg: number | null
+          ubicacion_bodega: string | null
+          dias_lavado: number | null
           activo: boolean
           categoria: string
           costo_reposicion: number
@@ -1606,6 +1613,13 @@ export type Database = {
           unidad: string
         }
         Insert: {
+          tipo_bodega?: string
+          embalaje_nombre?: string | null
+          unidades_por_embalaje?: number | null
+          volumen_embalaje_m3?: number | null
+          peso_embalaje_kg?: number | null
+          ubicacion_bodega?: string | null
+          dias_lavado?: number | null
           activo?: boolean
           categoria: string
           costo_reposicion?: number
@@ -1617,6 +1631,13 @@ export type Database = {
           unidad: string
         }
         Update: {
+          tipo_bodega?: string
+          embalaje_nombre?: string | null
+          unidades_por_embalaje?: number | null
+          volumen_embalaje_m3?: number | null
+          peso_embalaje_kg?: number | null
+          ubicacion_bodega?: string | null
+          dias_lavado?: number | null
           activo?: boolean
           categoria?: string
           costo_reposicion?: number

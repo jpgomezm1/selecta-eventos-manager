@@ -1,3 +1,13 @@
+export type TipoBodega = "menaje" | "mobiliario" | "decoracion" | "equipo_cocina" | "equipo_electrico";
+
+export const TIPOS_BODEGA: Array<{ value: TipoBodega; label: string }> = [
+  { value: "menaje", label: "Menaje" },
+  { value: "mobiliario", label: "Mobiliario" },
+  { value: "decoracion", label: "Decoración" },
+  { value: "equipo_cocina", label: "Equipo de cocina" },
+  { value: "equipo_electrico", label: "Equipo eléctrico" },
+];
+
 export type MenajeCatalogo = {
     id: string;
     created_at?: string;
@@ -14,6 +24,15 @@ export type MenajeCatalogo = {
      */
     costo_reposicion: number;
     activo: boolean;
+    /** F1.3.1 · ficha de bodega */
+    tipo_bodega?: TipoBodega;
+    embalaje_nombre?: string | null;
+    unidades_por_embalaje?: number | null;
+    volumen_embalaje_m3?: number | null;
+    peso_embalaje_kg?: number | null;
+    ubicacion_bodega?: string | null;
+    /** null = parámetro lavado_horas */
+    dias_lavado?: number | null;
   };
   
   export type MenajeDisponible = {

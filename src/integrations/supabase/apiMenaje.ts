@@ -1,3 +1,4 @@
+import type { TipoBodega } from "@/types/menaje";
 import { supabase } from "@/integrations/supabase/client";
 import type {
   MenajeCatalogo,
@@ -33,6 +34,7 @@ export async function menajeCatalogoList(): Promise<MenajeCatalogo[]> {
     stock_total: Number(d.stock_total),
     precio_alquiler: Number(d.precio_alquiler ?? 0),
     costo_reposicion: Number(d.costo_reposicion ?? 0),
+    tipo_bodega: (d.tipo_bodega ?? "menaje") as TipoBodega,
   }));
 }
 
