@@ -88,7 +88,7 @@ export default function CotizacionEditorPage() {
     onSuccess: async () => {
       toast({
         title: "Cotización aprobada",
-        description: "Se creó el evento automáticamente a partir de la versión seleccionada.",
+        description: "Se creó el evento a partir de la opción aprobada.",
       });
       setApprovalDialogOpen(false);
       setApprovalVersionId(null);
@@ -144,7 +144,7 @@ export default function CotizacionEditorPage() {
     onSuccess: (result) => {
       toast({
         title: "Nueva opción creada",
-        description: "Se agregó una nueva versión lista para personalizar.",
+        description: "Se agregó una nueva opción lista para personalizar.",
       });
       qc.invalidateQueries({ queryKey: ["cotizacion", id] });
       nav(`/cotizaciones/${id}/editar/${result.id}`);
@@ -208,7 +208,7 @@ export default function CotizacionEditorPage() {
     mutationFn: (versionId: string) => deleteVersionCotizacion(versionId),
     onSuccess: () => {
       toast({
-        title: "Versión eliminada",
+        title: "Opción eliminada",
         description: "La opción ha sido eliminada exitosamente.",
       });
       qc.invalidateQueries({ queryKey: ["cotizacion", id] });
@@ -457,7 +457,7 @@ export default function CotizacionEditorPage() {
                             )}
                             <p className="kicker text-muted-foreground mt-0.5">
                               {v.is_definitiva
-                                ? "Versión aprobada"
+                                ? "Opción aprobada"
                                 : "En proceso de revisión"}
                             </p>
                           </div>
@@ -757,7 +757,7 @@ export default function CotizacionEditorPage() {
       <AlertDialog open={!!versionToDelete} onOpenChange={(o) => !o && setVersionToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Eliminar versión</AlertDialogTitle>
+            <AlertDialogTitle>Eliminar opción</AlertDialogTitle>
             <AlertDialogDescription>
               Se eliminará la versión "{versionToDelete?.nombre}" y todos sus items. Esta acción no se puede deshacer.
             </AlertDialogDescription>

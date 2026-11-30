@@ -66,7 +66,7 @@ export function AnaliticaComerciales({ cotizaciones }: Props) {
               <TableHead className="text-right">Cotizaciones</TableHead>
               <TableHead className="text-right">Ganadas</TableHead>
               <TableHead className="text-right">Perdidas</TableHead>
-              <TableHead className="text-right">Win rate</TableHead>
+              <TableHead className="text-right">Tasa de cierre</TableHead>
               <TableHead className="text-right">Valor ganado</TableHead>
               <TableHead className="text-right">Días a enviar</TableHead>
               <TableHead className="text-right">Días a cerrar</TableHead>

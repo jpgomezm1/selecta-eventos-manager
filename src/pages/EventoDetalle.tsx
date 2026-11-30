@@ -221,7 +221,7 @@ export default function EventoDetallePage() {
         </div>
 
         <div className="text-right">
-          <div className="kicker mb-2">Presupuesto estimado</div>
+          <div className="kicker mb-2">Valor cotizado</div>
           <div className="font-serif text-[34px] leading-none tracking-[-0.025em] tabular-nums text-foreground md:text-[42px]">
             ${totalRequerimiento.toLocaleString("es-CO")}
           </div>

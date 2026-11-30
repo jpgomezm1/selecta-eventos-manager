@@ -92,7 +92,7 @@ export default function PipelinePage() {
       {/* Header */}
       <PageHeader
         kicker="Operación"
-        title="Pipeline"
+        title="Embudo comercial"
         accent="de ventas"
         description="Seguimiento del embudo de cotizaciones — del primer contacto al cierre."
       />
