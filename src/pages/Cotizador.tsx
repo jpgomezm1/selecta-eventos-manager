@@ -1,3 +1,4 @@
+import { leerBorrador, guardarBorrador, borrarBorrador, type BorradorCotizador } from "@/lib/borradorCotizador";
 import { listComerciales } from "@/integrations/supabase/apiUsuarios";
 import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
@@ -166,6 +167,56 @@ export default function Cotizador() {
     },
   ]);
   const [activeKey, setActiveKey] = useState(opciones[0].key);
+
+  // ── F0.7.11 · borrador local: un clic fuera no pierde la cotización ──────
+  const valoresForm = watch();
+  const tieneContenido =
+    !!valoresForm.nombre_cotizacion?.trim() ||
+    opciones.some((o) => o.items.platos.length + o.items.personal.length + o.items.transportes.length + (o.items.menaje?.length ?? 0) > 0);
+  const [borradorPendiente, setBorradorPendiente] = useState<BorradorCotizador | null>(() => leerBorrador());
+  useEffect(() => {
+    if (borradorPendiente || !tieneContenido) return; // no pisar un borrador por decidir
+    const t = setTimeout(
+      () =>
+        guardarBorrador({
+          ts: Date.now(),
+          valores: valoresForm,
+          opciones,
+          activeKey,
+          selectedCliente,
+          selectedContacto,
+          lugares,
+          currentStep,
+        }),
+      800
+    );
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(valoresForm), opciones, activeKey, selectedCliente, selectedContacto, lugares, currentStep, borradorPendiente]);
+  useEffect(() => {
+    if (!tieneContenido) return;
+    const aviso = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", aviso);
+    return () => window.removeEventListener("beforeunload", aviso);
+  }, [tieneContenido]);
+  const recuperarBorrador = () => {
+    const b = borradorPendiente!;
+    reset(b.valores as FormValues);
+    setOpciones(b.opciones as OpcionState[]);
+    setActiveKey(b.activeKey);
+    setSelectedCliente(b.selectedCliente as Cliente | null);
+    setSelectedContacto(b.selectedContacto as ContactoCliente | null);
+    setLugares(b.lugares as LugarOption[]);
+    setCurrentStep(b.currentStep);
+    setBorradorPendiente(null);
+  };
+  const descartarBorrador = () => {
+    borrarBorrador();
+    setBorradorPendiente(null);
+  };
   const [editingOption, setEditingOption] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
 
@@ -469,6 +520,7 @@ export default function Cotizador() {
       return res;
     },
     onSuccess: (res) => {
+      borrarBorrador();
       toast({
         title: "¡Cotización creada exitosamente!",
         description: `"${nombreCotizacion}" se guardó con todas sus opciones.`,
@@ -785,6 +837,21 @@ export default function Cotizador() {
 
   return (
     <div className="pb-28 space-y-6">
+      {borradorPendiente && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+          <span className="flex-1">
+            Tienes una cotización sin guardar
+            {borradorPendiente.valores?.nombre_cotizacion ? ` ("${borradorPendiente.valores.nombre_cotizacion}")` : ""} de{" "}
+            {new Date(borradorPendiente.ts).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}.
+          </span>
+          <Button size="sm" onClick={recuperarBorrador}>
+            Recuperar
+          </Button>
+          <Button size="sm" variant="outline" onClick={descartarBorrador}>
+            Descartar
+          </Button>
+        </div>
+      )}
       {/* Header */}
       <div className="mb-6">
         <span className="kicker text-muted-foreground">Cotizador</span>

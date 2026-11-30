@@ -1,3 +1,5 @@
+import { mensajeError } from "@/lib/errores";
+import { EstadoError } from "@/components/EstadoError";
 import { hasAnyRole } from "@/types/roles";
 import { useState, useEffect } from "react";
 import { AlertTriangle, Clock, Info, CheckCircle, X, ShieldCheck } from "lucide-react";
@@ -32,6 +34,7 @@ export function AlertasPanel() {
   const canSeeOpsAlerts = hasAnyRole(roles, ["admin", "bodega", "logistica", "personal"]);
   const [alertas, setAlertas] = useState<Alerta[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<unknown>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -166,20 +169,35 @@ export function AlertasPanel() {
         accion: "revisar-eventos",
       });
 
-      setAlertas(alertasGeneradas);
+      // F0.2.23 · las que esta persona ya marcó como vistas (vigentes 7 días)
+      const desde = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+      const { data: vistas } = await supabase.from("alertas_vistas").select("alerta_id").gte("vista_at", desde);
+      const ocultas = new Set((vistas ?? []).map((v) => v.alerta_id));
+      setErrorCarga(null);
+      setAlertas(alertasGeneradas.filter((a) => !ocultas.has(a.id)));
     } catch (error) {
-      console.error("Error generando alertas:", error);
+      // F0.7.10 · un fallo no se muestra como "Todo en orden"
+      setErrorCarga(error);
     } finally {
       setLoading(false);
     }
   };
 
+  const guardarVistas = async (ids: string[]) => {
+    const { error } = await supabase
+      .from("alertas_vistas")
+      .upsert(ids.map((alerta_id) => ({ alerta_id, vista_at: new Date().toISOString() })), { onConflict: "user_id,alerta_id" });
+    if (error) toast({ title: "No se pudo guardar", description: mensajeError(error), variant: "destructive" });
+  };
+
   const marcarComoVisto = (alertaId: string) => {
     setAlertas((prev) => prev.filter((a) => a.id !== alertaId));
+    guardarVistas([alertaId]);
     toast({ title: "Alerta marcada como vista" });
   };
 
   const marcarTodas = () => {
+    guardarVistas(alertas.map((a) => a.id));
     setAlertas([]);
     toast({ title: "Panel de alertas limpiado" });
   };
@@ -209,7 +227,7 @@ export function AlertasPanel() {
         kicker="Alertas"
         title="Pendientes"
         description={
-          alertas.length === 0 ? "Todo en orden" : `${alertas.length} requieren atención`
+          errorCarga ? "No se pudieron revisar" : alertas.length === 0 ? "Todo en orden" : `${alertas.length} requieren atención`
         }
         actions={
           alertas.length > 0 ? (
@@ -227,7 +245,9 @@ export function AlertasPanel() {
       />
 
       <div className="mt-6">
-        {alertas.length === 0 ? (
+        {errorCarga ? (
+          <EstadoError error={errorCarga} onRetry={() => { setLoading(true); generarAlertas(); }} titulo="No se pudieron revisar las alertas" />
+        ) : alertas.length === 0 ? (
           <EmptyState />
         ) : (
           <div className="space-y-6">

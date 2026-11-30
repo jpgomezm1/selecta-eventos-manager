@@ -2477,6 +2477,24 @@ export type Database = {
         }
         Relationships: []
       }
+      alertas_vistas: {
+        Row: {
+          user_id: string
+          alerta_id: string
+          vista_at: string
+        }
+        Insert: {
+          user_id?: string
+          alerta_id: string
+          vista_at?: string
+        }
+        Update: {
+          user_id?: string
+          alerta_id?: string
+          vista_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
