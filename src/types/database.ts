@@ -25,6 +25,8 @@ export interface Evento {
   fecha_evento: string;
   descripcion?: string;
   estado_liquidacion?: 'pendiente' | 'liquidado';
+  /** F0.5.1 · estado operativo (tentativo, confirmado… cancelado). */
+  estado?: string;
   fecha_liquidacion?: string;
   created_at: string;
   updated_at: string;

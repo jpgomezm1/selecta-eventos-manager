@@ -55,6 +55,7 @@ export async function getProduccionPorRango(
   const { data: eventos, error: eErr } = await supabase
     .from("eventos")
     .select("id, nombre_evento, ubicacion, fecha_evento, descripcion")
+    .neq("estado", "cancelado") // F0.5.8
     .gte("fecha_evento", fechaInicio)
     .lte("fecha_evento", fechaFin)
     .order("fecha_evento", { ascending: true });

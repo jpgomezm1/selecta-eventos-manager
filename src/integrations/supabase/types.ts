@@ -1226,6 +1226,14 @@ export type Database = {
       }
       eventos: {
         Row: {
+          alcance: string | null
+          empresa_emisora_id: string | null
+          estado: string
+          hora_fin: string | null
+          hora_inicio: string | null
+          hora_montaje_inicio: string | null
+          lugar_pagado_por_cliente: boolean
+          tipo_evento: string | null
           encargado_id: string | null
           cotizacion_version_id: string | null
           created_at: string | null
@@ -1240,6 +1248,14 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          alcance?: string | null
+          empresa_emisora_id?: string | null
+          estado?: string
+          hora_fin?: string | null
+          hora_inicio?: string | null
+          hora_montaje_inicio?: string | null
+          lugar_pagado_por_cliente?: boolean
+          tipo_evento?: string | null
           encargado_id?: string | null
           cotizacion_version_id?: string | null
           created_at?: string | null
@@ -1254,6 +1270,14 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          alcance?: string | null
+          empresa_emisora_id?: string | null
+          estado?: string
+          hora_fin?: string | null
+          hora_inicio?: string | null
+          hora_montaje_inicio?: string | null
+          lugar_pagado_por_cliente?: boolean
+          tipo_evento?: string | null
           encargado_id?: string | null
           cotizacion_version_id?: string | null
           created_at?: string | null
@@ -2412,6 +2436,10 @@ export type Database = {
           p_ubicacion: string
         }
         Returns: string
+      }
+      fn_cambiar_estado_evento: {
+        Args: { p_evento_id: string; p_nuevo: string; p_motivo?: string }
+        Returns: undefined
       }
       fn_comerciales: {
         Args: never

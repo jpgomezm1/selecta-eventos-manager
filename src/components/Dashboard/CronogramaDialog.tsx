@@ -60,6 +60,7 @@ export function CronogramaDialog({ isOpen, onClose }: CronogramaDialogProps) {
             personal!inner(id, nombre_completo)
           )
         `)
+        .neq("estado", "cancelado") // F0.5.8
         .gte("fecha_evento", fechaDesde.toISOString().split('T')[0])
         .lte("fecha_evento", fechaHasta.toISOString().split('T')[0]);
 
@@ -123,6 +124,7 @@ export function CronogramaDialog({ isOpen, onClose }: CronogramaDialogProps) {
             personal_id
           )
         `)
+        .neq("estado", "cancelado") // F0.5.8
         .eq("evento_personal.personal_id", empleadoSeleccionado)
         .gte("fecha_evento", fechaDesde.toISOString().split('T')[0])
         .lte("fecha_evento", fechaHasta.toISOString().split('T')[0])

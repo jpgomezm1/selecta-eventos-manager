@@ -1,3 +1,4 @@
+import { ESTADO_EVENTO_TONO } from "@/lib/estadosEvento";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Calendar, MapPin, Users, DollarSign, Grid3X3, CalendarDays, Search, Eye, ChevronLeft, ChevronRight } from "lucide-react";
 import { format, parse, startOfWeek, getDay } from "date-fns";
@@ -454,9 +455,19 @@ export default function EventosPage() {
                             </p>
                           </div>
                           <div className="ml-2 flex gap-1.5">
-                            <Badge variant="outline" className={`font-normal ${variant}`}>
-                              {status}
-                            </Badge>
+                            {evento.estado === "cancelado" ? (
+                              <Badge variant="outline" className={`font-normal ${ESTADO_EVENTO_TONO.cancelado}`}>
+                                Cancelado
+                              </Badge>
+                            ) : evento.estado === "tentativo" ? (
+                              <Badge variant="outline" className={`font-normal ${ESTADO_EVENTO_TONO.tentativo}`}>
+                                Tentativo
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className={`font-normal ${variant}`}>
+                                {status}
+                              </Badge>
+                            )}
                             {evento.estado_liquidacion === "liquidado" && (
                               <Badge
                                 variant="outline"

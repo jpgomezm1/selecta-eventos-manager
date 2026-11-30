@@ -1,3 +1,5 @@
+import { EstadoEventoAcciones } from "@/components/Eventos/EstadoEventoAcciones";
+import type { EstadoEvento } from "@/lib/estadosEvento";
 import { useCan } from "@/hooks/useCan";
 import { useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
@@ -44,6 +46,10 @@ type EventoHead = {
   estado_liquidacion: "pendiente" | "liquidado";
   cotizacion_version_id: string | null;
   comercial_encargado?: string | null;
+  estado?: string;
+  hora_inicio?: string | null;
+  hora_fin?: string | null;
+  hora_montaje_inicio?: string | null;
 };
 
 async function getEventoHead(id: string): Promise<EventoHead> {
@@ -199,7 +205,13 @@ export default function EventoDetallePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <StatusPill tone={eventStatus.tone}>{eventStatus.label}</StatusPill>
+            <EstadoEventoAcciones
+              eventoId={head.id}
+              estado={(head.estado ?? "confirmado") as EstadoEvento}
+              horaInicio={head.hora_inicio}
+              horaFin={head.hora_fin}
+              horaMontaje={head.hora_montaje_inicio}
+            />
             <StatusPill tone={head.estado_liquidacion === "liquidado" ? "primary" : "warning"}>
               {head.estado_liquidacion === "liquidado" ? "Liquidado" : "Pendiente de liquidar"}
             </StatusPill>

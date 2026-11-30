@@ -65,6 +65,7 @@ export function AccionesRapidas() {
         const { data: eventosSinPersonal } = await supabase
           .from("eventos")
           .select(`id, evento_personal(id)`)
+          .neq("estado", "cancelado") // F0.5.8
           .gte("fecha_evento", new Date().toISOString().split("T")[0])
           .lte(
             "fecha_evento",
@@ -81,6 +82,7 @@ export function AccionesRapidas() {
         const { data: eventosProximos } = await supabase
           .from("eventos")
           .select("id")
+          .neq("estado", "cancelado") // F0.5.8
           .gte("fecha_evento", new Date().toISOString().split("T")[0]);
 
         if (cancelled) return;

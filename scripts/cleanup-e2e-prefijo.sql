@@ -51,12 +51,19 @@ begin
   delete from public.evento_personal where evento_id = any(v_eventos);
   delete from public.eventos where id = any(v_eventos);
 
+  -- 4b. Aprobaciones y avisos de prueba
+  delete from public.aprobaciones
+  where entidad_id in (select id from public.cotizacion_versiones where cotizacion_id = any(v_cotiz))
+     or entidad_id = any(v_eventos) or motivo like '%[E2E]%';
+  delete from public.notificaciones where cuerpo like '%[E2E]%' or cuerpo like 'Opción A: cliente frecuente%';
+
   -- 5. Cotizaciones (versiones, ítems, lugares, links y auditoría en cascada)
   delete from public.cotizacion_personal_asignaciones
   where cotizacion_version_id in (select id from public.cotizacion_versiones where cotizacion_id = any(v_cotiz));
   delete from public.cotizaciones where id = any(v_cotiz);
 
-  -- 6. Clientes de prueba
+  -- 6. Perfiles y clientes de prueba
+  delete from public.perfiles where nombre like '[E2E]%' or nombre like '[UX]%';
   delete from public.clientes where nombre like '[E2E]%' or nombre like '[UX]%';
 
   raise notice 'Limpieza E2E: % eventos, % cotizaciones', coalesce(array_length(v_eventos, 1), 0), coalesce(array_length(v_cotiz, 1), 0);
