@@ -1,3 +1,4 @@
+import NovedadesPanel from "@/components/Eventos/NovedadesPanel";
 import { EncargadoSelector } from "@/components/Eventos/EncargadoSelector";
 import { CambioEventoDialog } from "@/components/Eventos/CambioEventoDialog";
 import { PlanPagosPanel } from "@/components/Eventos/PlanPagosPanel";
@@ -385,6 +386,9 @@ export default function EventoDetallePage() {
           <Card className="overflow-hidden border-border shadow-soft">
             <div className="p-5">
               <ConsumosPanel eventoId={head.id} encargadoId={head.encargado_id} />
+              <div className="mt-8">
+                <NovedadesPanel eventoId={head.id} encargadoId={head.encargado_id} />
+              </div>
             </div>
           </Card>
         </TabsContent>
