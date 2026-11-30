@@ -1,3 +1,5 @@
+import { listListasPrecio } from "@/integrations/supabase/apiListasPrecio";
+import { useQuery } from "@tanstack/react-query";
 import { MODO_IVA_LABEL, type ModoIva } from "@/lib/impuestos";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +23,7 @@ export function CondicionesPagoFields({
   const diasAnticipo = useParametro("anticipo_dias_limite", 5);
   const diasSaldo = useParametro("saldo_dias_antes", 3);
   const plazo = useParametro("plazo_credito_dias", 30);
+  const { data: listas = [] } = useQuery({ queryKey: ["listas-precio"], queryFn: listListasPrecio });
   const set = (k: keyof CondicionesPago) => (v: string) => onChange({ ...value, [k]: v });
   const campo = (k: keyof CondicionesPago, label: string, placeholder: string, sufijo: string) => (
     <div className="space-y-1.5">
@@ -91,6 +94,22 @@ export function CondicionesPagoFields({
             {campo("cupo_credito", "Cupo de crédito", "Sin cupo definido", "$")}
           </>
         )}
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="cp-lista" className="text-xs">
+          Lista de precios
+        </Label>
+        <Select value={value.lista_precio_id || "portafolio"} onValueChange={(v) => set("lista_precio_id")(v === "portafolio" ? "" : v)}>
+          <SelectTrigger id="cp-lista" className="h-9">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="portafolio">Portafolio (sin descuento)</SelectItem>
+            {listas.filter((l) => l.activa).map((l) => (
+              <SelectItem key={l.id} value={l.id}>{`${l.nombre} (−${l.pct_descuento}%)`}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="cp-iva" className="text-xs">

@@ -80,6 +80,7 @@ export const ACCESO = {
   produccion: ["admin", "produccion", "compras"],
   catalogos: ["admin"],
   parametros: ["admin", "finanzas"],
+  listasPrecio: ["admin", "comercial", "finanzas"],
   usuarios: ["admin"],
 } satisfies Record<string, UserRole[]>;
 

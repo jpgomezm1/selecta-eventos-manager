@@ -24,6 +24,7 @@ export interface ClienteInsert {
   cupo_credito?: number | null;
   control_despacho?: string;
   modo_iva?: string | null;
+  lista_precio_id?: string | null;
   telefono?: string | null;
   correo?: string | null;
   empresa?: string | null;

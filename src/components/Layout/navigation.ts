@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   ShieldCheck,
   Stamp,
+  Tags,
   Settings2,
   type LucideIcon,
 } from "lucide-react";
@@ -71,6 +72,7 @@ export const navSections: NavSection[] = [
     label: "Ajustes",
     items: [
       { title: "Aprobaciones", url: "/aprobaciones", icon: Stamp, match: /^\/aprobaciones/ },
+      { title: "Listas de precios", url: "/listas-precio", icon: Tags, match: /^\/listas-precio/, roles: ACCESO.listasPrecio },
       { title: "Parámetros", url: "/parametros", icon: Settings2, match: /^\/parametros/, roles: ACCESO.parametros },
       { title: "Catálogos", url: "/catalogos", icon: SlidersHorizontal, match: /^\/catalogos/, roles: ACCESO.catalogos },
       { title: "Usuarios", url: "/usuarios", icon: ShieldCheck, match: /^\/usuarios/, roles: ACCESO.usuarios },
