@@ -1,3 +1,4 @@
+import { supabase } from "./client";
 import { rpc } from "./rpc";
 
 /** F2.2.4–F2.2.5 · bandeja de compras y pedidos por proveedor. */
@@ -35,6 +36,8 @@ export interface ItemPedido {
   cantidad_pedida: number;
   precio_presentacion: number | null;
   costo_estimado: number;
+  cantidad_recibida: number | null;
+  precio_real: number | null;
 }
 
 export interface PedidoCompra {
@@ -52,7 +55,21 @@ export interface PedidoCompra {
   correo: string | null;
   canal_pedido: string | null;
   dias_entrega: number | null;
+  nit: string | null;
   items: ItemPedido[];
+  total: number;
+  recibido: number;
+}
+
+export interface RecepcionPedido {
+  id: string;
+  fecha: string;
+  numero_factura: string | null;
+  total_factura: number | null;
+  factura_path: string | null;
+  notas: string | null;
+  created_at: string;
+  items: { insumo: string; unidad: string | null; cantidad: number; costo_total: number; costo_unitario: number }[];
   total: number;
 }
 
@@ -80,6 +97,7 @@ export const pedidosCompra = (incluirCerrados: boolean) =>
     (d ?? []).map((p) => ({
       ...p,
       total: Number(p.total),
+      recibido: Number(p.recibido ?? 0),
       items: (p.items ?? []).map((i) => ({
         ...i,
         cantidad_necesaria: Number(i.cantidad_necesaria),
@@ -88,6 +106,8 @@ export const pedidosCompra = (incluirCerrados: boolean) =>
         cantidad_pedida: Number(i.cantidad_pedida),
         precio_presentacion: n(i.precio_presentacion),
         costo_estimado: Number(i.costo_estimado),
+        cantidad_recibida: n(i.cantidad_recibida),
+        precio_real: n(i.precio_real),
       })),
     }))
   );
@@ -100,3 +120,46 @@ export const ajustarItemPedido = (itemId: string, paquetes: number | null, canti
   rpc("fn_ajustar_item_pedido", { p_item_id: itemId, p_paquetes: paquetes, p_cantidad: cantidad });
 export const quitarItemPedido = (itemId: string) => rpc("fn_quitar_item_pedido", { p_item_id: itemId });
 export const estadoPedido = (id: string, estado: PedidoCompra["estado"]) => rpc("fn_estado_pedido_compra", { p_id: id, p_estado: estado });
+
+/** F2.2.6 · recepción contra el pedido. */
+export async function subirFacturaCompra(pedidoId: string, file: File): Promise<string> {
+  const limpio = file.name.normalize("NFD").replace(/[^\w.-]+/g, "_");
+  const path = `${pedidoId}/${Date.now()}-${limpio}`;
+  const { error } = await supabase.storage.from("facturas-compra").upload(path, file, { contentType: file.type || undefined });
+  if (error) throw error;
+  return path;
+}
+
+export async function urlFacturaCompra(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from("facturas-compra").createSignedUrl(path, 600);
+  if (error) throw error;
+  return data.signedUrl;
+}
+
+export const registrarRecepcion = (a: {
+  pedidoId: string;
+  fecha: string;
+  numeroFactura: string;
+  totalFactura: number | null;
+  facturaPath: string | null;
+  items: { pedido_item_id: string; cantidad: number; costo_total: number }[];
+  actualizarCostos: boolean;
+  notas: string;
+}) =>
+  rpc<string>("fn_registrar_recepcion", {
+    p_pedido_id: a.pedidoId,
+    p_fecha: a.fecha,
+    p_numero_factura: a.numeroFactura,
+    p_total_factura: a.totalFactura,
+    p_factura_path: a.facturaPath,
+    p_items: a.items,
+    p_actualizar_costos: a.actualizarCostos,
+    p_notas: a.notas,
+  });
+
+export const cerrarPedidoParcial = (id: string) => rpc("fn_cerrar_pedido_parcial", { p_id: id });
+
+export const recepcionesPedido = (pedidoId: string) =>
+  rpc<RecepcionPedido[]>("fn_recepciones_pedido", { p_pedido_id: pedidoId }).then((d) =>
+    (d ?? []).map((r) => ({ ...r, total: Number(r.total), total_factura: n(r.total_factura), items: (r.items ?? []).map((i) => ({ ...i, cantidad: Number(i.cantidad), costo_total: Number(i.costo_total), costo_unitario: Number(i.costo_unitario) })) }))
+  );

@@ -50,3 +50,15 @@ export function textoPedido(p: PedidoTexto): string {
 export function enlaceCorreo(correo: string, p: PedidoTexto): string {
   return `mailto:${correo}?subject=${encodeURIComponent(`Pedido ${p.numero} · Selecta`)}&body=${encodeURIComponent(textoPedido(p))}`;
 }
+
+/** Factor para pasar una cantidad de `desde` a `hacia` (kg↔gr, lt↔ml); 1 si son iguales; null si no se puede. */
+export function factorUnidad(desde: string | null | undefined, hacia: string | null | undefined): number | null {
+  const a = (desde ?? "").toLowerCase().trim();
+  const b = (hacia ?? "").toLowerCase().trim();
+  if (a === b) return 1;
+  const peso: Record<string, number> = { g: 1, gr: 1, grs: 1, kg: 1000, lb: 453.6 };
+  const vol: Record<string, number> = { ml: 1, lt: 1000, l: 1000 };
+  if (a in peso && b in peso) return peso[a] / peso[b];
+  if (a in vol && b in vol) return vol[a] / vol[b];
+  return null;
+}

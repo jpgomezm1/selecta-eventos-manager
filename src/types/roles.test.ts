@@ -23,7 +23,7 @@ describe("roles por área (F0.3)", () => {
     expect(inicioDeRoles(["admin", "comercial"])).toBe("/panorama");
     expect(inicioDeRoles(["comercial"])).toBe("/pipeline");
     expect(inicioDeRoles(["finanzas"])).toBe("/cartera");
-    expect(inicioDeRoles(["cocina"])).toBe("/inventario");
+    expect(inicioDeRoles(["cocina"])).toBe("/compras"); // cocina incluye compras (F2.2.4)
     expect(inicioDeRoles(["conductor"])).toBe("/transporte");
   });
 });
