@@ -1,7 +1,9 @@
 import { EstadoError } from "@/components/EstadoError";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ingredientesConStock } from "@/integrations/supabase/apiInventario";
+import { ingredientesConStock, stockComprometido } from "@/integrations/supabase/apiInventario";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatFecha, formatNumero } from "@/lib/formato";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,10 +23,13 @@ export default function StockTable() {
     queryKey: ["ingredientes-stock"],
     queryFn: ingredientesConStock,
   });
+  const { data: comprometido } = useQuery({ queryKey: ["stock-comprometido"], queryFn: stockComprometido });
+  const [soloComprometidos, setSoloComprometidos] = useState(false);
 
   const filtered = ingredientes.filter((i) =>
-    i.nombre.toLowerCase().includes(search.toLowerCase())
+    i.nombre.toLowerCase().includes(search.toLowerCase()) && (!soloComprometidos || (comprometido?.get(i.id)?.comprometido ?? 0) > 0)
   );
+  const totalComprometidos = ingredientes.filter((i) => (comprometido?.get(i.id)?.comprometido ?? 0) > 0).length;
 
   const totalItems = filtered.length;
   const sinStock = filtered.filter((i) => (i.stock_actual ?? 0) <= 0).length;
@@ -60,14 +65,21 @@ export default function StockTable() {
       </div>
 
       {/* Search */}
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-        <Input
-          placeholder="Buscar ingrediente..."
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); setPage(0); }}
-          className="pl-9"
-        />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-full max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Input
+            placeholder="Buscar ingrediente..."
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(0); }}
+            className="pl-9"
+          />
+        </div>
+        {totalComprometidos > 0 && (
+          <Button variant={soloComprometidos ? "secondary" : "outline"} size="sm" onClick={() => { setSoloComprometidos((v) => !v); setPage(0); }}>
+            {soloComprometidos ? "Ver todos" : `Reservados para eventos (${totalComprometidos})`}
+          </Button>
+        )}
       </div>
 
       {/* Table */}
@@ -78,6 +90,8 @@ export default function StockTable() {
               <TableHead>Ingrediente</TableHead>
               <TableHead>Unidad</TableHead>
               <TableHead className="text-right">Stock actual</TableHead>
+              <TableHead className="text-right">Comprometido</TableHead>
+              <TableHead className="text-right">Libre</TableHead>
               <TableHead className="text-right">Costo/unidad</TableHead>
               <TableHead className="text-right">Valor en stock</TableHead>
             </TableRow>
@@ -85,13 +99,15 @@ export default function StockTable() {
           <TableBody>
             {paginated.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center py-8 text-slate-400">
+                <TableCell colSpan={7} className="text-center py-8 text-slate-400">
                   No se encontraron ingredientes
                 </TableCell>
               </TableRow>
             ) : (
               paginated.map((i) => {
                 const stock = i.stock_actual ?? 0;
+                const c = comprometido?.get(i.id);
+                const libre = c ? c.libre : stock;
                 return (
                   <TableRow key={i.id}>
                     <TableCell className="font-medium">{i.nombre}</TableCell>
@@ -99,6 +115,27 @@ export default function StockTable() {
                     <TableCell className="text-right">
                       <span className={stock <= 0 ? "text-destructive font-semibold" : ""}>
                         {stock}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {c && c.comprometido > 0 ? (
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger className="underline decoration-dotted underline-offset-2">{formatNumero(c.comprometido)}</TooltipTrigger>
+                            <TooltipContent>
+                              {c.reservas.map((r) => (
+                                <p key={r.evento_id} className="text-xs">{r.evento} ({formatFecha(r.fecha)}): {formatNumero(r.cantidad)}</p>
+                              ))}
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <span className={libre < 0 ? "font-semibold text-destructive" : ""} title={libre < 0 ? "Hay menos stock que lo reservado para eventos" : undefined}>
+                        {formatNumero(libre)}
                       </span>
                     </TableCell>
                     <TableCell className="text-right">{fmt(i.costo_por_unidad)}</TableCell>

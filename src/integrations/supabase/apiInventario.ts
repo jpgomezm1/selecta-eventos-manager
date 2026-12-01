@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "./rpc";
 import type { Database } from "./types";
 import type { InventarioMovimiento, InventarioMovItem, IngredienteCatalogo } from "@/types/cotizador";
 
@@ -82,4 +83,23 @@ export async function inventarioMovimientoDeleteConReversa(id: string) {
   });
   if (error) throw error;
   return { ok: true };
+}
+
+/** F2.2.3 · stock comprometido (reservado por eventos) y libre por insumo. */
+export interface StockComprometido {
+  ingrediente_id: string;
+  stock: number;
+  comprometido: number;
+  libre: number;
+  reservas: { evento_id: string; evento: string; fecha: string; cantidad: number }[];
+}
+
+export async function stockComprometido(): Promise<Map<string, StockComprometido>> {
+  const filas = (await rpc<StockComprometido[]>("fn_stock_insumos")) ?? [];
+  return new Map(
+    filas.map((f) => [
+      f.ingrediente_id,
+      { ...f, stock: Number(f.stock), comprometido: Number(f.comprometido), libre: Number(f.libre), reservas: (f.reservas ?? []).map((r) => ({ ...r, cantidad: Number(r.cantidad) })) },
+    ])
+  );
 }
