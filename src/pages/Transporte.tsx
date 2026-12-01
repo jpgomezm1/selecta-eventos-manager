@@ -13,6 +13,7 @@ import { parseLocalDate } from "@/lib/dateLocal";
 import { PageHeader, KPI } from "@/components/Layout/PageHeader";
 import { cn } from "@/lib/utils";
 import { VehiculosPanel } from "@/components/Transporte/VehiculosPanel";
+import { PeajesPanel } from "@/components/Transporte/PeajesPanel";
 
 type Estado = "borrador" | "programado" | "finalizado" | "cancelado";
 
@@ -114,6 +115,9 @@ export default function TransportePage() {
 
       {/* F2.4.1 · flota */}
       <VehiculosPanel />
+
+      {/* F2.4.5 · peajes */}
+      <PeajesPanel />
 
       {/* Filtros */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

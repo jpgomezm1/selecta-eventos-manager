@@ -69,9 +69,10 @@ export async function detalleLugar(placeId: string, sessionToken: string): Promi
 export async function rutaGoogle(
   desde: { lat: number; lng: number },
   hasta: { lat: number; lng: number },
-  salida: string | null
+  salida: string | null,
+  via?: { lat: number; lng: number } | null
 ): Promise<{ km: number; minutos: number; polilinea: string | null; peajes: unknown } | "no_configurado" | null> {
-  const r = await llamar({ op: "route", origin: desde, destination: hasta, departureTime: salida });
+  const r = await llamar({ op: "route", origin: desde, destination: hasta, departureTime: salida, via: via ?? undefined });
   if (r === "no_configurado") return r;
   type Ruta = { distanceMeters?: number; duration?: string; polyline?: { encodedPolyline?: string }; travelAdvisory?: { tollInfo?: unknown } };
   const ruta = (r as { routes?: Ruta[] })?.routes?.[0];

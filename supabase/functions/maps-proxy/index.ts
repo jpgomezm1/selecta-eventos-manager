@@ -111,6 +111,10 @@ Deno.serve(async (req) => {
             travelMode: "DRIVE",
             extraComputations: ["TOLLS"],
             ...(conTrafico ? { routingPreference: "TRAFFIC_AWARE", departureTime: salida!.toISOString() } : {}),
+            // F2.4.5 · paso obligado (p. ej. Variante Las Palmas cuando la ruta iría por el Túnel de Oriente).
+            ...(body.via
+              ? { intermediates: [{ via: true, location: { latLng: { latitude: (body.via as { lat: number }).lat, longitude: (body.via as { lng: number }).lng } } }] }
+              : {}),
           }),
         });
         return json(await r.json(), r.status);
