@@ -48,7 +48,7 @@ export interface Tramo {
     desgaste: number;
     costo: number;
     horas: number;
-    auxiliares_n?: number;
+    km_cobrados?: number;
     cruza_zona: boolean;
     viaje_largo: boolean;
   } | null;
@@ -92,6 +92,7 @@ interface DatosRuteo {
   lugar_lat: number | null;
   lugar_lng: number | null;
   categoria_peaje: number;
+  incluir_base: boolean;
   firma: string;
   ruta_firma: string | null;
   falta: string | null;
@@ -133,6 +134,7 @@ export async function calcularRutasEvento(eventoId: string, opciones: { forzar?:
       base: { lat: d.base_lat, lng: d.base_lng! },
       deposito: { lat: d.deposito_lat, lng: d.deposito_lng! },
       lugar: { lat: d.lugar_lat, lng: d.lugar_lng! },
+      incluirBase: d.incluir_base,
     });
     // Salida planeada: una hora antes de que abra la ventana.
     const salida = d.ventana_inicio ? new Date(new Date(d.ventana_inicio).getTime() - 3_600_000).toISOString() : null;

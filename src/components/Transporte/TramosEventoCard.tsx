@@ -176,7 +176,10 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
                     </span>
                   </summary>
                   <ul className="mt-1 space-y-0.5 pl-4 text-muted-foreground">
-                    <li>Combustible y vehículo por km: {formatCOP(t.costo_detalle.combustible)}</li>
+                    <li>
+                      Combustible y vehículo por km: {formatCOP(t.costo_detalle.combustible)}
+                      {t.costo_detalle.km_cobrados != null && ` (${formatNumero(t.costo_detalle.km_cobrados)} km cobrados)`}
+                    </li>
                     <li>Peajes: {formatCOP(t.costo_detalle.peajes)}</li>
                     <li>Conductor: {formatCOP(t.costo_detalle.conductor)}</li>
                     <li>Auxiliares: {formatCOP(t.costo_detalle.auxiliares)}</li>
@@ -194,8 +197,9 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
         </ul>
       )}
       <p className="text-xs text-muted-foreground">
-        Ruta de Google con el tráfico previsto a la hora de salida, desde la base del camión y de vuelta. Costo y tarifa con la fórmula del Excel de
-        tarifas (km × costo por km + peajes + horas × conductor, auxiliares y desgaste; margen según la zona y la hora). Los valores se ajustan en Parámetros.
+        Como el Excel de tarifas: km de ida × costo por km + peajes de ida y vuelta + horas × conductor, auxiliares y desgaste, más el margen
+        (40 % en la misma zona, 70 % si cruza entre el Valle de Aburrá y el Oriente o pasa de 60 km; de noche, domingo o festivo la mano de obra
+        va × 2,5 y el margen es 40 %). Ruta de Google con el tráfico previsto. Todo se ajusta en Parámetros.
       </p>
 
       <Dialog open={!!ajuste} onOpenChange={(o) => !o && setAjuste(null)}>

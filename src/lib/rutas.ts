@@ -45,16 +45,27 @@ export function planearPiernas(p: {
   base: Punto;
   deposito: Punto;
   lugar: Punto;
+  /**
+   * true = el camión sale de su base y vuelve a ella (recorrido completo).
+   * false = como el Excel de tarifas: ida y vuelta entre el origen y el lugar, sin la base.
+   */
+  incluirBase?: boolean;
 }): Pierna[] {
   const v = Math.max(1, Math.round(p.viajes || 1));
   const recogida = p.tipo === "recogida";
   const carga = recogida ? { desde: p.lugar, hasta: p.deposito } : { desde: p.deposito, hasta: p.lugar };
-  const piernas: Pierna[] = [
-    { desde: p.base, hasta: carga.desde, veces: 1, cargado: false },
-    { desde: carga.desde, hasta: carga.hasta, veces: v, cargado: true },
-    { desde: carga.hasta, hasta: carga.desde, veces: v - 1, cargado: false },
-    { desde: carga.hasta, hasta: p.base, veces: 1, cargado: false },
-  ];
+  const piernas: Pierna[] =
+    p.incluirBase === false
+      ? [
+          { desde: carga.desde, hasta: carga.hasta, veces: v, cargado: true },
+          { desde: carga.hasta, hasta: carga.desde, veces: v, cargado: false },
+        ]
+      : [
+          { desde: p.base, hasta: carga.desde, veces: 1, cargado: false },
+          { desde: carga.desde, hasta: carga.hasta, veces: v, cargado: true },
+          { desde: carga.hasta, hasta: carga.desde, veces: v - 1, cargado: false },
+          { desde: carga.hasta, hasta: p.base, veces: 1, cargado: false },
+        ];
   return piernas.filter((x) => x.veces > 0 && !mismoLugar(x.desde, x.hasta));
 }
 
