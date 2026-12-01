@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
 import { hasAnyRole } from "@/types/roles";
-import { formatNumero } from "@/lib/formato";
+import { formatCOP, formatNumero } from "@/lib/formato";
 import { mensajeError } from "@/lib/errores";
 import { aInputLocal, deInputLocal, formatVentana } from "@/lib/tramos";
 import { TIPO_TRAMO, ajustarVentanaTramo, calcularRutasEvento, generarTramos, tramosEvento, type Tramo } from "@/integrations/supabase/apiTramos";
@@ -143,6 +143,16 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
               ) : t.estado !== "cancelado" && t.tipo !== "montaje" ? (
                 <p className="mt-0.5 text-muted-foreground">{rutear.isPending ? "Calculando ruta…" : "Ruta por calcular"}</p>
               ) : null}
+              {t.ruta_firma && t.peajes_detalle && (
+                <p className="mt-0.5">
+                  Peajes: {t.peajes_detalle.peajes.length === 0
+                    ? "ninguno"
+                    : `${formatCOP(t.peajes_valor ?? 0)} · ${t.peajes_detalle.peajes.map((p) => `${p.nombre} ×${p.pasos}`).join(", ")}`}
+                </p>
+              )}
+              {t.ruta_firma && t.peajes_detalle?.avisos.map((a) => (
+                <p key={a} className="mt-0.5 text-warning">{a}</p>
+              ))}
             </li>
           ))}
         </ul>

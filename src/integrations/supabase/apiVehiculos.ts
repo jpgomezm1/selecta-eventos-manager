@@ -22,6 +22,8 @@ export interface Vehiculo {
   apto_alimentos: boolean;
   activo: boolean;
   notas: string | null;
+  /** F2.4.5 · categoría con la que paga peajes (3 = camión pequeño de dos ejes). */
+  categoria_peaje: number;
 }
 
 export type VehiculoInput = Omit<Vehiculo, "id" | "conductor" | "deposito_base">;
@@ -93,4 +95,15 @@ export interface VolumenEvento {
 
 export async function getVolumenEvento(eventoId: string): Promise<VolumenEvento> {
   return rpc<VolumenEvento>("fn_volumen_evento", { p_evento_id: eventoId });
+}
+
+/** F2.4.5 · actualiza las tarifas de un peaje (por categoría). */
+export async function guardarTarifaPeaje(id: string, tarifas: Record<string, number>): Promise<void> {
+  const { error } = await (supabase as unknown as {
+    from: (t: string) => { update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: { message: string; code?: string } | null }> } };
+  })
+    .from("peajes")
+    .update({ tarifas, fuente: "Editado en la app" })
+    .eq("id", id);
+  if (error) throw errorVehiculo(error);
 }

@@ -39,9 +39,20 @@ const NUEVO: VehiculoInput = {
   apto_alimentos: true,
   activo: true,
   notas: null,
+  categoria_peaje: 3,
 };
 
 const NINGUNO = "__ninguno__";
+
+/** Categorías de peaje más usadas en Antioquia (el recibo del peaje dice cuál cobran). */
+const CATEGORIAS_PEAJE: Array<[number, string]> = [
+  [1, "Automóvil o camioneta"],
+  [2, "Bus o buseta"],
+  [3, "Camión pequeño de dos ejes"],
+  [4, "Camión grande de dos ejes"],
+  [5, "Camión de tres o cuatro ejes"],
+  [6, "Camión de cinco ejes"],
+];
 
 /** F2.4.1 · flota: capacidad, costos y restricciones de cada vehículo. */
 export function VehiculosPanel() {
@@ -131,6 +142,8 @@ export function VehiculosPanel() {
                 <dd>{v.deposito_base ?? "—"}</dd>
                 <dt className="text-muted-foreground">Pico y placa</dt>
                 <dd className={v.dia_pico_placa ? "" : "text-warning"}>{v.dia_pico_placa ? DIAS_PICO_PLACA[v.dia_pico_placa] : "Por confirmar"}</dd>
+                <dt className="text-muted-foreground">Peajes</dt>
+                <dd>Categoría {v.categoria_peaje}</dd>
                 <dt className="text-muted-foreground">Lleva alimentos</dt>
                 <dd>{v.apto_alimentos ? "Sí" : "No"}</dd>
               </dl>
@@ -164,6 +177,14 @@ export function VehiculosPanel() {
                   <SelectContent>
                     <SelectItem value={NINGUNO}>Por confirmar</SelectItem>
                     {[1, 2, 3, 4, 5].map((n) => <SelectItem key={n} value={String(n)}>{DIAS_PICO_PLACA[n]}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Campo>
+              <Campo label="Categoría de peaje">
+                <Select value={String(d.categoria_peaje)} onValueChange={(v) => set("categoria_peaje", Number(v))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIAS_PEAJE.map(([n, t]) => <SelectItem key={n} value={String(n)}>{`${n} · ${t}`}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </Campo>
