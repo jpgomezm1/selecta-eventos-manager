@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, addWeeks, endOfWeek, format, isSameDay, startOfWeek } from "date-fns";
 import { es } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, LayoutList, ListChecks } from "lucide-react";
+import { CalendarRange, ChevronLeft, ChevronRight, LayoutList, ListChecks } from "lucide-react";
+import PlanProduccion from "@/components/Cocina/PlanProduccion";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -12,13 +13,14 @@ import PlatosConsolidadosTable from "@/components/Cocina/PlatosConsolidadosTable
 import RecetaEscaladaSheet from "@/components/Cocina/RecetaEscaladaSheet";
 
 type Rango = "dia" | "semana";
-type Vista = "por_evento" | "consolidado";
+type Vista = "por_evento" | "consolidado" | "plan";
 
 interface SheetState {
   open: boolean;
   platoId: string | null;
   cantidad: number;
   nombre: string;
+  unidad?: string;
 }
 
 export default function CocinaProduccionPage() {
@@ -61,7 +63,7 @@ export default function CocinaProduccionPage() {
   );
 
   const openPlato = (platoId: string, cantidad: number, nombre: string) =>
-    setSheet({ open: true, platoId, cantidad, nombre });
+    setSheet({ open: true, platoId, cantidad, nombre, unidad: "porciones" });
   const closeSheet = (open: boolean) => setSheet((s) => ({ ...s, open }));
 
   return (
@@ -85,6 +87,10 @@ export default function CocinaProduccionPage() {
             <ToggleGroupItem value="consolidado" aria-label="Vista consolidada">
               <ListChecks className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.75} />
               Consolidado
+            </ToggleGroupItem>
+            <ToggleGroupItem value="plan" aria-label="Plan de producción">
+              <CalendarRange className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.75} />
+              Plan de producción
             </ToggleGroupItem>
           </ToggleGroup>
         }
@@ -120,7 +126,7 @@ export default function CocinaProduccionPage() {
       </div>
 
       {/* Resumen */}
-      {!isLoading && !error && totalEventos > 0 && (
+      {vista !== "plan" && !isLoading && !error && totalEventos > 0 && (
         <div className="flex gap-8 border-y border-border/70 py-4">
           <div>
             <div className="kicker">Eventos</div>
@@ -134,7 +140,13 @@ export default function CocinaProduccionPage() {
       )}
 
       {/* Cuerpo */}
-      {isLoading ? (
+      {vista === "plan" ? (
+        <PlanProduccion
+          fechaInicio={fechaInicio}
+          fechaFin={fechaFin}
+          onOpen={(platoId, cantidad, nombre, unidad) => setSheet({ open: true, platoId, cantidad, nombre, unidad })}
+        />
+      ) : isLoading ? (
         <div className="flex flex-col items-center justify-center gap-3 py-20">
           <div className="h-10 w-10 animate-pulse rounded-full bg-muted/70" />
           <p className="text-sm italic text-muted-foreground">Cargando producción…</p>
@@ -168,6 +180,7 @@ export default function CocinaProduccionPage() {
         platoId={sheet.platoId}
         cantidad={sheet.cantidad}
         nombre={sheet.nombre}
+        unidad={sheet.unidad}
       />
     </div>
   );

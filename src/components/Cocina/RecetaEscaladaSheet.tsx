@@ -10,9 +10,11 @@ interface Props {
   platoId: string | null;
   cantidad: number;
   nombre: string;
+  /** Unidad de la cantidad (porciones, o la del rendimiento de una sub-receta). */
+  unidad?: string;
 }
 
-export default function RecetaEscaladaSheet({ open, onOpenChange, platoId, cantidad, nombre }: Props) {
+export default function RecetaEscaladaSheet({ open, onOpenChange, platoId, cantidad, nombre, unidad }: Props) {
   const { data, isLoading, error } = useQuery({
     queryKey: ["receta-escalada", platoId, cantidad],
     queryFn: () => getRecetaEscalada(platoId!, cantidad),
@@ -53,7 +55,7 @@ export default function RecetaEscaladaSheet({ open, onOpenChange, platoId, canti
 
             {/* Ingredientes escalados */}
             <section className="space-y-3">
-              <h3 className="kicker">Ingredientes para {cantidad} porciones</h3>
+              <h3 className="kicker">Ingredientes para {cantidad} {unidad ?? "porciones"}</h3>
               {data.ingredientes.length === 0 && data.subrecetas.length > 0 ? (
                 <p className="text-[12.5px] text-muted-foreground">Solo lleva sub-recetas (abajo).</p>
               ) : data.ingredientes.length === 0 ? (
