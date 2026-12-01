@@ -238,3 +238,29 @@ export const registrarProduccion = (a: {
     p_eventos: a.eventos,
     p_notas: a.notas,
   });
+
+/** F2.3.5 · rendimiento y merma aprendidos de las producciones. */
+export interface RendimientoReceta {
+  producciones: number;
+  rendimiento_pct: number | null;
+  merma_pct: number | null;
+  minutos_prom: number | null;
+  ultima: string | null;
+  porciones_aprendidas: boolean;
+  consumo_sin_stock: number;
+}
+
+export const rendimientoReceta = (recetaId: string) =>
+  rpc<RendimientoReceta[]>("fn_rendimiento_receta", { p_receta_id: recetaId }).then((d) => {
+    const r = d?.[0];
+    if (!r) return null;
+    const n = (v: unknown) => (v == null ? null : Number(v));
+    return {
+      ...r,
+      producciones: Number(r.producciones),
+      rendimiento_pct: n(r.rendimiento_pct),
+      merma_pct: n(r.merma_pct),
+      minutos_prom: n(r.minutos_prom),
+      consumo_sin_stock: Number(r.consumo_sin_stock ?? 0),
+    } as RendimientoReceta;
+  });
