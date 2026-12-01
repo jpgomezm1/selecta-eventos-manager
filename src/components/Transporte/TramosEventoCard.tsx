@@ -59,7 +59,7 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
     if (isLoading || !puedeGenerar || generado.current) return;
     generado.current = true;
     if (tramos.length === 0) generar.mutate();
-    else if (tramos.some((t) => t.estado !== "cancelado" && t.tipo !== "montaje" && !t.ruta_firma)) rutear.mutate(false);
+    else if (tramos.some((t) => t.estado !== "cancelado" && !["montaje", "moto", "mensajeria"].includes(t.tipo) && !t.ruta_firma)) rutear.mutate(false);
   }, [isLoading, tramos, puedeGenerar, generar, rutear]);
 
   const guardarAjuste = useMutation({
@@ -75,7 +75,7 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
   const activos = tramos.filter((t) => t.estado !== "cancelado");
   const tarifaTotal = activos.reduce((s, t) => s + (t.tarifa ?? 0), 0);
   const costoTotal = activos.reduce((s, t) => s + (t.costo ?? 0), 0);
-  const sinCosto = activos.filter((t) => t.tipo !== "urgente" && t.tipo !== "montaje" && t.tarifa == null).length;
+  const sinCosto = activos.filter((t) => !["urgente", "montaje"].includes(t.tipo) && t.tarifa == null).length;
 
   return (
     <div className="space-y-3 rounded-md border border-border p-4">
@@ -153,6 +153,11 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
                   {formatNumero(t.km)} km ({formatNumero(t.km_cargado)} con carga · {formatNumero(t.km_vacio)} sin carga) ·{" "}
                   {duracion(t.minutos_conduccion ?? 0)} manejando
                 </p>
+              ) : t.tipo === "moto" || t.tipo === "mensajeria" ? (
+                <p className="mt-0.5">
+                  <span className="font-medium">Tarifa {formatCOP(t.tarifa ?? 0)}</span>
+                  {t.tipo === "mensajeria" && t.costo != null && <span className="text-muted-foreground"> · costo cotizado {formatCOP(t.costo)}</span>}
+                </p>
               ) : t.estado !== "cancelado" && t.tipo !== "montaje" ? (
                 <p className="mt-0.5 text-muted-foreground">{rutear.isPending ? "Calculando ruta…" : "Ruta por calcular"}</p>
               ) : null}
@@ -166,7 +171,7 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
               {t.ruta_firma && t.peajes_detalle?.avisos.map((a) => (
                 <p key={a} className="mt-0.5 text-warning">{a}</p>
               ))}
-              {t.estado !== "cancelado" && t.tarifa != null && t.costo_detalle && (
+              {t.estado !== "cancelado" && t.tarifa != null && t.costo_detalle && t.tipo !== "moto" && t.tipo !== "mensajeria" && (
                 <details className="mt-1">
                   <summary className="cursor-pointer">
                     <span className="font-medium">Tarifa {formatCOP(t.tarifa)}</span>

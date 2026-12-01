@@ -14,6 +14,7 @@ import { PageHeader, KPI } from "@/components/Layout/PageHeader";
 import { cn } from "@/lib/utils";
 import { VehiculosPanel } from "@/components/Transporte/VehiculosPanel";
 import { PeajesPanel } from "@/components/Transporte/PeajesPanel";
+import { ZonasMotoPanel } from "@/components/Transporte/ZonasMotoPanel";
 
 type Estado = "borrador" | "programado" | "finalizado" | "cancelado";
 
@@ -118,6 +119,9 @@ export default function TransportePage() {
 
       {/* F2.4.5 · peajes */}
       <PeajesPanel />
+
+      {/* F2.4.8 · moto */}
+      <ZonasMotoPanel />
 
       {/* Filtros */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
