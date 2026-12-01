@@ -80,6 +80,7 @@ export const ACCESO = {
   inventario: ["admin", "compras", "produccion"],
   proveedores: ["admin", "compras", "produccion", "finanzas"],
   compras: ["admin", "compras", "produccion", "finanzas"],
+  cuentasPorPagar: ["admin", "finanzas", "compras"],
   recetario: ["admin", "produccion", "compras"],
   recetarioCrearPlato: ["admin", "produccion"],
   produccion: ["admin", "produccion", "compras"],

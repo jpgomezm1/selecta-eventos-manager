@@ -100,6 +100,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       consumosAdicionales: data.consumosAdicionales,
       personalSinLiquidar: data.pagosPersonal.filter((p) => p.pago_calculado == null).length,
       menajeNoDespachado: data.menajeNoDespachado,
+      costoAlimentosCompras: data.costoAlimentosCompras,
     });
   }, [data, platoIngredientes]);
 
@@ -329,7 +330,16 @@ export default function RentabilidadPanel({ eventoId }: Props) {
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between border-b border-border pb-2">
               <dt className="text-muted-foreground">
-                Alimentos <span className="text-xs">· del recetario</span>
+                Alimentos{" "}
+                <span className="text-xs">
+                  · {rent.costos.ajusteCompras !== 0 ? "con compras reales" : "del recetario"}
+                </span>
+                {rent.costos.ajusteCompras !== 0 && data?.costoAlimentosCompras && (
+                  <span className="block text-xs">
+                    Recetario {fmt(rent.costos.alimentosTeorico)} · compras reales {rent.costos.ajusteCompras > 0 ? "+" : ""}
+                    {fmt(rent.costos.ajusteCompras)} ({data.costoAlimentosCompras.insumosConCompra} de {data.costoAlimentosCompras.insumos} insumos con precio real)
+                  </span>
+                )}
               </dt>
               <dd className="tabular-nums">{fmt(rent.costos.alimentos)}</dd>
             </div>
