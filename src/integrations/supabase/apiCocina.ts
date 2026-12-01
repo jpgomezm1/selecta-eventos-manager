@@ -27,6 +27,8 @@ export interface IngredienteEscalado {
   nombre: string;
   unidad: string;
   cantidad_total: number;
+  /** F2.3.8 · marca o proveedor de referencia del recetario oficial. */
+  proveedor_referencia: string | null;
 }
 
 export interface RecetaEscalada {
@@ -38,6 +40,8 @@ export interface RecetaEscalada {
   temperatura_coccion: string | null;
   rendimiento: string | null;
   notas: string | null;
+  /** F2.3.8 · procedimiento del recetario oficial. */
+  procedimiento: string | null;
   ingredientes: IngredienteEscalado[];
   /** F2.3.1 · sub-recetas a preparar para este plato, ya escaladas. */
   subrecetas: Array<{ subreceta_id: string; nombre: string; cantidad_total: number; unidad: string }>;
@@ -134,12 +138,12 @@ export async function getRecetaEscalada(
   const [{ data: plato, error: plErr }, { data: ingredientes, error: ingErr }] = await Promise.all([
     supabase
       .from("platos_catalogo")
-      .select("id, nombre, porciones_receta, tiempo_preparacion, temperatura_coccion, rendimiento, notas")
+      .select("*")
       .eq("id", platoId)
       .single(),
     supabase
       .from("plato_ingredientes")
-      .select("ingrediente_id, cantidad, ingredientes_catalogo(id, nombre, unidad)")
+      .select("*, ingredientes_catalogo(id, nombre, unidad)")
       .eq("plato_id", platoId),
   ]);
 
@@ -153,6 +157,7 @@ export async function getRecetaEscalada(
   type IngRow = {
     ingrediente_id: string;
     cantidad: number;
+    proveedor_referencia?: string | null;
     ingredientes_catalogo?: { id: string; nombre: string; unidad: string } | null;
   };
 
@@ -165,6 +170,7 @@ export async function getRecetaEscalada(
         nombre: ing.nombre,
         unidad: ing.unidad,
         cantidad_total: Math.round(Number(row.cantidad) * factor * 100) / 100,
+        proveedor_referencia: row.proveedor_referencia ?? null,
       };
     })
     .filter((x): x is IngredienteEscalado => x !== null)
@@ -190,6 +196,7 @@ export async function getRecetaEscalada(
     temperatura_coccion: plato.temperatura_coccion,
     rendimiento: plato.rendimiento,
     notas: plato.notas,
+    procedimiento: (plato as { procedimiento?: string | null }).procedimiento ?? null,
     ingredientes: escalados,
   };
 }

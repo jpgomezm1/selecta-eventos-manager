@@ -103,6 +103,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
         minutos_mo_indirecta: platoData.minutos_mo_indirecta ?? null,
         costo_empaque: platoData.costo_empaque ?? null,
         termina_en_sitio: platoData.termina_en_sitio ?? false,
+        procedimiento: platoData.procedimiento ?? null,
       });
       setIngredientes(platoData.ingredientes ?? []);
     } else if (isCreating && !internalPlatoId) {
@@ -201,6 +202,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
         minutos_mo_indirecta: form.minutos_mo_indirecta ?? null,
         costo_empaque: form.costo_empaque ?? null,
         termina_en_sitio: form.termina_en_sitio ?? false,
+        procedimiento: form.procedimiento ?? null,
       });
     } else {
       const { ingredientes: _ingredientes, ...updates } = form as Partial<PlatoCatalogo> & { ingredientes?: unknown };
@@ -410,6 +412,13 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
                 <div className="col-span-2 space-y-1">
                   <label className="text-xs font-medium text-muted-foreground">Notas</label>
                   <Textarea value={form.notas ?? ""} onChange={(e) => setForm({ ...form, notas: e.target.value })} rows={2} />
+                </div>
+                <div className="col-span-2 space-y-1">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Procedimiento
+                    {platoData?.recetario_oficial ? <span className="font-normal"> · del recetario oficial ("{platoData.recetario_oficial}")</span> : null}
+                  </label>
+                  <Textarea value={form.procedimiento ?? ""} onChange={(e) => setForm({ ...form, procedimiento: e.target.value })} rows={8} placeholder="Un paso por línea" />
                 </div>
               </div>
             </section>

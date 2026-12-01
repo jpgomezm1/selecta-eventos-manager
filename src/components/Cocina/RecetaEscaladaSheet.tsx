@@ -70,6 +70,7 @@ export default function RecetaEscaladaSheet({ open, onOpenChange, platoId, canti
                         <TableHead>Ingrediente</TableHead>
                         <TableHead className="text-right">Cantidad</TableHead>
                         <TableHead>Unidad</TableHead>
+                        <TableHead>Marca / proveedor</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -78,6 +79,7 @@ export default function RecetaEscaladaSheet({ open, onOpenChange, platoId, canti
                           <TableCell className="font-medium">{ing.nombre}</TableCell>
                           <TableCell className="text-right tabular-nums">{ing.cantidad_total}</TableCell>
                           <TableCell className="text-muted-foreground">{ing.unidad}</TableCell>
+                          <TableCell className="text-muted-foreground">{ing.proveedor_referencia ?? "—"}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -85,6 +87,18 @@ export default function RecetaEscaladaSheet({ open, onOpenChange, platoId, canti
                 </div>
               )}
             </section>
+
+            {/* F2.3.8 · procedimiento del recetario oficial */}
+            {data.procedimiento && (
+              <section className="space-y-3">
+                <h3 className="kicker">Procedimiento</h3>
+                <ol className="space-y-1.5 rounded-md border border-border/70 p-4 text-[13px] leading-relaxed">
+                  {data.procedimiento.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l, i) => (
+                    <li key={i}>{l}</li>
+                  ))}
+                </ol>
+              </section>
+            )}
 
             {/* F2.3.1 · sub-recetas que hay que preparar para este plato */}
             {data.subrecetas.length > 0 && (
