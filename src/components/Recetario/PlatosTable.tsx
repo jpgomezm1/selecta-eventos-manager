@@ -1,7 +1,7 @@
 import { ACCESO } from "@/types/roles";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getPlatosCatalogo, getAllPlatoIngredientes } from "@/integrations/supabase/apiCotizador";
+import { getPlatosCatalogo, getAllPlatoIngredientes, getAllPlatoSubrecetas } from "@/integrations/supabase/apiCotizador";
 import type { PlatoCatalogo, PlatoIngrediente } from "@/types/cotizador";
 import { Input } from "@/components/ui/input";
 import {
@@ -48,11 +48,12 @@ export default function PlatosTable() {
     queryKey: ["plato-ingredientes-all"],
     queryFn: getAllPlatoIngredientes,
   });
+  const { data: allSubrecetas = [] } = useQuery({ queryKey: ["plato-subrecetas-all"], queryFn: getAllPlatoSubrecetas });
 
   // Compute cost per plato (misma fórmula que usa la rentabilidad del evento)
   const costByPlato = useMemo(
-    () => construirCostoPorPlato(allIngredientes),
-    [allIngredientes]
+    () => construirCostoPorPlato(allIngredientes, allSubrecetas),
+    [allIngredientes, allSubrecetas]
   );
 
   const filtered = useMemo(() => {

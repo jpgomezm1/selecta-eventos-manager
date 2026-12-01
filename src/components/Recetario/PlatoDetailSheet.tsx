@@ -1,4 +1,6 @@
 import { mensajeError } from "@/lib/errores";
+import { SubrecetasEditor } from "@/components/Recetario/SubrecetasEditor";
+import { Switch } from "@/components/ui/switch";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -92,6 +94,8 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
         rendimiento: platoData.rendimiento,
         notas: platoData.notas,
         margen_ganancia: platoData.margen_ganancia,
+        es_subreceta: platoData.es_subreceta ?? false,
+        rendimiento_unidad: platoData.rendimiento_unidad ?? null,
       });
       setIngredientes(platoData.ingredientes ?? []);
     } else if (isCreating && !internalPlatoId) {
@@ -151,10 +155,11 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
     onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
   });
 
-  // Costo de ingredientes (calculado desde la receta)
+  // Costo de ingredientes (calculado desde la receta) + sub-recetas (F2.3.1)
+  const [costoSubrecetas, setCostoSubrecetas] = useState(0);
   const costoTotal = useMemo(
-    () => ingredientes.reduce((sum, i) => sum + i.cantidad * (i.ingrediente?.costo_por_unidad ?? 0), 0),
-    [ingredientes]
+    () => ingredientes.reduce((sum, i) => sum + i.cantidad * (i.ingrediente?.costo_por_unidad ?? 0), 0) + costoSubrecetas,
+    [ingredientes, costoSubrecetas]
   );
   const costoPorcion = form.porciones_receta ? costoTotal / form.porciones_receta : 0;
 
@@ -183,6 +188,8 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
         rendimiento: form.rendimiento ?? null,
         notas: form.notas ?? null,
         margen_ganancia: form.margen_ganancia ?? null,
+        es_subreceta: form.es_subreceta ?? false,
+        rendimiento_unidad: form.rendimiento_unidad ?? null,
       });
     } else {
       const { ingredientes: _ingredientes, ...updates } = form as Partial<PlatoCatalogo> & { ingredientes?: unknown };
@@ -345,8 +352,18 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-muted-foreground">Porciones receta</label>
-                  <Input type="number" value={form.porciones_receta ?? ""} onChange={(e) => setForm({ ...form, porciones_receta: Number(e.target.value) || null })} />
+                  <label className="text-xs font-medium text-muted-foreground">{form.es_subreceta ? "Rinde" : "Porciones receta"}</label>
+                  <div className="flex gap-2">
+                    <Input type="number" value={form.porciones_receta ?? ""} onChange={(e) => setForm({ ...form, porciones_receta: Number(e.target.value) || null })} />
+                    {form.es_subreceta && (
+                      <Input className="w-24" placeholder="unidad" aria-label="Unidad del rendimiento" value={form.rendimiento_unidad ?? ""}
+                        onChange={(e) => setForm({ ...form, rendimiento_unidad: e.target.value.trim() || null })} />
+                    )}
+                  </div>
+                </div>
+                <div className="col-span-2 flex items-center gap-2">
+                  <Switch id="es-subreceta" checked={!!form.es_subreceta} onCheckedChange={(v) => setForm({ ...form, es_subreceta: v })} />
+                  <label htmlFor="es-subreceta" className="text-sm">Es una sub-receta (salsa, fondo, masa): se usa dentro de otros platos y no aparece en el cotizador</label>
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-muted-foreground">Tiempo preparación</label>
@@ -421,6 +438,12 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
                 <p className="text-xs text-muted-foreground">Los ingredientes se guardarán al {effectiveId ? "guardar" : "crear"} el plato.</p>
               )}
             </section>
+
+            {effectiveId ? (
+              <SubrecetasEditor platoId={effectiveId} onCosto={setCostoSubrecetas} />
+            ) : (
+              <p className="text-xs text-muted-foreground">Las sub-recetas se agregan después de crear el plato.</p>
+            )}
 
             {/* Resumen costos + margen bruto (informativo) */}
             <section className="p-4 bg-muted/40 rounded-lg border space-y-3">

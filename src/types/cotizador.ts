@@ -59,6 +59,10 @@ export interface IngredienteCatalogo {
      * desde `/carga/:token`.
      */
     sin_insumos?: boolean;
+    /** F2.3.1 · receta que se usa dentro de otros platos (salsa, fondo); no se vende sola. */
+    es_subreceta?: boolean;
+    /** Unidad del rendimiento (porciones_receta): "gr", "ml"… null = porciones. */
+    rendimiento_unidad?: string | null;
     ingredientes?: PlatoIngrediente[];
   }
   

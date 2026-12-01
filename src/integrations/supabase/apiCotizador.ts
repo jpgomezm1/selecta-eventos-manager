@@ -1,3 +1,4 @@
+import { rpc } from "./rpc";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "./types";
 import { totalPersonal } from "@/lib/cotizacionPersonal";
@@ -1307,4 +1308,26 @@ export async function getEventoIdDeVersion(versionId: string): Promise<string | 
     .maybeSingle();
   if (error) throw error;
   return data?.id ?? null;
+}
+
+/** F2.3.1 · platos que se pueden cotizar (sin las sub-recetas). */
+export async function getPlatosVendibles(): Promise<PlatoCatalogo[]> {
+  return (await getPlatosCatalogo()).filter((p) => !p.es_subreceta);
+}
+
+/** F2.3.1 · sub-recetas de todos los platos (para el costo en cadena). */
+export async function getAllPlatoSubrecetas(): Promise<
+  Array<{ id: string; plato_id: string; subreceta_id: string; cantidad: number; nombre: string; porciones_receta: number | null; rendimiento_unidad: string | null; plato_porciones: number | null }>
+> {
+  const d = await rpc<Array<{ id: string; plato_id: string; subreceta_id: string; cantidad: number; nombre: string; porciones_receta: number | null; rendimiento_unidad: string | null; plato_porciones: number | null }>>("fn_listar_plato_subrecetas");
+  return (d ?? []).map((s) => ({
+    ...s,
+    cantidad: Number(s.cantidad),
+    porciones_receta: s.porciones_receta == null ? null : Number(s.porciones_receta),
+    plato_porciones: s.plato_porciones == null ? null : Number(s.plato_porciones),
+  }));
+}
+
+export async function guardarSubrecetas(platoId: string, items: Array<{ subreceta_id: string; cantidad: number }>): Promise<void> {
+  await rpc("fn_guardar_subrecetas", { p_plato_id: platoId, p_items: items });
 }
