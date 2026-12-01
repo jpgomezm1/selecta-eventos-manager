@@ -72,6 +72,13 @@ The quote builder is the most complex flow. State lives in [src/hooks/useCotizad
 
 Personal is billed under 6 modalities (`por_hora`, `jornada_9h`, `jornada_10h`, `jornada_hasta_10h`, `jornada_nocturna`, `por_evento`). All payment math goes through [src/lib/calcularPagoPersonal.ts](src/lib/calcularPagoPersonal.ts) — never hand-roll `tarifa * horas` in components. The `jornada_hasta_10h` modality is the only one that uses `tarifa_hora_extra`. See [INSTRUCCIONES_MODALIDAD_COBRO.md](INSTRUCCIONES_MODALIDAD_COBRO.md) for the full table. There are TWO tables with `modalidad_cobro`: `personal` (employees) and `personal_costos_catalogo` (used by cotizador). Changes to billing logic usually touch both.
 
+### Turnos, asistencia y liquidación (F2.1)
+
+Flujo completo del personal, todo en la base (RPC SECURITY DEFINER):
+cotizado (`evento_requerimiento_personal`) → **cupos** (`evento_cupos_personal`, trigger) → asignación en `/personal/asignacion` (`fn_asignar_cupo`) → **link de turno** público `/turno/:token` (`evento_personal_tokens`; anon solo por `fn_turno_publico` / `fn_confirmar_turno` / `fn_marcar_turno`) → marcas de entrada/salida con GPS (`evento_personal_marcas`, `fn_distancia_m`) → **registro del capitán** en `/hoy/personal/:id` (prima sobre el link) → **horas extra** (`fn_aplicar_horas_extra`, consumo por cupo) → **recargos** (`recargos_reglas`, `festivos`; apagados por defecto) → **liquidación quincenal** `/personal/liquidacion` (`fn_pagar_liquidacion`).
+
+**Un turno solo pasa a "pagado" desde la liquidación** (trigger `trg_pago_solo_por_liquidacion`): no agregar otros caminos de pago. El bot de Telegram (`personal_rotativo`) está archivado; la asistencia vive aquí.
+
 ### Bulk Personal upload
 
 Excel import lives in [src/components/Forms/CargaMasivaPersonal.tsx](src/components/Forms/CargaMasivaPersonal.tsx) backed by [src/lib/mapeoExcelPersonal.ts](src/lib/mapeoExcelPersonal.ts). The mapping tables (rol → rol BD, modalidad → modalidad BD) are the contract with the user's Excel format — see [INSTRUCCIONES_CARGA_MASIVA.md](INSTRUCCIONES_CARGA_MASIVA.md). Adding a new rol or modalidad requires updating both the mapping constant AND the Spanish docs — the user relies on those tables.
