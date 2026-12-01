@@ -73,6 +73,9 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
   });
 
   const activos = tramos.filter((t) => t.estado !== "cancelado");
+  const tarifaTotal = activos.reduce((s, t) => s + (t.tarifa ?? 0), 0);
+  const costoTotal = activos.reduce((s, t) => s + (t.costo ?? 0), 0);
+  const sinCosto = activos.filter((t) => t.tipo !== "urgente" && t.tipo !== "montaje" && t.tarifa == null).length;
 
   return (
     <div className="space-y-3 rounded-md border border-border p-4">
@@ -96,7 +99,17 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
 
       {isLoading || (generar.isPending && tramos.length === 0) ? (
         <p className="text-sm italic text-muted-foreground">Generando tramos…</p>
-      ) : activos.length === 0 ? (
+      ) : null}
+      {activos.length > 0 && tarifaTotal > 0 && (
+        <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-md bg-muted/40 px-3 py-2 text-[13px]">
+          <span>
+            Transporte calculado: <span className="font-medium">{formatCOP(tarifaTotal)}</span>
+            <span className="text-muted-foreground"> · costo {formatCOP(costoTotal)}</span>
+          </span>
+          {sinCosto > 0 && <span className="text-warning">{sinCosto} {sinCosto === 1 ? "tramo" : "tramos"} sin costo (falta la ruta)</span>}
+        </div>
+      )}
+      {isLoading || (generar.isPending && tramos.length === 0) ? null : activos.length === 0 ? (
         <p className="text-sm text-muted-foreground">Este evento no lleva nada de bodega ni comida: no hay tramos.</p>
       ) : (
         <ul className="space-y-2">
@@ -153,12 +166,36 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
               {t.ruta_firma && t.peajes_detalle?.avisos.map((a) => (
                 <p key={a} className="mt-0.5 text-warning">{a}</p>
               ))}
+              {t.estado !== "cancelado" && t.tarifa != null && t.costo_detalle && (
+                <details className="mt-1">
+                  <summary className="cursor-pointer">
+                    <span className="font-medium">Tarifa {formatCOP(t.tarifa)}</span>
+                    <span className="text-muted-foreground">
+                      {" "}· costo {formatCOP(t.costo ?? 0)} · margen {formatNumero(t.margen_pct)} %
+                      {t.recargo_mo ? " · noche, domingo o festivo" : ""}
+                    </span>
+                  </summary>
+                  <ul className="mt-1 space-y-0.5 pl-4 text-muted-foreground">
+                    <li>Combustible y vehículo por km: {formatCOP(t.costo_detalle.combustible)}</li>
+                    <li>Peajes: {formatCOP(t.costo_detalle.peajes)}</li>
+                    <li>Conductor: {formatCOP(t.costo_detalle.conductor)}</li>
+                    <li>Auxiliares: {formatCOP(t.costo_detalle.auxiliares)}</li>
+                    <li>Desgaste: {formatCOP(t.costo_detalle.desgaste)}</li>
+                    <li>
+                      {formatNumero(t.costo_detalle.horas)} h de trabajo (manejo, cargue, descargue y espera)
+                      {t.costo_detalle.cruza_zona ? " · cruza entre el Valle de Aburrá y el Oriente" : ""}
+                      {t.costo_detalle.viaje_largo ? " · viaje largo" : ""}
+                    </li>
+                  </ul>
+                </details>
+              )}
             </li>
           ))}
         </ul>
       )}
       <p className="text-xs text-muted-foreground">
-        Ruta de Google con el tráfico previsto a la hora de salida, desde la base del camión y de vuelta. El costo de cada tramo se calcula en el siguiente paso.
+        Ruta de Google con el tráfico previsto a la hora de salida, desde la base del camión y de vuelta. Costo y tarifa con la fórmula del Excel de
+        tarifas (km × costo por km + peajes + horas × conductor, auxiliares y desgaste; margen según la zona y la hora). Los valores se ajustan en Parámetros.
       </p>
 
       <Dialog open={!!ajuste} onOpenChange={(o) => !o && setAjuste(null)}>

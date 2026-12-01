@@ -37,6 +37,21 @@ export interface Tramo {
   /** F2.4.5 · peajes de todo el recorrido (con y sin carga) para la categoría del vehículo. */
   peajes_valor: number | null;
   peajes_detalle: { peajes: PeajeTramo[]; avisos: string[] } | null;
+  /** F2.4.6 · costo y tarifa con la fórmula del Excel de tarifas. */
+  margen_pct: number | null;
+  recargo_mo: boolean | null;
+  costo_detalle: {
+    combustible: number;
+    peajes: number;
+    conductor: number;
+    auxiliares: number;
+    desgaste: number;
+    costo: number;
+    horas: number;
+    auxiliares_n?: number;
+    cruza_zona: boolean;
+    viaje_largo: boolean;
+  } | null;
 }
 
 export const TIPO_TRAMO: Record<TipoTramo, string> = {
@@ -50,6 +65,10 @@ export const TIPO_TRAMO: Record<TipoTramo, string> = {
 export async function tramosEvento(eventoId: string): Promise<Tramo[]> {
   const filas = (await rpc<Tramo[]>("fn_tramos_evento", { p_evento_id: eventoId })) ?? [];
   return filas.map((t) => ({ ...t, volumen_m3: Number(t.volumen_m3), peso_kg: Number(t.peso_kg) }));
+}
+
+export async function costearEvento(eventoId: string): Promise<number> {
+  return rpc<number>("fn_costear_evento", { p_evento_id: eventoId });
 }
 
 export async function generarTramos(eventoId: string): Promise<number> {
