@@ -24,6 +24,8 @@ export interface EntradaFicha {
   minutosIndirecta?: number | null;
   /** Precio de venta vigente por porción. */
   precioVigente?: number | null;
+  /** F2.3.9 · producto de reventa (botella): sin CIF ni mano de obra, el costo es la compra. */
+  esReventa?: boolean;
 }
 
 export interface FichaCosto {
@@ -60,7 +62,7 @@ export function calcularFicha(e: EntradaFicha, p: ParametrosCosteo): FichaCosto 
   const manoObraDirecta = (e.minutosDirecta ?? 0) * p.costoMinutoDirecta;
   const manoObraIndirecta = (e.minutosIndirecta ?? 0) * p.costoMinutoIndirecta;
   const base = materiaPrima + empaque + manoObraDirecta + manoObraIndirecta;
-  const cif = base * (p.cifPct / 100);
+  const cif = e.esReventa ? 0 : base * (p.cifPct / 100);
   const costoReceta = base + cif;
   const costoPorcion = costoReceta / porciones;
   const margen = Math.min(Math.max(p.margenPct, 0), 95) / 100;
@@ -87,6 +89,6 @@ export function calcularFicha(e: EntradaFicha, p: ParametrosCosteo): FichaCosto 
     precioSugerido,
     margenReal,
     semaforo,
-    sinManoObra: !e.minutosDirecta && !e.minutosIndirecta,
+    sinManoObra: !e.esReventa && !e.minutosDirecta && !e.minutosIndirecta,
   };
 }
