@@ -18,6 +18,7 @@ const Personal = lazy(() => import("./pages/Personal"));
 const PersonalDetalle = lazy(() => import("./pages/PersonalDetalle"));
 const AsignacionPersonal = lazy(() => import("./pages/AsignacionPersonal"));
 const TurnoPublico = lazy(() => import("./pages/TurnoPublico"));
+const PersonalEventoPage = lazy(() => import("./pages/PersonalEvento"));
 const Eventos = lazy(() => import("./pages/Eventos"));
 const Auth = lazy(() => import("./pages/Auth"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -347,6 +348,7 @@ const App = () => (
             {/* F1.3.7 · conteo en sitio: también el encargado del evento (lo filtra la base) */}
             {/* F1.4.1 · vista del encargado: cualquier rol (filtra la base) */}
             <Route path="/hoy" element={<ProtectedRoute><HoyPage /></ProtectedRoute>} />
+            <Route path="/hoy/personal/:eventoId" element={<ProtectedRoute><PersonalEventoPage /></ProtectedRoute>} />
             {/* F1.4.7 · acta de cierre (el permiso lo filtra la base) */}
             <Route path="/acta/:eventoId" element={<ProtectedRoute><ActaPage /></ProtectedRoute>} />
             <Route path="/conteo" element={<ProtectedRoute><ConteoPage /></ProtectedRoute>} />

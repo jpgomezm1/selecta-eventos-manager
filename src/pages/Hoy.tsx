@@ -101,6 +101,9 @@ function TarjetaEvento({ e }: { e: EventoDelDia }) {
           </Button>
         )}
         <Button asChild variant="outline" className="h-11">
+          <Link to={`/hoy/personal/${e.id}`}><Users className="mr-2 h-4 w-4" />Personal</Link>
+        </Button>
+        <Button asChild variant="outline" className="h-11">
           <Link to={`/eventos/${e.id}?tab=consumos`}>Consumos, compras e incidentes</Link>
         </Button>
         {actaActiva && (
