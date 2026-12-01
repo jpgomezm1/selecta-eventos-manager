@@ -12,6 +12,7 @@ import { listAllTransporteOrdenes } from "@/integrations/supabase/apiTransporte"
 import { parseLocalDate } from "@/lib/dateLocal";
 import { PageHeader, KPI } from "@/components/Layout/PageHeader";
 import { cn } from "@/lib/utils";
+import { VehiculosPanel } from "@/components/Transporte/VehiculosPanel";
 
 type Estado = "borrador" | "programado" | "finalizado" | "cancelado";
 
@@ -110,6 +111,9 @@ export default function TransportePage() {
         <KPI kicker="Borradores" value={stats.borradores} />
         <KPI kicker="Finalizadas" value={stats.finalizadas} tone="primary" />
       </div>
+
+      {/* F2.4.1 · flota */}
+      <VehiculosPanel />
 
       {/* Filtros */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
