@@ -1,7 +1,8 @@
 import { ACCESO } from "@/types/roles";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Edit, Users, Eye, UserPlus, Upload, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Edit, Users, Eye, UserPlus, Upload, ChevronLeft, ChevronRight, Percent } from "lucide-react";
+import { RecargosFestivosDialog } from "@/components/Personal/RecargosFestivosDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,7 @@ export default function PersonalPage() {
   const { toast } = useToast();
   const can = useCan();
   const puedeGestionar = can(ACCESO.personalGestionar);
+  const [verRecargos, setVerRecargos] = useState(false);
 
   const filteredPersonal = useMemo(() => {
     let filtered = personal;
@@ -118,12 +120,19 @@ export default function PersonalPage() {
 
   return (
     <div className="space-y-8">
+      {verRecargos && <RecargosFestivosDialog onClose={() => setVerRecargos(false)} puedeEditarReglas={can(["admin"])} />}
       <PageHeader
         kicker="Recursos"
         title="Personal"
         description={`${totalPersonal} ${totalPersonal === 1 ? "empleado registrado" : "empleados registrados"} · tarifas, modalidades y liquidaciones`}
         actions={
           <>
+            {puedeGestionar && (
+              <Button onClick={() => setVerRecargos(true)} variant="outline" size="sm" className="gap-2">
+                <Percent className="h-4 w-4" strokeWidth={1.75} />
+                Recargos y festivos
+              </Button>
+            )}
             {puedeGestionar && (
               <Button onClick={() => setIsCargaMasivaOpen(true)} variant="outline" size="sm" className="gap-2">
                 <Upload className="h-4 w-4" strokeWidth={1.75} />
