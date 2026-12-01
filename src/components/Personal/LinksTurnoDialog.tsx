@@ -1,12 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CheckCircle2, Copy, Eye, MessageCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Copy, Eye, LogIn, LogOut, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EstadoError } from "@/components/EstadoError";
 import { linksEvento, urlTurno, type LinkTurno } from "@/integrations/supabase/apiTurno";
-import { enlaceWhatsApp, mensajeTurno, telefonoWhatsApp } from "@/lib/turno";
+import { enlaceWhatsApp, mensajeTurno, telefonoWhatsApp, textoDistancia } from "@/lib/turno";
+import type { ValidacionMarca } from "@/integrations/supabase/apiTurno";
+
+const horaCO = (iso: string) => new Date(iso).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit", timeZone: "America/Bogota" });
+
+function Marca({ tipo, at, validacion, distancia }: { tipo: "entrada" | "salida"; at: string | null; validacion: ValidacionMarca | null; distancia: number | null }) {
+  if (!at) return null;
+  const Icono = tipo === "entrada" ? LogIn : LogOut;
+  const revisar = validacion === "fuera" || validacion === "sin_ubicacion";
+  const detalle = validacion === "fuera" ? `a ${textoDistancia(distancia)}` : validacion === "sin_ubicacion" ? "sin ubicación" : validacion === "sin_pin" ? "lugar sin pin" : null;
+  return (
+    <span className={revisar ? "flex items-center gap-1 text-warning" : "flex items-center gap-1"}>
+      {revisar ? <AlertTriangle className="h-3 w-3" /> : <Icono className="h-3 w-3" />}
+      {tipo === "entrada" ? "Llegó" : "Salió"} {horaCO(at)}{detalle ? ` · ${detalle}` : ""}
+    </span>
+  );
+}
 
 async function copiar(texto: string, aviso: string) {
   try {
@@ -56,6 +72,12 @@ export function LinksTurnoDialog({ evento, onClose }: { evento: { id: string; no
                       {l.cargo}
                       {!telefonoWhatsApp(l.telefono) && " · sin celular registrado"}
                     </span>
+                    {(l.entrada_at || l.salida_at) && (
+                      <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                        <Marca tipo="entrada" at={l.entrada_at} validacion={l.entrada_validacion} distancia={l.entrada_distancia_m} />
+                        <Marca tipo="salida" at={l.salida_at} validacion={l.salida_validacion} distancia={l.salida_distancia_m} />
+                      </span>
+                    )}
                   </span>
                   {l.confirmado_at ? (
                     <Badge variant="outline" className="gap-1 border-primary/40 font-normal text-primary">

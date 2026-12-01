@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { confirmarTurno, turnoPublico } from "@/integrations/supabase/apiTurno";
 import { mensajeError } from "@/lib/errores";
+import { MarcasTurno } from "@/components/Personal/MarcasTurno";
 import { formatFechaLarga } from "@/lib/formato";
 
 /**
@@ -106,7 +107,11 @@ export default function TurnoPublico() {
           </Button>
         )}
 
-        {data.confirmado_at ? (
+        {data.puede_marcar && !cancelado && (
+          <MarcasTurno token={token} entradaAt={data.entrada_at} salidaAt={data.salida_at} />
+        )}
+
+        {data.puede_marcar && !cancelado ? null : data.confirmado_at ? (
           <Card className="flex items-center gap-2 border-primary/40 p-4 text-sm text-primary">
             <CheckCircle2 className="h-5 w-5" />Confirmaste. ¡Te esperamos!
           </Card>

@@ -42,3 +42,9 @@ export function mensajeTurno(d: DatosMensajeTurno): string {
     `Aquí ves la dirección y el mapa, y confirmas que vas: ${d.url}`,
   ].join("\n");
 }
+
+/** 16 → "16 m" · 1112 → "1,1 km" */
+export function textoDistancia(m: number | null | undefined): string {
+  if (m == null) return "distancia desconocida";
+  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
+}

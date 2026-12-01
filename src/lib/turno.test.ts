@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enlaceWhatsApp, mensajeTurno, telefonoWhatsApp } from "./turno";
+import { enlaceWhatsApp, mensajeTurno, telefonoWhatsApp, textoDistancia } from "./turno";
 
 describe("telefonoWhatsApp", () => {
   it("agrega el 57 a un celular colombiano", () => {
@@ -35,5 +35,13 @@ describe("mensajeTurno", () => {
     expect(m).toContain("Hola Laura,");
     expect(m).toContain("sábado 5 de diciembre de 18:00 a 23:00 · Mesero");
     expect(m).toContain("https://x/turno/abc");
+  });
+});
+
+describe("textoDistancia", () => {
+  it("metros y kilómetros con coma", () => {
+    expect(textoDistancia(16.4)).toBe("16 m");
+    expect(textoDistancia(1112)).toBe("1,1 km");
+    expect(textoDistancia(null)).toBe("distancia desconocida");
   });
 });
