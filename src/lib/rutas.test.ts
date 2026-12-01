@@ -38,6 +38,14 @@ describe("recorrido de un tramo (F2.4.4)", () => {
     expect(totalizar(piernas, rutas)).toEqual({ kmCargado: 18, kmVacio: 85, minutos: 50 + 30 + 16 + 60, polilineas: ["abc"] });
   });
 
+  it("como el Excel (sin la base): ida cargada y regreso, tantas veces como viajes", () => {
+    const p = planearPiernas({ tipo: "entrega_bodega", viajes: 2, base: cocina, deposito: bodega, lugar: forest, incluirBase: false });
+    expect(p.map((x) => [x.desde, x.hasta, x.veces, x.cargado])).toEqual([
+      [bodega, forest, 2, true],
+      [forest, bodega, 2, false],
+    ]);
+  });
+
   it("distancia en línea recta entre la cocina y la bodega ≈ 15 km", () => {
     expect(Math.round(distanciaM(cocina, bodega) / 1000)).toBe(15);
   });
