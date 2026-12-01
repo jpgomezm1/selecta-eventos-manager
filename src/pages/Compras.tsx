@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarClock, Copy, Mail, MessageCircle, PackagePlus, Send, Trash2, X } from "lucide-react";
+import { AlertTriangle, CalendarClock, Copy, FileText, Mail, MessageCircle, PackageCheck, PackagePlus, Send, Trash2, X } from "lucide-react";
+import { RecepcionDialog } from "@/components/Compras/RecepcionDialog";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,6 +17,9 @@ import { EstadoError } from "@/components/EstadoError";
 import {
   ajustarItemPedido,
   asignarProveedorBandeja,
+  cerrarPedidoParcial,
+  recepcionesPedido,
+  urlFacturaCompra,
   bandejaCompras,
   estadoPedido,
   generarPedidos,
@@ -197,8 +201,36 @@ const ESTADO_PEDIDO: Record<PedidoCompra["estado"], string> = {
   cancelado: "Cancelado",
 };
 
+function Recepciones({ pedidoId }: { pedidoId: string }) {
+  const { data = [] } = useQuery({ queryKey: ["recepciones-pedido", pedidoId], queryFn: () => recepcionesPedido(pedidoId) });
+  if (data.length === 0) return null;
+  const abrir = async (path: string) => {
+    try {
+      window.open(await urlFacturaCompra(path), "_blank", "noopener");
+    } catch (e) {
+      toast.error("No se pudo abrir la factura", { description: mensajeError(e) });
+    }
+  };
+  return (
+    <div className="space-y-1 rounded-md border border-border p-3 text-xs">
+      <p className="font-medium">Recepciones</p>
+      {data.map((r) => (
+        <div key={r.id} className="flex flex-wrap items-center gap-2 text-muted-foreground">
+          <span>{formatFecha(r.fecha)}{r.numero_factura ? ` · factura ${r.numero_factura}` : ""} · {r.items.length} insumos · {formatCOP(r.total)}</span>
+          {r.factura_path && (
+            <Button size="sm" variant="link" className="h-auto p-0 text-xs" onClick={() => abrir(r.factura_path!)}>
+              <FileText className="mr-1 h-3 w-3" />Ver factura
+            </Button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Pedido({ p, puedeGestionar }: { p: PedidoCompra; puedeGestionar: boolean }) {
   const qc = useQueryClient();
+  const [recibiendo, setRecibiendo] = useState(false);
   const refrescar = () => {
     qc.invalidateQueries({ queryKey: ["pedidos-compra"] });
     qc.invalidateQueries({ queryKey: ["bandeja-compras"] });
@@ -219,6 +251,11 @@ function Pedido({ p, puedeGestionar }: { p: PedidoCompra; puedeGestionar: boolea
     onError: (e) => toast.error("No se pudo quitar", { description: mensajeError(e) }),
   });
   const borrador = p.estado === "borrador";
+  const cerrar = useMutation({
+    mutationFn: () => cerrarPedidoParcial(p.id),
+    onSuccess: refrescar,
+    onError: (e) => toast.error("No se pudo cerrar", { description: mensajeError(e) }),
+  });
   const datosTexto = { numero: p.numero, proveedor: p.proveedor, contacto: p.contacto, fecha_requerida: p.fecha_requerida, items: p.items, notas: p.notas };
   const texto = textoPedido(datosTexto);
   const copiar = async () => {
@@ -241,6 +278,7 @@ function Pedido({ p, puedeGestionar }: { p: PedidoCompra; puedeGestionar: boolea
           <p className="text-xs text-muted-foreground">
             {p.fecha_requerida ? `Para el ${formatFecha(p.fecha_requerida)}` : "Sin fecha"} · {p.items.length} insumos · {formatCOP(p.total)} estimado
             {p.enviado_at && ` · enviado ${formatFecha(p.enviado_at)}`}
+            {p.recibido > 0 && ` · recibido ${formatCOP(p.recibido)}`}
           </p>
         </div>
         <Badge variant="outline" className={cn("font-normal", borrador && "border-warning/40", p.estado === "enviado" && "border-primary/40 text-primary")}>{ESTADO_PEDIDO[p.estado]}</Badge>
@@ -248,7 +286,15 @@ function Pedido({ p, puedeGestionar }: { p: PedidoCompra; puedeGestionar: boolea
       <div className="divide-y divide-border text-sm">
         {p.items.map((i) => (
           <div key={i.id} className="flex flex-wrap items-center gap-2 py-1.5">
-            <span className="min-w-0 flex-1">{lineaPedido(i)}</span>
+            <span className="min-w-0 flex-1">
+              {lineaPedido(i)}
+              {i.cantidad_recibida != null && (
+                <span className={cn("block text-xs", i.cantidad_recibida < i.cantidad_pedida * 0.98 ? "text-warning" : "text-muted-foreground")}>
+                  Llegó {formatNumero(i.cantidad_recibida)} de {formatNumero(i.cantidad_pedida)} {i.unidad ?? ""}
+                  {i.precio_real != null && ` · real ${formatCOP(i.precio_real * i.cantidad_recibida)}`}
+                </span>
+              )}
+            </span>
             {borrador && puedeGestionar && (
               <>
                 {i.paquetes != null ? (
@@ -268,6 +314,7 @@ function Pedido({ p, puedeGestionar }: { p: PedidoCompra; puedeGestionar: boolea
           </div>
         ))}
       </div>
+      <Recepciones pedidoId={p.id} />
       {(borrador || p.estado === "enviado") && (
         <details className="rounded-md bg-muted/40 p-3 text-sm">
           <summary className="cursor-pointer text-xs text-muted-foreground">Ver el mensaje del pedido</summary>
@@ -298,6 +345,20 @@ function Pedido({ p, puedeGestionar }: { p: PedidoCompra; puedeGestionar: boolea
           )}
         </div>
       )}
+      {puedeGestionar && ["enviado", "recibido_parcial", "borrador"].includes(p.estado) && (
+        <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
+          {p.estado === "recibido_parcial" && (
+            <Button size="sm" variant="ghost" disabled={cerrar.isPending}
+              onClick={async () => { if (await confirmar({ title: `¿Cerrar ${p.numero} con lo que llegó?`, description: "Lo que falta no se volverá a esperar de este pedido.", confirmText: "Cerrar pedido" })) cerrar.mutate(); }}>
+              Cerrar con faltantes
+            </Button>
+          )}
+          <Button size="sm" variant={p.estado === "borrador" ? "outline" : "default"} onClick={() => setRecibiendo(true)}>
+            <PackageCheck className="mr-1 h-4 w-4" />{p.estado === "borrador" ? "Recibir sin enviar (compra directa)" : "Registrar recepción"}
+          </Button>
+        </div>
+      )}
+      {recibiendo && <RecepcionDialog pedido={p} onClose={() => setRecibiendo(false)} />}
       {puedeGestionar && borrador && !p.telefono && !p.correo && (
         <p className="text-xs text-muted-foreground">
           {p.proveedor} no tiene teléfono ni correo: complétalos en <Link to="/proveedores" className="underline">Proveedores</Link>.

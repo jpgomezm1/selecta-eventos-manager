@@ -31,3 +31,17 @@ describe("textoPedido", () => {
     expect(enlaceCorreo("ventas@colanta.co", p)).toMatch(/^mailto:ventas@colanta\.co\?subject=Pedido%20PC-00012/);
   });
 });
+
+import { factorUnidad } from "./pedidoCompra";
+
+describe("factorUnidad", () => {
+  it("convierte peso y volumen", () => {
+    expect(factorUnidad("kg", "gr")).toBe(1000);
+    expect(factorUnidad("lt", "ml")).toBe(1000);
+    expect(factorUnidad("gr", "kg")).toBe(0.001);
+    expect(factorUnidad("und", "und")).toBe(1);
+  });
+  it("no mezcla peso con unidades", () => {
+    expect(factorUnidad("kg", "und")).toBeNull();
+  });
+});
