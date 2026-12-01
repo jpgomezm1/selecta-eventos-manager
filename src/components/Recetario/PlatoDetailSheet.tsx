@@ -1,5 +1,6 @@
 import { mensajeError } from "@/lib/errores";
 import { SubrecetasEditor } from "@/components/Recetario/SubrecetasEditor";
+import { FichaCostoCard } from "@/components/Recetario/FichaCostoCard";
 import { Switch } from "@/components/ui/switch";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -96,6 +97,9 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
         margen_ganancia: platoData.margen_ganancia,
         es_subreceta: platoData.es_subreceta ?? false,
         rendimiento_unidad: platoData.rendimiento_unidad ?? null,
+        minutos_mo_directa: platoData.minutos_mo_directa ?? null,
+        minutos_mo_indirecta: platoData.minutos_mo_indirecta ?? null,
+        costo_empaque: platoData.costo_empaque ?? null,
       });
       setIngredientes(platoData.ingredientes ?? []);
     } else if (isCreating && !internalPlatoId) {
@@ -190,6 +194,9 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
         margen_ganancia: form.margen_ganancia ?? null,
         es_subreceta: form.es_subreceta ?? false,
         rendimiento_unidad: form.rendimiento_unidad ?? null,
+        minutos_mo_directa: form.minutos_mo_directa ?? null,
+        minutos_mo_indirecta: form.minutos_mo_indirecta ?? null,
+        costo_empaque: form.costo_empaque ?? null,
       });
     } else {
       const { ingredientes: _ingredientes, ...updates } = form as Partial<PlatoCatalogo> & { ingredientes?: unknown };
@@ -361,6 +368,18 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
                     )}
                   </div>
                 </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-muted-foreground">Mano de obra directa (min por receta)</label>
+                  <Input type="number" min={0} value={form.minutos_mo_directa ?? ""} onChange={(e) => setForm({ ...form, minutos_mo_directa: e.target.value === "" ? null : Number(e.target.value) })} />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-muted-foreground">Mano de obra indirecta (min por receta)</label>
+                  <Input type="number" min={0} value={form.minutos_mo_indirecta ?? ""} onChange={(e) => setForm({ ...form, minutos_mo_indirecta: e.target.value === "" ? null : Number(e.target.value) })} />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-muted-foreground">Empaque (por porción)</label>
+                  <Input type="number" min={0} value={form.costo_empaque ?? ""} onChange={(e) => setForm({ ...form, costo_empaque: e.target.value === "" ? null : Number(e.target.value) })} />
+                </div>
                 <div className="col-span-2 flex items-center gap-2">
                   <Switch id="es-subreceta" checked={!!form.es_subreceta} onCheckedChange={(v) => setForm({ ...form, es_subreceta: v })} />
                   <label htmlFor="es-subreceta" className="text-sm">Es una sub-receta (salsa, fondo, masa): se usa dentro de otros platos y no aparece en el cotizador</label>
@@ -445,39 +464,18 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
               <p className="text-xs text-muted-foreground">Las sub-recetas se agregan después de crear el plato.</p>
             )}
 
-            {/* Resumen costos + margen bruto (informativo) */}
-            <section className="p-4 bg-muted/40 rounded-lg border space-y-3">
-              <h3 className="kicker">Costos y rentabilidad</h3>
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Costo total receta</span>
-                <span className="font-semibold">{fmt(costoTotal)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Costo por porción</span>
-                <span className="font-semibold">{form.porciones_receta ? fmt(costoPorcion) : "—"}</span>
-              </div>
-              <div className="flex justify-between border-t pt-3">
-                <span className="text-sm font-semibold text-foreground">Precio de venta</span>
-                <span className="text-lg font-semibold text-primary tabular-nums">{fmt(precioVenta)}</span>
-              </div>
-              {costoPorcion > 0 && precioVenta > 0 && (
-                <>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Ganancia bruta por porción</span>
-                    <span className="font-semibold">{fmt(precioVenta - costoPorcion)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Margen bruto sobre costo</span>
-                    <span className="font-semibold tabular-nums">
-                      {margenBrutoPct != null ? `${margenBrutoPct.toFixed(0)}%` : "—"}
-                    </span>
-                  </div>
-                </>
-              )}
-              <p className="text-[10px] text-muted-foreground">
-                El precio de venta se ingresa manualmente arriba (viene del portafolio comercial). El margen bruto es informativo — no incluye costos del evento (personal, transporte, menaje, etc.).
-              </p>
-            </section>
+            {/* Ficha de costo completa (F2.3.2) */}
+            <FichaCostoCard
+              entrada={{
+                materiaPrimaReceta: costoTotal,
+                porciones: form.porciones_receta,
+                costoEmpaque: form.costo_empaque,
+                minutosDirecta: form.minutos_mo_directa,
+                minutosIndirecta: form.minutos_mo_indirecta,
+                precioVigente: form.es_subreceta ? null : form.precio,
+              }}
+              onUsarSugerido={form.es_subreceta ? undefined : (precio) => setForm({ ...form, precio })}
+            />
 
             {/* Botón principal de guardar/crear */}
             <Button onClick={handleSavePlato} disabled={updateMut.isPending || createMut.isPending || upsertIngMut.isPending} className="w-full">
