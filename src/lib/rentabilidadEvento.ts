@@ -76,8 +76,12 @@ export interface IngresosEvento {
 }
 
 export interface CostosEvento {
-  /** Derivado del recetario. */
+  /** Derivado del recetario, corregido con lo que de verdad costaron las compras del evento. */
   alimentos: number;
+  /** Solo recetario × costo del catálogo (antes de compras reales). */
+  alimentosTeorico: number;
+  /** Diferencia por compras reales (real − teórico de lo comprado); 0 si no hay compras. */
+  ajusteCompras: number;
   /** Suma de pago_calculado del personal asignado. */
   personal: number;
   /** Suma de las líneas manuales de evento_costos. */
@@ -177,6 +181,8 @@ export function calcularRentabilidad(input: {
   personalSinLiquidar?: number;
   /** Del reporte de facturación: menaje cotizado que no se despachó. */
   menajeNoDespachado?: number;
+  /** F2.2.8 · costo de alimentos con las compras reales del evento (fn_costo_alimentos_evento). */
+  costoAlimentosCompras?: { teorico: number; real: number; insumosConCompra: number; insumos: number } | null;
 }): Rentabilidad {
   const consumosAdicionales = input.consumosAdicionales ?? [];
   const lineas = {
@@ -213,7 +219,11 @@ export function calcularRentabilidad(input: {
       const unitario = p.plato_id ? input.costoPorPlato.get(p.plato_id) ?? 0 : 0;
       return s + unitario * (Number(p.cantidad) || 0);
     }, 0);
-  const alimentos = costoPlatos(input.platos) + costoPlatos(consumosAdicionales);
+  const alimentosTeorico = costoPlatos(input.platos) + costoPlatos(consumosAdicionales);
+  // Lo comprado para el evento cuenta a su precio real; el resto, al costo del catálogo.
+  const cc = input.costoAlimentosCompras;
+  const ajusteCompras = cc && cc.insumosConCompra > 0 ? (Number(cc.real) || 0) - (Number(cc.teorico) || 0) : 0;
+  const alimentos = alimentosTeorico + ajusteCompras;
 
   const personal = input.pagosPersonal.reduce(
     (s, p) => s + (Number(p.pago_calculado) || 0),
@@ -228,6 +238,8 @@ export function calcularRentabilidad(input: {
 
   const costos: CostosEvento = {
     alimentos,
+    alimentosTeorico,
+    ajusteCompras,
     personal,
     manuales,
     imprevistos,
@@ -237,7 +249,7 @@ export function calcularRentabilidad(input: {
   const utilidad = ingresos.total - costos.total;
   const margen = ingresos.total > 0 ? (utilidad / ingresos.total) * 100 : null;
 
-  const costoAlimentosIncompleto = input.platos.length > 0 && alimentos === 0;
+  const costoAlimentosIncompleto = input.platos.length > 0 && alimentosTeorico === 0;
   const ingresoSinCotizacion = !usaCotizado && sumaLineas > 0;
 
   // Costos que faltan por cargar. Los costos solo pueden subir cuando lleguen,

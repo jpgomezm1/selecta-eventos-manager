@@ -71,3 +71,20 @@ describe("rentabilidad cuadra con el cierre", () => {
     expect(r.semaforo).toBe("parcial");
   });
 });
+
+describe("costo real de las compras (F2.2.8)", () => {
+  it("corrige alimentos con lo que de verdad costó lo comprado", () => {
+    const r = calcularRentabilidad({
+      ...base,
+      costoAlimentosCompras: { teorico: 1_500_000, real: 1_620_000, insumosConCompra: 3, insumos: 8 },
+    });
+    expect(r.costos.alimentosTeorico).toBe(100 * 15_000);
+    expect(r.costos.ajusteCompras).toBe(120_000);
+    expect(r.costos.alimentos).toBe(1_620_000);
+  });
+  it("sin compras registradas queda el teórico", () => {
+    const r = calcularRentabilidad({ ...base, costoAlimentosCompras: { teorico: 1_500_000, real: 1_500_000, insumosConCompra: 0, insumos: 8 } });
+    expect(r.costos.ajusteCompras).toBe(0);
+    expect(r.costos.alimentos).toBe(1_500_000);
+  });
+});

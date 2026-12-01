@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/integrations/supabase/rpc";
 import type { EventoCosto, EstadoPagoCosto } from "@/lib/rentabilidadEvento";
 
 /**
@@ -19,6 +20,8 @@ export interface DatosRentabilidad {
   precioLugar: number;
   consumosAdicionales: Array<{ plato_id: string | null; cantidad: number; subtotal: number }>;
   menajeNoDespachado: number;
+  /** F2.2.8 · costo de alimentos con las compras reales del evento. */
+  costoAlimentosCompras: { teorico: number; real: number; insumosConCompra: number; insumos: number } | null;
 }
 
 export async function getDatosRentabilidad(eventoId: string): Promise<DatosRentabilidad> {
@@ -86,7 +89,16 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
     [...lugares].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))[0] ??
     null;
 
+  const compras = await rpc<{ costo_teorico: number; costo_real: number; insumos: number; insumos_con_compra: number }[]>(
+    "fn_costo_alimentos_evento",
+    { p_evento_id: eventoId }
+  ).catch(() => null);
+  const cc = compras?.[0];
+
   return {
+    costoAlimentosCompras: cc
+      ? { teorico: Number(cc.costo_teorico), real: Number(cc.costo_real), insumos: Number(cc.insumos), insumosConCompra: Number(cc.insumos_con_compra) }
+      : null,
     totalCotizado: Number(cot?.total_cotizado ?? 0),
     precioLugar: Number(lugarSel?.precio_referencia ?? 0),
     platos: (platos.data ?? []).map((p) => ({

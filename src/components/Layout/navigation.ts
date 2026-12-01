@@ -1,6 +1,7 @@
 import {
   Users,
   Store,
+  Receipt,
   ShoppingCart,
   UserCheck,
   Calendar,
@@ -64,6 +65,7 @@ export const navSections: NavSection[] = [
     label: "Finanzas",
     items: [
       { title: "Cartera", url: "/cartera", icon: Wallet, match: /^\/cartera/, roles: ACCESO.cartera },
+      { title: "Cuentas por pagar", url: "/cuentas-por-pagar", icon: Receipt, match: /^\/cuentas-por-pagar/, roles: ACCESO.cuentasPorPagar },
     ],
   },
   {
