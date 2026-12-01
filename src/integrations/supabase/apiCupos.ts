@@ -62,3 +62,9 @@ export async function listEquivalencias(): Promise<Map<string, string[]>> {
 }
 
 export { hhmm, seCruzan } from "@/lib/cupos";
+
+/** F2.3.7 · personal de cocina sugerido por platos que se terminan en el lugar. */
+export const sugerenciasCocinaSitio = (desde: string, hasta: string) =>
+  rpc<Array<{ evento_id: string; porciones: number; sugeridos: number; cupos_cocina: number }>>("fn_sugerencias_cocina_sitio", { p_desde: desde, p_hasta: hasta }).then(
+    (d) => new Map((d ?? []).map((x) => [x.evento_id, { porciones: Number(x.porciones), sugeridos: Number(x.sugeridos), cupos: Number(x.cupos_cocina) }]))
+  );
