@@ -1,5 +1,6 @@
 import {
   Users,
+  Store,
   UserCheck,
   Calendar,
   FileText,
@@ -70,6 +71,7 @@ export const navSections: NavSection[] = [
       { title: "Producción", url: "/cocina", icon: ChefHat, match: /^\/cocina/, roles: ACCESO.produccion },
       { title: "Recetario", url: "/recetario", icon: CookingPot, match: /^\/recetario/, roles: ACCESO.recetario },
       { title: "Insumos", url: "/inventario", icon: Warehouse, match: /^\/inventario/, roles: ACCESO.inventario },
+      { title: "Proveedores", url: "/proveedores", icon: Store, match: /^\/proveedores/, roles: ACCESO.proveedores },
       { title: "Bodega", url: "/bodega", icon: Boxes, match: /^\/bodega/, roles: ACCESO.bodega },
       { title: "Conteos", url: "/conteo", icon: ClipboardCheck, match: /^\/conteo/, roles: ACCESO.conteo },
       { title: "Mis eventos de hoy", url: "/hoy", icon: CalendarCheck, match: /^\/hoy/ },
