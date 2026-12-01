@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/integrations/supabase/rpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
@@ -48,13 +49,7 @@ async function fetchChecklistData(versionId: string) {
       .from("evento_personal")
       .select("id, personal(rol)")
       .eq("evento_id", eventoId),
-    supabase
-      .from("evento_orden_compra")
-      .select("estado")
-      .eq("evento_id", eventoId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    rpc<{ evento_id: string; estado: string }[]>("fn_estado_compras_eventos", { p_eventos: [eventoId] }).then((d) => ({ data: d?.[0] ?? null, error: null })),
     supabase
       .from("menaje_reservas")
       .select("estado")

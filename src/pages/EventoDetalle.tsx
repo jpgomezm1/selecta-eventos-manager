@@ -33,7 +33,7 @@ import { parseLocalDate, formatLocalDate } from "@/lib/dateLocal";
 import PersonalPanel from "@/components/Eventos/PersonalPanel";
 import MenajePanel from "@/components/Eventos/MenajePanel";
 import TransportePanel from "@/components/Eventos/TransportePanel";
-import OrdenCompraPanel from "@/components/Eventos/OrdenCompraPanel";
+import SolicitudCompraPanel from "@/components/Eventos/SolicitudCompraPanel";
 import EventoChecklist from "@/components/Eventos/EventoChecklist";
 import CierreEventoPanel from "@/components/Eventos/CierreEventoPanel";
 import ConsumosPanel from "@/components/Eventos/ConsumosPanel";
@@ -357,20 +357,11 @@ export default function EventoDetallePage() {
             <div className="border-b border-border px-5 py-4">
               <span className="kicker">Compras</span>
               <h2 className="mt-1 font-serif text-[18px] tracking-tight text-foreground">
-                Orden de compra del evento
+                Solicitudes de compra del evento
               </h2>
             </div>
             <div className="p-5">
-              <OrdenCompraPanel
-                eventoId={head.id}
-                eventoInfo={{
-                  nombre_evento: head.nombre_evento,
-                  fecha_evento: head.fecha_evento,
-                  ubicacion: head.ubicacion,
-                  comercial_encargado: head.comercial_encargado,
-                }}
-                onChanged={() => refetchChecklist()}
-              />
+              <SolicitudCompraPanel eventoId={head.id} estadoEvento={head.estado ?? null} onChanged={() => refetchChecklist()} />
             </div>
           </Card>
         </TabsContent>

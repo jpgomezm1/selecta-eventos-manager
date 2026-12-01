@@ -119,7 +119,7 @@ export async function getProduccionPorRango(
 
 /**
  * Devuelve la receta de un plato escalada a la cantidad pedida (cantidad de porciones a producir).
- * Misma lógica de escalado que generateOrdenCompra (apiOrdenCompra.ts:39-75):
+ * Misma lógica de escalado que fn_necesidades_evento (solicitudes de compra, F2.2.2):
  *   cantidadPorPorcion = ingrediente.cantidad / porciones_receta
  *   total = cantidadPorPorcion * cantidad_pedida
  * Si porciones_receta es null/0, asume 1.

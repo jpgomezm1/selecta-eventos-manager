@@ -46,14 +46,14 @@ export function computeChecklist(data: ChecklistData): ChecklistResult {
     },
     {
       key: "orden_compra_generada",
-      label: "Orden de compra generada",
+      label: "Solicitud de compra generada",
       completed: !!data.ordenCompra && data.ordenCompra.estado !== "cancelada",
       tab: "compras",
     },
     {
       key: "orden_compra_completada",
       label: "Compras realizadas",
-      completed: data.ordenCompra?.estado === "comprada",
+      completed: data.ordenCompra?.estado === "atendida" || data.ordenCompra?.estado === "comprada",
       tab: "compras",
     },
     {
