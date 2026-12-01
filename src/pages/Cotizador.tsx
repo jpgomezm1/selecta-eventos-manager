@@ -50,6 +50,8 @@ import { CotizadorStepper } from "@/components/Cotizador/CotizadorStepper";
 import { PlatosSelector } from "@/components/Cotizador/PlatosSelector";
 import { PersonalSelector } from "@/components/Cotizador/PersonalSelector";
 import { TransporteSelector } from "@/components/Cotizador/TransporteSelector";
+import { TransporteCalculado, AvisoTransporteDesactualizado } from "@/components/Cotizador/TransporteCalculado";
+import { entradasDesdeCotizacion, faltaMotivoTransporte } from "@/lib/transporteCotizacion";
 import { MenajeSelector } from "@/components/Cotizador/MenajeSelector";
 import { ClienteSelector } from "@/components/Cotizador/ClienteSelector";
 import { ContactoSelector } from "@/components/Cotizador/ContactoSelector";
@@ -356,6 +358,18 @@ export default function Cotizador() {
     setOpciones((prev) => prev.map((o) => (o.key === activeKey ? { ...o, items: updater(o.items) } : o)));
   };
 
+  // F2.4.7 · entradas del transporte calculado (menaje, porciones, lugar y horas de la opción activa).
+  const platosReventa = new Set((platos ?? []).filter((p) => p.es_reventa).map((p) => p.id));
+  const entradasTransporte = entradasDesdeCotizacion({
+    items: current.items,
+    platosReventa,
+    fecha: watch("fecha_evento_estimada"),
+    horaInicio: watch("hora_inicio"),
+    horaFin: watch("hora_fin"),
+    horaMontaje: watch("hora_montaje_inicio"),
+    lugares,
+  });
+
   // Horas editadas a mano en un cargo: quedan fijas aunque cambie el horario.
   const updateHorasPersonal = (id: string, horas: number | null) =>
     mutateAdd((it) => ({
@@ -558,6 +572,14 @@ export default function Cotizador() {
   });
 
   const onSubmit = (v: FormValues) => {
+    if (opciones.some((o) => faltaMotivoTransporte(o.items.transportes))) {
+      toast({
+        title: "Falta el motivo",
+        description: "Hay una tarifa de transporte calculada que se cambió sin escribir el motivo (paso Transporte).",
+        variant: "destructive",
+      });
+      return;
+    }
     if (!v.nombre_cotizacion.trim()) {
       toast({
         title: "Nombre requerido",
@@ -1244,14 +1266,21 @@ export default function Cotizador() {
         {currentStep === 4 && (
           <div>
             {renderOptionTabs()}
-            <TransporteSelector
-              data={transportes ?? []}
-              onAdd={addTransporte}
-              itemsSeleccionados={current.items.transportes.map((t) => ({
-                transporte_id: t.transporte_id,
-                cantidad: t.cantidad,
-              }))}
-              onQtyChange={(id, qty) => updateQty("transportes", id, qty)}
+            <TransporteCalculado
+              entradas={entradasTransporte}
+              items={current.items.transportes}
+              onCambiar={(fn) => mutateAdd((it) => ({ ...it, transportes: fn(it.transportes) }))}
+              respaldo={
+                <TransporteSelector
+                  data={transportes ?? []}
+                  onAdd={addTransporte}
+                  itemsSeleccionados={current.items.transportes.map((t) => ({
+                    transporte_id: t.transporte_id,
+                    cantidad: t.cantidad,
+                  }))}
+                  onQtyChange={(id, qty) => updateQty("transportes", id, qty)}
+                />
+              }
             />
           </div>
         )}
@@ -1362,6 +1391,7 @@ export default function Cotizador() {
             )}
 
             {renderOptionTabs()}
+            <AvisoTransporteDesactualizado entradas={entradasTransporte} items={current.items.transportes} onIr={() => setCurrentStep(4)} />
             <ResumenCotizacion
               invitados={invitados}
               items={current.items}

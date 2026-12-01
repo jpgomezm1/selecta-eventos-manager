@@ -32,6 +32,8 @@ import { CotizadorStepper } from "@/components/Cotizador/CotizadorStepper";
 import { PlatosSelector } from "@/components/Cotizador/PlatosSelector";
 import { PersonalSelector } from "@/components/Cotizador/PersonalSelector";
 import { TransporteSelector } from "@/components/Cotizador/TransporteSelector";
+import { TransporteCalculado, AvisoTransporteDesactualizado } from "@/components/Cotizador/TransporteCalculado";
+import { entradasDesdeCotizacion, faltaMotivoTransporte } from "@/lib/transporteCotizacion";
 import { MenajeSelector } from "@/components/Cotizador/MenajeSelector";
 import { ResumenCotizacion } from "@/components/Cotizador/ResumenCotizacion";
 import { PageHeader } from "@/components/Layout/PageHeader";
@@ -190,6 +192,18 @@ export default function VersionEditorWizard() {
     setEditingItems((prev) => updater(prev));
   };
 
+  // F2.4.7 · entradas del transporte calculado.
+  const platosReventa = new Set((platos ?? []).filter((p) => p.es_reventa).map((p) => p.id));
+  const entradasTransporte = entradasDesdeCotizacion({
+    items: editingItems,
+    platosReventa,
+    fecha: data?.cotizacion.fecha_evento_estimada ?? null,
+    horaInicio: data?.cotizacion.hora_inicio ?? null,
+    horaFin: data?.cotizacion.hora_fin ?? null,
+    horaMontaje: data?.cotizacion.hora_montaje_inicio ?? null,
+    lugares: data?.lugares ?? [],
+  });
+
   const addPlato = (plato: PlatoCatalogo) =>
     mutate((it) => {
       const idx = it.platos.findIndex((p) => p.plato_id === plato.id);
@@ -311,6 +325,9 @@ export default function VersionEditorWizard() {
   // Save mutation
   const { mutate: guardar, isPending: guardando } = useMutation({
     mutationFn: async () => {
+      if (faltaMotivoTransporte(editingItems.transportes)) {
+        throw new Error("Hay una tarifa de transporte calculada que se cambió sin escribir el motivo (paso Transporte).");
+      }
       await updateVersionCotizacion(
         id!,
         versionId!,
@@ -529,14 +546,21 @@ export default function VersionEditorWizard() {
 
         {/* Step 3: Transporte */}
         {currentStep === 3 && (
-          <TransporteSelector
-            data={transportes ?? []}
-            onAdd={addTransporte}
-            itemsSeleccionados={editingItems.transportes.map((t) => ({
-              transporte_id: t.transporte_id,
-              cantidad: t.cantidad,
-            }))}
-            onQtyChange={(itemId, qty) => updateQty("transportes", itemId, qty)}
+          <TransporteCalculado
+            entradas={entradasTransporte}
+            items={editingItems.transportes}
+            onCambiar={(fn) => mutate((it) => ({ ...it, transportes: fn(it.transportes) }))}
+            respaldo={
+              <TransporteSelector
+                data={transportes ?? []}
+                onAdd={addTransporte}
+                itemsSeleccionados={editingItems.transportes.map((t) => ({
+                  transporte_id: t.transporte_id,
+                  cantidad: t.cantidad,
+                }))}
+                onQtyChange={(itemId, qty) => updateQty("transportes", itemId, qty)}
+              />
+            }
           />
         )}
 
@@ -555,6 +579,7 @@ export default function VersionEditorWizard() {
         )}
 
         {/* Step 5: Resumen */}
+        {currentStep === 5 && <AvisoTransporteDesactualizado entradas={entradasTransporte} items={editingItems.transportes} onIr={() => setCurrentStep(3)} />}
         {currentStep === 5 && (
           <ResumenCotizacion
             invitados={invitados}
