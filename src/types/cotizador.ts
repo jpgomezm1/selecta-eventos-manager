@@ -63,6 +63,10 @@ export interface IngredienteCatalogo {
     es_subreceta?: boolean;
     /** Unidad del rendimiento (porciones_receta): "gr", "ml"… null = porciones. */
     rendimiento_unidad?: string | null;
+    /** F2.3.2 · minutos de mano de obra por receta y empaque por porción. */
+    minutos_mo_directa?: number | null;
+    minutos_mo_indirecta?: number | null;
+    costo_empaque?: number | null;
     ingredientes?: PlatoIngrediente[];
   }
   

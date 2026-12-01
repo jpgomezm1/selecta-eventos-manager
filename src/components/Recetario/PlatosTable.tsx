@@ -26,6 +26,8 @@ import { Button } from "@/components/ui/button";
 import { useCan } from "@/hooks/useCan";
 import PlatoDetailSheet from "./PlatoDetailSheet";
 import { construirCostoPorPlato } from "@/lib/rentabilidadEvento";
+import { calcularFicha } from "@/lib/fichaCosto";
+import { useParametrosCosteo } from "@/hooks/useParametrosCosteo";
 
 const CATEGORIAS = ["Todas", "Bebida", "Entrada", "Fuerte", "Guarnición", "Pasaboca"];
 
@@ -68,6 +70,28 @@ export default function PlatosTable() {
   const paged = filtered.slice(page * pageSize, (page + 1) * pageSize);
 
   const conPrecio = platos.filter((p) => p.precio > 0).length;
+  const paramsCosteo = useParametrosCosteo();
+  const { costoMinutoDirecta, costoMinutoIndirecta, cifPct, margenPct, redondeo } = paramsCosteo;
+  const fichas = useMemo(() => {
+    const params = { costoMinutoDirecta, costoMinutoIndirecta, cifPct, margenPct, redondeo };
+    return new Map(
+      platos.map((p) => [
+        p.id,
+        calcularFicha(
+          {
+            materiaPrimaReceta: (costByPlato.get(p.id) ?? 0) * (p.porciones_receta && p.porciones_receta > 0 ? p.porciones_receta : 1),
+            porciones: p.porciones_receta,
+            costoEmpaque: p.costo_empaque,
+            minutosDirecta: p.minutos_mo_directa,
+            minutosIndirecta: p.minutos_mo_indirecta,
+            precioVigente: p.es_subreceta ? null : p.precio,
+          },
+          params
+        ),
+      ])
+    );
+  }, [platos, costByPlato, costoMinutoDirecta, costoMinutoIndirecta, cifPct, margenPct, redondeo]);
+  const debajoDelMargen = [...fichas.values()].filter((f) => f.semaforo === "rojo").length;
   const costoPromedio = useMemo(() => {
     const costs = Array.from(costByPlato.values()).filter((c) => c > 0);
     return costs.length ? costs.reduce((a, b) => a + b, 0) / costs.length : 0;
@@ -92,10 +116,11 @@ export default function PlatosTable() {
   return (
     <div className="space-y-6">
       {/* KPIs */}
-      <div className="grid grid-cols-1 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-4">
         <KPI kicker="Total platos" value={platos.length} />
         <KPI kicker="Con precio definido" value={conPrecio} tone="primary" />
         <KPI kicker="Costo promedio" value={fmt(costoPromedio)} />
+        <KPI kicker={`Debajo del ${margenPct}%`} value={debajoDelMargen} tone={debajoDelMargen ? "destructive" : "neutral"} />
       </div>
 
       {/* Search + Filter + New */}
@@ -128,6 +153,7 @@ export default function PlatosTable() {
               <TableHead>Categoría</TableHead>
               <TableHead className="text-right">Precio</TableHead>
               <TableHead className="text-right">Costo ingredientes</TableHead>
+              <TableHead className="text-right">Precio sugerido</TableHead>
               <TableHead className="text-right">Porciones</TableHead>
               <TableHead className="w-12"></TableHead>
             </TableRow>
@@ -156,6 +182,7 @@ export default function PlatosTable() {
                       <span className="text-muted-foreground">—</span>
                     )}
                   </TableCell>
+                  <TableCell className="text-right"><PrecioSugerido f={fichas.get(p.id)} fmt={fmt} /></TableCell>
                   <TableCell className="text-right">{p.porciones_receta ?? <span className="text-muted-foreground">—</span>}</TableCell>
                   <TableCell>
                     <Button aria-label="Ver detalle" size="icon" variant="ghost" className="h-10 w-10 sm:h-7 sm:w-7" onClick={(e) => { e.stopPropagation(); openDetail(p.id); }}>
@@ -166,7 +193,7 @@ export default function PlatosTable() {
               );
             })}
             {filtered.length === 0 && (
-              <TableRow><TableCell colSpan={6} className="text-center text-slate-400 py-8">No se encontraron platos</TableCell></TableRow>
+              <TableRow><TableCell colSpan={7} className="text-center text-slate-400 py-8">No se encontraron platos</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
@@ -189,5 +216,22 @@ export default function PlatosTable() {
 
       <PlatoDetailSheet platoId={selectedPlatoId} open={sheetOpen} onOpenChange={setSheetOpen} />
     </div>
+  );
+}
+
+function PrecioSugerido({ f, fmt }: { f: ReturnType<typeof calcularFicha> | undefined; fmt: (n: number) => string }) {
+  if (!f || f.precioSugerido <= 0) return <span className="text-muted-foreground">—</span>;
+  const bajo = f.semaforo === "rojo" || f.semaforo === "amarillo";
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {fmt(f.precioSugerido)}
+      {bajo && (
+        <span
+          className={f.semaforo === "rojo" ? "h-2 w-2 rounded-full bg-destructive" : "h-2 w-2 rounded-full bg-warning"}
+          title={`Margen con el precio vigente: ${f.margenReal?.toFixed(0)}%`}
+          aria-label={`Margen ${f.margenReal?.toFixed(0)}%, por debajo del objetivo`}
+        />
+      )}
+    </span>
   );
 }
