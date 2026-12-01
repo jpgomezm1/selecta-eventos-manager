@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/integrations/supabase/rpc";
 import type { ChecklistData } from "@/lib/eventoChecklist";
 
 export async function fetchChecklistData(eventoId: string): Promise<ChecklistData> {
@@ -19,14 +20,7 @@ export async function fetchChecklistData(eventoId: string): Promise<ChecklistDat
       .from("evento_requerimiento_personal")
       .select("cantidad")
       .eq("evento_id", eventoId),
-    supabase
-      .from("evento_orden_compra")
-      .select("estado")
-      .eq("evento_id", eventoId)
-      .neq("estado", "cancelada")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    rpc<{ evento_id: string; estado: string }[]>("fn_estado_compras_eventos", { p_eventos: [eventoId] }).then((d) => ({ data: d?.[0] ?? null })),
     supabase
       .from("menaje_reservas")
       .select("estado")
@@ -95,11 +89,7 @@ export async function fetchChecklistDataBatch(
       .from("evento_requerimiento_personal")
       .select("evento_id, cantidad")
       .in("evento_id", eventoIds),
-    supabase
-      .from("evento_orden_compra")
-      .select("evento_id, estado")
-      .in("evento_id", eventoIds)
-      .neq("estado", "cancelada"),
+    rpc<{ evento_id: string; estado: string }[]>("fn_estado_compras_eventos", { p_eventos: eventoIds }).then((d) => ({ data: d ?? [] })),
     supabase
       .from("menaje_reservas")
       .select("evento_id, estado")

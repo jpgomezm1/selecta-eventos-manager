@@ -133,7 +133,7 @@ export interface PlatoRequerido {
  *
  * Las cantidades de `plato_ingredientes` son las de la receta completa, que
  * rinde `porciones_receta` porciones (un chimichurri de 2 L, una lasaña de 20).
- * Se divide igual que la orden de compra (apiOrdenCompra) y la cocina
+ * Se divide igual que las solicitudes de compra (fn_necesidades_evento) y la cocina
  * (apiCocina): sin esa división el costo del lote se cobraba por cada plato y
  * el margen del evento salía multiplicado por las porciones de la receta.
  */
