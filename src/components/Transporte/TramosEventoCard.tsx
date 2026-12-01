@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Clock, Pencil, RefreshCw, Route } from "lucide-react";
+import { ArrowRight, Clock, MapPinned, Pencil, RefreshCw, Route } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +12,7 @@ import { hasAnyRole } from "@/types/roles";
 import { formatNumero } from "@/lib/formato";
 import { mensajeError } from "@/lib/errores";
 import { aInputLocal, deInputLocal, formatVentana } from "@/lib/tramos";
-import { TIPO_TRAMO, ajustarVentanaTramo, generarTramos, tramosEvento, type Tramo } from "@/integrations/supabase/apiTramos";
+import { TIPO_TRAMO, ajustarVentanaTramo, calcularRutasEvento, generarTramos, tramosEvento, type Tramo } from "@/integrations/supabase/apiTramos";
 
 const ESTADO: Record<Tramo["estado"], string> = {
   pendiente: "Pendiente",
@@ -20,6 +20,8 @@ const ESTADO: Record<Tramo["estado"], string> = {
   realizado: "Realizado",
   cancelado: "Cancelado",
 };
+
+const duracion = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min` : `${min} min`);
 
 /** F2.4.3 · los tramos que genera el sistema para el evento (ninguno olvidado, incluida la comida). */
 export function TramosEventoCard({ eventoId }: { eventoId: string }) {
@@ -31,20 +33,34 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
 
   const { data: tramos = [], isLoading } = useQuery({ queryKey: ["tramos", eventoId], queryFn: () => tramosEvento(eventoId) });
 
+  const rutear = useMutation({
+    mutationFn: (forzar: boolean) => calcularRutasEvento(eventoId, { forzar }),
+    onSuccess: (r, forzar) => {
+      qc.invalidateQueries({ queryKey: ["tramos", eventoId] });
+      if (r.noConfigurado) toast.error("Google Maps no está disponible: no se calcularon las rutas");
+      else if (forzar) toast.success(`Rutas calculadas (${r.calculados})`);
+    },
+    onError: (e) => toast.error("No se pudieron calcular las rutas", { description: mensajeError(e) }),
+  });
+
+  // Después de generar, se calculan las rutas de lo que cambió (lo demás no consulta a Google).
   const generar = useMutation({
     mutationFn: () => generarTramos(eventoId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tramos", eventoId] }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["tramos", eventoId] });
+      rutear.mutate(false);
+    },
     onError: (e) => toast.error("No se pudieron generar los tramos", { description: mensajeError(e) }),
   });
 
   // Primera vez que se abre el evento: se generan solos.
   const generado = useRef(false);
   useEffect(() => {
-    if (!isLoading && tramos.length === 0 && puedeGenerar && !generado.current) {
-      generado.current = true;
-      generar.mutate();
-    }
-  }, [isLoading, tramos.length, puedeGenerar, generar]);
+    if (isLoading || !puedeGenerar || generado.current) return;
+    generado.current = true;
+    if (tramos.length === 0) generar.mutate();
+    else if (tramos.some((t) => t.estado !== "cancelado" && t.tipo !== "montaje" && !t.ruta_firma)) rutear.mutate(false);
+  }, [isLoading, tramos, puedeGenerar, generar, rutear]);
 
   const guardarAjuste = useMutation({
     mutationFn: () => ajustarVentanaTramo(ajuste!.tramo.id, deInputLocal(ajuste!.inicio), deInputLocal(ajuste!.fin), ajuste!.motivo),
@@ -67,9 +83,14 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
           <span className="text-xs text-muted-foreground">· los genera el sistema según lo que lleva el evento</span>
         </div>
         {puedeGenerar && (
-          <Button size="sm" variant="ghost" disabled={generar.isPending} onClick={() => generar.mutate(undefined, { onSuccess: () => toast.success("Tramos recalculados") })}>
-            <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${generar.isPending ? "animate-spin" : ""}`} /> Recalcular
-          </Button>
+          <div className="flex gap-1">
+            <Button size="sm" variant="ghost" disabled={generar.isPending} onClick={() => generar.mutate(undefined, { onSuccess: () => toast.success("Tramos recalculados") })}>
+              <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${generar.isPending ? "animate-spin" : ""}`} /> Recalcular
+            </Button>
+            <Button size="sm" variant="ghost" disabled={rutear.isPending} onClick={() => rutear.mutate(true)}>
+              <MapPinned className={`mr-1.5 h-3.5 w-3.5 ${rutear.isPending ? "animate-pulse" : ""}`} /> Rutas
+            </Button>
+          </div>
         )}
       </div>
 
@@ -112,11 +133,23 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
                   {formatNumero(t.volumen_m3)} m³ · {formatNumero(t.peso_kg)} kg · {t.viajes} {t.viajes === 1 ? "viaje" : "viajes"}
                 </p>
               )}
+              {t.ruta_nota ? (
+                <p className="mt-0.5 text-warning">Sin ruta: {t.ruta_nota}</p>
+              ) : t.ruta_firma && t.km != null ? (
+                <p className="mt-0.5">
+                  {formatNumero(t.km)} km ({formatNumero(t.km_cargado)} con carga · {formatNumero(t.km_vacio)} sin carga) ·{" "}
+                  {duracion(t.minutos_conduccion ?? 0)} manejando
+                </p>
+              ) : t.estado !== "cancelado" && t.tipo !== "montaje" ? (
+                <p className="mt-0.5 text-muted-foreground">{rutear.isPending ? "Calculando ruta…" : "Ruta por calcular"}</p>
+              ) : null}
             </li>
           ))}
         </ul>
       )}
-      <p className="text-xs text-muted-foreground">Distancia, horas y costo de cada tramo se calculan en el siguiente paso.</p>
+      <p className="text-xs text-muted-foreground">
+        Ruta de Google con el tráfico previsto a la hora de salida, desde la base del camión y de vuelta. El costo de cada tramo se calcula en el siguiente paso.
+      </p>
 
       <Dialog open={!!ajuste} onOpenChange={(o) => !o && setAjuste(null)}>
         <DialogContent className="max-w-md">

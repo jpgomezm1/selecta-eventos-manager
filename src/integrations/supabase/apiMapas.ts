@@ -64,3 +64,22 @@ export async function detalleLugar(placeId: string, sessionToken: string): Promi
     direccion_normalizada: d.formattedAddress ?? "",
   };
 }
+
+/** F2.4.4 · ruta en carro entre dos puntos, con tráfico previsto si la salida es futura. */
+export async function rutaGoogle(
+  desde: { lat: number; lng: number },
+  hasta: { lat: number; lng: number },
+  salida: string | null
+): Promise<{ km: number; minutos: number; polilinea: string | null; peajes: unknown } | "no_configurado" | null> {
+  const r = await llamar({ op: "route", origin: desde, destination: hasta, departureTime: salida });
+  if (r === "no_configurado") return r;
+  type Ruta = { distanceMeters?: number; duration?: string; polyline?: { encodedPolyline?: string }; travelAdvisory?: { tollInfo?: unknown } };
+  const ruta = (r as { routes?: Ruta[] })?.routes?.[0];
+  if (!ruta?.distanceMeters || !ruta.duration) return null;
+  return {
+    km: ruta.distanceMeters / 1000,
+    minutos: Math.round(parseInt(ruta.duration, 10) / 60),
+    polilinea: ruta.polyline?.encodedPolyline ?? null,
+    peajes: ruta.travelAdvisory?.tollInfo ?? null,
+  };
+}

@@ -92,20 +92,25 @@ Deno.serve(async (req) => {
         return json(await r.json(), r.status);
       }
       case "route": {
+        // F2.4.4 · con departureTime (ISO) futuro se pide el tiempo con tráfico previsto a esa hora.
         const o = body.origin as { lat: number; lng: number };
         const d = body.destination as { lat: number; lng: number };
+        const salida = typeof body.departureTime === "string" ? new Date(body.departureTime) : null;
+        const conTrafico = !!salida && !isNaN(salida.getTime()) && salida.getTime() > Date.now() + 60_000;
         const r = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             "X-Goog-Api-Key": key,
-            "X-Goog-FieldMask": "routes.distanceMeters,routes.duration,routes.travelAdvisory.tollInfo",
+            "X-Goog-FieldMask":
+              "routes.distanceMeters,routes.duration,routes.staticDuration,routes.travelAdvisory.tollInfo,routes.polyline.encodedPolyline",
           },
           body: JSON.stringify({
             origin: { location: { latLng: { latitude: o.lat, longitude: o.lng } } },
             destination: { location: { latLng: { latitude: d.lat, longitude: d.lng } } },
             travelMode: "DRIVE",
             extraComputations: ["TOLLS"],
+            ...(conTrafico ? { routingPreference: "TRAFFIC_AWARE", departureTime: salida!.toISOString() } : {}),
           }),
         });
         return json(await r.json(), r.status);
