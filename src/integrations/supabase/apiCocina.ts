@@ -193,3 +193,20 @@ export async function getRecetaEscalada(
     ingredientes: escalados,
   };
 }
+
+/** F2.3.3 · plan de producción por día de producción (recetas y sub-recetas). */
+export interface LineaPlan {
+  fecha_produccion: string;
+  tipo: "plato" | "subreceta" | "ambos";
+  receta_id: string;
+  nombre: string;
+  cantidad: number;
+  unidad: string;
+  nivel: number;
+  eventos: { evento_id: string; evento: string; fecha: string }[];
+}
+
+export const planProduccion = (desde: string, hasta: string) =>
+  rpc<LineaPlan[]>("fn_plan_produccion", { p_desde: desde, p_hasta: hasta }).then((d) =>
+    (d ?? []).map((l) => ({ ...l, cantidad: Number(l.cantidad), eventos: l.eventos ?? [] }))
+  );
