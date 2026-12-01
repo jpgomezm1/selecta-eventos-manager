@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { EstadoError } from "@/components/EstadoError";
+import { HorasExtraCard } from "@/components/Personal/HorasExtraCard";
 import { marcarAusente, marcarCapitan, personalDelEvento, type PersonaEvento } from "@/integrations/supabase/apiAsistencia";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
@@ -183,6 +184,7 @@ export default function PersonalEventoPage() {
           {data.map((p) => (
             <Fila key={p.evento_personal_id} p={p} eventoId={eventoId} />
           ))}
+          <HorasExtraCard eventoId={eventoId} />
         </div>
       )}
     </div>
