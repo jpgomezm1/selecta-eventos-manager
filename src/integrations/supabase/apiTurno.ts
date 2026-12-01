@@ -12,6 +12,22 @@ export interface LinkTurno {
   token: string;
   visto_at: string | null;
   confirmado_at: string | null;
+  entrada_at: string | null;
+  entrada_validacion: ValidacionMarca | null;
+  entrada_distancia_m: number | null;
+  salida_at: string | null;
+  salida_validacion: ValidacionMarca | null;
+  salida_distancia_m: number | null;
+}
+
+export type ValidacionMarca = "en_sitio" | "fuera" | "sin_ubicacion" | "sin_pin" | "capitan";
+
+export interface ResultadoMarca {
+  marcado_at: string;
+  validacion: ValidacionMarca;
+  distancia_m: number | null;
+  radio_m?: number;
+  ya_estaba: boolean;
 }
 
 export interface TurnoPublico {
@@ -28,9 +44,14 @@ export interface TurnoPublico {
   encargado: { nombre: string | null; telefono: string | null } | null;
   confirmado_at: string | null;
   vencido: boolean;
+  puede_marcar: boolean;
+  entrada_at: string | null;
+  salida_at: string | null;
 }
 
 export const linksEvento = (eventoId: string) => rpc<LinkTurno[]>("fn_links_evento", { p_evento_id: eventoId }).then((d) => d ?? []);
 export const turnoPublico = (token: string) => rpc<TurnoPublico>("fn_turno_publico", { p_token: token });
 export const confirmarTurno = (token: string) => rpc<string>("fn_confirmar_turno", { p_token: token });
+export const marcarTurno = (token: string, tipo: "entrada" | "salida", pos: { lat: number; lng: number; precision: number } | null) =>
+  rpc<ResultadoMarca>("fn_marcar_turno", { p_token: token, p_tipo: tipo, p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null, p_precision: pos?.precision ?? null });
 export const urlTurno = (token: string) => `${window.location.origin}/turno/${token}`;
