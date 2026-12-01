@@ -20,7 +20,8 @@ export interface EventoDelDia {
     lat: number | null;
     lng: number | null;
     notas_logistica: string | null;
-    horario_cargue: string | null;
+    /** {desde, hasta} en HH:MM (F2.4.3); null = sin restricción. */
+    horario_cargue: string | { desde: string; hasta: string } | null;
     acceso_camion: boolean | null;
   } | null;
   cliente: { nombre: string; telefono: string | null } | null;

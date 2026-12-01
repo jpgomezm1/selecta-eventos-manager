@@ -73,7 +73,11 @@ function TarjetaEvento({ e }: { e: EventoDelDia }) {
           </span>
         </p>
         {e.lugar?.notas_logistica && <p className="text-xs text-muted-foreground">Logística: {e.lugar.notas_logistica}</p>}
-        {e.lugar?.horario_cargue && <p className="text-xs text-muted-foreground">Cargue: {e.lugar.horario_cargue}</p>}
+        {e.lugar?.horario_cargue && (
+          <p className="text-xs text-muted-foreground">
+            Cargue: {typeof e.lugar.horario_cargue === "string" ? e.lugar.horario_cargue : `${e.lugar.horario_cargue.desde}–${e.lugar.horario_cargue.hasta}`}
+          </p>
+        )}
         {mapa && (
           <Button asChild size="sm" variant="outline" className="mt-1 h-9">
             <a href={mapa} target="_blank" rel="noopener noreferrer"><MapPin className="mr-1 h-4 w-4" />Abrir en el mapa</a>
