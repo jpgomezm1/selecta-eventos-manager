@@ -1,0 +1,28 @@
+import { useQuery } from "@tanstack/react-query";
+import { rendimientoReceta } from "@/integrations/supabase/apiCocina";
+import { formatFecha } from "@/lib/formato";
+
+/** F2.3.5 · lo que la cocina ha aprendido de esta receta al producirla. */
+export function RendimientoReceta({ recetaId }: { recetaId: string }) {
+  const { data } = useQuery({ queryKey: ["rendimiento-receta", recetaId], queryFn: () => rendimientoReceta(recetaId) });
+  if (!data || data.producciones === 0) {
+    return <p className="text-xs text-muted-foreground">Todavía no hay producciones registradas de esta receta: el rendimiento real aparece después de la primera.</p>;
+  }
+  return (
+    <section className="space-y-1 rounded-lg border p-4 text-sm">
+      <h3 className="kicker">Rendimiento real</h3>
+      <p>
+        {data.producciones} {data.producciones === 1 ? "producción" : "producciones"} · última {data.ultima ? formatFecha(data.ultima) : "—"}
+      </p>
+      <p className="text-muted-foreground">
+        Rinde {data.rendimiento_pct != null ? `${String(data.rendimiento_pct).replace(".", ",")}%` : "—"} de lo planeado · merma{" "}
+        {data.merma_pct != null ? `${String(data.merma_pct).replace(".", ",")}%` : "—"}
+        {data.minutos_prom != null && ` · ${data.minutos_prom} min por tanda`}
+      </p>
+      {data.porciones_aprendidas && <p className="text-xs text-primary">Las porciones de la receta se calcularon con la primera producción.</p>}
+      {data.consumo_sin_stock > 0 && (
+        <p className="text-xs text-warning">{data.consumo_sin_stock} consumo(s) de insumos sin stock en el inventario: revisar entradas.</p>
+      )}
+    </section>
+  );
+}

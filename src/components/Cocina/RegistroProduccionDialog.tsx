@@ -11,6 +11,7 @@ import { getRecetaEscalada, registrarProduccion, type LineaPlan } from "@/integr
 import { mensajeError } from "@/lib/errores";
 import { formatNumero } from "@/lib/formato";
 import { cn } from "@/lib/utils";
+import { useParametro } from "@/hooks/useParametro";
 
 const num = (s: string) => Number(s.replace(",", ".")) || 0;
 
@@ -30,6 +31,9 @@ export function RegistroProduccionDialog({ linea, onClose }: { linea: LineaPlan;
   const [usados, setUsados] = useState<Record<string, string>>({});
 
   const planeada = num(producida) || pendiente || linea.cantidad;
+  const desviacionMax = Number(useParametro("produccion_desviacion_pct", 15));
+  const base = pendiente || linea.cantidad;
+  const desviacion = base > 0 && num(producida) > 0 ? (num(producida) / base - 1) * 100 : 0;
   const receta = useQuery({ queryKey: ["receta-escalada", linea.receta_id, planeada], queryFn: () => getRecetaEscalada(linea.receta_id, planeada) });
   useEffect(() => {
     if (receta.data) setUsados(Object.fromEntries(receta.data.ingredientes.map((i) => [i.ingrediente_id, String(i.cantidad_total)])));
@@ -86,6 +90,11 @@ export function RegistroProduccionDialog({ linea, onClose }: { linea: LineaPlan;
           </div>
         </div>
 
+        {Math.abs(desviacion) > desviacionMax && (
+          <p className="text-xs text-warning">
+            Rinde {desviacion > 0 ? "+" : ""}{Math.round(desviacion)}% frente a lo planeado: si es correcto, escribe en notas qué pasó.
+          </p>
+        )}
         <button type="button" className="flex items-center gap-1 text-sm text-muted-foreground" onClick={() => setVerInsumos((v) => !v)} aria-expanded={verInsumos}>
           <ChevronDown className={cn("h-4 w-4 transition-transform", verInsumos && "rotate-180")} />
           Insumos usados {receta.data ? `(${receta.data.ingredientes.length})` : ""} · solo si no fue lo de la receta
@@ -111,6 +120,7 @@ export function RegistroProduccionDialog({ linea, onClose }: { linea: LineaPlan;
           </div>
         )}
         <Textarea rows={2} placeholder="Notas (opcional)" value={notas} onChange={(e) => setNotas(e.target.value)} />
+        <p className="text-[11px] text-muted-foreground">Al confirmar se descuentan del inventario los insumos usados y se libera lo reservado para estos eventos.</p>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
           <Button className="h-11 px-6" disabled={guardar.isPending || receta.isLoading} onClick={() => guardar.mutate()}>

@@ -1,6 +1,7 @@
 import { mensajeError } from "@/lib/errores";
 import { SubrecetasEditor } from "@/components/Recetario/SubrecetasEditor";
 import { FichaCostoCard } from "@/components/Recetario/FichaCostoCard";
+import { RendimientoReceta } from "@/components/Recetario/RendimientoReceta";
 import { Switch } from "@/components/ui/switch";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -476,6 +477,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
               }}
               onUsarSugerido={form.es_subreceta ? undefined : (precio) => setForm({ ...form, precio })}
             />
+            {effectiveId && <RendimientoReceta recetaId={effectiveId} />}
 
             {/* Botón principal de guardar/crear */}
             <Button onClick={handleSavePlato} disabled={updateMut.isPending || createMut.isPending || upsertIngMut.isPending} className="w-full">
