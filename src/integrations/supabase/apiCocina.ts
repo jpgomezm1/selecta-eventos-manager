@@ -204,9 +204,37 @@ export interface LineaPlan {
   unidad: string;
   nivel: number;
   eventos: { evento_id: string; evento: string; fecha: string }[];
+  /** F2.3.4 · ya registrado ese día. */
+  producido: number;
 }
 
 export const planProduccion = (desde: string, hasta: string) =>
   rpc<LineaPlan[]>("fn_plan_produccion", { p_desde: desde, p_hasta: hasta }).then((d) =>
-    (d ?? []).map((l) => ({ ...l, cantidad: Number(l.cantidad), eventos: l.eventos ?? [] }))
+    (d ?? []).map((l) => ({ ...l, cantidad: Number(l.cantidad), producido: Number(l.producido ?? 0), eventos: l.eventos ?? [] }))
   );
+
+/** F2.3.4 · registrar una tanda de producción. */
+export const registrarProduccion = (a: {
+  recetaId: string;
+  fecha: string;
+  planeada: number;
+  producida: number;
+  unidad: string;
+  merma: number;
+  minutos: number | null;
+  insumos: { ingrediente_id: string; cantidad_teorica: number; cantidad_usada: number }[];
+  eventos: string[];
+  notas: string;
+}) =>
+  rpc<string>("fn_registrar_produccion", {
+    p_receta_id: a.recetaId,
+    p_fecha: a.fecha,
+    p_cantidad_planeada: a.planeada,
+    p_cantidad_producida: a.producida,
+    p_unidad: a.unidad,
+    p_merma: a.merma,
+    p_minutos: a.minutos,
+    p_insumos: a.insumos,
+    p_eventos: a.eventos,
+    p_notas: a.notas,
+  });

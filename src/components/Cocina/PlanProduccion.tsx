@@ -1,4 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { CheckCircle2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useCan } from "@/hooks/useCan";
+import { RegistroProduccionDialog } from "@/components/Cocina/RegistroProduccionDialog";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
@@ -23,6 +27,9 @@ export default function PlanProduccion({
   fechaFin: string;
   onOpen: (recetaId: string, cantidad: number, nombre: string, unidad: string) => void;
 }) {
+  const can = useCan();
+  const puedeRegistrar = can(["admin", "produccion", "cocina"]);
+  const [registrando, setRegistrando] = useState<LineaPlan | null>(null);
   const dias = Number(useParametro("produccion_dias_antes", 2));
   const umbral = Number(useParametro("produccion_umbral_invitados", 200));
   const extra = Number(useParametro("produccion_dias_extra", 1));
@@ -64,13 +71,14 @@ export default function PlanProduccion({
                 </span>
               </div>
               <div className="grid gap-0 md:grid-cols-2 md:divide-x md:divide-border">
-                <Seccion titulo="Sub-recetas primero" icono={<Layers className="h-4 w-4" />} lineas={subs} vacio="Sin sub-recetas" onOpen={onOpen} />
-                <Seccion titulo="Platos" icono={<UtensilsCrossed className="h-4 w-4" />} lineas={platos} vacio="Sin platos" onOpen={onOpen} />
+                <Seccion titulo="Sub-recetas primero" icono={<Layers className="h-4 w-4" />} lineas={subs} vacio="Sin sub-recetas" onOpen={onOpen} onRegistrar={puedeRegistrar ? setRegistrando : undefined} />
+                <Seccion titulo="Platos" icono={<UtensilsCrossed className="h-4 w-4" />} lineas={platos} vacio="Sin platos" onOpen={onOpen} onRegistrar={puedeRegistrar ? setRegistrando : undefined} />
               </div>
             </Card>
           );
         })
       )}
+      {registrando && <RegistroProduccionDialog linea={registrando} onClose={() => setRegistrando(null)} />}
     </div>
   );
 }
@@ -81,12 +89,14 @@ function Seccion({
   lineas,
   vacio,
   onOpen,
+  onRegistrar,
 }: {
   titulo: string;
   icono: React.ReactNode;
   lineas: LineaPlan[];
   vacio: string;
   onOpen: (recetaId: string, cantidad: number, nombre: string, unidad: string) => void;
+  onRegistrar?: (l: LineaPlan) => void;
 }) {
   return (
     <div className="space-y-1 p-4">
@@ -94,20 +104,29 @@ function Seccion({
       {lineas.length === 0 ? (
         <p className="text-xs text-muted-foreground">{vacio}</p>
       ) : (
-        lineas.map((l) => (
-          <button
-            key={l.receta_id}
-            type="button"
-            className="flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted/50"
-            onClick={() => onOpen(l.receta_id, l.cantidad, l.nombre, l.unidad)}
-          >
-            <span className="min-w-0">
-              {l.nombre}
-              {l.eventos.length > 1 && <Badge variant="outline" className="ml-2 font-normal">{l.eventos.length} eventos</Badge>}
-            </span>
-            <span className="shrink-0 tabular-nums">{formatNumero(l.cantidad)} {l.unidad}</span>
-          </button>
-        ))
+        lineas.map((l) => {
+          const listo = l.producido >= l.cantidad * 0.98;
+          return (
+            <div key={l.receta_id} className="flex items-center gap-2">
+              <button
+                type="button"
+                className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted/50"
+                onClick={() => onOpen(l.receta_id, l.cantidad, l.nombre, l.unidad)}
+              >
+                <span className="min-w-0">
+                  {listo && <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-primary" aria-label="Producido" />}
+                  {l.nombre}
+                  {l.eventos.length > 1 && <Badge variant="outline" className="ml-2 font-normal">{l.eventos.length} eventos</Badge>}
+                  {l.producido > 0 && !listo && <span className="block text-xs text-warning">van {formatNumero(l.producido)} de {formatNumero(l.cantidad)}</span>}
+                </span>
+                <span className="shrink-0 tabular-nums">{formatNumero(l.cantidad)} {l.unidad}</span>
+              </button>
+              {onRegistrar && !listo && (
+                <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={() => onRegistrar(l)}>Registrar</Button>
+              )}
+            </div>
+          );
+        })
       )}
     </div>
   );
