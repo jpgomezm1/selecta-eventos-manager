@@ -40,7 +40,7 @@ export function distanciaM(a: Punto, b: Punto): number {
 const mismoLugar = (a: Punto, b: Punto) => distanciaM(a, b) < 200;
 
 export function planearPiernas(p: {
-  tipo: "entrega_bodega" | "entrega_cocina" | "urgente" | "recogida" | "montaje";
+  tipo: "entrega_bodega" | "entrega_cocina" | "urgente" | "recogida" | "montaje" | "moto" | "mensajeria";
   viajes: number;
   base: Punto;
   deposito: Punto;

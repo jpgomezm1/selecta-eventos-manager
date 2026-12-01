@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, ChevronDown, Calculator, RefreshCw, Truck } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { AlertTriangle, Bike, ChevronDown, Calculator, RefreshCw, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,8 @@ import { confirmar } from "@/lib/confirmar";
 import { formatCOP, formatNumero } from "@/lib/formato";
 import { mensajeError } from "@/lib/errores";
 import { esCalculado, faltaMotivoTransporte, firmaGuardada, firmaTransporte, PREFIJO_CALC, type EntradasTransporte } from "@/lib/transporteCotizacion";
-import { calcularTransporteCotizacion } from "@/integrations/supabase/apiTramos";
+import { calcularTransporteCotizacion, listarZonasMoto, zonaMoto } from "@/integrations/supabase/apiTramos";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CotizacionTransporteLocal } from "@/types/cotizador";
 
 type Props = {
@@ -42,7 +43,9 @@ export function TransporteCalculado({ entradas, items, onCambiar, respaldo }: Pr
       if (r === "no_configurado") return toast.error("Google Maps no está disponible: usa la tabla de respaldo");
       setSinDatos(r.sinDatos);
       onCambiar((lista) => [
-        ...r.tramos.map((t) => ({
+        ...r.tramos
+          .filter((t) => !(t.tipo === "entrega_cocina" && lista.some((x) => x.tipo_tramo === "moto" || x.tipo_tramo === "mensajeria")))
+          .map((t) => ({
           transporte_id: `${PREFIJO_CALC}${t.tipo}`,
           lugar: t.descripcion,
           tarifa_unitaria: t.tarifa,
@@ -52,7 +55,7 @@ export function TransporteCalculado({ entradas, items, onCambiar, respaldo }: Pr
           tarifa_calculada: t.tarifa,
           motivo_ajuste: null,
         })),
-        ...lista.filter((x) => !esCalculado(x)),
+        ...lista.filter((x) => !esCalculado(x) || x.tipo_tramo === "moto" || x.tipo_tramo === "mensajeria"),
       ]);
       if (r.tramos.length === 0) toast.info("Esta opción no lleva menaje ni comida: no hay tramos que calcular");
       else toast.success(`Transporte calculado: ${r.tramos.length} ${r.tramos.length === 1 ? "tramo" : "tramos"}`);
@@ -115,6 +118,8 @@ export function TransporteCalculado({ entradas, items, onCambiar, respaldo }: Pr
           </p>
         )}
 
+        <EntregaComida entradas={entradas} items={items} onCambiar={onCambiar} />
+
         {calculados.length > 0 && (
           <ul className="space-y-2">
             {calculados.map((t) => {
@@ -149,11 +154,17 @@ export function TransporteCalculado({ entradas, items, onCambiar, respaldo }: Pr
                       </Button>
                     </div>
                   </div>
+                  {t.tipo_tramo === "moto" || t.tipo_tramo === "mensajeria" ? (
+                    <p className="mt-1 text-muted-foreground">
+                      {t.tipo_tramo === "moto" ? `Tarifa de la zona ${String(c.zona ?? "")}` : `Costo cotizado ${formatCOP(Number(c.costo ?? 0))}`}
+                    </p>
+                  ) : (
                   <p className="mt-1 text-muted-foreground">
                     {formatNumero(Number(c.km_cobrados ?? c.km_ida ?? 0))} km · {formatNumero(Number(c.horas ?? 0))} h · {String(c.viajes ?? 1)}{" "}
                     {Number(c.viajes ?? 1) === 1 ? "viaje" : "viajes"} · peajes {formatCOP(Number(c.peajes ?? 0))} · margen {formatNumero(Number(c.margen_pct ?? 0))} %
                     {c.recargo_mo ? " · noche, domingo o festivo" : ""}
                   </p>
+                  )}
                   {ajustado && (
                     <div className="mt-2 space-y-1">
                       <p className="text-xs">
@@ -209,6 +220,109 @@ export function AvisoTransporteDesactualizado({ entradas, items, onIr }: { entra
         {sinMotivo ? "Hay una tarifa de transporte cambiada sin motivo." : "El transporte se calculó antes de los últimos cambios (menaje, comida, lugar u horas)."}
       </span>
       <Button size="sm" variant="outline" onClick={onIr}>Ir a Transporte</Button>
+    </div>
+  );
+}
+
+const NINGUNA = "__ninguna__";
+
+/**
+ * F2.4.8 · la comida puede ir en camión (lo calculado), en moto (tarifa de la zona, para To Go y
+ * entregas pequeñas) o por mensajería externa (lo que cotizó la empresa de mensajería).
+ */
+function EntregaComida({ entradas, items, onCambiar }: Omit<Props, "respaldo">) {
+  const actual = items.find((x) => x.tipo_tramo === "moto" || x.tipo_tramo === "mensajeria");
+  const [modo, setModo] = useState<"camion" | "moto" | "mensajeria">((actual?.tipo_tramo as "moto" | "mensajeria") ?? "camion");
+  const [zonaElegida, setZonaElegida] = useState<string>(NINGUNA);
+  const [costo, setCosto] = useState(String(actual?.calculo?.costo ?? ""));
+  const [tarifa, setTarifa] = useState(String(actual?.tipo_tramo === "mensajeria" ? actual.tarifa_unitaria : ""));
+  const [empresa, setEmpresa] = useState(String(actual?.calculo?.empresa ?? ""));
+  const { data: zonas = [] } = useQuery({ queryKey: ["zonas-moto"], queryFn: listarZonasMoto, enabled: modo === "moto" });
+  const { data: sugerida } = useQuery({
+    queryKey: ["zona-moto", entradas.lugar?.ciudad, entradas.lugar?.direccion],
+    queryFn: () => zonaMoto(entradas.lugar?.ciudad ?? null, entradas.lugar?.direccion ?? null),
+    enabled: modo === "moto" && !!entradas.lugar,
+  });
+  const zona = zonas.find((z) => z.id === zonaElegida) ?? sugerida ?? null;
+  const pequena = entradas.menaje.length === 0 && entradas.porciones > 0;
+
+  // Reemplaza la entrega de comida (camión, moto o mensajería) por la nueva.
+  const poner = (nuevo: CotizacionTransporteLocal | null) =>
+    onCambiar((lista) => [
+      ...lista.filter((x) => !(esCalculado(x) && ["entrega_cocina", "moto", "mensajeria"].includes(x.tipo_tramo ?? ""))),
+      ...(nuevo ? [nuevo] : []),
+    ]);
+  const firma = firmaTransporte(entradas);
+
+  return (
+    <div className="space-y-2 rounded-md border border-border p-3 text-[13px]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium">Entrega de la comida</span>
+        <Select value={modo} onValueChange={(v) => setModo(v as typeof modo)}>
+          <SelectTrigger className="h-8 w-56" aria-label="Cómo se entrega la comida"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="camion">En camión (calculado)</SelectItem>
+            <SelectItem value="moto">En moto (To Go, entregas pequeñas)</SelectItem>
+            <SelectItem value="mensajeria">Mensajería externa</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      {modo === "camion" && pequena && (
+        <p className="text-muted-foreground">Sin menaje y con pocas porciones: para To Go o entregas pequeñas suele ir en moto.</p>
+      )}
+      {modo === "camion" && actual && (
+        <Button size="sm" variant="outline" onClick={() => { poner(null); toast.info("Vuelve a calcular para agregar la entrega en camión"); }}>
+          Quitar {actual.lugar}
+        </Button>
+      )}
+      {modo === "moto" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={zonaElegida === NINGUNA && sugerida ? sugerida.id : zonaElegida} onValueChange={setZonaElegida}>
+            <SelectTrigger className="h-8 w-80" aria-label="Zona de moto"><SelectValue placeholder="Zona" /></SelectTrigger>
+            <SelectContent>
+              {zonas.map((z) => <SelectItem key={z.id} value={z.id}>{`${z.nombre} · ${formatCOP(z.tarifa)}`}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {!zona && <span className="text-warning">El lugar no está en ninguna zona de moto: cotiza con mensajería externa.</span>}
+          <Button
+            size="sm"
+            disabled={!zona}
+            onClick={() => {
+              if (!zona) return;
+              poner({
+                transporte_id: `${PREFIJO_CALC}moto`, lugar: `Entrega en moto · ${zona.nombre}`, tarifa_unitaria: zona.tarifa, cantidad: 1,
+                tipo_tramo: "moto", calculo: { zona: zona.nombre, costo: zona.tarifa, firma }, tarifa_calculada: zona.tarifa, motivo_ajuste: null,
+              });
+              toast.success(`Entrega en moto: ${formatCOP(zona.tarifa)}`);
+            }}
+          >
+            <Bike className="mr-1.5 h-4 w-4" /> Usar moto
+          </Button>
+        </div>
+      )}
+      {modo === "mensajeria" && (
+        <div className="grid gap-2 sm:grid-cols-4">
+          <Input className="h-8 sm:col-span-2" placeholder="Empresa de mensajería" value={empresa} onChange={(e) => setEmpresa(e.target.value)} aria-label="Empresa de mensajería" />
+          <Input className="h-8" type="number" min={0} placeholder="Costo cotizado" value={costo} onChange={(e) => setCosto(e.target.value)} aria-label="Costo cotizado por la mensajería" />
+          <Input className="h-8" type="number" min={0} placeholder="Tarifa al cliente" value={tarifa} onChange={(e) => setTarifa(e.target.value)} aria-label="Tarifa al cliente" />
+          <Button
+            size="sm"
+            className="sm:col-span-4 sm:justify-self-start"
+            disabled={!(Number(costo) > 0)}
+            onClick={() => {
+              const t = Number(tarifa) > 0 ? Number(tarifa) : Number(costo);
+              poner({
+                transporte_id: `${PREFIJO_CALC}mensajeria`, lugar: `Mensajería externa${empresa.trim() ? ` · ${empresa.trim()}` : ""}`, tarifa_unitaria: t, cantidad: 1,
+                tipo_tramo: "mensajeria", calculo: { costo: Number(costo), empresa: empresa.trim() || null, firma }, tarifa_calculada: null, motivo_ajuste: null,
+              });
+              toast.success(`Mensajería externa: ${formatCOP(t)} al cliente (costo ${formatCOP(Number(costo))})`);
+            }}
+          >
+            Usar mensajería
+          </Button>
+          <p className="text-xs text-muted-foreground sm:col-span-4">Primero se cotiza con la empresa de mensajería; si la tarifa al cliente queda vacía, se cobra el costo.</p>
+        </div>
+      )}
     </div>
   );
 }

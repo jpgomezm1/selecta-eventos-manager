@@ -15,7 +15,7 @@ export interface EntradasTransporte {
   horaInicio: string | null;
   horaFin: string | null;
   horaMontaje: string | null;
-  lugar: { nombre: string; lat: number | null; lng: number | null } | null;
+  lugar: { nombre: string; lat: number | null; lng: number | null; ciudad?: string | null; direccion?: string | null } | null;
 }
 
 /** Resumen estable de lo que determina el transporte: si cambia, el cálculo quedó viejo. */
@@ -91,7 +91,7 @@ export function entradasDesdeCotizacion(p: {
   horaInicio?: string | null;
   horaFin?: string | null;
   horaMontaje?: string | null;
-  lugares: Array<{ nombre: string; es_seleccionado: boolean; lat?: number | null; lng?: number | null }>;
+  lugares: Array<{ nombre: string; es_seleccionado: boolean; lat?: number | null; lng?: number | null; ciudad?: string | null; direccion?: string | null; direccion_normalizada?: string | null }>;
 }): EntradasTransporte {
   const sel = p.lugares.find((l) => l.es_seleccionado) ?? p.lugares[0];
   const hora = (h?: string | null) => (h ? h.slice(0, 5) : null);
@@ -102,7 +102,9 @@ export function entradasDesdeCotizacion(p: {
     horaInicio: hora(p.horaInicio),
     horaFin: hora(p.horaFin),
     horaMontaje: hora(p.horaMontaje),
-    lugar: sel ? { nombre: sel.nombre, lat: sel.lat ?? null, lng: sel.lng ?? null } : null,
+    lugar: sel
+      ? { nombre: sel.nombre, lat: sel.lat ?? null, lng: sel.lng ?? null, ciudad: sel.ciudad ?? null, direccion: sel.direccion_normalizada ?? sel.direccion ?? null }
+      : null,
   };
 }
 

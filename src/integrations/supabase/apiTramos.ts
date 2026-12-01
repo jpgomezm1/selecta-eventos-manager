@@ -1,11 +1,12 @@
 import { rpc } from "./rpc";
+import { supabase } from "./client";
 import { rutaGoogle } from "./apiMapas";
 import { clavePar, planearPiernas, totalizar } from "@/lib/rutas";
 import { decodificarPolilinea, detectarPeajes, type Peaje, type PeajeDetectado } from "@/lib/peajes";
 import { firmaTransporte, type EntradasTransporte } from "@/lib/transporteCotizacion";
 
 /** F2.4.3 · tramos de transporte del evento, generados por el sistema. */
-export type TipoTramo = "entrega_bodega" | "entrega_cocina" | "recogida" | "urgente" | "montaje";
+export type TipoTramo = "entrega_bodega" | "entrega_cocina" | "recogida" | "urgente" | "montaje" | "moto" | "mensajeria";
 export type EstadoTramo = "pendiente" | "programado" | "realizado" | "cancelado";
 
 export interface Tramo {
@@ -61,6 +62,8 @@ export const TIPO_TRAMO: Record<TipoTramo, string> = {
   recogida: "Recogida",
   urgente: "Envío urgente",
   montaje: "Montaje",
+  moto: "Entrega en moto",
+  mensajeria: "Mensajería externa",
 };
 
 export async function tramosEvento(eventoId: string): Promise<Tramo[]> {
@@ -313,4 +316,41 @@ export async function calcularTransporteCotizacion(
     });
   }
   return { tramos, sinDatos: plan.volumen?.bodega?.sin_datos ?? [] };
+}
+
+/** F2.4.8 · zonas de moto (hoja MOTO del Excel de tarifas). */
+export interface ZonaMoto {
+  id: string;
+  nombre: string;
+  tarifa: number;
+  municipios: string[];
+  orden: number;
+  activo: boolean;
+}
+
+export async function listarZonasMoto(): Promise<ZonaMoto[]> {
+  const { data, error } = await (supabase as unknown as {
+    from: (t: string) => { select: (c: string) => { order: (c: string) => Promise<{ data: ZonaMoto[] | null; error: Error | null }> } };
+  })
+    .from("zonas_moto")
+    .select("*")
+    .order("orden");
+  if (error) throw error;
+  return (data ?? []).map((z) => ({ ...z, tarifa: Number(z.tarifa) }));
+}
+
+export async function zonaMoto(ciudad: string | null, direccion: string | null): Promise<ZonaMoto | null> {
+  const filas = (await rpc<Array<{ id: string; nombre: string; tarifa: number }>>("fn_zona_moto", { p_ciudad: ciudad, p_direccion: direccion })) ?? [];
+  const z = filas[0];
+  return z ? { ...z, tarifa: Number(z.tarifa), municipios: [], orden: 0, activo: true } : null;
+}
+
+export async function guardarTarifaZonaMoto(id: string, tarifa: number): Promise<void> {
+  const { error } = await (supabase as unknown as {
+    from: (t: string) => { update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: Error | null }> } };
+  })
+    .from("zonas_moto")
+    .update({ tarifa, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) throw error;
 }
