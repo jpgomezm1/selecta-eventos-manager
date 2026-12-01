@@ -1,6 +1,7 @@
 import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import {
   listPersonal,
@@ -15,13 +16,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, Plus, Trash2, Users, Clock, AlertTriangle, CheckCircle, Save, Info } from "lucide-react";
+import { DollarSign, Plus, Trash2, Users, AlertTriangle, CheckCircle, Save, Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { LiquidacionDialog } from "@/components/Forms/LiquidacionDialog";
 import { calcularPagoPersonal, getModalidadCobroLabel, requiereRegistroHoras } from "@/lib/calcularPagoPersonal";
 import { horasEntre } from "@/lib/horasTurno";
 import { PanelHeader } from "@/components/Layout/PageHeader";
-import type { Personal, PersonalAsignado, EventoConPersonal } from "@/types/database";
+import type { Personal, PersonalAsignado } from "@/types/database";
 
 type Props = {
   eventoId: string;
@@ -39,8 +39,6 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
   const [selectToAdd, setSelectToAdd] = useState<string>("");
   const [loading, setLoading] = useState(true);
 
-  const [liquidacionEvento, setLiquidacionEvento] = useState<EventoConPersonal | null>(null);
-  const [isLiquidacionOpen, setIsLiquidacionOpen] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -206,43 +204,6 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
     }
   };
 
-  const handleLiquidar = () => {
-    // Only require hours for workers paid by hour or jornada_hasta_10h
-    const sinHoras = asignados.filter(p =>
-      requiereRegistroHoras(p.modalidad_cobro) && (!p.horas_trabajadas || p.horas_trabajadas <= 0)
-    );
-    if (sinHoras.length > 0) {
-      toast({
-        title: "Información faltante",
-        description: `${sinHoras.length} empleado(s) con cobro por hora no tienen horas definidas.`,
-        variant: "destructive",
-      });
-      return;
-    }
-    // Check that all workers have a pago_calculado > 0
-    const sinPago = asignados.filter(p => !p.pago_calculado || Number(p.pago_calculado) <= 0);
-    if (sinPago.length > 0) {
-      toast({
-        title: "Pago faltante",
-        description: `${sinPago.length} empleado(s) no tienen pago calculado.`,
-        variant: "destructive",
-      });
-      return;
-    }
-    const evento: EventoConPersonal = {
-      id: eventoId,
-      nombre_evento: nombreEvento,
-      ubicacion: ubicacion,
-      fecha_evento: fechaEvento,
-      descripcion: null,
-      estado_liquidacion: estadoLiquidacion,
-      personal: asignados,
-      costo_total: totalCalculado,
-    } as EventoConPersonal;
-    setLiquidacionEvento(evento);
-    setIsLiquidacionOpen(true);
-  };
-
   return (
     <Card>
       <div className="p-5 border-b border-border">
@@ -391,19 +352,9 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                       </div>
                     </TableCell>
                     <TableCell className="text-center">
-                      <Select
-                        value={p.estado_pago ?? "pendiente"}
-                        disabled={p.estado_pago === 'pagado'}
-                        onValueChange={(v) => handleUpdateRow(p.evento_personal_id!, { estado_pago: v as PersonalAsignado["estado_pago"] })}
-                      >
-                        <SelectTrigger className="w-28 mx-auto h-8">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="pendiente">Pendiente</SelectItem>
-                          <SelectItem value="pagado">Pagado</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <span className={p.estado_pago === "pagado" ? "text-sm text-primary" : "text-sm text-muted-foreground"}>
+                        {p.estado_pago === "pagado" ? "Pagado" : "Pendiente"}
+                      </span>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
@@ -451,23 +402,19 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
               </div>
             </div>
 
-            <Button
-              onClick={handleLiquidar}
-              disabled={estadoLiquidacion === "liquidado" || asignados.length === 0}
-              size="sm"
-            >
-              {estadoLiquidacion === "liquidado" ? (
-                <>
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  Evento Liquidado
-                </>
-              ) : (
-                <>
+            {estadoLiquidacion === "liquidado" ? (
+              <span className="inline-flex items-center text-sm text-primary">
+                <CheckCircle className="h-4 w-4 mr-2" />
+                Personal pagado
+              </span>
+            ) : (
+              <Button asChild size="sm" variant="outline" disabled={asignados.length === 0}>
+                <Link to="/personal/liquidacion">
                   <DollarSign className="h-4 w-4 mr-2" />
-                  Procesar Liquidación
-                </>
-              )}
-            </Button>
+                  Pagar en la liquidación quincenal
+                </Link>
+              </Button>
+            )}
           </div>
 
           {sinHoras.length > 0 && (
@@ -495,17 +442,6 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
           )}
         </div>
 
-        {liquidacionEvento && (
-          <LiquidacionDialog
-            evento={liquidacionEvento}
-            isOpen={isLiquidacionOpen}
-            onClose={() => {
-              setIsLiquidacionOpen(false);
-              setLiquidacionEvento(null);
-            }}
-            onLiquidationComplete={() => { fetchData(); onChanged?.(); }}
-          />
-        )}
       </div>
     </Card>
   );

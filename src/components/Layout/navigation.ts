@@ -51,8 +51,9 @@ export const navSections: NavSection[] = [
   {
     label: "Recursos",
     items: [
-      { title: "Personal", url: "/personal", icon: Users, match: /^\/personal(?!\/asignacion)/, roles: ACCESO.personal },
+      { title: "Personal", url: "/personal", icon: Users, match: /^\/personal(?!\/asignacion|\/liquidacion)/, roles: ACCESO.personal },
       { title: "Asignación de turnos", url: "/personal/asignacion", icon: UserCheck, match: /^\/personal\/asignacion/, roles: ACCESO.asignacion },
+      { title: "Liquidación quincenal", url: "/personal/liquidacion", icon: Wallet, match: /^\/personal\/liquidacion/, roles: ACCESO.personal },
       { title: "Clientes", url: "/clientes", icon: UserCircle, match: /^\/clientes/, roles: ACCESO.clientes },
       { title: "Transporte", url: "/transporte", icon: Truck, match: /^\/transporte/, roles: ACCESO.transporte },
     ],

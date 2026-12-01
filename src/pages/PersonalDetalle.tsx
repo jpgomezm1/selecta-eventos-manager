@@ -1,16 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Calendar, DollarSign, Clock, CheckCircle, AlertCircle, Eye, Download, BarChart3, User, CreditCard, TrendingUp, Filter, ChevronLeft, ChevronRight } from "lucide-react";
+import { Link, useParams, useNavigate } from "react-router-dom";
+import { ArrowLeft, Calendar, Eye, Download, BarChart3, User, CreditCard, Filter, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
@@ -26,12 +21,6 @@ interface TrabajoConEvento extends EventoPersonal {
   evento: Evento;
 }
 
-interface FormularioPago {
-  fecha_pago: string;
-  metodo_pago: 'efectivo' | 'transferencia' | 'nomina' | 'otro';
-  notas_pago: string;
-}
-
 const ITEMS_PER_PAGE = 10;
 
 export default function PersonalDetalle() {
@@ -44,24 +33,6 @@ export default function PersonalDetalle() {
   const [loading, setLoading] = useState(true);
   const [filtroEstado, setFiltroEstado] = useState<string>("todos");
   const [currentPage, setCurrentPage] = useState(1);
-  const [formularioPago, setFormularioPago] = useState<FormularioPago>({
-    fecha_pago: new Date().toISOString().split('T')[0],
-    metodo_pago: 'efectivo',
-    notas_pago: ''
-  });
-  const [trabajoSeleccionado, setTrabajoSeleccionado] = useState<TrabajoConEvento | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-  // Estados para liquidación múltiple
-  const [eventosSeleccionados, setEventosSeleccionados] = useState<Set<string>>(new Set());
-  const [isLiquidacionMasivaOpen, setIsLiquidacionMasivaOpen] = useState(false);
-  const [isConfirmacionMasivaOpen, setIsConfirmacionMasivaOpen] = useState(false);
-  const [formularioLiquidacionMasiva, setFormularioLiquidacionMasiva] = useState<FormularioPago>({
-    fecha_pago: new Date().toISOString().split('T')[0],
-    metodo_pago: 'transferencia',
-    notas_pago: ''
-  });
-
   useEffect(() => {
     setCurrentPage(1);
   }, [filtroEstado]);
@@ -117,186 +88,6 @@ export default function PersonalDetalle() {
     }
   }, [id, fetchPersonalData, fetchTrabajos]);
 
-  const handleMarcarPagado = async () => {
-    if (!trabajoSeleccionado) return;
-
-    try {
-      const { error } = await supabase
-        .from("evento_personal")
-        .update({
-          estado_pago: 'pagado',
-          fecha_pago: formularioPago.fecha_pago,
-          metodo_pago: formularioPago.metodo_pago,
-          notas_pago: formularioPago.notas_pago || null
-        })
-        .eq("id", trabajoSeleccionado.id);
-
-      if (error) throw error;
-
-      const { data: numeroComprobante } = await supabase.rpc('generate_comprobante_number');
-
-      const { data: registroPago, error: errorRegistro } = await supabase
-        .from("registro_pagos")
-        .insert({
-          empleado_id: id,
-          fecha_pago: formularioPago.fecha_pago,
-          tipo_liquidacion: 'evento',
-          monto_total: trabajoSeleccionado.pago_calculado || 0,
-          metodo_pago: formularioPago.metodo_pago,
-          notas: formularioPago.notas_pago || null,
-          usuario_liquidador: 'Sistema',
-          numero_comprobante: numeroComprobante
-        })
-        .select()
-        .single();
-
-      if (errorRegistro) throw errorRegistro;
-
-      const { error: errorRelacion } = await supabase
-        .from("registro_pago_eventos")
-        .insert({
-          registro_pago_id: registroPago.id,
-          evento_id: trabajoSeleccionado.evento_id,
-          horas_trabajadas: trabajoSeleccionado.horas_trabajadas || 0,
-          monto_evento: trabajoSeleccionado.pago_calculado || 0
-        });
-
-      if (errorRelacion) throw errorRelacion;
-
-      toast({
-        title: "Pago registrado",
-        description: "El pago se ha marcado como realizado exitosamente",
-      });
-
-      fetchTrabajos();
-      setIsDialogOpen(false);
-      resetFormulario();
-    } catch (error) {
-      console.error("handleMarcarPagado falló:", error);
-      toast({
-        title: "Error al registrar el pago",
-        description: error?.message ?? "Error desconocido",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const resetFormulario = () => {
-    setFormularioPago({
-      fecha_pago: new Date().toISOString().split('T')[0],
-      metodo_pago: 'efectivo',
-      notas_pago: ''
-    });
-    setTrabajoSeleccionado(null);
-  };
-
-  // Funciones para selección múltiple
-  const eventosPendientes = trabajos.filter(t => t.estado_pago === 'pendiente');
-  // Solo los pendientes que ya tienen el pago calculado (horas cargadas) son
-  // liquidables. Los demás necesitan que primero se carguen las horas en el
-  // evento para que el cálculo se complete.
-  const eventosLiquidables = eventosPendientes.filter(t => Number(t.pago_calculado) > 0);
-
-  const handleSeleccionarEvento = (eventoId: string, seleccionado: boolean) => {
-    const nuevaSeleccion = new Set(eventosSeleccionados);
-    if (seleccionado) {
-      nuevaSeleccion.add(eventoId);
-    } else {
-      nuevaSeleccion.delete(eventoId);
-    }
-    setEventosSeleccionados(nuevaSeleccion);
-  };
-
-  const handleSeleccionarTodos = (seleccionarTodos: boolean) => {
-    if (seleccionarTodos) {
-      const todosLiquidables = new Set(eventosLiquidables.map(t => t.id));
-      setEventosSeleccionados(todosLiquidables);
-    } else {
-      setEventosSeleccionados(new Set());
-    }
-  };
-
-  const eventosSeleccionadosList = trabajos.filter(t => eventosSeleccionados.has(t.id));
-  const totalEventosSeleccionados = eventosSeleccionadosList.length;
-  const totalPagoSeleccionado = eventosSeleccionadosList.reduce((sum, t) => sum + (t.pago_calculado || 0), 0);
-  const totalHorasSeleccionadas = eventosSeleccionadosList.reduce((sum, t) => sum + (t.horas_trabajadas || 0), 0);
-
-  const handleLiquidacionMasiva = async () => {
-    if (eventosSeleccionados.size === 0) return;
-
-    // Guard final: si entró un trabajo sin pago calculado al set seleccionado
-    // (estado raro), abortar antes de marcar como pagado un monto $0.
-    const sinPagoCalculado = eventosSeleccionadosList.filter(
-      (t) => !(Number(t.pago_calculado) > 0)
-    );
-    if (sinPagoCalculado.length > 0) {
-      toast({
-        title: "No se puede liquidar",
-        description: `${sinPagoCalculado.length} trabajo(s) seleccionado(s) no tienen horas cargadas. Cargar las horas en el evento antes de liquidar.`,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    try {
-      const { error } = await supabase
-        .from("evento_personal")
-        .update({
-          estado_pago: 'pagado',
-          fecha_pago: formularioLiquidacionMasiva.fecha_pago,
-          metodo_pago: formularioLiquidacionMasiva.metodo_pago,
-          notas_pago: formularioLiquidacionMasiva.notas_pago || null
-        })
-        .in("id", Array.from(eventosSeleccionados));
-
-      if (error) throw error;
-
-      const eventosIds = new Set(eventosSeleccionadosList.map(t => t.evento_id));
-
-      for (const eventoId of eventosIds) {
-        if (eventoId) {
-          const { data: todosLosEmpleados } = await supabase
-            .from("evento_personal")
-            .select("estado_pago")
-            .eq("evento_id", eventoId);
-
-          const todosEmpleadosPagados = todosLosEmpleados?.every(emp => emp.estado_pago === 'pagado');
-
-          if (todosEmpleadosPagados) {
-            await supabase
-              .from("eventos")
-              .update({
-                estado_liquidacion: 'liquidado',
-                fecha_liquidacion: formularioLiquidacionMasiva.fecha_pago
-              })
-              .eq("id", eventoId);
-          }
-        }
-      }
-
-      toast({
-        title: "Liquidación confirmada",
-        description: `Se han liquidado ${totalEventosSeleccionados} eventos por un total de $${totalPagoSeleccionado.toLocaleString("es-CO")}`,
-      });
-
-      setEventosSeleccionados(new Set());
-      setIsLiquidacionMasivaOpen(false);
-      setIsConfirmacionMasivaOpen(false);
-      setFormularioLiquidacionMasiva({
-        fecha_pago: new Date().toISOString().split('T')[0],
-        metodo_pago: 'transferencia',
-        notas_pago: ''
-      });
-
-      fetchTrabajos();
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Error al procesar la liquidación masiva",
-        variant: "destructive",
-      });
-    }
-  };
 
   const trabajosFiltrados = trabajos.filter(trabajo => {
     if (filtroEstado === "todos") return true;
@@ -527,29 +318,9 @@ export default function PersonalDetalle() {
                     </SelectContent>
                   </Select>
 
-                  {eventosPendientes.length > 0 && (
-                    eventosLiquidables.length > 0 ? (
-                      <div className="flex items-center gap-2">
-                        <Checkbox
-                          id="seleccionar-todos"
-                          checked={eventosLiquidables.every(t => eventosSeleccionados.has(t.id))}
-                          onCheckedChange={handleSeleccionarTodos}
-                        />
-                        <Label htmlFor="seleccionar-todos" className="text-sm text-slate-600 cursor-pointer">
-                          Seleccionar liquidables ({eventosLiquidables.length})
-                          {eventosPendientes.length > eventosLiquidables.length && (
-                            <span className="text-xs text-slate-400 ml-1">
-                              · {eventosPendientes.length - eventosLiquidables.length} sin horas
-                            </span>
-                          )}
-                        </Label>
-                      </div>
-                    ) : (
-                      <div className="text-xs text-slate-500">
-                        {eventosPendientes.length} pendiente(s) sin horas — no liquidables
-                      </div>
-                    )
-                  )}
+                  <Link to="/personal/liquidacion" className="text-sm text-primary underline-offset-2 hover:underline">
+                    Los pagos se hacen en la liquidación quincenal →
+                  </Link>
                 </div>
 
                 <Button variant="outline" size="sm" className="h-9" onClick={handleExportarHistorial}>
@@ -558,30 +329,6 @@ export default function PersonalDetalle() {
                 </Button>
               </div>
             </div>
-
-            {/* Banner de selección múltiple */}
-            {eventosSeleccionados.size > 0 && (
-              <div className="p-4 bg-emerald-50 border-b border-emerald-100">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <div className="text-sm">
-                    <span className="font-medium text-emerald-800">
-                      {totalEventosSeleccionados} eventos seleccionados
-                    </span>
-                    <span className="text-emerald-600 ml-2">
-                      · {totalHorasSeleccionadas}h · ${totalPagoSeleccionado.toLocaleString("es-CO")}
-                    </span>
-                  </div>
-                  <Button
-                    onClick={() => setIsLiquidacionMasivaOpen(true)}
-                    size="sm"
-                    className="bg-emerald-600 hover:bg-emerald-700"
-                  >
-                    <DollarSign className="h-4 w-4 mr-2" />
-                    Liquidar Seleccionados
-                  </Button>
-                </div>
-              </div>
-            )}
 
             {/* Tabla o estado vacío */}
             {trabajosFiltrados.length === 0 ? (
@@ -602,9 +349,6 @@ export default function PersonalDetalle() {
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
-                      {eventosPendientes.length > 0 && (
-                        <TableHead className="w-12"></TableHead>
-                      )}
                       <TableHead className="font-medium">Fecha</TableHead>
                       <TableHead className="font-medium">Evento</TableHead>
                       <TableHead className="font-medium">Horas</TableHead>
@@ -616,24 +360,6 @@ export default function PersonalDetalle() {
                   <TableBody>
                     {paginatedTrabajos.map((trabajo) => (
                       <TableRow key={trabajo.id} className="group">
-                        {eventosPendientes.length > 0 && (
-                          <TableCell>
-                            {trabajo.estado_pago === 'pendiente' ? (
-                              Number(trabajo.pago_calculado) > 0 ? (
-                                <Checkbox
-                                  checked={eventosSeleccionados.has(trabajo.id)}
-                                  onCheckedChange={(checked) => handleSeleccionarEvento(trabajo.id, checked as boolean)}
-                                />
-                              ) : (
-                                <span title="Faltan horas; cargarlas en el evento antes de liquidar.">
-                                  <Checkbox checked={false} disabled />
-                                </span>
-                              )
-                            ) : (
-                              <div className="h-4 w-4" />
-                            )}
-                          </TableCell>
-                        )}
                         <TableCell className="text-slate-600">
                           {formatLocalDate(trabajo.evento.fecha_evento, 'es-CO', {
                             day: '2-digit',
@@ -662,139 +388,6 @@ export default function PersonalDetalle() {
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            {trabajo.estado_pago === 'pendiente' && !eventosSeleccionados.has(trabajo.id) && (
-                              Number(trabajo.pago_calculado) > 0 ? (
-                              <Dialog open={isDialogOpen && trabajoSeleccionado?.id === trabajo.id} onOpenChange={(open) => {
-                                if (!open) {
-                                  setIsDialogOpen(false);
-                                  resetFormulario();
-                                }
-                              }}>
-                                <DialogTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => {
-                                      setTrabajoSeleccionado(trabajo);
-                                      setIsDialogOpen(true);
-                                    }}
-                                    className="h-8 px-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
-                                  >
-                                    <CheckCircle className="h-4 w-4 mr-1" />
-                                    <span className="text-xs">Pagar</span>
-                                  </Button>
-                                </DialogTrigger>
-                                <DialogContent className="sm:max-w-md">
-                                  <DialogHeader>
-                                    <DialogTitle>Registrar Pago</DialogTitle>
-                                    <DialogDescription>
-                                      Confirma el pago de este evento
-                                    </DialogDescription>
-                                  </DialogHeader>
-
-                                  <div className="space-y-4">
-                                    <div className="bg-muted/40 p-4 rounded-lg">
-                                      <div className="grid grid-cols-2 gap-3 text-sm">
-                                        <div>
-                                          <p className="text-slate-500">Evento</p>
-                                          <p className="font-medium text-slate-900">{trabajo.evento.nombre_evento}</p>
-                                        </div>
-                                        <div>
-                                          <p className="text-slate-500">Horas</p>
-                                          <p className="font-medium text-slate-900">{trabajo.horas_trabajadas}h</p>
-                                        </div>
-                                        <div className="col-span-2">
-                                          <p className="text-slate-500">Monto a pagar</p>
-                                          <p className="text-lg font-semibold text-emerald-600">${Number(trabajo.pago_calculado || 0).toLocaleString("es-CO")}</p>
-                                        </div>
-                                      </div>
-                                    </div>
-
-                                    <div className="space-y-3">
-                                      <div className="space-y-1.5">
-                                        <Label htmlFor="fecha_pago" className="text-sm">Fecha de pago</Label>
-                                        <Input
-                                          id="fecha_pago"
-                                          type="date"
-                                          value={formularioPago.fecha_pago}
-                                          onChange={(e) => setFormularioPago(prev => ({
-                                            ...prev,
-                                            fecha_pago: e.target.value
-                                          }))}
-                                          className="h-9"
-                                        />
-                                      </div>
-
-                                      <div className="space-y-1.5">
-                                        <Label htmlFor="metodo_pago" className="text-sm">Método de pago</Label>
-                                        <Select
-                                          value={formularioPago.metodo_pago}
-                                          onValueChange={(value: 'efectivo' | 'transferencia' | 'nomina' | 'otro') =>
-                                            setFormularioPago(prev => ({ ...prev, metodo_pago: value }))
-                                          }
-                                        >
-                                          <SelectTrigger className="h-9">
-                                            <SelectValue />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                            <SelectItem value="efectivo">Efectivo</SelectItem>
-                                            <SelectItem value="transferencia">Transferencia</SelectItem>
-                                            <SelectItem value="nomina">Nómina</SelectItem>
-                                            <SelectItem value="otro">Otro</SelectItem>
-                                          </SelectContent>
-                                        </Select>
-                                      </div>
-
-                                      <div className="space-y-1.5">
-                                        <Label htmlFor="notas_pago" className="text-sm">Notas (opcional)</Label>
-                                        <Textarea
-                                          id="notas_pago"
-                                          placeholder="Observaciones..."
-                                          value={formularioPago.notas_pago}
-                                          onChange={(e) => setFormularioPago(prev => ({
-                                            ...prev,
-                                            notas_pago: e.target.value
-                                          }))}
-                                          className="min-h-[80px]"
-                                        />
-                                      </div>
-                                    </div>
-
-                                    <div className="flex justify-end gap-2 pt-2">
-                                      <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => {
-                                          setIsDialogOpen(false);
-                                          resetFormulario();
-                                        }}
-                                      >
-                                        Cancelar
-                                      </Button>
-                                      <Button
-                                        size="sm"
-                                        onClick={handleMarcarPagado}
-                                        className="bg-selecta-green hover:bg-selecta-green/90"
-                                      >
-                                        Confirmar Pago
-                                      </Button>
-                                    </div>
-                                  </div>
-                                </DialogContent>
-                              </Dialog>
-                              ) : (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => navigate(`/eventos/${trabajo.evento.id}`)}
-                                  className="h-8 px-2 text-orange-600 hover:text-orange-700 hover:bg-orange-50"
-                                  title="Este trabajo no tiene horas cargadas. Complétalas en el evento antes de pagar."
-                                >
-                                  <Clock className="h-4 w-4 mr-1" />
-                                  <span className="text-xs">Cargar horas</span>
-                                </Button>
-                              )
-                            )}
                             <Button aria-label="Ver detalle"
                               variant="ghost"
                               size="sm"
@@ -891,182 +484,6 @@ export default function PersonalDetalle() {
       </Card>
 
       {/* Dialog: Liquidación Consolidada */}
-      <Dialog open={isLiquidacionMasivaOpen} onOpenChange={setIsLiquidacionMasivaOpen}>
-        <DialogContent className="sm:max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Liquidación Consolidada</DialogTitle>
-            <DialogDescription>
-              {personal?.nombre_completo} - {personal?.rol}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4">
-            {/* Lista de eventos */}
-            <div className="border border-slate-200 rounded-lg max-h-40 overflow-y-auto">
-              <div className="p-3 bg-muted/40 border-b border-slate-200 sticky top-0">
-                <p className="text-sm font-medium text-slate-700">Eventos Seleccionados</p>
-              </div>
-              <div className="divide-y divide-slate-100">
-                {eventosSeleccionadosList.map((trabajo) => (
-                  <div key={trabajo.id} className="flex justify-between items-center px-3 py-2 text-sm">
-                    <div>
-                      <span className="text-slate-600">{formatLocalDate(trabajo.evento.fecha_evento, 'es-CO')}</span>
-                      <span className="ml-2 text-slate-900">{trabajo.evento.nombre_evento}</span>
-                    </div>
-                    <span className="font-medium text-slate-900">${(trabajo.pago_calculado || 0).toLocaleString("es-CO")}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Resumen */}
-            <div className="bg-emerald-50 p-4 rounded-lg space-y-2">
-              <div className="flex justify-between text-sm text-slate-700">
-                <span>Total de eventos:</span>
-                <span className="font-medium">{totalEventosSeleccionados}</span>
-              </div>
-              <div className="flex justify-between text-sm text-slate-700">
-                <span>Total horas:</span>
-                <span className="font-medium">{totalHorasSeleccionadas.toFixed(1)}h</span>
-              </div>
-              <div className="flex justify-between text-lg font-semibold text-emerald-700 pt-2 border-t border-emerald-100">
-                <span>Total a pagar:</span>
-                <span>${totalPagoSeleccionado.toLocaleString("es-CO")}</span>
-              </div>
-            </div>
-
-            {/* Formulario */}
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-sm">Método de pago</Label>
-                  <Select
-                    value={formularioLiquidacionMasiva.metodo_pago}
-                    onValueChange={(value: 'efectivo' | 'transferencia' | 'nomina' | 'otro') =>
-                      setFormularioLiquidacionMasiva(prev => ({ ...prev, metodo_pago: value }))
-                    }
-                  >
-                    <SelectTrigger className="h-9">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="efectivo">Efectivo</SelectItem>
-                      <SelectItem value="transferencia">Transferencia</SelectItem>
-                      <SelectItem value="nomina">Nómina</SelectItem>
-                      <SelectItem value="otro">Otro</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-sm">Fecha de pago</Label>
-                  <Input
-                    type="date"
-                    value={formularioLiquidacionMasiva.fecha_pago}
-                    onChange={(e) => setFormularioLiquidacionMasiva(prev => ({
-                      ...prev,
-                      fecha_pago: e.target.value
-                    }))}
-                    className="h-9"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-sm">Notas (opcional)</Label>
-                <Textarea
-                  placeholder={`Liquidación de ${totalEventosSeleccionados} eventos`}
-                  value={formularioLiquidacionMasiva.notas_pago}
-                  onChange={(e) => setFormularioLiquidacionMasiva(prev => ({
-                    ...prev,
-                    notas_pago: e.target.value
-                  }))}
-                  className="min-h-[60px]"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsLiquidacionMasivaOpen(false)}
-              >
-                Cancelar
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-              >
-                <Download className="h-4 w-4 mr-2" />
-                Exportar PDF
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => setIsConfirmacionMasivaOpen(true)}
-                className="bg-emerald-600 hover:bg-emerald-700"
-              >
-                Confirmar Liquidación
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Dialog: Confirmación */}
-      <Dialog open={isConfirmacionMasivaOpen} onOpenChange={setIsConfirmacionMasivaOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-orange-500" />
-              Confirmar Liquidación
-            </DialogTitle>
-            <DialogDescription>
-              ¿Confirmas el pago para {personal?.nombre_completo}?
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4">
-            <div className="bg-orange-50 p-4 rounded-lg space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-slate-600">Eventos:</span>
-                <span className="font-medium text-slate-900">{totalEventosSeleccionados}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-600">Total:</span>
-                <span className="font-medium text-slate-900">${totalPagoSeleccionado.toLocaleString("es-CO")}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-600">Método:</span>
-                <span className="font-medium text-slate-900 capitalize">{formularioLiquidacionMasiva.metodo_pago}</span>
-              </div>
-            </div>
-
-            <p className="text-xs text-slate-500 flex items-center gap-1">
-              <AlertCircle className="h-3.5 w-3.5" />
-              Esta acción no se puede deshacer
-            </p>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsConfirmacionMasivaOpen(false)}
-            >
-              Cancelar
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleLiquidacionMasiva}
-              className="bg-emerald-600 hover:bg-emerald-700"
-            >
-              <CheckCircle className="h-4 w-4 mr-2" />
-              Confirmar Pago
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
