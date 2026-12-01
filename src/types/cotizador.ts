@@ -71,6 +71,8 @@ export interface IngredienteCatalogo {
     termina_en_sitio?: boolean;
     /** F2.3.8 · procedimiento paso a paso (recetario oficial) y receta del Excel de origen. */
     procedimiento?: string | null;
+    /** F2.3.9 · producto de reventa (vino, gaseosa): receta de un insumo, la botella. */
+    es_reventa?: boolean;
     recetario_oficial?: string | null;
     ingredientes?: PlatoIngrediente[];
   }

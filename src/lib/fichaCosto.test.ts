@@ -35,3 +35,15 @@ describe("ficha de costo (F2.3.2)", () => {
     expect(redondearArriba(1234, 0)).toBe(1234);
   });
 });
+
+describe("ficha de producto de reventa (F2.3.9)", () => {
+  it("una botella cuesta lo que se compró: sin CIF ni aviso de mano de obra", () => {
+    const f = calcularFicha({ materiaPrimaReceta: 44382, porciones: 1, precioVigente: 62000, esReventa: true }, PARAMETROS_EXCEL);
+    expect(f.cif).toBe(0);
+    expect(f.costoPorcion).toBe(44382);
+    expect(f.sinManoObra).toBe(false);
+    expect(Math.round(f.margenReal!)).toBe(28);
+    expect(f.semaforo).toBe("rojo");
+    expect(f.precioSugerido).toBe(78000);
+  });
+});

@@ -85,6 +85,7 @@ export default function PlatosTable() {
             minutosDirecta: p.minutos_mo_directa,
             minutosIndirecta: p.minutos_mo_indirecta,
             precioVigente: p.es_subreceta ? null : p.precio,
+            esReventa: p.es_reventa,
           },
           params
         ),

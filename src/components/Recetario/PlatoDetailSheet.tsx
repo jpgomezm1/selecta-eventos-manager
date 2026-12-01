@@ -493,6 +493,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
                 minutosDirecta: form.minutos_mo_directa,
                 minutosIndirecta: form.minutos_mo_indirecta,
                 precioVigente: form.es_subreceta ? null : form.precio,
+                esReventa: platoData?.es_reventa,
               }}
               onUsarSugerido={form.es_subreceta ? undefined : (precio) => setForm({ ...form, precio })}
             />
