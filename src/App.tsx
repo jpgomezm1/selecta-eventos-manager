@@ -17,6 +17,7 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Personal = lazy(() => import("./pages/Personal"));
 const PersonalDetalle = lazy(() => import("./pages/PersonalDetalle"));
 const AsignacionPersonal = lazy(() => import("./pages/AsignacionPersonal"));
+const LiquidacionPage = lazy(() => import("./pages/Liquidacion"));
 const TurnoPublico = lazy(() => import("./pages/TurnoPublico"));
 const PersonalEventoPage = lazy(() => import("./pages/PersonalEvento"));
 const Eventos = lazy(() => import("./pages/Eventos"));
@@ -196,6 +197,14 @@ const App = () => (
               element={
                 <ProtectedRoute allowedRoles={ACCESO.personal}>
                   <Personal />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/personal/liquidacion"
+              element={
+                <ProtectedRoute allowedRoles={ACCESO.personal}>
+                  <LiquidacionPage />
                 </ProtectedRoute>
               }
             />

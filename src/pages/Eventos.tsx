@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
-import { LiquidacionDialog } from "@/components/Forms/LiquidacionDialog";
 import { useToast } from "@/hooks/use-toast";
 import { EventoConPersonal } from "@/types/database";
 import { fetchChecklistDataBatch } from "@/integrations/supabase/apiEventoChecklist";
@@ -20,7 +19,6 @@ import 'react-big-calendar/lib/css/react-big-calendar.css';
 import { useNavigate } from "react-router-dom";
 import { parseLocalDate } from "@/lib/dateLocal";
 import { PageHeader } from "@/components/Layout/PageHeader";
-import { requiereRegistroHoras } from "@/lib/calcularPagoPersonal";
 import { PageSkeleton } from "@/components/ui/skeletons";
 
 const localizer = dateFnsLocalizer({
@@ -47,8 +45,6 @@ export default function EventosPage() {
   const nav = useNavigate();
   const [eventos, setEventos] = useState<EventoConPersonal[]>([]);
   const [loading, setLoading] = useState(true);
-  const [liquidacionEvento, setLiquidacionEvento] = useState<EventoConPersonal | null>(null);
-  const [isLiquidacionOpen, setIsLiquidacionOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'calendar'>('grid');
   const [searchTerm, setSearchTerm] = useState('');
   const [estadoFilter, setEstadoFilter] = useState<'all' | 'proximo' | 'hoy' | 'pasado_pendiente' | 'pasado_liquidado'>('all');
@@ -95,22 +91,6 @@ export default function EventosPage() {
   useEffect(() => {
     fetchEventos();
   }, [fetchEventos]);
-
-  const handleLiquidarEvento = async (evento: EventoConPersonal) => {
-    const personalSinHoras = evento.personal.filter(p =>
-      requiereRegistroHoras(p.modalidad_cobro) && (!p.horas_trabajadas || p.horas_trabajadas <= 0)
-    );
-    if (personalSinHoras.length > 0) {
-      toast({
-        title: "Información faltante",
-        description: `${personalSinHoras.length} empleado(s) con cobro por hora no tienen horas definidas.`,
-        variant: "destructive",
-      });
-      return;
-    }
-    setLiquidacionEvento(evento);
-    setIsLiquidacionOpen(true);
-  };
 
   const getEventStatus = useCallback((fechaEvento: string) => {
     const eventDate = parseLocalDate(fechaEvento);
@@ -544,9 +524,10 @@ export default function EventosPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => handleLiquidarEvento(evento)}
+                                onClick={() => nav("/personal/liquidacion")}
                                 className="h-8 w-8 p-0 text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                                aria-label="Liquidar evento"
+                                aria-label="Pagar al personal en la liquidación quincenal"
+                                title="El personal se paga en la liquidación quincenal"
                               >
                                 <DollarSign className="h-4 w-4" />
                               </Button>
@@ -613,19 +594,6 @@ export default function EventosPage() {
             </>
           )}
         </div>
-      )}
-
-      {/* Liquidación Dialog */}
-      {liquidacionEvento && (
-        <LiquidacionDialog
-          evento={liquidacionEvento}
-          isOpen={isLiquidacionOpen}
-          onClose={() => {
-            setIsLiquidacionOpen(false);
-            setLiquidacionEvento(null);
-          }}
-          onLiquidationComplete={fetchEventos}
-        />
       )}
 
       {/* Calendar Styles */}
