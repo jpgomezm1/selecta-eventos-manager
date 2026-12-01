@@ -12,6 +12,7 @@ import { getOrCreateTransporteOrden, saveTransporteOrden, setTransporteOrdenEsta
 import { PanelHeader } from "@/components/Layout/PageHeader";
 import type { TransporteOrden } from "@/types/transporte";
 import { VolumenEventoCard } from "@/components/Transporte/VolumenEventoCard";
+import { TramosEventoCard } from "@/components/Transporte/TramosEventoCard";
 
 type Props = {
   eventoId: string;
@@ -174,6 +175,8 @@ export default function TransportePanel({ eventoId, onChanged }: Props) {
       <div className="p-4 space-y-6">
         {/* F2.4.2 · volumen del evento */}
         <VolumenEventoCard eventoId={eventoId} />
+        {/* F2.4.3 · tramos automáticos */}
+        <TramosEventoCard eventoId={eventoId} />
 
         {/* Pickup */}
         <div className="space-y-3">
