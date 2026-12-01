@@ -42,7 +42,7 @@ function Resumen({ r }: { r: ResumenActa }) {
       <Card className="space-y-2 p-4">
         <p className="kicker text-muted-foreground">Menaje roto o faltante</p>
         {!r.menaje_contado ? (
-          <p className="text-sm text-warning">El menaje todavía no se contó en el sitio.</p>
+          <p className="text-sm text-muted-foreground">El menaje se cuenta al regresar a bodega; si algo falta o llega roto, se informa después del evento.</p>
         ) : r.faltantes.length === 0 ? (
           <p className="text-sm">Todo el menaje volvió completo.</p>
         ) : (

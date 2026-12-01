@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { rpc } from "./rpc";
 
 /** F1.4 · vista del encargado del evento. */
 export interface EventoDelDia {
@@ -68,4 +69,11 @@ export function enlaceMapa(e: EventoDelDia): string | null {
   if (l?.lat != null && l?.lng != null) return `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`;
   const q = [l?.direccion, l?.ciudad].filter(Boolean).join(", ") || e.ubicacion;
   return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : null;
+}
+
+/** El encargado pide a bodega lo que falta en el evento (el menaje no se cuenta en el lugar). */
+export type CausaEnvio = "error_despacho" | "pedido_cliente" | "otro";
+
+export async function pedirEnvioUrgente(eventoId: string, items: Array<{ menaje_id: string; cantidad: number }>, causa: CausaEnvio) {
+  await rpc("fn_pedir_envio_urgente", { p_evento_id: eventoId, p_items: items, p_causa: causa });
 }

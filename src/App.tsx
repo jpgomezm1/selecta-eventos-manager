@@ -33,7 +33,6 @@ const VersionEditorWizard = lazy(() => import("./pages/VersionEditorWizard"));
 const EventoDetallePage = lazy(() => import("./pages/EventoDetalle"));
 const BodegaPage = lazy(() => import("./pages/Bodega"));
 const AlistamientoPage = lazy(() => import("./pages/Alistamiento"));
-const ConteoPage = lazy(() => import("./pages/Conteo"));
 const HoyPage = lazy(() => import("./pages/Hoy"));
 const ActaPage = lazy(() => import("./pages/Acta"));
 const RecetarioPage = lazy(() => import("./pages/Recetario"));
@@ -387,8 +386,8 @@ const App = () => (
             <Route path="/hoy/personal/:eventoId" element={<ProtectedRoute><PersonalEventoPage /></ProtectedRoute>} />
             {/* F1.4.7 · acta de cierre (el permiso lo filtra la base) */}
             <Route path="/acta/:eventoId" element={<ProtectedRoute><ActaPage /></ProtectedRoute>} />
-            <Route path="/conteo" element={<ProtectedRoute><ConteoPage /></ProtectedRoute>} />
-            <Route path="/conteo/:id" element={<ProtectedRoute><ConteoPage /></ProtectedRoute>} />
+            {/* El menaje solo se cuenta en bodega (2026-12-01): los enlaces viejos van a Mis eventos de hoy. */}
+            <Route path="/conteo/*" element={<Navigate to="/hoy" replace />} />
             <Route
               path="/bodega/alistamiento/:id"
               element={

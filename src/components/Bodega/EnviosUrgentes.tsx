@@ -48,7 +48,9 @@ export function EnviosUrgentes() {
               </p>
               <p className="text-muted-foreground">
                 {u.items
-                  .map((i) => `${i.nombre}: ${[i.no_llego > 0 && `${i.no_llego} no llegaron`, i.llego_roto > 0 && `${i.llego_roto} llegaron rotos`].filter(Boolean).join(" y ")}`)
+                  .map((i) => i.no_llego > 0 || i.llego_roto > 0
+                    ? `${i.nombre}: ${[i.no_llego > 0 && `${i.no_llego} no llegaron`, i.llego_roto > 0 && `${i.llego_roto} llegaron rotos`].filter(Boolean).join(" y ")}`
+                    : `${i.cantidad} × ${i.nombre}`)
                   .join(" · ")}
               </p>
               {u.ubicacion && <p className="text-xs text-muted-foreground">Llevar a: {u.ubicacion}</p>}

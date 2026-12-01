@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, Check, PackageCheck } from "lucide-react";
+import { Check, PackageCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,8 +18,8 @@ import { cn } from "@/lib/utils";
 const fechaHora = (s: string) => new Date(s).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" });
 
 /**
- * Conteo al llegar a bodega (F1.3.8): a ciegas (no muestra lo contado en el
- * sitio) y es la devolución oficial. Después muestra la comparación.
+ * Conteo al llegar a bodega (F1.3.8): es el único conteo del regreso (el menaje
+ * no se cuenta en el lugar del evento) y es la devolución oficial.
  */
 export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: string; puedeContar: boolean }) {
   const qc = useQueryClient();
@@ -41,21 +41,18 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
       ["conteos-estado", "conteos-comparacion"].forEach((k) => qc.invalidateQueries({ queryKey: [k, remisionId] }));
       qc.invalidateQueries({ queryKey: ["menaje-catalogo"] });
       setAbierto(false);
-      if (r.diferencias) toast.warning("Conteo guardado con diferencias frente al sitio: se avisó", { description: r.diferencias });
-      else if (r.faltantes) toast.warning("Devolución registrada con faltantes: se avisó", { description: r.faltantes });
+      if (r.faltantes) toast.warning("Devolución registrada con faltantes: se avisó", { description: r.faltantes });
       else toast.success("Devolución registrada: todo volvió completo");
     },
     onError: (e) => toast.error("No se pudo guardar el conteo", { description: mensajeError(e) }),
   });
 
   if (estado.isLoading || comp.isLoading) return null;
-  const sitio = estado.data?.sitio;
   const bodega = estado.data?.bodega;
   const items = det.data ?? [];
 
   if (bodega) {
     const filasComp = comp.data ?? [];
-    const conDif = filasComp.filter((f) => f.diferencia).length;
     return (
       <Card className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -63,15 +60,8 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
             <p className="kicker text-muted-foreground">Devolución</p>
             <p className="text-sm">
               Contado en bodega por {bodega.contado_nombre} · {fechaHora(bodega.contado_at)}
-              {sitio ? ` · en el sitio por ${sitio.contado_nombre}` : " · sin conteo en el sitio"}
             </p>
           </div>
-          {conDif > 0 && (
-            <span className="inline-flex items-center gap-1 text-sm text-warning">
-              <AlertTriangle className="h-4 w-4" />
-              {conDif} {conDif === 1 ? "diferencia" : "diferencias"} con el sitio
-            </span>
-          )}
         </div>
         <div className="overflow-x-auto">
           <Table>
@@ -79,18 +69,14 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
               <TableRow>
                 <TableHead>Ítem</TableHead>
                 <TableHead className="text-right">Salió</TableHead>
-                <TableHead className="text-right">Sitio (b/r/p)</TableHead>
-                <TableHead className="text-right">Bodega (b/r/p)</TableHead>
+                <TableHead className="text-right">Volvió (b/r/p)</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filasComp.map((f) => (
-                <TableRow key={f.menaje_id} className={cn(f.diferencia && "bg-warning/10")}>
+                <TableRow key={f.menaje_id}>
                   <TableCell>{f.nombre}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatNumero(f.despachado)}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {f.sitio_buenos == null ? "—" : `${f.sitio_buenos} / ${f.sitio_rotos} / ${f.sitio_perdidos}`}
-                  </TableCell>
                   <TableCell className={cn("text-right tabular-nums", (f.bodega_rotos ?? 0) + (f.bodega_perdidos ?? 0) > 0 && "text-warning")}>
                     {f.bodega_buenos} / {f.bodega_rotos} / {f.bodega_perdidos}
                   </TableCell>
@@ -107,7 +93,7 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
   if (!puedeContar) {
     return (
       <Card className="p-4 text-sm text-muted-foreground">
-        {sitio ? `Contado en el sitio por ${sitio.contado_nombre}. ` : "Sin conteo en el sitio todavía. "}Falta el conteo al llegar a bodega.
+        Falta el conteo al llegar a bodega.
       </Card>
     );
   }
@@ -116,9 +102,7 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
     return (
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
         <p className="text-sm">
-          {sitio
-            ? `En el sitio contó ${sitio.contado_nombre} (${fechaHora(sitio.contado_at)}). Cuando llegue a bodega, cuéntalo de nuevo.`
-            : "Todavía no hay conteo en el sitio. Puedes contar al llegar a bodega igual."}
+          Cuando el menaje llegue a bodega, cuéntalo: es la devolución oficial del evento.
         </p>
         <Button onClick={() => setAbierto(true)}>
           <PackageCheck className="mr-2 h-4 w-4" />Contar al llegar
@@ -137,7 +121,7 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
       <div>
         <p className="kicker text-muted-foreground">Conteo al llegar a bodega</p>
         <p className="text-sm text-muted-foreground">
-          Cuenta lo que llegó sin mirar el conteo del sitio: al guardar se comparan. Esto registra la devolución y descuenta lo roto y lo perdido.
+          Cuenta lo que llegó. Esto registra la devolución y descuenta lo roto y lo perdido.
         </p>
       </div>
       <ul className="divide-y divide-border rounded-md border border-border">

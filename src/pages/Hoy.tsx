@@ -2,7 +2,7 @@ import { useParametro } from "@/hooks/useParametro";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ClipboardCheck, Clock, MapPin, PackageCheck, Phone, Users } from "lucide-react";
+import { CalendarDays, Clock, MapPin, Phone, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,7 @@ import { EstadoError } from "@/components/EstadoError";
 import { enlaceMapa, misEventos, type EventoDelDia } from "@/integrations/supabase/apiEncargado";
 import { useCan } from "@/hooks/useCan";
 import { formatFechaLarga } from "@/lib/formato";
+import { PedirEnvioUrgente } from "@/components/Bodega/PedirEnvioUrgente";
 
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -87,19 +88,8 @@ function TarjetaEvento({ e }: { e: EventoDelDia }) {
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {e.remision && !e.remision.recibida && (
-          <Button asChild className="h-11">
-            <Link to={`/conteo/${e.remision.id}?tipo=recepcion`}><PackageCheck className="mr-2 h-4 w-4" />Recibir menaje</Link>
-          </Button>
-        )}
-        {e.remision?.recibida && (
-          <p className="flex h-11 items-center justify-center rounded-md border border-primary/30 text-sm text-primary">Menaje recibido</p>
-        )}
-        {e.remision && !e.remision.contada && (
-          <Button asChild variant="outline" className="h-11">
-            <Link to={`/conteo/${e.remision.id}`}><ClipboardCheck className="mr-2 h-4 w-4" />Contar al recoger</Link>
-          </Button>
-        )}
+        {/* El menaje se cuenta solo en bodega; en el lugar se pide lo que haga falta. */}
+        {e.remision && <PedirEnvioUrgente eventoId={e.id} remisionId={e.remision.id} nombreEvento={e.nombre} />}
         <Button asChild variant="outline" className="h-11">
           <Link to={`/hoy/personal/${e.id}`}><Users className="mr-2 h-4 w-4" />Personal</Link>
         </Button>
