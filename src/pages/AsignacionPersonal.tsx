@@ -17,6 +17,7 @@ import { EstadoError } from "@/components/EstadoError";
 import {
   asignarCupo,
   crearCupo,
+  sugerenciasCocinaSitio,
   hhmm,
   listBandejaCupos,
   listEquivalencias,
@@ -28,7 +29,7 @@ import {
 import { listPersonal } from "@/integrations/supabase/apiPersonal";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
-import { fechaLocal, formatFechaLarga } from "@/lib/formato";
+import { fechaLocal, formatFechaLarga, formatNumero } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -212,6 +213,16 @@ export default function AsignacionPersonal() {
 
   const bandeja = useQuery({ queryKey: ["bandeja-cupos", desde, hasta], queryFn: () => listBandejaCupos(desde, hasta) });
   const equivalencias = useQuery({ queryKey: ["cargo-equivalencias"], queryFn: listEquivalencias });
+  const sugerencias = useQuery({ queryKey: ["sugerencias-cocina-sitio", desde, hasta], queryFn: () => sugerenciasCocinaSitio(desde, hasta) });
+  const crearCocina = useMutation({
+    mutationFn: (a: { eventoId: string; cantidad: number }) => crearCupo(a.eventoId, "Cocina en sitio", a.cantidad, null, null),
+    onSuccess: () => {
+      toast.success("Cupo de cocina en sitio creado");
+      qc.invalidateQueries({ queryKey: ["bandeja-cupos"] });
+      qc.invalidateQueries({ queryKey: ["sugerencias-cocina-sitio"] });
+    },
+    onError: (e) => toast.error("No se pudo crear el cupo", { description: mensajeError(e) }),
+  });
 
   const quitar = useMutation({
     mutationFn: quitarAsignacion,
@@ -287,6 +298,22 @@ export default function AsignacionPersonal() {
                   <Plus className="mr-1 h-4 w-4" />Cupo adicional
                 </Button>
               </div>
+              {(() => {
+                const sg = sugerencias.data?.get(e.id);
+                if (!sg || sg.cupos >= sg.sugeridos) return null;
+                return (
+                  <div className="flex flex-wrap items-center gap-2 border-b border-border bg-warning/5 px-4 py-2 text-xs">
+                    <span className="flex-1">
+                      Lleva platos que se terminan en el lugar ({formatNumero(sg.porciones)} porciones): se sugieren {sg.sugeridos} de cocina en sitio
+                      {sg.cupos > 0 ? ` (hay ${sg.cupos})` : ""}.
+                    </span>
+                    <Button size="sm" variant="outline" className="h-7" disabled={crearCocina.isPending}
+                      onClick={() => crearCocina.mutate({ eventoId: e.id, cantidad: sg.sugeridos - sg.cupos })}>
+                      Crear cupo de {sg.sugeridos - sg.cupos}
+                    </Button>
+                  </div>
+                );
+              })()}
               <div className="divide-y divide-border">
                 {e.cupos.map((c) => {
                   const libres = c.cantidad - c.asignados.length;

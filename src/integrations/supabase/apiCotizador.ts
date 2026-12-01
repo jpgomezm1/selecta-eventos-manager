@@ -1331,3 +1331,21 @@ export async function getAllPlatoSubrecetas(): Promise<
 export async function guardarSubrecetas(platoId: string, items: Array<{ subreceta_id: string; cantidad: number }>): Promise<void> {
   await rpc("fn_guardar_subrecetas", { p_plato_id: platoId, p_items: items });
 }
+
+/** F2.3.7 · equipo de cocina en el lugar de un plato. */
+export const listarEquipoSitio = (platoId: string) =>
+  rpc<Array<{ menaje_id: string; nombre: string; cantidad: number; por_porciones: number }>>("fn_listar_equipo_sitio", { p_plato_id: platoId }).then((d) =>
+    (d ?? []).map((x) => ({ ...x, cantidad: Number(x.cantidad), por_porciones: Number(x.por_porciones) }))
+  );
+
+export const guardarEquipoSitio = (platoId: string, items: Array<{ menaje_id: string; cantidad: number; por_porciones: number }>) =>
+  rpc("fn_guardar_equipo_sitio", { p_plato_id: platoId, p_items: items.map(({ menaje_id, cantidad, por_porciones }) => ({ menaje_id, cantidad, por_porciones })) });
+
+/** Catálogo de bodega para elegir equipo (primero el de cocina). */
+export async function menajeParaEquipo(): Promise<Array<{ id: string; nombre: string; categoria: string | null; tipo_bodega: string | null }>> {
+  const { data, error } = await supabase.from("menaje_catalogo").select("*").eq("activo", true).order("nombre");
+  if (error) throw error;
+  return ((data ?? []) as Array<{ id: string; nombre: string; categoria: string | null; tipo_bodega?: string | null }>)
+    .map((m) => ({ id: m.id, nombre: m.nombre, categoria: m.categoria, tipo_bodega: m.tipo_bodega ?? null }))
+    .sort((a, b) => Number(b.tipo_bodega === "equipo_cocina") - Number(a.tipo_bodega === "equipo_cocina") || a.nombre.localeCompare(b.nombre, "es"));
+}

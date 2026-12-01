@@ -2,6 +2,7 @@ import { mensajeError } from "@/lib/errores";
 import { SubrecetasEditor } from "@/components/Recetario/SubrecetasEditor";
 import { FichaCostoCard } from "@/components/Recetario/FichaCostoCard";
 import { RendimientoReceta } from "@/components/Recetario/RendimientoReceta";
+import { EquipoSitioEditor } from "@/components/Recetario/EquipoSitioEditor";
 import { Switch } from "@/components/ui/switch";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -101,6 +102,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
         minutos_mo_directa: platoData.minutos_mo_directa ?? null,
         minutos_mo_indirecta: platoData.minutos_mo_indirecta ?? null,
         costo_empaque: platoData.costo_empaque ?? null,
+        termina_en_sitio: platoData.termina_en_sitio ?? false,
       });
       setIngredientes(platoData.ingredientes ?? []);
     } else if (isCreating && !internalPlatoId) {
@@ -198,6 +200,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
         minutos_mo_directa: form.minutos_mo_directa ?? null,
         minutos_mo_indirecta: form.minutos_mo_indirecta ?? null,
         costo_empaque: form.costo_empaque ?? null,
+        termina_en_sitio: form.termina_en_sitio ?? false,
       });
     } else {
       const { ingredientes: _ingredientes, ...updates } = form as Partial<PlatoCatalogo> & { ingredientes?: unknown };
@@ -381,6 +384,13 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
                   <label className="text-xs font-medium text-muted-foreground">Empaque (por porción)</label>
                   <Input type="number" min={0} value={form.costo_empaque ?? ""} onChange={(e) => setForm({ ...form, costo_empaque: e.target.value === "" ? null : Number(e.target.value) })} />
                 </div>
+                <div className="col-span-2 flex items-center gap-2">
+                  <Switch id="termina-sitio" checked={!!form.termina_en_sitio} onCheckedChange={(v) => setForm({ ...form, termina_en_sitio: v })} />
+                  <label htmlFor="termina-sitio" className="text-sm">Se termina en el lugar del evento (lleva equipo de cocina y personal de cocina en sitio)</label>
+                </div>
+                {form.termina_en_sitio && effectiveId && (
+                  <div className="col-span-2"><EquipoSitioEditor platoId={effectiveId} /></div>
+                )}
                 <div className="col-span-2 flex items-center gap-2">
                   <Switch id="es-subreceta" checked={!!form.es_subreceta} onCheckedChange={(v) => setForm({ ...form, es_subreceta: v })} />
                   <label htmlFor="es-subreceta" className="text-sm">Es una sub-receta (salsa, fondo, masa): se usa dentro de otros platos y no aparece en el cotizador</label>

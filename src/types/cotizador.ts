@@ -67,6 +67,8 @@ export interface IngredienteCatalogo {
     minutos_mo_directa?: number | null;
     minutos_mo_indirecta?: number | null;
     costo_empaque?: number | null;
+    /** F2.3.7 · se termina en el lugar del evento (lleva equipo de cocina de bodega). */
+    termina_en_sitio?: boolean;
     ingredientes?: PlatoIngrediente[];
   }
   
