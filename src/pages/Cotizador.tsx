@@ -27,7 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
 
 import {
-  getPlatosCatalogo,
+  getPlatosVendibles,
   getTransporteTarifas,
   getPersonalCostosCatalogo,
   createCotizacionWithVersions,
@@ -154,7 +154,7 @@ export default function Cotizador() {
 
   const { data: platos } = useQuery({
     queryKey: ["platosCatalogo"],
-    queryFn: getPlatosCatalogo,
+    queryFn: getPlatosVendibles,
   });
   const { data: transportes } = useQuery({
     queryKey: ["transporteTarifas"],

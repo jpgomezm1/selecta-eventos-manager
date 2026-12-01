@@ -141,20 +141,54 @@ export interface PlatoRequerido {
  * (apiCocina): sin esa división el costo del lote se cobraba por cada plato y
  * el margen del evento salía multiplicado por las porciones de la receta.
  */
+export interface SubrecetaUso {
+  plato_id: string;
+  subreceta_id: string;
+  /** En la unidad de rendimiento de la sub-receta (porciones, gr, ml…). */
+  cantidad: number;
+  /** Porciones (rendimiento) de la sub-receta. */
+  porciones_receta: number | null;
+  /** Porciones del plato que la usa. */
+  plato_porciones: number | null;
+}
+
 export function construirCostoPorPlato(
   platoIngredientes: Array<{
     plato_id: string;
     cantidad: number;
     ingrediente?: { costo_por_unidad?: number } | null;
     porciones_receta?: number | null;
-  }>
+  }>,
+  subrecetas: SubrecetaUso[] = []
 ): Map<string, number> {
-  const mapa = new Map<string, number>();
+  // F2.3.1 · costo por porción en cadena: (ingredientes + Σ sub-receta × su costo por
+  // unidad) ÷ porciones del plato. Con protección de ciclos (la base también los impide).
+  const porciones = new Map<string, number>();
+  const ingredientes = new Map<string, number>();
   for (const pi of platoIngredientes) {
-    const porciones = pi.porciones_receta && pi.porciones_receta > 0 ? pi.porciones_receta : 1;
-    const costo = (pi.cantidad * (pi.ingrediente?.costo_por_unidad ?? 0)) / porciones;
-    mapa.set(pi.plato_id, (mapa.get(pi.plato_id) ?? 0) + costo);
+    if (pi.porciones_receta && pi.porciones_receta > 0) porciones.set(pi.plato_id, pi.porciones_receta);
+    ingredientes.set(pi.plato_id, (ingredientes.get(pi.plato_id) ?? 0) + pi.cantidad * (pi.ingrediente?.costo_por_unidad ?? 0));
   }
+  const usos = new Map<string, SubrecetaUso[]>();
+  for (const s of subrecetas) {
+    if (s.plato_porciones && s.plato_porciones > 0) porciones.set(s.plato_id, s.plato_porciones);
+    if (s.porciones_receta && s.porciones_receta > 0) porciones.set(s.subreceta_id, s.porciones_receta);
+    usos.set(s.plato_id, [...(usos.get(s.plato_id) ?? []), s]);
+  }
+  const memo = new Map<string, number>();
+  const costoPorPorcion = (id: string, camino: Set<string>): number => {
+    const ya = memo.get(id);
+    if (ya !== undefined) return ya;
+    if (camino.has(id)) return 0;
+    camino.add(id);
+    const deSubs = (usos.get(id) ?? []).reduce((t, u) => t + u.cantidad * costoPorPorcion(u.subreceta_id, camino), 0);
+    camino.delete(id);
+    const total = ((ingredientes.get(id) ?? 0) + deSubs) / (porciones.get(id) ?? 1);
+    memo.set(id, total);
+    return total;
+  };
+  const mapa = new Map<string, number>();
+  for (const id of new Set([...ingredientes.keys(), ...usos.keys()])) mapa.set(id, costoPorPorcion(id, new Set()));
   return mapa;
 }
 

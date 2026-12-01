@@ -1,3 +1,4 @@
+import { rpc } from "./rpc";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface PlatoProduccion {
@@ -38,6 +39,8 @@ export interface RecetaEscalada {
   rendimiento: string | null;
   notas: string | null;
   ingredientes: IngredienteEscalado[];
+  /** F2.3.1 · sub-recetas a preparar para este plato, ya escaladas. */
+  subrecetas: Array<{ subreceta_id: string; nombre: string; cantidad_total: number; unidad: string }>;
 }
 
 /**
@@ -167,7 +170,18 @@ export async function getRecetaEscalada(
     .filter((x): x is IngredienteEscalado => x !== null)
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 
+  const subs = ((await rpc<Array<{ plato_id: string; subreceta_id: string; cantidad: number; nombre: string; rendimiento_unidad: string | null }>>("fn_listar_plato_subrecetas")) ?? [])
+    .filter((s) => s.plato_id === platoId)
+    .map((s) => ({
+      subreceta_id: s.subreceta_id,
+      nombre: s.nombre,
+      cantidad_total: Math.round(Number(s.cantidad) * factor * 100) / 100,
+      unidad: s.rendimiento_unidad ?? "porciones",
+    }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+
   return {
+    subrecetas: subs,
     plato_id: plato.id,
     nombre: plato.nombre,
     cantidad_pedida: cantidadPedida,

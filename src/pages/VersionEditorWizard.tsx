@@ -12,7 +12,7 @@ import {
   updateVersionCotizacion,
   savePersonalAsignaciones,
   loadPersonalAsignaciones,
-  getPlatosCatalogo,
+  getPlatosVendibles,
   getTransporteTarifas,
   getPersonalCostosCatalogo,
   getEventoIdDeVersion,
@@ -111,7 +111,7 @@ export default function VersionEditorWizard() {
 
   const { data: platos } = useQuery({
     queryKey: ["platosCatalogo"],
-    queryFn: getPlatosCatalogo,
+    queryFn: getPlatosVendibles,
   });
   const { data: transportes } = useQuery({
     queryKey: ["transporteTarifas"],

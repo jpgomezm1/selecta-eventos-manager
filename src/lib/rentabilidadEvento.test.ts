@@ -88,3 +88,30 @@ describe("costo real de las compras (F2.2.8)", () => {
     expect(r.costos.alimentos).toBe(1_500_000);
   });
 });
+
+import { construirCostoPorPlato } from "./rentabilidadEvento";
+
+describe("sub-recetas (F2.3.1)", () => {
+  const ing = (plato_id: string, cantidad: number, costo: number, porciones: number) => ({ plato_id, cantidad, ingrediente: { costo_por_unidad: costo }, porciones_receta: porciones });
+  it("suma el costo de la sub-receta en cadena", () => {
+    // fondo 1000 ml: 100 gr ajo a $10 → $1/ml · salsa 2000 gr: 1500 ml crema a $20 + 500 ml fondo → $30.500 → $15,25/gr
+    // pasta 10 porciones: 400 gr salsa → $6.100 → $610 por porción (igual que la base: $61.000 por 100 pastas)
+    const m = construirCostoPorPlato(
+      [ing("fondo", 100, 10, 1000), ing("salsa", 1500, 20, 2000)],
+      [
+        { plato_id: "salsa", subreceta_id: "fondo", cantidad: 500, porciones_receta: 1000, plato_porciones: 2000 },
+        { plato_id: "pasta", subreceta_id: "salsa", cantidad: 400, porciones_receta: 2000, plato_porciones: 10 },
+      ]
+    );
+    expect(m.get("fondo")).toBeCloseTo(1);
+    expect(m.get("salsa")).toBeCloseTo(15.25);
+    expect(m.get("pasta")).toBeCloseTo(610);
+  });
+  it("un ciclo no cuelga el cálculo", () => {
+    const m = construirCostoPorPlato([ing("a", 1, 100, 1)], [
+      { plato_id: "a", subreceta_id: "b", cantidad: 1, porciones_receta: 1, plato_porciones: 1 },
+      { plato_id: "b", subreceta_id: "a", cantidad: 1, porciones_receta: 1, plato_porciones: 1 },
+    ]);
+    expect(Number.isFinite(m.get("a"))).toBe(true);
+  });
+});

@@ -54,7 +54,9 @@ export default function RecetaEscaladaSheet({ open, onOpenChange, platoId, canti
             {/* Ingredientes escalados */}
             <section className="space-y-3">
               <h3 className="kicker">Ingredientes para {cantidad} porciones</h3>
-              {data.ingredientes.length === 0 ? (
+              {data.ingredientes.length === 0 && data.subrecetas.length > 0 ? (
+                <p className="text-[12.5px] text-muted-foreground">Solo lleva sub-recetas (abajo).</p>
+              ) : data.ingredientes.length === 0 ? (
                 <p className="rounded-md border border-dashed border-border px-4 py-6 text-center text-[12.5px] italic text-muted-foreground">
                   Este plato no tiene ingredientes cargados en el recetario.
                 </p>
@@ -81,6 +83,27 @@ export default function RecetaEscaladaSheet({ open, onOpenChange, platoId, canti
                 </div>
               )}
             </section>
+
+            {/* F2.3.1 · sub-recetas que hay que preparar para este plato */}
+            {data.subrecetas.length > 0 && (
+              <section className="space-y-3">
+                <h3 className="kicker">Sub-recetas a preparar</h3>
+                <div className="overflow-hidden rounded-md border">
+                  <Table>
+                    <TableBody>
+                      {data.subrecetas.map((s) => (
+                        <TableRow key={s.subreceta_id}>
+                          <TableCell className="font-medium">{s.nombre}</TableCell>
+                          <TableCell className="text-right tabular-nums">{s.cantidad_total}</TableCell>
+                          <TableCell className="text-muted-foreground">{s.unidad}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                <p className="text-xs text-muted-foreground">Cada sub-receta tiene su propia ficha en el recetario con sus ingredientes.</p>
+              </section>
+            )}
           </div>
         ) : null}
       </SheetContent>

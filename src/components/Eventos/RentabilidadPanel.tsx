@@ -8,7 +8,7 @@ import {
   deleteCostoEvento,
   setImprevistoPct,
 } from "@/integrations/supabase/apiRentabilidad";
-import { getAllPlatoIngredientes } from "@/integrations/supabase/apiCotizador";
+import { getAllPlatoIngredientes, getAllPlatoSubrecetas } from "@/integrations/supabase/apiCotizador";
 import {
   calcularRentabilidad,
   construirCostoPorPlato,
@@ -83,6 +83,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
     queryKey: ["plato-ingredientes-all"],
     queryFn: getAllPlatoIngredientes,
   });
+  const { data: platoSubrecetas = [] } = useQuery({ queryKey: ["plato-subrecetas-all"], queryFn: getAllPlatoSubrecetas });
 
   const rent = useMemo(() => {
     if (!data) return null;
@@ -91,7 +92,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       personal: data.personal,
       menaje: data.menaje,
       transporte: data.transporte,
-      costoPorPlato: construirCostoPorPlato(platoIngredientes),
+      costoPorPlato: construirCostoPorPlato(platoIngredientes, platoSubrecetas),
       pagosPersonal: data.pagosPersonal,
       costosManuales: data.costosManuales,
       imprevistoPct: data.imprevistoPct,
@@ -102,7 +103,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       menajeNoDespachado: data.menajeNoDespachado,
       costoAlimentosCompras: data.costoAlimentosCompras,
     });
-  }, [data, platoIngredientes]);
+  }, [data, platoIngredientes, platoSubrecetas]);
 
   const invalidar = () => qc.invalidateQueries({ queryKey: ["rentabilidad-evento", eventoId] });
 
