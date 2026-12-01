@@ -73,3 +73,24 @@ export async function listarDepositos(): Promise<Array<{ id: string; nombre: str
   if (error) throw error;
   return data ?? [];
 }
+
+/** F2.4.2 · volumen y peso de lo que viaja a un evento (bodega + cavas de comida). */
+export interface VolumenEvento {
+  origen: "reserva" | "cotizado";
+  bodega: {
+    m3: number;
+    kg: number;
+    embalajes: number;
+    items: number;
+    por_categoria: Record<string, number>;
+    sin_datos: Array<{ nombre: string; cantidad: number }>;
+  };
+  alimentos: { porciones: number; cavas: number; m3: number; kg: number };
+  total_m3: number;
+  total_kg: number;
+  embalajes: number;
+}
+
+export async function getVolumenEvento(eventoId: string): Promise<VolumenEvento> {
+  return rpc<VolumenEvento>("fn_volumen_evento", { p_evento_id: eventoId });
+}

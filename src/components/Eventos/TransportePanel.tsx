@@ -11,6 +11,7 @@ import { Truck, MapPin, Clock, User, Phone, FileText, Save, CheckCircle, AlertTr
 import { getOrCreateTransporteOrden, saveTransporteOrden, setTransporteOrdenEstado } from "@/integrations/supabase/apiTransporte";
 import { PanelHeader } from "@/components/Layout/PageHeader";
 import type { TransporteOrden } from "@/types/transporte";
+import { VolumenEventoCard } from "@/components/Transporte/VolumenEventoCard";
 
 type Props = {
   eventoId: string;
@@ -171,6 +172,9 @@ export default function TransportePanel({ eventoId, onChanged }: Props) {
       </div>
 
       <div className="p-4 space-y-6">
+        {/* F2.4.2 · volumen del evento */}
+        <VolumenEventoCard eventoId={eventoId} />
+
         {/* Pickup */}
         <div className="space-y-3">
           <div className="flex items-center gap-1.5">
