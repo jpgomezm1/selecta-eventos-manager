@@ -206,10 +206,16 @@ export interface IngredienteCatalogo {
   }
   
   export interface CotizacionTransporteLocal {
+    /** Id de la tabla plana, o "calc:<tipo>" para un tramo calculado (F2.4.7). */
     transporte_id: string;
     lugar: string;
     tarifa_unitaria: number;
     cantidad: number;
+    /** F2.4.7 · tramo calculado: tipo, cálculo (km, horas, peajes, margen, firma de las entradas), tarifa del sistema y motivo si se cambió. */
+    tipo_tramo?: string | null;
+    calculo?: Record<string, unknown> | null;
+    tarifa_calculada?: number | null;
+    motivo_ajuste?: string | null;
   }
   
   export interface PersonalAsignacion {

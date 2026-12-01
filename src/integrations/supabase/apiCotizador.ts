@@ -1,4 +1,5 @@
 import { rpc } from "./rpc";
+import { transporteDesdeFila, transporteParaGuardar } from "@/lib/transporteCotizacion";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "./types";
 import { totalPersonal } from "@/lib/cotizacionPersonal";
@@ -175,7 +176,7 @@ export async function getCotizacionDetalle(cotizacion_id: string): Promise<{
   type VerWithItems = {
     id: string;
     cotizacion_platos?: Array<{ plato_id: string; precio_unitario: number; cantidad: number; platos_catalogo?: { nombre: string } | null }>;
-    cotizacion_transporte_items?: Array<{ transporte_id: string; tarifa_unitaria: number; cantidad: number; transporte_tarifas?: { lugar: string } | null }>;
+    cotizacion_transporte_items?: Array<Parameters<typeof transporteDesdeFila>[0]>;
     cotizacion_personal_items?: Array<{ personal_costo_id: string; tarifa_estimada_por_persona: number; cantidad: number; horas?: number | null; personal_costos_catalogo?: { rol: string; modalidad_cobro?: string } | null }>;
     cotizacion_menaje_items?: Array<{ menaje_id: string; precio_alquiler: number; cantidad: number; menaje_catalogo?: { nombre: string } | null }>;
   };
@@ -189,12 +190,7 @@ export async function getCotizacionDetalle(cotizacion_id: string): Promise<{
         precio_unitario: Number(x.precio_unitario) || 0,
         cantidad: x.cantidad,
       })),
-      transportes: (ver.cotizacion_transporte_items ?? []).map((x) => ({
-        transporte_id: x.transporte_id,
-        lugar: x.transporte_tarifas?.lugar || "Lugar sin especificar",
-        tarifa_unitaria: Number(x.tarifa_unitaria) || 0,
-        cantidad: x.cantidad,
-      })),
+      transportes: (ver.cotizacion_transporte_items ?? []).map(transporteDesdeFila),
       personal: (ver.cotizacion_personal_items ?? []).map((x) => ({
         personal_costo_id: x.personal_costo_id,
         rol: x.personal_costos_catalogo?.rol || "Rol sin especificar",
@@ -316,11 +312,7 @@ export async function createCotizacionWithVersions(
           tarifa_estimada_por_persona: p.tarifa_estimada_por_persona,
           horas: p.horas ?? null,
         })),
-        transportes: v.items.transportes.map((t) => ({
-          transporte_id: t.transporte_id,
-          cantidad: t.cantidad,
-          tarifa_unitaria: t.tarifa_unitaria,
-        })),
+        transportes: v.items.transportes.map(transporteParaGuardar),
         menaje: (v.items.menaje ?? []).map((m) => ({
           menaje_id: m.menaje_id,
           cantidad: m.cantidad,
@@ -331,7 +323,8 @@ export async function createCotizacionWithVersions(
   };
 
   const { data, error } = await supabase.rpc("create_cotizacion_with_versions", {
-    p_payload: rpcPayload,
+    // El cálculo de los tramos (F2.4.7) es JSON libre: se tipa como Json al enviarlo.
+    p_payload: rpcPayload as unknown as Json,
   });
   if (error) throw error;
   if (!data) throw new Error("create_cotizacion_with_versions no devolvió id");
@@ -409,7 +402,7 @@ export async function updateVersionCotizacion(
     items: {
       platos: items.platos,
       personal: items.personal,
-      transportes: items.transportes,
+      transportes: items.transportes.map(transporteParaGuardar),
       menaje: items.menaje ?? [],
     },
   };
@@ -719,9 +712,7 @@ async function insertItemsForVersion(
     const rows = items.transportes.map((t) => ({
       cotizacion_id,
       cotizacion_version_id,
-      transporte_id: t.transporte_id,
-      cantidad: t.cantidad,
-      tarifa_unitaria: t.tarifa_unitaria,
+      ...transporteParaGuardar(t),
       subtotal: safeSubtotal(t.tarifa_unitaria, t.cantidad, "transportes"),
     }));
     const { error } = await supabase.from("cotizacion_transporte_items").insert(rows);

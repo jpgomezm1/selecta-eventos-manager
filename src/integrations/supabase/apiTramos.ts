@@ -2,6 +2,7 @@ import { rpc } from "./rpc";
 import { rutaGoogle } from "./apiMapas";
 import { clavePar, planearPiernas, totalizar } from "@/lib/rutas";
 import { decodificarPolilinea, detectarPeajes, type Peaje, type PeajeDetectado } from "@/lib/peajes";
+import { firmaTransporte, type EntradasTransporte } from "@/lib/transporteCotizacion";
 
 /** F2.4.3 · tramos de transporte del evento, generados por el sistema. */
 export type TipoTramo = "entrega_bodega" | "entrega_cocina" | "recogida" | "urgente" | "montaje";
@@ -111,6 +112,74 @@ export async function listarPeajes(): Promise<Peaje[]> {
   return ((await rpc<Peaje[]>("fn_listar_peajes")) ?? []).map((p) => ({ ...p, tarifas: p.tarifas ?? {} }));
 }
 
+/** Recorrido de un tramo en Google con sus peajes (lo usan el evento y el cotizador). */
+export async function rutearRecorrido(p: {
+  tipo: TipoTramo;
+  viajes: number;
+  base: { lat: number; lng: number } | null;
+  deposito: { lat: number; lng: number };
+  lugar: { lat: number; lng: number };
+  incluirBase: boolean;
+  categoria: number;
+  salida: string | null;
+  peajes: Peaje[];
+}) {
+  const piernas = planearPiernas({
+    tipo: p.tipo,
+    viajes: p.viajes,
+    base: p.base ?? p.deposito,
+    deposito: p.deposito,
+    lugar: p.lugar,
+    incluirBase: p.incluirBase && !!p.base,
+  });
+  const rutas = new Map<string, { km: number; minutos: number; polilinea: string | null; peajes: PeajeDetectado[] }>();
+  const googlePeajes: unknown[] = [];
+  let restringida = false;
+  for (const pierna of piernas) {
+    const k = clavePar(pierna.desde, pierna.hasta);
+    if (rutas.has(k)) continue;
+    let r = await rutaGoogle(pierna.desde, pierna.hasta, p.salida);
+    if (r === "no_configurado") return "no_configurado" as const;
+    if (!r) throw new Error("Google no encontró una ruta en carro para uno de los trayectos.");
+    let detectados = r.polilinea ? detectarPeajes(decodificarPolilinea(r.polilinea), p.peajes, p.categoria) : [];
+    if (detectados.some((x) => x.restringido)) {
+      // El túnel no deja pasar camiones de carga: se pide la ruta por la Variante Las Palmas.
+      const alterna = await rutaGoogle(pierna.desde, pierna.hasta, p.salida, VIA_LAS_PALMAS);
+      if (alterna && alterna !== "no_configurado") {
+        r = alterna;
+        detectados = r.polilinea ? detectarPeajes(decodificarPolilinea(r.polilinea), p.peajes, p.categoria) : [];
+      }
+      if (detectados.some((x) => x.restringido)) restringida = true;
+    }
+    rutas.set(k, { ...r, peajes: detectados });
+    if (r.peajes && pierna.cargado) googlePeajes.push(r.peajes);
+  }
+  const t = totalizar(piernas, rutas);
+
+  // Peajes: cada pierna paga los suyos tantas veces como se repite.
+  const porPeaje = new Map<string, PeajeTramo>();
+  for (const pierna of piernas) {
+    for (const pj of rutas.get(clavePar(pierna.desde, pierna.hasta))!.peajes) {
+      const actual = porPeaje.get(pj.nombre) ?? { nombre: pj.nombre, pasos: 0, valor: pj.valor };
+      actual.pasos += pierna.veces;
+      porPeaje.set(pj.nombre, actual);
+    }
+  }
+  const detalle = [...porPeaje.values()];
+  const sinPrecio = detalle.filter((x) => x.valor == null).map((x) => x.nombre);
+  const avisos = [
+    restringida && "La única ruta que encontró Google pasa por el Túnel de Oriente, que no deja pasar camiones de carga",
+    sinPrecio.length > 0 && `Peaje sin precio para la categoría ${p.categoria}: ${sinPrecio.join(", ")}`,
+  ].filter((x): x is string => !!x);
+  return {
+    ...t,
+    peajesValor: detalle.reduce((s, x) => s + (x.valor ?? 0) * x.pasos, 0),
+    peajes: detalle,
+    avisos,
+    googlePeajes,
+  };
+}
+
 export async function calcularRutasEvento(eventoId: string, opciones: { forzar?: boolean } = {}) {
   const datos = (await rpc<DatosRuteo[]>("fn_datos_ruteo", { p_evento_id: eventoId })) ?? [];
   const resumen = { calculados: 0, sinCambios: 0, sinUbicacion: 0, noConfigurado: false };
@@ -120,7 +189,7 @@ export async function calcularRutasEvento(eventoId: string, opciones: { forzar?:
   const peajes = await listarPeajes();
 
   for (const d of pendientes) {
-    if (d.falta || d.base_lat == null || d.deposito_lat == null || d.lugar_lat == null) {
+    if (d.falta || d.deposito_lat == null || d.lugar_lat == null) {
       await rpc("fn_guardar_ruta_tramo", {
         p_tramo_id: d.tramo_id, p_km_cargado: 0, p_km_vacio: 0, p_minutos: 0,
         p_polilineas: null, p_peajes: null, p_firma: null, p_nota: d.falta ?? "Faltan ubicaciones",
@@ -128,66 +197,120 @@ export async function calcularRutasEvento(eventoId: string, opciones: { forzar?:
       resumen.sinUbicacion++;
       continue;
     }
-    const piernas = planearPiernas({
+    // Salida planeada: una hora antes de que abra la ventana.
+    const salida = d.ventana_inicio ? new Date(new Date(d.ventana_inicio).getTime() - 3_600_000).toISOString() : null;
+    const r = await rutearRecorrido({
       tipo: d.tipo,
       viajes: d.viajes,
-      base: { lat: d.base_lat, lng: d.base_lng! },
+      base: d.base_lat != null ? { lat: d.base_lat, lng: d.base_lng! } : null,
       deposito: { lat: d.deposito_lat, lng: d.deposito_lng! },
       lugar: { lat: d.lugar_lat, lng: d.lugar_lng! },
       incluirBase: d.incluir_base,
+      categoria: d.categoria_peaje,
+      salida,
+      peajes,
     });
-    // Salida planeada: una hora antes de que abra la ventana.
-    const salida = d.ventana_inicio ? new Date(new Date(d.ventana_inicio).getTime() - 3_600_000).toISOString() : null;
-    const rutas = new Map<string, { km: number; minutos: number; polilinea: string | null; peajes: PeajeDetectado[] }>();
-    const googlePeajes: unknown[] = [];
-    let restringida = false;
-    for (const p of piernas) {
-      const k = clavePar(p.desde, p.hasta);
-      if (rutas.has(k)) continue;
-      let r = await rutaGoogle(p.desde, p.hasta, salida);
-      if (r === "no_configurado") {
-        resumen.noConfigurado = true;
-        return resumen;
-      }
-      if (!r) throw new Error("Google no encontró una ruta en carro para uno de los trayectos.");
-      let detectados = r.polilinea ? detectarPeajes(decodificarPolilinea(r.polilinea), peajes, d.categoria_peaje) : [];
-      if (detectados.some((x) => x.restringido)) {
-        // El túnel no deja pasar camiones de carga: se pide la ruta por la Variante Las Palmas.
-        const alterna = await rutaGoogle(p.desde, p.hasta, salida, VIA_LAS_PALMAS);
-        if (alterna && alterna !== "no_configurado") {
-          r = alterna;
-          detectados = r.polilinea ? detectarPeajes(decodificarPolilinea(r.polilinea), peajes, d.categoria_peaje) : [];
-        }
-        if (detectados.some((x) => x.restringido)) restringida = true;
-      }
-      rutas.set(k, { ...r, peajes: detectados });
-      if (r.peajes && p.cargado) googlePeajes.push(r.peajes);
+    if (r === "no_configurado") {
+      resumen.noConfigurado = true;
+      return resumen;
     }
-    const t = totalizar(piernas, rutas);
-
-    // Peajes: cada pierna paga los suyos tantas veces como se repite (con y sin carga).
-    const porPeaje = new Map<string, PeajeTramo>();
-    for (const p of piernas) {
-      for (const pj of rutas.get(clavePar(p.desde, p.hasta))!.peajes) {
-        const actual = porPeaje.get(pj.nombre) ?? { nombre: pj.nombre, pasos: 0, valor: pj.valor };
-        actual.pasos += p.veces;
-        porPeaje.set(pj.nombre, actual);
-      }
-    }
-    const detalle = [...porPeaje.values()];
-    const valorPeajes = detalle.reduce((s, x) => s + (x.valor ?? 0) * x.pasos, 0);
-    const sinPrecio = detalle.filter((x) => x.valor == null).map((x) => x.nombre);
-    const notas = [
-      restringida && "La única ruta que encontró Google pasa por el Túnel de Oriente, que no deja pasar camiones de carga",
-      sinPrecio.length > 0 && `Peaje sin precio para la categoría ${d.categoria_peaje}: ${sinPrecio.join(", ")}`,
-    ].filter(Boolean);
-
     await rpc("fn_guardar_ruta_tramo", {
-      p_tramo_id: d.tramo_id, p_km_cargado: t.kmCargado, p_km_vacio: t.kmVacio, p_minutos: t.minutos,
-      p_polilineas: t.polilineas, p_peajes: googlePeajes.length ? googlePeajes : null, p_firma: d.firma,
-      p_nota: null, p_peajes_valor: valorPeajes, p_peajes_detalle: { peajes: detalle, avisos: notas },
+      p_tramo_id: d.tramo_id, p_km_cargado: r.kmCargado, p_km_vacio: r.kmVacio, p_minutos: r.minutos,
+      p_polilineas: r.polilineas, p_peajes: r.googlePeajes.length ? r.googlePeajes : null, p_firma: d.firma,
+      p_nota: null, p_peajes_valor: r.peajesValor, p_peajes_detalle: { peajes: r.peajes, avisos: r.avisos },
     });
     resumen.calculados++;
   }
   return resumen;
+}
+
+/** F2.4.7 · tramos calculados para una cotización (sin evento): plan, rutas, peajes y costo. */
+export interface TramoCotizado {
+  tipo: TipoTramo;
+  descripcion: string;
+  tarifa: number;
+  costo: number;
+  calculo: Record<string, unknown>;
+  avisos: string[];
+}
+
+interface PlanTransporte {
+  tramos: Array<{
+    tipo: TipoTramo;
+    origen: string;
+    destino: string;
+    deposito_lat: number | null;
+    deposito_lng: number | null;
+    ventana_inicio: string;
+    ventana_fin: string;
+    estimada: boolean;
+    volumen_m3: number;
+    peso_kg: number;
+    embalajes: number;
+    viajes: number;
+  }>;
+  volumen: { bodega: { sin_datos: Array<{ nombre: string; cantidad: number }> } };
+  base_lat: number | null;
+  base_lng: number | null;
+  categoria_peaje: number;
+  incluir_base: boolean;
+}
+
+export async function calcularTransporteCotizacion(
+  e: EntradasTransporte
+): Promise<{ tramos: TramoCotizado[]; sinDatos: Array<{ nombre: string; cantidad: number }> } | "no_configurado" | "sin_lugar"> {
+  const lugar = e.lugar;
+  if (!lugar || lugar.lat == null || lugar.lng == null) return "sin_lugar";
+  const destino = { lat: lugar.lat, lng: lugar.lng };
+  const plan = await rpc<PlanTransporte>("fn_plan_transporte", {
+    p: {
+      menaje: e.menaje, porciones: e.porciones, fecha: e.fecha, hora_inicio: e.horaInicio, hora_fin: e.horaFin,
+      hora_montaje: e.horaMontaje, lugar: { nombre: lugar.nombre, lat: lugar.lat, lng: lugar.lng },
+    },
+  });
+  const peajes = await listarPeajes();
+  const firma = firmaTransporte(e);
+  const tramos: TramoCotizado[] = [];
+  for (const t of plan.tramos) {
+    if (t.deposito_lat == null || t.deposito_lng == null) throw new Error("La bodega o la cocina no tiene ubicación en el mapa.");
+    const salida = new Date(new Date(t.ventana_inicio).getTime() - 3_600_000).toISOString();
+    const r = await rutearRecorrido({
+      tipo: t.tipo,
+      viajes: t.viajes,
+      base: plan.base_lat != null && plan.base_lng != null ? { lat: plan.base_lat, lng: plan.base_lng } : null,
+      deposito: { lat: t.deposito_lat, lng: t.deposito_lng },
+      lugar: destino,
+      incluirBase: plan.incluir_base,
+      categoria: plan.categoria_peaje,
+      salida,
+      peajes,
+    });
+    if (r === "no_configurado") return "no_configurado";
+    const c = await rpc<Record<string, unknown> & { tarifa_final: number; costo_final: number }>("fn_costeo_transporte", {
+      p_km_ida: r.kmCargado, p_km_total: r.kmCargado + r.kmVacio, p_minutos: r.minutos, p_embalajes: t.embalajes,
+      p_viajes: t.viajes, p_peajes: r.peajesValor, p_salida: salida, p_origen_lng: t.deposito_lng, p_lugar_lng: destino.lng,
+    });
+    tramos.push({
+      tipo: t.tipo,
+      descripcion: `${TIPO_TRAMO[t.tipo]} · ${t.origen} → ${t.destino}`,
+      tarifa: Number(c.tarifa_final),
+      costo: Number(c.costo_final),
+      avisos: [...r.avisos, ...(t.estimada ? ["Fecha u horas del evento sin definir: la ventana es estimada"] : [])],
+      calculo: {
+        ...c,
+        firma,
+        km_ida: r.kmCargado,
+        km_regreso: r.kmVacio,
+        minutos: r.minutos,
+        viajes: t.viajes,
+        volumen_m3: t.volumen_m3,
+        peso_kg: t.peso_kg,
+        embalajes: t.embalajes,
+        peajes_detalle: r.peajes,
+        ventana_inicio: t.ventana_inicio,
+        ventana_fin: t.ventana_fin,
+      },
+    });
+  }
+  return { tramos, sinDatos: plan.volumen?.bodega?.sin_datos ?? [] };
 }
