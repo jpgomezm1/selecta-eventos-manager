@@ -1,10 +1,10 @@
 import { EstadoError } from "@/components/EstadoError";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { Truck, Search, Eye, ChevronLeft, ChevronRight } from "lucide-react";
+import { Truck, Search, Eye, ChevronLeft, ChevronRight, CalendarRange } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -13,7 +13,6 @@ import { parseLocalDate } from "@/lib/dateLocal";
 import { PageHeader, KPI } from "@/components/Layout/PageHeader";
 import { cn } from "@/lib/utils";
 import { VehiculosPanel } from "@/components/Transporte/VehiculosPanel";
-import { PlanSemanaPanel } from "@/components/Transporte/PlanSemanaPanel";
 import { PeajesPanel } from "@/components/Transporte/PeajesPanel";
 import { ZonasMotoPanel } from "@/components/Transporte/ZonasMotoPanel";
 
@@ -115,8 +114,11 @@ export default function TransportePage() {
         <KPI kicker="Finalizadas" value={stats.finalizadas} tone="primary" />
       </div>
 
-      {/* F3.1.1 · plan de la semana */}
-      <PlanSemanaPanel />
+      {/* F3.1.3 · el plan de los camiones vive en Logística de la semana */}
+      <Link to="/logistica" className="flex items-center gap-2 rounded-md border border-border p-4 text-[13px] hover:bg-muted/40">
+        <CalendarRange className="h-4 w-4 text-primary" />
+        <span><span className="font-medium">Logística de la semana</span> · plan de los camiones día por día, en mapa y en línea de tiempo</span>
+      </Link>
 
       {/* F2.4.1 · flota */}
       <VehiculosPanel />

@@ -108,3 +108,26 @@ export async function planearSemana(desde: string, hasta: string): Promise<PlanS
     tiempos: { google: m.google, cache: m.cache, estimados: m.estimados },
   };
 }
+
+/** F3.1.3 · todos los tramos de la semana (cualquier estado) para el tablero. */
+export interface TramoTablero {
+  tramo_id: string;
+  evento_id: string;
+  evento: string;
+  fecha_evento: string;
+  tipo: string;
+  estado: "pendiente" | "programado" | "realizado" | "cancelado";
+  origen: string;
+  destino: string;
+  ventana_inicio: string | null;
+  ventana_fin: string | null;
+  volumen_m3: number;
+  viajes: number;
+  tarifa: number | null;
+  con_ubicacion: boolean;
+  vehiculo: string | null;
+}
+
+export async function tableroTramos(desde: string, hasta: string): Promise<TramoTablero[]> {
+  return (await rpc<TramoTablero[]>("fn_tablero_tramos", { p_desde: desde, p_hasta: hasta })) ?? [];
+}

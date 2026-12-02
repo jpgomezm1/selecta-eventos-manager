@@ -73,6 +73,8 @@ export const ACCESO = {
   asignacion: ["admin", "personal"],
   personalGestionar: ["admin", "personal"],
   transporte: ["admin", "logistica", "bodega", "conductor"],
+  /** F3.1.3 · tablero semanal de logística. */
+  logistica: ["admin", "logistica", "bodega"],
   bodega: ["admin", "bodega", "logistica"],
   menajeCatalogo: ["admin", "bodega"],
   inventario: ["admin", "compras", "produccion"],
