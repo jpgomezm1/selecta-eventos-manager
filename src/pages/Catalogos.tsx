@@ -5,12 +5,13 @@ import PersonalCostosTab from "@/components/Catalogos/PersonalCostosTab";
 import LugaresCatalogoTab from "@/components/Catalogos/LugaresCatalogoTab";
 import { Truck, Users, MapPin } from "lucide-react";
 import { PageHeader } from "@/components/Layout/PageHeader";
+import { PESTANAS } from "@/components/Layout/Segmentado";
 
 export default function CatalogosPage() {
   const [tab, setTab] = useState("transporte");
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         kicker="Ajustes"
         title="Catálogos"
@@ -18,24 +19,24 @@ export default function CatalogosPage() {
       />
 
       <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="grid w-full max-w-2xl grid-cols-3 bg-muted/60 p-1">
+        <TabsList className={PESTANAS.lista}>
           <TabsTrigger
             value="transporte"
-            className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+            className={PESTANAS.pestana}
           >
             <Truck className="h-3.5 w-3.5" strokeWidth={1.75} />
             Transporte
           </TabsTrigger>
           <TabsTrigger
             value="personal"
-            className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+            className={PESTANAS.pestana}
           >
             <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
             Personal
           </TabsTrigger>
           <TabsTrigger
             value="lugares"
-            className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+            className={PESTANAS.pestana}
           >
             <MapPin className="h-3.5 w-3.5" strokeWidth={1.75} />
             Lugares
