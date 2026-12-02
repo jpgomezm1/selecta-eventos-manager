@@ -1,19 +1,20 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Calendar, Eye, Download, BarChart3, User, CreditCard, Filter, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, Calendar, Download, BarChart3, User, CreditCard, Filter, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
+import { PestanasLista, Pestana } from "@/components/Layout/PestanasSubrayadas";
+import { formatCOP } from "@/lib/formato";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card } from "@/components/ui/card";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Personal, EventoPersonal, Evento } from "@/types/database";
 import { RegistroPagos } from "@/components/Forms/RegistroPagos";
 import { getModalidadCobroLabel } from "@/lib/calcularPagoPersonal";
 import { parseLocalDate, formatLocalDate } from "@/lib/dateLocal";
-import { KPI } from "@/components/Layout/PageHeader";
+import { KPI, KPIFila } from "@/components/Layout/PageHeader";
 import { PageSkeleton } from "@/components/ui/skeletons";
 import * as XLSX from "xlsx";
 
@@ -152,34 +153,18 @@ export default function PersonalDetalle() {
 
   const totalTrabajos = trabajos.length;
 
-  const getEstadoBadge = (estado: string, fechaEvento?: string) => {
-    if (estado === 'pagado') {
-      return (
-        <Badge variant="secondary" className="bg-emerald-50 text-emerald-700">
-          Pagado
-        </Badge>
-      );
-    }
+  const estadoTrabajo = (estado: string, fechaEvento?: string) => {
+    if (estado === 'pagado') return <EstadoPunto tono="primary">Pagado</EstadoPunto>;
 
     if (fechaEvento) {
       const fechaEventoDate = parseLocalDate(fechaEvento) ?? new Date();
       const hoy = new Date();
       const diffDias = Math.floor((hoy.getTime() - fechaEventoDate.getTime()) / (1000 * 60 * 60 * 24));
 
-      if (diffDias > 30) {
-        return (
-          <Badge variant="secondary" className="bg-red-50 text-red-700">
-            Vencido ({diffDias}d)
-          </Badge>
-        );
-      }
+      if (diffDias > 30) return <EstadoPunto tono="destructive">Vencido ({diffDias}d)</EstadoPunto>;
     }
 
-    return (
-      <Badge variant="secondary" className="bg-orange-50 text-orange-700">
-        Pendiente
-      </Badge>
-    );
+    return <EstadoPunto tono="warning">Pendiente</EstadoPunto>;
   };
 
   if (loading) {
@@ -192,8 +177,8 @@ export default function PersonalDetalle() {
     return (
       <div className="flex flex-col items-center justify-center h-64 text-center">
         <User className="h-9 w-9 text-muted-foreground/60 mb-4" strokeWidth={1.5} />
-        <p className="text-slate-900 font-medium">Personal no encontrado</p>
-        <p className="text-slate-500 text-sm mt-1 mb-4">El empleado solicitado no existe en el sistema</p>
+        <p className="font-medium text-foreground">Personal no encontrado</p>
+        <p className="mb-4 mt-1 text-sm text-muted-foreground">El empleado solicitado no existe en el sistema</p>
         <Button
           onClick={() => navigate("/personal")}
           variant="outline"
@@ -228,262 +213,212 @@ export default function PersonalDetalle() {
         </Button>
       </div>
 
-      {/* Header editorial */}
-      <header className="animate-rise stagger-1 flex flex-col gap-6 border-b border-border/70 pb-7 md:flex-row md:items-end md:justify-between">
-        <div className="flex items-start gap-5">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-border bg-accent">
-            <span className="font-serif text-[20px] font-medium tracking-tight text-primary">
-              {initials}
-            </span>
+      {/* Encabezado: nombre y datos en una línea; tarifa a la derecha. */}
+      <header className="flex flex-col gap-4 border-b border-border pb-6 md:flex-row md:items-start md:justify-between">
+        <div className="flex min-w-0 items-start gap-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <span className="text-[15px] font-medium">{initials}</span>
           </div>
-          <div className="min-w-0 space-y-2">
-            <span className="kicker">Empleado</span>
-            <h1 className="font-serif text-[32px] leading-[1.05] tracking-[-0.028em] text-foreground md:text-[40px]">
+          <div className="min-w-0 space-y-1">
+            <h1 className="font-serif text-[28px] leading-[1.1] tracking-[-0.02em] text-foreground md:text-[34px]">
               {personal.nombre_completo}
             </h1>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[12.5px] text-muted-foreground">
-              <span className="inline-flex rounded-full border border-border bg-card px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-foreground">
-                {personal.rol}
-              </span>
-              <span className="tabular-nums">CC {personal.numero_cedula}</span>
-            </div>
+            <p className="text-[13px] tabular-nums text-muted-foreground">
+              {personal.rol} · CC {personal.numero_cedula}
+            </p>
           </div>
         </div>
 
-        <div className="text-right">
-          <div className="kicker mb-1.5">Tarifa</div>
-          <div className="font-serif text-[26px] leading-none tracking-tight tabular-nums text-foreground">
-            ${Number(personal.tarifa).toLocaleString("es-CO")}
-          </div>
-          <div className="mt-1 text-[11.5px] italic text-muted-foreground">
-            {getModalidadCobroLabel(personal.modalidad_cobro)}
-          </div>
+        <div className="shrink-0 md:text-right">
+          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Tarifa</p>
+          <p className="font-serif text-[26px] leading-none tracking-tight tabular-nums text-foreground">
+            {formatCOP(personal.tarifa)}
+          </p>
+          <p className="mt-1 text-[12.5px] text-muted-foreground">{getModalidadCobroLabel(personal.modalidad_cobro)}</p>
         </div>
       </header>
 
       {/* KPIs */}
-      <div className="animate-rise stagger-2 grid grid-cols-2 gap-x-8 gap-y-6 border-b border-border pb-6 md:grid-cols-4">
+      <KPIFila>
         <KPI kicker="Trabajos totales" value={totalTrabajos} />
-        <KPI
-          kicker="Pendiente"
-          value={`$${totalPendiente.toLocaleString("es-CO")}`}
-          tone={totalPendiente > 0 ? "warning" : "neutral"}
-        />
-        <KPI
-          kicker="Total pagado"
-          value={`$${totalPagado.toLocaleString("es-CO")}`}
-          tone="primary"
-        />
+        <KPI kicker="Pendiente" value={formatCOP(totalPendiente)} tone={totalPendiente > 0 ? "warning" : "neutral"} />
+        <KPI kicker="Total pagado" value={formatCOP(totalPagado)} />
         <KPI
           kicker="Promedio / evento"
-          value={`$${totalTrabajos > 0 ? Math.round((totalPagado + totalPendiente) / totalTrabajos).toLocaleString("es-CO") : "0"}`}
+          value={formatCOP(totalTrabajos > 0 ? Math.round((totalPagado + totalPendiente) / totalTrabajos) : 0)}
         />
-      </div>
+      </KPIFila>
 
-      {/* Tabs */}
-      <Card>
-        <Tabs defaultValue="historial">
-          <div className="p-4 border-b border-slate-200">
-            <TabsList className="grid w-full max-w-md grid-cols-3 h-9">
-              <TabsTrigger value="historial" className="text-xs">
-                <Calendar className="h-3.5 w-3.5 mr-1.5" />
-                Historial
-              </TabsTrigger>
-              <TabsTrigger value="pagos" className="text-xs">
-                <CreditCard className="h-3.5 w-3.5 mr-1.5" />
-                Pagos
-              </TabsTrigger>
-              <TabsTrigger value="estadisticas" className="text-xs">
-                <BarChart3 className="h-3.5 w-3.5 mr-1.5" />
-                Stats
-              </TabsTrigger>
-            </TabsList>
+      {/* Pestañas */}
+      <Tabs defaultValue="historial">
+        <PestanasLista>
+          <Pestana value="historial" icon={Calendar}>Historial</Pestana>
+          <Pestana value="pagos" icon={CreditCard}>Pagos</Pestana>
+          <Pestana value="estadisticas" icon={BarChart3}>Estadísticas</Pestana>
+        </PestanasLista>
+
+        {/* Tab: Historial */}
+        <TabsContent value="historial" className="mt-6 space-y-4">
+          {/* Filtros */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Select value={filtroEstado} onValueChange={setFiltroEstado}>
+                <SelectTrigger className="h-9 w-48">
+                  <Filter className="mr-2 h-4 w-4 text-muted-foreground" />
+                  <SelectValue placeholder="Filtrar por estado" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos los estados</SelectItem>
+                  <SelectItem value="pendiente">Pendientes</SelectItem>
+                  <SelectItem value="pagado">Pagados</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Link to="/personal/liquidacion" className="text-[13px] text-primary underline-offset-2 hover:underline">
+                Los pagos se hacen en la liquidación quincenal →
+              </Link>
+            </div>
+
+            <Button variant="ghost" size="sm" className="h-9" onClick={handleExportarHistorial}>
+              <Download className="mr-2 h-4 w-4" />
+              Exportar
+            </Button>
           </div>
 
-          {/* Tab: Historial */}
-          <TabsContent value="historial" className="m-0">
-            {/* Filtros */}
-            <div className="p-4 border-b border-slate-200">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <Select value={filtroEstado} onValueChange={setFiltroEstado}>
-                    <SelectTrigger className="w-48 h-9">
-                      <Filter className="h-4 w-4 mr-2 text-slate-400" />
-                      <SelectValue placeholder="Filtrar por estado" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="todos">Todos los estados</SelectItem>
-                      <SelectItem value="pendiente">Pendientes</SelectItem>
-                      <SelectItem value="pagado">Pagados</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  <Link to="/personal/liquidacion" className="text-sm text-primary underline-offset-2 hover:underline">
-                    Los pagos se hacen en la liquidación quincenal →
-                  </Link>
-                </div>
-
-                <Button variant="outline" size="sm" className="h-9" onClick={handleExportarHistorial}>
-                  <Download className="h-4 w-4 mr-2" />
-                  Exportar
-                </Button>
-              </div>
+          {/* Lista o estado vacío */}
+          {trabajosFiltrados.length === 0 ? (
+            <div className="flex flex-col items-center justify-center border-y border-border px-4 py-10 text-center">
+              <Calendar className="mb-2 h-6 w-6 text-muted-foreground/60" strokeWidth={1.5} />
+              <p className="text-[14px] font-medium text-foreground">
+                {trabajos.length === 0 ? "Sin trabajos registrados" : "Sin resultados"}
+              </p>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">
+                {trabajos.length === 0
+                  ? "Este empleado aún no tiene eventos asignados"
+                  : "Intenta con otros criterios de búsqueda"}
+              </p>
             </div>
-
-            {/* Tabla o estado vacío */}
-            {trabajosFiltrados.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-                <Calendar className="h-9 w-9 text-muted-foreground/60 mb-4" strokeWidth={1.5} />
-                <p className="text-slate-900 font-medium">
-                  {trabajos.length === 0 ? "Sin trabajos registrados" : "Sin resultados"}
-                </p>
-                <p className="text-slate-500 text-sm mt-1">
-                  {trabajos.length === 0
-                    ? "Este empleado aún no tiene eventos asignados"
-                    : "Intenta con otros criterios de búsqueda"
-                  }
-                </p>
-              </div>
-            ) : (
-              <>
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/40 hover:bg-muted/40">
-                      <TableHead className="font-medium">Fecha</TableHead>
-                      <TableHead className="font-medium">Evento</TableHead>
-                      <TableHead className="font-medium">Horas</TableHead>
-                      <TableHead className="font-medium">Pago</TableHead>
-                      <TableHead className="font-medium">Estado</TableHead>
-                      <TableHead className="w-[100px]"></TableHead>
+          ) : (
+            <div>
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-border hover:bg-transparent">
+                    <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Fecha</TableHead>
+                    <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Evento</TableHead>
+                    <TableHead className="hidden h-9 text-[12px] font-medium text-muted-foreground sm:table-cell">Horas</TableHead>
+                    <TableHead className="h-9 text-right text-[12px] font-medium text-muted-foreground">Pago</TableHead>
+                    <TableHead className="hidden h-9 text-[12px] font-medium text-muted-foreground sm:table-cell">Estado</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedTrabajos.map((trabajo) => (
+                    <TableRow
+                      key={trabajo.id}
+                      role="link"
+                      tabIndex={0}
+                      onClick={() => navigate(`/eventos/${trabajo.evento.id}`)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && e.target === e.currentTarget) navigate(`/eventos/${trabajo.evento.id}`);
+                      }}
+                      className="cursor-pointer border-border hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
+                    >
+                      <TableCell className="whitespace-nowrap py-2.5 text-[13px] tabular-nums text-muted-foreground">
+                        {formatLocalDate(trabajo.evento.fecha_evento, "es-CO", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </TableCell>
+                      <TableCell className="py-2.5">
+                        <span className="text-[13.5px] font-medium text-foreground">{trabajo.evento.nombre_evento}</span>
+                        {/* Celular: estado debajo del nombre */}
+                        <span className="mt-0.5 block sm:hidden">{estadoTrabajo(trabajo.estado_pago, trabajo.evento.fecha_evento)}</span>
+                      </TableCell>
+                      <TableCell className="hidden py-2.5 text-[13px] tabular-nums text-muted-foreground sm:table-cell">
+                        {trabajo.horas_trabajadas ? `${trabajo.horas_trabajadas} h` : "—"}
+                      </TableCell>
+                      <TableCell className="py-2.5 text-right text-[13px] font-medium tabular-nums text-foreground">
+                        {formatCOP(trabajo.pago_calculado || 0)}
+                      </TableCell>
+                      <TableCell className="hidden py-2.5 sm:table-cell">
+                        {estadoTrabajo(trabajo.estado_pago, trabajo.evento.fecha_evento)}
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedTrabajos.map((trabajo) => (
-                      <TableRow key={trabajo.id} className="group">
-                        <TableCell className="text-slate-600">
-                          {formatLocalDate(trabajo.evento.fecha_evento, 'es-CO', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric'
-                          })}
-                        </TableCell>
-                        <TableCell>
-                          <button
-                            className="font-medium text-slate-900 hover:text-selecta-green transition-colors text-left"
-                            onClick={() => navigate(`/eventos`)}
+                  ))}
+                </TableBody>
+              </Table>
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="mt-4 flex items-center justify-between">
+                  <p className="text-xs tabular-nums text-muted-foreground">
+                    {startIndex + 1}–{Math.min(endIndex, trabajosFiltrados.length)} de {trabajosFiltrados.length}
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <Button aria-label="Anterior"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => goToPage(currentPage - 1)}
+                      disabled={currentPage === 1}
+                      className="h-8 w-8 p-0"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+
+                    {Array.from({ length: totalPages }, (_, i) => i + 1)
+                      .filter(page => {
+                        if (totalPages <= 5) return true;
+                        if (page === 1 || page === totalPages) return true;
+                        if (page >= currentPage - 1 && page <= currentPage + 1) return true;
+                        return false;
+                      })
+                      .map((page, index, array) => (
+                        <span key={page} className="flex items-center">
+                          {index > 0 && array[index - 1] !== page - 1 && (
+                            <span className="px-1 text-muted-foreground/60">…</span>
+                          )}
+                          <Button
+                            variant={currentPage === page ? "secondary" : "ghost"}
+                            size="sm"
+                            onClick={() => goToPage(page)}
+                            className="h-8 w-8 p-0 text-[12px] tabular-nums"
                           >
-                            {trabajo.evento.nombre_evento}
-                          </button>
-                        </TableCell>
-                        <TableCell className="text-slate-600">
-                          {trabajo.horas_trabajadas ? `${trabajo.horas_trabajadas}h` : '-'}
-                        </TableCell>
-                        <TableCell>
-                          <span className="font-medium text-slate-900">
-                            ${Number(trabajo.pago_calculado || 0).toLocaleString("es-CO")}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          {getEstadoBadge(trabajo.estado_pago, trabajo.evento.fecha_evento)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Button aria-label="Ver detalle"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => navigate(`/eventos/${trabajo.evento.id}`)}
-                              className="h-8 w-8 p-0"
-                            >
-                              <Eye className="h-4 w-4 text-slate-500" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                            {page}
+                          </Button>
+                        </span>
+                      ))
+                    }
 
-                {/* Pagination */}
-                {totalPages > 1 && (
-                  <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200">
-                    <p className="text-sm text-slate-500">
-                      {startIndex + 1}-{Math.min(endIndex, trabajosFiltrados.length)} de {trabajosFiltrados.length}
-                    </p>
-                    <div className="flex items-center gap-1">
-                      <Button aria-label="Anterior"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => goToPage(currentPage - 1)}
-                        disabled={currentPage === 1}
-                        className="h-8 w-8 p-0"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </Button>
-
-                      {Array.from({ length: totalPages }, (_, i) => i + 1)
-                        .filter(page => {
-                          if (totalPages <= 5) return true;
-                          if (page === 1 || page === totalPages) return true;
-                          if (page >= currentPage - 1 && page <= currentPage + 1) return true;
-                          return false;
-                        })
-                        .map((page, index, array) => (
-                          <span key={page} className="flex items-center">
-                            {index > 0 && array[index - 1] !== page - 1 && (
-                              <span className="px-1 text-slate-400">...</span>
-                            )}
-                            <Button
-                              variant={currentPage === page ? "default" : "ghost"}
-                              size="sm"
-                              onClick={() => goToPage(page)}
-                              className={`h-8 w-8 p-0 ${
-                                currentPage === page ? "bg-selecta-green hover:bg-selecta-green/90" : ""
-                              }`}
-                            >
-                              {page}
-                            </Button>
-                          </span>
-                        ))
-                      }
-
-                      <Button aria-label="Siguiente"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => goToPage(currentPage + 1)}
-                        disabled={currentPage === totalPages}
-                        className="h-8 w-8 p-0"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    <Button aria-label="Siguiente"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => goToPage(currentPage + 1)}
+                      disabled={currentPage === totalPages}
+                      className="h-8 w-8 p-0"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
                   </div>
-                )}
-              </>
-            )}
-          </TabsContent>
-
-          {/* Tab: Pagos */}
-          <TabsContent value="pagos" className="p-4">
-            <RegistroPagos empleadoId={id!} empleadoNombre={personal.nombre_completo} />
-          </TabsContent>
-
-          {/* Tab: Estadísticas */}
-          <TabsContent value="estadisticas" className="p-4">
-            <div className="flex flex-col items-center justify-center py-12">
-              <div className="w-12 h-12 bg-purple-50 rounded-full flex items-center justify-center mb-4">
-                <BarChart3 className="h-6 w-6 text-purple-600" />
-              </div>
-              <p className="text-slate-900 font-medium">Estadísticas Avanzadas</p>
-              <p className="text-slate-500 text-sm mt-1 mb-4">Análisis de rendimiento y métricas</p>
-              <Badge variant="secondary" className="bg-purple-50 text-purple-700">
-                Próximamente
-              </Badge>
+                </div>
+              )}
             </div>
-          </TabsContent>
-        </Tabs>
-      </Card>
+          )}
+        </TabsContent>
 
-      {/* Dialog: Liquidación Consolidada */}
+        {/* Tab: Pagos */}
+        <TabsContent value="pagos" className="mt-6">
+          <RegistroPagos empleadoId={id!} empleadoNombre={personal.nombre_completo} />
+        </TabsContent>
+
+        {/* Tab: Estadísticas */}
+        <TabsContent value="estadisticas" className="mt-6">
+          <div className="flex flex-col items-center justify-center border-y border-border py-10 text-center">
+            <BarChart3 className="mb-2 h-6 w-6 text-muted-foreground/60" strokeWidth={1.5} />
+            <p className="text-[14px] font-medium text-foreground">Estadísticas avanzadas</p>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">Análisis de rendimiento y métricas · próximamente</p>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
