@@ -18,8 +18,10 @@ export interface EventoResultado {
   personal_req: number;
   menaje_req: number;
   transporte_req: number;
-  consumos: { plato_id: string | null; cantidad: number; subtotal: number }[];
+  consumos: { plato_id: string | null; tipo?: string | null; cantidad: number; subtotal: number }[];
   menaje_no_despachado: number;
+  /** Menaje roto o perdido cobrado (neto de exoneraciones). */
+  menaje_perdido?: number;
   pagos: (number | null)[];
   costos_manuales: { categoria: string; monto: number }[];
   imprevisto_pct: number;
@@ -75,9 +77,10 @@ export function armarEstadoResultados(datos: DatosResultados, costoPorPlato: Map
       imprevistoPct: n(e.imprevisto_pct),
       totalCotizado: n(e.total_cotizado),
       precioLugar: n(e.precio_lugar),
-      consumosAdicionales: e.consumos.map((c) => ({ plato_id: c.plato_id, cantidad: n(c.cantidad), subtotal: n(c.subtotal) })),
+      consumosAdicionales: e.consumos.map((c) => ({ plato_id: c.plato_id, tipo: c.tipo ?? null, cantidad: n(c.cantidad), subtotal: n(c.subtotal) })),
       personalSinLiquidar: e.pagos.filter((p) => p == null).length,
       menajeNoDespachado: n(e.menaje_no_despachado),
+      menajePerdido: n(e.menaje_perdido),
       costoAlimentosCompras: e.compras
         ? { teorico: n(e.compras.teorico), real: n(e.compras.real), insumos: n(e.compras.insumos), insumosConCompra: n(e.compras.insumos_con_compra) }
         : null,

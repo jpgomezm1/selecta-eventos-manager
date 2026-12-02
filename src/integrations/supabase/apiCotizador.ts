@@ -1340,3 +1340,15 @@ export async function menajeParaEquipo(): Promise<Array<{ id: string; nombre: st
     .map((m) => ({ id: m.id, nombre: m.nombre, categoria: m.categoria, tipo_bodega: m.tipo_bodega ?? null }))
     .sort((a, b) => Number(b.tipo_bodega === "equipo_cocina") - Number(a.tipo_bodega === "equipo_cocina") || a.nombre.localeCompare(b.nombre, "es"));
 }
+
+/**
+ * Plantilla de la propuesta pública elegida a mano. null = automática según el
+ * tipo de evento. La columna no está en types.ts: se escribe sin tipar.
+ */
+export async function setPlantillaPropuesta(cotizacionId: string, plantilla: string | null): Promise<void> {
+  const tabla = supabase.from("cotizaciones") as unknown as {
+    update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: { message: string } | null }> };
+  };
+  const { error } = await tabla.update({ plantilla_propuesta: plantilla }).eq("id", cotizacionId);
+  if (error) throw error;
+}

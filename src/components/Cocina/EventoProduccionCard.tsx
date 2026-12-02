@@ -23,7 +23,7 @@ export default function EventoProduccionCard({ evento, onOpenPlato }: Props) {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <CalendarDays className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span className="capitalize">{fechaLabel}</span>
+              <span className="inline-block first-letter:uppercase">{fechaLabel}</span>
             </span>
             {evento.ubicacion && (
               <span className="inline-flex items-center gap-1.5">

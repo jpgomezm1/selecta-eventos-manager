@@ -21,7 +21,6 @@ La bitácora tarea por tarea está fuera del repo (diagnóstico privado del proy
 
 ### Decisiones y datos del cliente
 - **Exportación a ContaPyme (F3.3.5)**: falta el formato que usa contabilidad.
-- **Llave del mapa del navegador** (`VITE_GOOGLE_MAPS_BROWSER_KEY` en Netlify): sin ella el tablero de Logística usa el mapa abierto.
 - **Destinatarios del reporte de gerencia** (Parámetros → Finanzas): vacío = no se envía.
 - **Meta de ventas mensual** (Parámetros → Finanzas): en 0 = sin meta.
 - Datos operativos pendientes: costos de insumos y de reposición del menaje, recetas faltantes, placas y pico y placa de los camiones, peajes sin valor, usuarios conductores asignados a cada camión.

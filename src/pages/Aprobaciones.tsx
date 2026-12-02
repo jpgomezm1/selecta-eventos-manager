@@ -1,5 +1,5 @@
 import { ImpactoCambio, type Impacto as ImpactoTipo } from "@/components/Eventos/ImpactoCambio";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
@@ -84,7 +84,9 @@ export default function AprobacionesPage() {
   const pendientes = data.filter((a) => a.estado === "pendiente");
   const resueltas = data.filter((a) => a.estado !== "pendiente");
 
-  const Tarjeta = ({ a }: { a: Aprobacion }) => (
+  // Se llama como función (no como <Tarjeta/>): un componente definido aquí adentro se volvía a montar
+  // en cada tecla y el comentario perdía el foco después de la primera letra.
+  const tarjeta = (a: Aprobacion) => (
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
@@ -160,13 +162,13 @@ export default function AprobacionesPage() {
             {pendientes.length === 0 ? (
               <p className="text-sm text-muted-foreground">No hay solicitudes pendientes.</p>
             ) : (
-              <div className="grid gap-3 md:grid-cols-2">{pendientes.map((a) => <Tarjeta key={a.id} a={a} />)}</div>
+              <div className="grid gap-3 md:grid-cols-2">{pendientes.map((a) => <Fragment key={a.id}>{tarjeta(a)}</Fragment>)}</div>
             )}
           </section>
           {resueltas.length > 0 && (
             <section className="space-y-3">
               <h2 className="kicker text-muted-foreground">Resueltas</h2>
-              <div className="grid gap-3 md:grid-cols-2">{resueltas.map((a) => <Tarjeta key={a.id} a={a} />)}</div>
+              <div className="grid gap-3 md:grid-cols-2">{resueltas.map((a) => <Fragment key={a.id}>{tarjeta(a)}</Fragment>)}</div>
             </section>
           )}
         </>

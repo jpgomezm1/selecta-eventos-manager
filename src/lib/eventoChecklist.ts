@@ -24,8 +24,14 @@ export interface ChecklistData {
   transporteOrden: { estado: string } | null;
   fechaEvento: string;
   estadoLiquidacion: string;
+  /** Estado del evento (tentativo, confirmado, congelado, en_ejecucion, cerrado, facturado, pagado…). */
+  estadoEvento?: string;
+  /** Tramos de transporte del sistema nuevo (evento_tramos), sin los cancelados. */
+  tramos?: { total: number; programados: number };
   menajeDespachado: boolean;
 }
+
+const EJECUTADO = ["cerrado", "facturado", "pagado"];
 
 export function computeChecklist(data: ChecklistData): ChecklistResult {
   const items: ChecklistItem[] = [
@@ -52,7 +58,10 @@ export function computeChecklist(data: ChecklistData): ChecklistResult {
     },
     {
       key: "orden_compra_completada",
-      label: "Compras realizadas",
+      label:
+        data.ordenCompra?.estado === "pendiente" || data.ordenCompra?.estado === "en_compra"
+          ? "Compras realizadas · hay solicitudes por comprar"
+          : "Compras realizadas",
       completed: data.ordenCompra?.estado === "atendida" || data.ordenCompra?.estado === "comprada",
       tab: "compras",
     },
@@ -65,7 +74,11 @@ export function computeChecklist(data: ChecklistData): ChecklistResult {
     {
       key: "transporte_programado",
       label: "Transporte programado",
-      completed: data.transporteOrden?.estado === "programado" || data.transporteOrden?.estado === "finalizado",
+      // El plan de camiones (tramos programados en Logística) manda; la orden vieja queda de respaldo.
+      completed:
+        (data.tramos?.total ?? 0) > 0
+          ? data.tramos!.programados === data.tramos!.total
+          : data.transporteOrden?.estado === "programado" || data.transporteOrden?.estado === "finalizado",
       tab: "transporte",
     },
     {
@@ -77,7 +90,7 @@ export function computeChecklist(data: ChecklistData): ChecklistResult {
     {
       key: "evento_ejecutado",
       label: "Evento ejecutado",
-      completed: new Date(data.fechaEvento + "T23:59:59") < new Date(),
+      completed: EJECUTADO.includes(data.estadoEvento ?? "") || (!!data.fechaEvento && new Date(data.fechaEvento + "T23:59:59") < new Date()),
       tab: "requerimientos",
     },
     {

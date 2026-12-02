@@ -84,3 +84,85 @@ export async function rutaGoogle(
     peajes: ruta.travelAdvisory?.tollInfo ?? null,
   };
 }
+
+/* ───────────── Trazados por calles para los mapas (sin llave en el navegador) ───────────── */
+
+/**
+ * Caché en memoria de trazados: clave "lat,lng>lat,lng" (5 decimales, la misma de rutas_cache)
+ * → polilínea codificada, o null si ya se preguntó y Google no dio trazado.
+ */
+const trazados = new Map<string, string | null>();
+const clave5 = (p: { lat: number; lng: number }) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
+const claveTr = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => `${clave5(a)}>${clave5(b)}`;
+
+/** Lo que ya se sabe en esta sesión (para pintar sin esperar). */
+export const trazadosConocidos = (): ReadonlyMap<string, string | null> => trazados;
+
+/** El optimizador y el costeo ya piden rutas a Google: guardan aquí el trazado para el mapa. */
+export function recordarTrazado(a: { lat: number; lng: number }, b: { lat: number; lng: number }, polilinea: string | null | undefined) {
+  if (polilinea) trazados.set(claveTr(a, b), polilinea);
+}
+
+/** Tope de rutas nuevas que un mapa pide a Google de una vez (el proxy deja 60 por minuto). */
+const MAX_RUTAS_POR_MAPA = 20;
+
+type TablaTrazados = {
+  from: (t: string) => {
+    select: (c: string) => {
+      in: (c: string, v: string[]) => PromiseLike<{ data: Array<{ origen: string; destino: string; polilinea: string | null }> | null; error: unknown }>;
+    };
+    upsert: (v: Record<string, unknown>[]) => PromiseLike<{ error: unknown }>;
+  };
+};
+
+/**
+ * Trazados para los trayectos de un mapa: memoria → rutas_cache.polilinea → Google (proxy).
+ * Nunca falla: lo que no se consiga queda sin trazado y el mapa dibuja una línea recta punteada.
+ * Si la columna rutas_cache.polilinea aún no existe (migración sin aplicar), se salta la caché.
+ */
+export async function trazadosEntre(
+  pares: Array<{ desde: { lat: number; lng: number }; hasta: { lat: number; lng: number } }>
+): Promise<ReadonlyMap<string, string | null>> {
+  const faltan = pares.filter((p) => !trazados.has(claveTr(p.desde, p.hasta)));
+  if (faltan.length === 0) return new Map(trazados);
+  const db = supabase as unknown as TablaTrazados;
+
+  try {
+    const origenes = [...new Set(faltan.map((p) => clave5(p.desde)))];
+    const { data, error } = await db.from("rutas_cache").select("origen, destino, polilinea").in("origen", origenes);
+    if (!error) for (const r of data ?? []) if (r.polilinea) trazados.set(`${r.origen}>${r.destino}`, r.polilinea);
+  } catch {
+    /* sin caché compartida: se sigue con Google */
+  }
+
+  const nuevos: Record<string, unknown>[] = [];
+  let consultas = 0;
+  for (const p of faltan) {
+    const k = claveTr(p.desde, p.hasta);
+    if (trazados.has(k)) continue;
+    if (consultas >= MAX_RUTAS_POR_MAPA) break; // el resto queda recto hasta la próxima vez
+    consultas++;
+    try {
+      const r = await rutaGoogle(p.desde, p.hasta, null);
+      if (r === "no_configurado") break;
+      trazados.set(k, r?.polilinea ?? null);
+      if (r?.polilinea) {
+        nuevos.push({
+          origen: clave5(p.desde), destino: clave5(p.hasta), km: r.km, minutos: r.minutos,
+          polilinea: r.polilinea, fuente: "google", updated_at: new Date().toISOString(),
+        });
+      }
+    } catch {
+      break; // proxy caído o tope: el resto queda recto y se reintenta en otra visita
+    }
+  }
+  // Guardar en la caché compartida es un favor, no un requisito (el conductor no tiene permiso de escribir).
+  if (nuevos.length) {
+    try {
+      await db.from("rutas_cache").upsert(nuevos);
+    } catch {
+      /* sin columna polilinea o sin permiso: queda en memoria */
+    }
+  }
+  return new Map(trazados);
+}

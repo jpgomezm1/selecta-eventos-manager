@@ -160,3 +160,32 @@ describe("réplica SQL del margen (F3.4)", () => {
     expect(r.margen).toBeCloseTo(78, 5);
   });
 });
+
+describe("rentabilidad con cambios del evento y menaje roto (recorrido 2026-12-02)", () => {
+  it("un cambio de invitados no aparece como descuento y el total cuadra con el cierre", () => {
+    // Cotizado 6 M para 100; el cliente pasa a 110: los platos ya suben a 5,5 M y el cambio cobra 0,5 M.
+    const r = calcularRentabilidad({
+      ...base,
+      platos: [{ plato_id: "p1", cantidad: 110, subtotal: 5_500_000 }],
+      consumosAdicionales: [{ plato_id: null, tipo: "cambio_evento", cantidad: 1, subtotal: 500_000 }],
+      menajePerdido: 56_000,
+      menajeNoDespachado: 9_000,
+    });
+    expect(r.ingresos.cambios).toBe(500_000);
+    expect(r.ingresos.ajuste).toBe(0);
+    // Igual que fn_reporte_facturacion_evento.total_a_facturar: cotizado − no salió + consumos + perdido.
+    expect(r.ingresos.total).toBe(6_000_000 - 9_000 + 500_000 + 56_000);
+    // El costo de alimentos sale de las 110 porciones, sin contar dos veces el cargo del cambio.
+    expect(r.costos.alimentos).toBe(110 * 15_000);
+  });
+
+  it("un descuento real de la cotización sigue apareciendo aunque haya cambios", () => {
+    const r = calcularRentabilidad({
+      ...base,
+      totalCotizado: 5_700_000,
+      platos: [{ plato_id: "p1", cantidad: 110, subtotal: 5_500_000 }],
+      consumosAdicionales: [{ plato_id: null, tipo: "cambio_tardio", cantidad: 1, subtotal: 500_000 }],
+    });
+    expect(r.ingresos.ajuste).toBe(-300_000);
+  });
+});

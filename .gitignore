@@ -43,3 +43,6 @@ dist-ssr
 
 # Datos personales: nunca al repo (F0.1.1)
 file_excel/
+
+# Copias de trabajo de agentes de Claude Code
+.claude/worktrees/

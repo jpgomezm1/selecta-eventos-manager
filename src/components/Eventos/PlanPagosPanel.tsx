@@ -22,14 +22,15 @@ import { confirmar } from "@/lib/confirmar";
 
 type Cuota = {
   id: string;
-  tipo: "anticipo" | "saldo" | "cuota" | "credito";
+  tipo: "anticipo" | "saldo" | "cuota" | "credito" | "cierre";
   monto: number;
   fecha_limite: string;
   estado: "pendiente" | "pagada" | "vencida" | "anulada";
   pagado: number;
 };
 
-const TIPO: Record<Cuota["tipo"], string> = { anticipo: "Anticipo", saldo: "Saldo", cuota: "Cuota", credito: "Crédito" };
+// "cierre": lo que se cobra de más al cierre (cambios del evento, menaje roto, su IVA); se recalcula solo.
+const TIPO: Record<Cuota["tipo"], string> = { anticipo: "Anticipo", saldo: "Saldo", cuota: "Cuota", credito: "Crédito", cierre: "Cobro de cierre" };
 const ESTADO: Record<Cuota["estado"], { label: string; clase: string }> = {
   pendiente: { label: "Pendiente", clase: "border-warning/40 text-warning" },
   pagada: { label: "Pagada", clase: "border-primary/40 text-primary" },

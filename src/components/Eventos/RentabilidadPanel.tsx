@@ -77,6 +77,10 @@ export default function RentabilidadPanel({ eventoId }: Props) {
     queryKey: ["rentabilidad-evento", eventoId],
     queryFn: () => getDatosRentabilidad(eventoId),
     retry: false,
+    // El margen depende de muchas pantallas (cambios, horas del personal, compras, devolución):
+    // siempre se vuelve a pedir al abrir la pestaña para no mostrar un número viejo.
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
   const { data: platoIngredientes = [] } = useQuery({
@@ -101,6 +105,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       consumosAdicionales: data.consumosAdicionales,
       personalSinLiquidar: data.pagosPersonal.filter((p) => p.pago_calculado == null).length,
       menajeNoDespachado: data.menajeNoDespachado,
+      menajePerdido: data.menajePerdido,
       costoAlimentosCompras: data.costoAlimentosCompras,
       costoTransporte: data.costoTransporte,
     });
@@ -277,6 +282,12 @@ export default function RentabilidadPanel({ eventoId }: Props) {
               </div>
             ))}
 
+            {rent.ingresos.cambios > 0 && (
+              <p className="-mt-1 border-b border-border pb-2 text-xs text-muted-foreground">
+                Las líneas de arriba ya incluyen {fmt(rent.ingresos.cambios)} de cambios del evento (invitados, platos o menaje).
+              </p>
+            )}
+
             {/* El ajuste se muestra en vez de esconderse: si el total no cuadra
                 con la suma de arriba, quien mira tiene derecho a saber por qué. */}
             {Math.round(rent.ingresos.ajuste) !== 0 && (
@@ -307,18 +318,27 @@ export default function RentabilidadPanel({ eventoId }: Props) {
               </div>
             )}
 
-            {rent.ingresos.consumos > 0 && (
+            {rent.ingresos.consumos - rent.ingresos.cambios > 0 && (
               <div className="flex justify-between border-b border-border pb-2">
                 <dt className="text-muted-foreground">
                   Consumos adicionales <span className="text-xs">· durante el evento</span>
                 </dt>
-                <dd className="tabular-nums">{fmt(rent.ingresos.consumos)}</dd>
+                <dd className="tabular-nums">{fmt(rent.ingresos.consumos - rent.ingresos.cambios)}</dd>
+              </div>
+            )}
+
+            {rent.ingresos.menajePerdido > 0 && (
+              <div className="flex justify-between border-b border-border pb-2">
+                <dt className="text-muted-foreground">
+                  Menaje roto o perdido <span className="text-xs">· se cobra al cliente</span>
+                </dt>
+                <dd className="tabular-nums">{fmt(rent.ingresos.menajePerdido)}</dd>
               </div>
             )}
 
             <div className="flex justify-between pt-1 font-medium">
               <dt>
-                {rent.ingresos.consumos > 0 || rent.ingresos.menajeNoDespachado > 0
+                {rent.ingresos.consumos > 0 || rent.ingresos.menajeNoDespachado > 0 || rent.ingresos.menajePerdido > 0
                   ? "Total a cobrar"
                   : "Total cotizado"}
               </dt>

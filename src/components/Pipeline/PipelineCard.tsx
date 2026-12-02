@@ -45,7 +45,7 @@ export function PipelineCard({ cotizacion: c, onMarcarEnviada, onRechazar, onRea
       {c.fecha_evento_estimada && (
         <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <Calendar className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-          <span className="capitalize tabular-nums">
+          <span className="inline-block tabular-nums first-letter:uppercase">
             {formatLocalDate(c.fecha_evento_estimada, "es-CO", {
               weekday: "short",
               day: "numeric",

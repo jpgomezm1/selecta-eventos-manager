@@ -31,7 +31,7 @@ export default function Dashboard() {
         <div className="flex items-center gap-6 md:flex-col md:items-end md:gap-1">
           <div className="text-right">
             <div className="kicker mb-0.5">Hoy</div>
-            <div className="font-serif text-lg font-medium capitalize tracking-tight text-foreground">
+            <div className="font-serif text-lg font-medium tracking-tight first-letter:uppercase text-foreground">
               {formatToday()}
             </div>
           </div>

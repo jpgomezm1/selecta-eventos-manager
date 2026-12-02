@@ -185,7 +185,7 @@ export default function EventoDetallePage() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span className="capitalize tabular-nums">
+              <span className="inline-block tabular-nums first-letter:uppercase">
                 {formatLocalDate(head.fecha_evento, "es-CO", {
                   weekday: "long",
                   year: "numeric",
