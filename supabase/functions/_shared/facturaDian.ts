@@ -54,7 +54,7 @@ export function ruta(xml: string | null, ...nombres: string[]): string | null {
 
 /** La Invoice (o CreditNote) que viene dentro de un AttachedDocument, o el XML tal cual. */
 export function extraerDocumento(xml: string): string {
-  const raiz = xml.replace(/^﻿/, "");
+  const raiz = xml.replace(/^\uFEFF/, "");
   if (/<([A-Za-z0-9_-]+:)?(Invoice|CreditNote)[\s>]/.test(raiz) && !/<([A-Za-z0-9_-]+:)?AttachedDocument[\s>]/.test(raiz)) {
     return raiz;
   }
