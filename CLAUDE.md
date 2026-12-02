@@ -32,6 +32,8 @@ Deployment target is **Netlify** (`netlify.toml` — publish `dist/`), prod URL 
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
 
+Opcional: `VITE_GOOGLE_MAPS_BROWSER_KEY` — llave de Google **solo para el mapa del navegador** (Maps JavaScript API), restringida por referente HTTP al dominio de la app. La usa el tablero de Logística (`src/lib/mapaNavegador.ts`); sin ella se muestra el mapa abierto (OpenStreetMap). No es la llave del servidor (`GOOGLE_MAPS_API_KEY`, secreto de Supabase para `maps-proxy`), que nunca llega al navegador. En producción se configura en Netlify (variables de entorno) y requiere un nuevo despliegue.
+
 Client initialized in [src/integrations/supabase/client.ts](src/integrations/supabase/client.ts). Sessions persist in `localStorage`.
 
 The Supabase edge function `generate-recipe` requires `ANTHROPIC_API_KEY` set as a Supabase secret — it is a thin proxy to `api.anthropic.com/v1/messages` used by the Recetario AI features.

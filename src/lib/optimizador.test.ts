@@ -86,3 +86,24 @@ describe("optimizador de rutas (F3.1)", () => {
     expect(dia.sinAsignar[0].motivo).toBe("La comida estaría más de 120 min en el camión");
   });
 });
+
+describe("ajustes de logística (F3.1.4)", () => {
+  it("un trabajo forzado a un camión va en ese camión aunque haya otro más barato", () => {
+    const lejos = { ...cocina, lat: 6.3 };
+    const [libre] = planear([trabajo("a")], [camion("C1"), camion("C2", { base: lejos })], matrizEstimada, cfg);
+    expect(libre.rutas[0].vehiculo.id).toBe("C1");
+    const [forzado] = planear([trabajo("a")], [camion("C1"), camion("C2", { base: lejos })], matrizEstimada, cfg, { a: "C2" });
+    expect(forzado.rutas.map((r) => r.vehiculo.id)).toEqual(["C2"]);
+  });
+
+  it("si al camión elegido no le cabe, queda sin asignar con el motivo (no busca otro)", () => {
+    const [dia] = planear([trabajo("a", { m3: 20 })], [camion("C1"), camion("C2", { capacidad_m3: 25 })], matrizEstimada, cfg, { a: "C1" });
+    expect(dia.sinAsignar[0].motivo).toBe("C1: No cabe en el camión (volumen o peso)");
+  });
+
+  it("forzar un camión con pico y placa ese día lo explica", () => {
+    const t = trabajo("a", { ventanaIni: h(9, 15), ventanaFin: h(12, 15) });
+    const [dia] = planear([t], [camion("C1", { dia_pico_placa: 2 }), camion("C2")], matrizEstimada, cfg, { a: "C1" });
+    expect(dia.sinAsignar[0].motivo).toBe("C1 no sale ese día (pico y placa)");
+  });
+});

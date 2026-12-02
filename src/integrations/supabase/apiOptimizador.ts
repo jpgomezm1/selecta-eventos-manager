@@ -1,7 +1,7 @@
 import { supabase } from "./client";
 import { rpc } from "./rpc";
 import { rutaGoogle } from "./apiMapas";
-import { matrizEstimada, planear, trabajosDesdeTramos, type DiaPlan, type Matriz, type Punto, type VehiculoPlan } from "@/lib/optimizador";
+import { matrizEstimada, planear, trabajosDesdeTramos, type ConfigPlan, type DiaPlan, type Matriz, type Punto, type Trabajo, type VehiculoPlan } from "@/lib/optimizador";
 
 /** F3.1.1 · plan de la semana con el optimizador propio. */
 const clave = (p: Punto) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
@@ -70,8 +70,17 @@ interface FlotaRuteo {
   espera_horas: number;
 }
 
+export interface EntradasPlan {
+  trabajos: Trabajo[];
+  vehiculos: VehiculoPlan[];
+  matriz: Matriz;
+  cfg: ConfigPlan;
+}
+
 export interface PlanSemana {
   dias: DiaPlan[];
+  /** Para recalcular en el navegador con los ajustes de logística (F3.1.4). */
+  entradas: EntradasPlan;
   sinDatos: Array<{ tramoId: string; evento: string; motivo: string }>;
   tramos: number;
   vehiculosSinBase: string[];
@@ -93,15 +102,17 @@ export async function planearSemana(desde: string, hasta: string): Promise<PlanS
     }));
   const puntos = [...vehiculos.map((v) => v.base), ...trabajos.flatMap((t) => [t.origen, t.destino])];
   const m = await construirMatriz(puntos);
-  const dias = planear(trabajos, vehiculos, m.matriz, {
+  const cfg: ConfigPlan = {
     jornadaInicioHora: Number(flota.jornada_inicio),
     jornadaMaxHoras: Number(flota.jornada_max_horas),
     maxMinAlimentos: Number(flota.max_minutos_alimentos),
     factorApoyo: Number(flota.factor_costo_apoyo),
     esperaMin: Number(flota.espera_horas) * 60,
-  });
+  };
+  const dias = planear(trabajos, vehiculos, m.matriz, cfg);
   return {
     dias,
+    entradas: { trabajos, vehiculos, matriz: m.matriz, cfg },
     sinDatos,
     tramos: (tramos ?? []).length,
     vehiculosSinBase: flota.vehiculos.filter((v) => v.base_lat == null).map((v) => v.nombre),
@@ -130,4 +141,59 @@ export interface TramoTablero {
 
 export async function tableroTramos(desde: string, hasta: string): Promise<TramoTablero[]> {
   return (await rpc<TramoTablero[]>("fn_tablero_tramos", { p_desde: desde, p_hasta: hasta })) ?? [];
+}
+
+/** F3.1.4 · recalcula con los trabajos que logística movió de camión. */
+export const replanear = (e: EntradasPlan, forzados: Record<string, string>) => planear(e.trabajos, e.vehiculos, e.matriz, e.cfg, forzados);
+
+/** id del tramo a partir del id del trabajo ("<tramo>#<viaje>"). */
+export const tramoDeTrabajo = (trabajoId: string | null) => (trabajoId ? trabajoId.split("#")[0] : null);
+
+/** F3.1.4 · aprueba el plan de un día: rutas y paradas con horas estimadas; tramos a "programado". */
+export async function aprobarPlanDia(dia: DiaPlan): Promise<number> {
+  const iso = (ms: number) => new Date(ms).toISOString();
+  return rpc<number>("fn_aprobar_plan_dia", {
+    p_fecha: dia.fecha,
+    p_rutas: dia.rutas.map((r) => ({
+      vehiculo_id: r.vehiculo.apoyo ? null : r.vehiculo.id,
+      vehiculo_nombre: r.vehiculo.nombre,
+      es_apoyo: !!r.vehiculo.apoyo,
+      km: r.km,
+      horas: r.horasActivas,
+      costo: r.costo,
+      salida: iso(r.salidaBase),
+      regreso: iso(r.regresoBase),
+      avisos: r.avisos,
+      paradas: r.paradas.map((p) => ({
+        tipo: p.tipo, tramo_id: tramoDeTrabajo(p.trabajoId), evento: p.evento, lugar: p.lugar,
+        lat: p.punto.lat, lng: p.punto.lng, llegada: iso(p.llegada), salida: iso(p.salida),
+      })),
+    })),
+  });
+}
+
+export interface RutaAprobada {
+  id: string;
+  fecha: string;
+  vehiculo_id: string | null;
+  vehiculo_nombre: string;
+  es_apoyo: boolean;
+  km: number;
+  costo: number;
+  estado: string;
+  aprobada_at: string;
+  aprobada_por: string | null;
+  paradas: Array<{ orden: number; tipo: string; tramo_id: string | null; evento: string | null; lugar: string; llegada: string; salida: string; estado: string }>;
+}
+
+export async function rutasAprobadas(desde: string, hasta: string): Promise<RutaAprobada[]> {
+  return (await rpc<RutaAprobada[]>("fn_rutas_aprobadas", { p_desde: desde, p_hasta: hasta })) ?? [];
+}
+
+/** Firma comparable de un plan del día (camión → secuencia de paradas) para saber si cambió frente al aprobado. */
+export function firmaPlanDia(rutas: Array<{ vehiculo: string; paradas: Array<{ tipo: string; tramo: string | null }> }>): string {
+  return rutas
+    .map((r) => `${r.vehiculo}:${r.paradas.filter((p) => p.tipo !== "regreso").map((p) => `${p.tipo}/${p.tramo ?? ""}`).join(",")}`)
+    .sort()
+    .join("|");
 }
