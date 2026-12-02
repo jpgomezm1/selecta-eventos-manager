@@ -129,21 +129,21 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
           const v = valor(i.menaje_id);
           const per = v.buenos === "" ? null : perdidos({ despachado: i.despachado, buenos: Number(v.buenos), rotos: Number(v.rotos || 0) });
           return (
-            <li key={i.menaje_id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
-              <span className="min-w-0 flex-1">
-                {i.nombre}
-                <span className="block text-xs text-muted-foreground tabular-nums">Salieron {formatNumero(i.despachado)}</span>
+            <li key={i.menaje_id} className="grid grid-cols-2 items-center gap-2 px-3 py-3 text-sm sm:flex sm:flex-wrap sm:gap-3 sm:py-2">
+              <span className="col-span-2 min-w-0 sm:flex-1">
+                <span className="text-[15px] font-medium sm:text-sm sm:font-normal">{i.nombre}</span>
+                <span className="block text-xs text-muted-foreground tabular-nums">
+                  Salieron {formatNumero(i.despachado)}
+                  {per ? <span className="text-warning"> · {per} perdidos</span> : null}
+                </span>
               </span>
-              <Button size="sm" variant="outline" onClick={() => setFilas((x) => ({ ...x, [i.menaje_id]: { buenos: String(i.despachado), rotos: "" } }))}>
-                <Check className="mr-1 h-3.5 w-3.5" />Completo
+              <Button className="col-span-2 h-11 rounded-full sm:col-span-1 sm:h-9 sm:rounded-md" variant="outline" onClick={() => setFilas((x) => ({ ...x, [i.menaje_id]: { buenos: String(i.despachado), rotos: "" } }))}>
+                <Check className="mr-1 h-3.5 w-3.5" />Todo llegó bien
               </Button>
-              <Input aria-label={`Buenos de ${i.nombre}`} placeholder="Buenos" inputMode="numeric" className="h-9 w-20 text-right tabular-nums" value={v.buenos}
+              <Input aria-label={`Buenos de ${i.nombre}`} placeholder="Buenos" inputMode="numeric" className="h-11 text-right text-base tabular-nums sm:h-9 sm:w-20 sm:text-sm" value={v.buenos}
                 onChange={(e) => setFilas((x) => ({ ...x, [i.menaje_id]: { ...v, buenos: e.target.value.replace(/\D/g, "") } }))} />
-              <Input aria-label={`Rotos de ${i.nombre}`} placeholder="Rotos" inputMode="numeric" className="h-9 w-20 text-right tabular-nums" value={v.rotos}
+              <Input aria-label={`Rotos de ${i.nombre}`} placeholder="Rotos" inputMode="numeric" className="h-11 text-right text-base tabular-nums sm:h-9 sm:w-20 sm:text-sm" value={v.rotos}
                 onChange={(e) => setFilas((x) => ({ ...x, [i.menaje_id]: { ...v, rotos: e.target.value.replace(/\D/g, "") } }))} />
-              <span className={cn("w-24 text-right text-xs tabular-nums", per ? "text-warning" : "text-muted-foreground")}>
-                {per == null ? "" : `${per} perdidos`}
-              </span>
             </li>
           );
         })}
@@ -151,9 +151,9 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
       {excede && <p className="text-sm text-destructive">Hay ítems donde buenos y rotos suman más de lo que salió.</p>}
       <div className="max-w-sm space-y-1.5">
         <Label htmlFor="cb-quien">Quién cuenta *</Label>
-        <Input id="cb-quien" value={quien} onChange={(e) => setQuien(e.target.value)} placeholder="Nombre completo" />
+        <Input id="cb-quien" className="h-11 text-base sm:h-10 sm:text-sm" value={quien} onChange={(e) => setQuien(e.target.value)} placeholder="Nombre completo" />
       </div>
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={() => setAbierto(false)}>Cancelar</Button>
         <Button
           disabled={!listo || guardar.isPending}
