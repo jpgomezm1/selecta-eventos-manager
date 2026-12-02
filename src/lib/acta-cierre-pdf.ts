@@ -2,6 +2,8 @@ import jsPDF from "jspdf";
 import { formatCOP, formatFecha } from "@/lib/formato";
 import type { Acta } from "@/integrations/supabase/apiActa";
 
+const RESULTADO_TEXTO = { bien: "El evento salió bien", con_novedades: "El evento tuvo novedades", con_problemas: "El evento tuvo problemas" } as const;
+
 /** Acta digital de cierre (F1.4.7). Mismo patrón que remision-pdf. */
 export async function generarActaPDF(a: Acta): Promise<void> {
   const pdf = new jsPDF("p", "mm", "a4");
@@ -40,7 +42,7 @@ export async function generarActaPDF(a: Acta): Promise<void> {
     pdf.setFont("times", "bold");
     pdf.setFontSize(19);
     pdf.setTextColor(...paper);
-    pdf.text("Acta de cierre del evento", logo ? 56 : 15, 19);
+    pdf.text(a.firma_cliente ? "Acta de cierre del evento" : "Reporte del encargado", logo ? 56 : 15, 19);
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(8.5);
     const f = `Firmada ${new Date(a.created_at).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}`;
@@ -121,15 +123,35 @@ export async function generarActaPDF(a: Acta): Promise<void> {
     y += 3;
   }
 
-  titulo("Observaciones");
+  titulo(a.firma_cliente ? "Observaciones" : "Novedades");
   asegurar(14);
   pdf.setFontSize(9);
   pdf.setTextColor(...olive);
-  const obs = pdf.splitTextToSize(a.observaciones || "Sin observaciones.", W - 36) as string[];
+  const resultado = a.resultado ? `${RESULTADO_TEXTO[a.resultado]}. ` : "";
+  const obs = pdf.splitTextToSize(`${resultado}${a.observaciones || (a.firma_cliente ? "Sin observaciones." : "Sin novedades.")}`, W - 36) as string[];
   pdf.text(obs, 18, y);
   y += obs.length * 4.5 + 4;
+  if (a.comentario_cliente) {
+    titulo("Comentario del cliente");
+    asegurar(14);
+    pdf.setFontSize(9);
+    pdf.setTextColor(...olive);
+    const com = pdf.splitTextToSize(a.comentario_cliente, W - 36) as string[];
+    pdf.text(com, 18, y);
+    y += com.length * 4.5 + 4;
+  }
 
-  // Firmas al pie
+  if (!a.firma_cliente) {
+    // Reporte del encargado: sin firma del cliente, solo quién lo envió.
+    asegurar(12);
+    pdf.setFontSize(8);
+    pdf.setTextColor(...gris);
+    pdf.text(`Reportó: ${a.encargado_nombre}`, 15, y + 4);
+    pdf.save(`Reporte-${r.evento.nombre.replace(/[^\w\-áéíóúñÁÉÍÓÚÑ ]/g, "").trim().replace(/\s+/g, "-")}.pdf`);
+    return;
+  }
+
+  // Firmas al pie (actas viejas firmadas por el cliente)
   const fy = H - 56;
   const fw = (W - 40) / 2;
   pdf.setDrawColor(...borde);
@@ -143,7 +165,7 @@ export async function generarActaPDF(a: Acta): Promise<void> {
   pdf.setTextColor(...gris);
   pdf.text("Por el cliente", 15, fy + 38);
   pdf.setTextColor(...olive);
-  pdf.text(`${a.cliente_nombre}${a.cliente_documento ? ` · CC ${a.cliente_documento}` : ""}`, 15, fy + 43, { maxWidth: fw });
+  pdf.text(`${a.cliente_nombre ?? ""}${a.cliente_documento ? ` · CC ${a.cliente_documento}` : ""}`, 15, fy + 43, { maxWidth: fw });
   pdf.roundedRect(25 + fw, fy, fw, 32, 2, 2, "S");
   pdf.setTextColor(...gris);
   pdf.text("Por Selecta (encargado)", 25 + fw, fy + 38);
