@@ -171,6 +171,9 @@ export function MapaRecorrido({
           scrollWheelZoom={false}
           dragging={!tactil}
           zoomSnap={0.5}
+          // Sin la animación de aparición: en producción las teselas se quedaban con opacidad 0
+          // (el fondo salía gris aunque estuvieran cargadas).
+          fadeAnimation={false}
           attributionControl
           className="h-full w-full"
           style={{ height: "100%", width: "100%" }}
