@@ -1,5 +1,5 @@
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Check, ChevronRight, MoreHorizontal } from "lucide-react";
@@ -49,6 +49,12 @@ const ETAPAS: EstadoEvento[] = ["tentativo", "confirmado", "congelado", "en_ejec
 
 /** Línea de estados: dónde va el evento y qué etapas ya pasó. */
 export function LineaEstados({ estado }: { estado: EstadoEvento }) {
+  // En celular la línea no cabe: se desplaza sola hasta la etapa actual.
+  const lista = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const el = lista.current?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (el && lista.current) lista.current.scrollLeft = el.offsetLeft - lista.current.clientWidth / 2 + el.clientWidth / 2;
+  }, [estado]);
   if (estado === "cancelado") {
     return (
       <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
@@ -58,7 +64,11 @@ export function LineaEstados({ estado }: { estado: EstadoEvento }) {
   }
   const actual = ETAPAS.indexOf(estado);
   return (
-    <ol className="flex items-center gap-1 overflow-x-auto pb-1 text-[12.5px]" aria-label="Etapas del evento">
+    <ol
+      ref={lista}
+      className="flex items-center gap-1 overflow-x-auto text-[12.5px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      aria-label="Etapas del evento"
+    >
       {ETAPAS.map((e, i) => {
         const hecho = i < actual;
         const aqui = i === actual;
