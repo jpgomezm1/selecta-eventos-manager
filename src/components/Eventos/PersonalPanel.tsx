@@ -237,7 +237,77 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
         </Button>
       </div>
 
-      {/* Table */}
+      {/* Celular: una fila apilada por persona (la tabla es para computador) */}
+      <ul className="divide-y divide-border border-y border-border md:hidden">
+        {loading ? (
+          <li className="py-8 text-center text-[13px] text-muted-foreground">Cargando personal…</li>
+        ) : asignados.length === 0 ? (
+          <li className="py-10 text-center">
+            <p className="text-[14px] font-medium text-foreground">Sin personal asignado</p>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">Comienza asignando empleados a este evento.</p>
+          </li>
+        ) : (
+          asignados.map((p) => {
+            const bloqueado = p.estado_pago === "pagado";
+            return (
+              <li key={p.evento_personal_id} className="space-y-3 py-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-medium text-foreground">{p.nombre_completo}</p>
+                    <p className="text-[12px] tabular-nums text-muted-foreground">
+                      {p.rol} · {getModalidadCobroLabel(p.modalidad_cobro)} · {formatCOP(p.tarifa)}
+                      {p.modalidad_cobro === "por_hora" ? "/h" : ""}
+                    </p>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] text-muted-foreground">
+                    <span className={cn("h-1.5 w-1.5 rounded-full", bloqueado ? "bg-primary" : "bg-muted-foreground/50")} aria-hidden />
+                    {bloqueado ? "Pagado" : "Pendiente"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="space-y-1 text-[12px] text-muted-foreground">
+                    Inicio
+                    <Input type="time" className="h-11" value={p.hora_inicio ?? ""} disabled={bloqueado}
+                      onChange={(e) => handleHoraRangoChange(p, "hora_inicio", e.target.value)} />
+                  </label>
+                  <label className="space-y-1 text-[12px] text-muted-foreground">
+                    Fin
+                    <Input type="time" className="h-11" value={p.hora_fin ?? ""} disabled={bloqueado}
+                      onChange={(e) => handleHoraRangoChange(p, "hora_fin", e.target.value)} />
+                  </label>
+                  <label className="space-y-1 text-[12px] text-muted-foreground">
+                    Horas
+                    <Input type="number" min={0} step={0.5} inputMode="decimal" className="h-11 tabular-nums"
+                      value={p.horas_trabajadas ?? (requiereRegistroHoras(p.modalidad_cobro) ? "" : 0)}
+                      placeholder={requiereRegistroHoras(p.modalidad_cobro) ? "Requeridas" : "Opcional"}
+                      disabled={bloqueado}
+                      onChange={(e) => handleHorasChange(p.evento_personal_id!, Number(e.target.value), p)} />
+                  </label>
+                  <label className="space-y-1 text-[12px] text-muted-foreground">
+                    Pago{!requiereRegistroHoras(p.modalidad_cobro) ? " (tarifa fija)" : ""}
+                    <Input type="number" min={0} step={1000} inputMode="numeric" className="h-11 tabular-nums"
+                      value={p.pago_calculado ?? 0} disabled={bloqueado}
+                      onChange={(e) => handleUpdateRow(p.evento_personal_id!, { pago_calculado: Number(e.target.value) })} />
+                  </label>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button variant="ghost" className="h-11 text-muted-foreground hover:text-destructive" disabled={bloqueado}
+                    onClick={() => handleRemove(p.evento_personal_id!)} aria-label={`Quitar a ${p.nombre_completo}`}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                  <Button variant="outline" className="h-11" disabled={bloqueado} onClick={() => handleSaveRow(p)}>
+                    <Save className="mr-1.5 h-4 w-4" />
+                    Guardar
+                  </Button>
+                </div>
+              </li>
+            );
+          })
+        )}
+      </ul>
+
+      {/* Computador: tabla */}
+      <div className="hidden md:block">
       <Table>
         <TableHeader>
           <TableRow className="border-border hover:bg-transparent">
@@ -356,6 +426,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
           )}
         </TableBody>
       </Table>
+      </div>
 
       {/* Summary & liquidation */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
