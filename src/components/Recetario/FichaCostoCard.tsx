@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 function Linea({ label, valor, detalle, fuerte }: { label: string; valor: number; detalle?: string; fuerte?: boolean }) {
   return (
-    <div className={cn("flex justify-between gap-2", fuerte && "border-t pt-2")}>
+    <div className={cn("flex justify-between gap-2", fuerte && "border-t border-border pt-2")}>
       <span className={cn("text-sm", fuerte ? "font-semibold" : "text-muted-foreground")}>
         {label}
         {detalle && <span className="block text-[11px] text-muted-foreground">{detalle}</span>}
@@ -26,8 +26,8 @@ export function FichaCostoCard({ entrada, onUsarSugerido }: { entrada: EntradaFi
   const f = calcularFicha(entrada, p);
   const precio = entrada.precioVigente ?? 0;
   return (
-    <section className="space-y-2 rounded-lg border bg-muted/40 p-4">
-      <h3 className="kicker">Ficha de costo</h3>
+    <section className="space-y-2 border-t border-border pt-5">
+      <h3 className="text-[15px] font-semibold text-foreground">Ficha de costo</h3>
       <Linea label="Materia prima" valor={f.materiaPrima} detalle="ingredientes y sub-recetas de la receta" />
       {f.empaque > 0 && <Linea label="Empaque" valor={f.empaque} detalle={`${formatCOP(entrada.costoEmpaque ?? 0)} por porción`} />}
       <Linea label="Mano de obra directa" valor={f.manoObraDirecta} detalle={`${entrada.minutosDirecta ?? 0} min × ${formatCOP(p.costoMinutoDirecta)}`} />
@@ -35,7 +35,7 @@ export function FichaCostoCard({ entrada, onUsarSugerido }: { entrada: EntradaFi
       <Linea label={`CIF (${p.cifPct}%)`} valor={f.cif} detalle="servicios públicos" />
       <Linea label="Costo de la receta" valor={f.costoReceta} fuerte />
       <Linea label={`Costo por porción (${f.porciones})`} valor={f.costoPorcion} />
-      <div className="flex items-center justify-between gap-2 border-t pt-2">
+      <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
         <span className="text-sm font-semibold">
           Precio sugerido
           <span className="block text-[11px] font-normal text-muted-foreground">margen {p.margenPct}% · redondeado a {formatCOP(p.redondeo)}</span>
@@ -43,7 +43,7 @@ export function FichaCostoCard({ entrada, onUsarSugerido }: { entrada: EntradaFi
         <span className="flex items-center gap-2">
           <span className="text-lg font-semibold tabular-nums text-primary">{f.precioSugerido > 0 ? formatCOP(f.precioSugerido) : "—"}</span>
           {onUsarSugerido && f.precioSugerido > 0 && f.precioSugerido !== precio && (
-            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => onUsarSugerido(f.precioSugerido)}>Usar</Button>
+            <Button size="sm" variant="ghost" className="h-7 text-xs text-primary" onClick={() => onUsarSugerido(f.precioSugerido)}>Usar</Button>
           )}
         </span>
       </div>

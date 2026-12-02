@@ -54,7 +54,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Search, Plus, Pencil, Trash2, Check, X, ChevronDown, ChevronRight, ChevronLeft, Star, TrendingDown, FileSpreadsheet } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
+import { MasAcciones } from "@/components/Layout/MasAcciones";
 import { CargaMasivaCostos } from "@/components/Forms/CargaMasivaCostos";
 
 const UNIDADES_BASE = ["gr", "kg", "ml", "lt", "und", "lb", "oz"];
@@ -157,38 +157,38 @@ export default function IngredientesTable() {
   return (
     <div className="space-y-6">
       {/* Search */}
-      <div className="relative max-w-md">
+      <div className="flex flex-wrap items-center gap-2">
+      <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           placeholder="Buscar por nombre..."
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(0); }}
-          className="pl-10"
+          className="h-9 pl-10"
         />
       </div>
 
-      {/* Botón nuevo ingrediente + carga masiva de costos */}
-      <div className="flex flex-wrap gap-2">
+      {/* Nuevo ingrediente (principal) + carga masiva de costos en ⋯ */}
+      <div className="ml-auto flex items-center gap-1">
         <Button onClick={() => setDialogOpen(true)} size="sm">
-          <Plus className="h-4 w-4 mr-1" /> Nuevo ingrediente
+          <Plus className="mr-1 h-4 w-4" /> Nuevo ingrediente
         </Button>
-        <Button onClick={() => setCargaCostosOpen(true)} size="sm" variant="outline">
-          <FileSpreadsheet className="h-4 w-4 mr-1" /> Actualizar costos con Excel
-        </Button>
+        <MasAcciones acciones={[{ label: "Actualizar costos con Excel", icon: FileSpreadsheet, onSelect: () => setCargaCostosOpen(true) }]} />
+      </div>
       </div>
       <NuevoIngredienteDialog open={dialogOpen} onOpenChange={setDialogOpen} />
       <CargaMasivaCostos isOpen={cargaCostosOpen} onClose={() => setCargaCostosOpen(false)} />
 
       {/* Tabla */}
-      <div className="rounded-md border overflow-auto">
+      <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead className="w-8"></TableHead>
-              <TableHead>Nombre</TableHead>
-              <TableHead>Unidad</TableHead>
-              <TableHead className="text-right">Costo / Unidad</TableHead>
-              <TableHead className="w-24">Acciones</TableHead>
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground w-8"></TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Nombre</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Unidad</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Costo / Unidad</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground h-9 w-24"><span className="sr-only">Acciones</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -226,7 +226,7 @@ export default function IngredientesTable() {
                           {expandedId === ing.id ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                         </Button>
                       </TableCell>
-                      <TableCell className="font-medium">{ing.nombre}</TableCell>
+                      <TableCell className="py-2.5 font-medium">{ing.nombre}</TableCell>
                       <TableCell>{ing.unidad}</TableCell>
                       <TableCell className="text-right">
                         <CostoCelda ingrediente={ing} />
@@ -256,7 +256,7 @@ export default function IngredientesTable() {
                 </TableRow>
                 {expandedId === ing.id && (
                   <TableRow>
-                    <TableCell colSpan={5} className="bg-muted/40 p-0">
+                    <TableCell colSpan={5} className="bg-muted/30 p-0">
                       <ProveedoresSubtable ingrediente={ing} />
                     </TableCell>
                   </TableRow>
@@ -274,11 +274,11 @@ export default function IngredientesTable() {
         <p className="text-sm text-muted-foreground">{filtered.length} ingredientes</p>
         {totalPages > 1 && (
           <div className="flex items-center gap-2">
-            <Button aria-label="Anterior" size="icon" variant="outline" className="h-10 w-10 sm:h-8 sm:w-8" disabled={page === 0} onClick={() => setPage(page - 1)}>
+            <Button aria-label="Anterior" size="icon" variant="ghost" className="h-10 w-10 sm:h-8 sm:w-8" disabled={page === 0} onClick={() => setPage(page - 1)}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <span className="text-sm text-muted-foreground">{page + 1} / {totalPages}</span>
-            <Button aria-label="Siguiente" size="icon" variant="outline" className="h-10 w-10 sm:h-8 sm:w-8" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>
+            <Button aria-label="Siguiente" size="icon" variant="ghost" className="h-10 w-10 sm:h-8 sm:w-8" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
@@ -537,7 +537,7 @@ function ProveedoresSubtable({ ingrediente }: { ingrediente: IngredienteCatalogo
 
   return (
     <div className="p-4 space-y-3">
-      <p className="kicker">Proveedores de {ingrediente.nombre}</p>
+      <p className="text-[13px] font-semibold text-foreground">Proveedores de {ingrediente.nombre}</p>
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Cargando...</p>
@@ -546,16 +546,16 @@ function ProveedoresSubtable({ ingrediente }: { ingrediente: IngredienteCatalogo
           {proveedores.length > 0 && (() => {
             const cheapestId = proveedores.reduce((min, p) => p.costo_por_unidad_base < min.costo_por_unidad_base ? p : min, proveedores[0]).id;
             return (
-            <div className="rounded border overflow-auto">
+            <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-8"></TableHead>
-                    <TableHead>Proveedor</TableHead>
-                    <TableHead>Presentación</TableHead>
-                    <TableHead className="text-right">Precio</TableHead>
-                    <TableHead className="text-right">Costo/{ingrediente.unidad}</TableHead>
-                    <TableHead className="w-10"></TableHead>
+                  <TableRow className="border-border hover:bg-transparent">
+                    <TableHead className="h-9 text-[12px] font-medium text-muted-foreground w-8"></TableHead>
+                    <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Proveedor</TableHead>
+                    <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Presentación</TableHead>
+                    <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Precio</TableHead>
+                    <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Costo/{ingrediente.unidad}</TableHead>
+                    <TableHead className="h-9 text-[12px] font-medium text-muted-foreground w-10"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -579,9 +579,9 @@ function ProveedoresSubtable({ ingrediente }: { ingrediente: IngredienteCatalogo
                       <TableCell className="text-right">
                         <span className="font-medium">{fmt(p.costo_por_unidad_base)}</span>
                         {p.id === cheapestId && proveedores.length > 1 && (
-                          <Badge variant="outline" className="ml-2 text-[10px] font-normal border-primary/40 text-primary bg-primary/5">
-                            <TrendingDown className="h-3 w-3 mr-0.5" /> Más barato
-                          </Badge>
+                          <span className="ml-2 inline-flex items-center gap-0.5 text-[11.5px] text-primary">
+                            <TrendingDown className="h-3 w-3" /> Más barato
+                          </span>
                         )}
                       </TableCell>
                       <TableCell>

@@ -49,7 +49,7 @@ export function EquipoSitioEditor({ platoId }: { platoId: string }) {
   const opciones = (catalogo.data ?? []).filter((m) => !filas.some((f) => f.menaje_id === m.id));
 
   return (
-    <div className="space-y-2 rounded-md border border-border p-3">
+    <div className="space-y-2 border-t border-border pt-4">
       <p className="flex items-center gap-2 text-sm font-medium"><Flame className="h-4 w-4" />Equipo de cocina en el lugar</p>
       {filas.length === 0 && <p className="text-xs text-muted-foreground">Agrega lo que hay que llevar para terminarlo allá (estufa, chafing, horno…).</p>}
       {filas.map((f) => (

@@ -300,8 +300,8 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
           <div className="space-y-8 mt-6">
             {/* AI Recipe Generator — only in creation mode */}
             {isCreating && !effectiveId && (
-              <section className="p-4 bg-muted/40 rounded-md border border-border space-y-3">
-                <h3 className="kicker flex items-center gap-2">
+              <section className="space-y-3 border-l-2 border-primary/40 py-1 pl-4">
+                <h3 className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
                   <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} /> Generar receta con AI
                 </h3>
                 <Textarea
@@ -309,7 +309,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
                   value={aiPrompt}
                   onChange={(e) => setAiPrompt(e.target.value)}
                   rows={3}
-                  className="bg-card"
+                  className="bg-background"
                 />
                 <Button
                   onClick={handleGenerateAI}
@@ -331,7 +331,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
 
             {/* Info del plato */}
             <section className="space-y-4">
-              <h3 className="kicker">Información del plato</h3>
+              <h3 className="text-[15px] font-semibold text-foreground">Información del plato</h3>
               <div className="grid grid-cols-2 gap-3">
                 <div className="col-span-2 space-y-1">
                   <label className="text-xs font-medium text-muted-foreground">Nombre</label>
@@ -425,17 +425,17 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
 
             {/* Ingredientes */}
             <section className="space-y-4">
-              <h3 className="kicker">Ingredientes</h3>
-              <div className="rounded-md border overflow-auto">
+              <h3 className="text-[15px] font-semibold text-foreground">Ingredientes</h3>
+              <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
-                    <TableRow>
-                      <TableHead>Ingrediente</TableHead>
-                      <TableHead className="w-24">Cantidad</TableHead>
-                      <TableHead>Unidad</TableHead>
-                      <TableHead className="text-right">Costo unit.</TableHead>
-                      <TableHead className="text-right">Subtotal</TableHead>
-                      <TableHead className="w-10"></TableHead>
+                    <TableRow className="border-border hover:bg-transparent">
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Ingrediente</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground w-24">Cantidad</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Unidad</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Costo unit.</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Subtotal</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground w-10"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
