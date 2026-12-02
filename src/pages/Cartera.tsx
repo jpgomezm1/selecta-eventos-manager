@@ -26,6 +26,11 @@ import FacturaDialog from "@/components/Cartera/FacturaDialog";
 import ImportarCarteraDialog from "@/components/Cartera/ImportarCarteraDialog";
 import BandejaSoportes from "@/components/Cartera/BandejaSoportes";
 import { hoyISO } from "@/components/Cartera/formato";
+import { MasAcciones } from "@/components/Layout/MasAcciones";
+
+/** Pestañas subrayadas, como en la ficha del evento. */
+const TAB =
+  "-mb-px flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-none border-b-2 border-transparent bg-transparent px-3 text-[13px] font-medium text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none";
 
 /**
  * Cartera (`/cartera`).
@@ -71,113 +76,109 @@ export default function CarteraPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        kicker="Finanzas"
         title="Cartera"
         description="Qué está pendiente de cobro, hace cuánto y de quién."
         actions={
           puedeGestionar ? (
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setImportando(true)}>
-                <Upload className="mr-2 h-4 w-4" />
-                Importar Excel
+            <>
+              <Button size="sm" onClick={() => setCreando(true)}>
+                <Plus className="mr-1.5 h-4 w-4" />
+                <span className="hidden sm:inline">Registrar factura</span>
+                <span className="sm:hidden">Factura</span>
               </Button>
-              <Button onClick={() => setCreando(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Registrar factura
-              </Button>
-            </div>
+              <MasAcciones acciones={[{ label: "Importar Excel", icon: Upload, onSelect: () => setImportando(true) }]} />
+            </>
           ) : undefined
         }
       />
 
-      <div className="flex flex-wrap items-end gap-4 border-y border-border py-4">
-        <div>
-          <div className="kicker mb-1.5">Empresa</div>
-          <div className="flex items-center gap-0.5 rounded-md bg-muted p-1">
+      {/* Filtros: una sola barra compacta (empresa y fecha de corte) */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-md border border-border p-0.5" role="group" aria-label="Empresa">
+          <button
+            type="button"
+            onClick={() => setEmisoraId(null)}
+            aria-pressed={emisoraId === null}
+            className={`h-8 whitespace-nowrap rounded-sm px-3 text-[13px] transition-colors ${
+              emisoraId === null
+                ? "bg-muted font-medium text-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Consolidado
+          </button>
+          {emisoras.map((e) => (
             <button
+              key={e.id}
               type="button"
-              onClick={() => setEmisoraId(null)}
-              aria-pressed={emisoraId === null}
-              className={`rounded-sm px-3 py-1.5 text-sm transition-colors ${
-                emisoraId === null
-                  ? "bg-background font-semibold text-foreground shadow-soft"
+              onClick={() => setEmisoraId(e.id)}
+              aria-pressed={emisoraId === e.id}
+              className={`h-8 whitespace-nowrap rounded-sm px-3 text-[13px] transition-colors ${
+                emisoraId === e.id
+                  ? "bg-muted font-medium text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              Consolidado
+              {e.nombre}
             </button>
-            {emisoras.map((e) => (
-              <button
-                key={e.id}
-                type="button"
-                onClick={() => setEmisoraId(e.id)}
-                aria-pressed={emisoraId === e.id}
-                className={`rounded-sm px-3 py-1.5 text-sm transition-colors ${
-                  emisoraId === e.id
-                    ? "bg-background font-semibold text-foreground shadow-soft"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {e.nombre}
-              </button>
-            ))}
-          </div>
+          ))}
         </div>
 
-        <div>
-          <div className="kicker mb-1.5">Fecha de corte</div>
+        <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+          Corte
           <input
             type="date"
+            aria-label="Fecha de corte"
             value={fechaCorte}
             onChange={(e) => setFechaCorte(e.target.value)}
-            className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            className="h-9 rounded-md border border-input bg-background px-2.5 text-[13px] text-foreground"
           />
-        </div>
+        </label>
       </div>
 
       <Tabs defaultValue="resumen" className="w-full">
-        <TabsList className="grid h-auto w-full max-w-6xl grid-cols-2 bg-muted/60 p-1 sm:grid-cols-4 lg:grid-cols-7">
+        <TabsList className="flex h-auto w-full justify-start gap-0 overflow-x-auto rounded-none border-b border-border bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <TabsTrigger
             value="resumen"
-            className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+            className={TAB}
           >
             <LayoutList className="h-3.5 w-3.5" strokeWidth={1.75} /> Resumen
           </TabsTrigger>
           <TabsTrigger
             value="edades"
-            className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+            className={TAB}
           >
             <Table2 className="h-3.5 w-3.5" strokeWidth={1.75} /> Por edades
           </TabsTrigger>
           <TabsTrigger
             value="facturas"
-            className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+            className={TAB}
           >
             <FileSpreadsheet className="h-3.5 w-3.5" strokeWidth={1.75} /> Facturas
           </TabsTrigger>
           <TabsTrigger
             value="soportes"
-            className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+            className={TAB}
           >
             <Mail className="h-3.5 w-3.5" strokeWidth={1.75} /> Soportes
           </TabsTrigger>
           <TabsTrigger
             value="facturas-correo"
-            className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+            className={TAB}
           >
             <Inbox className="h-3.5 w-3.5" strokeWidth={1.75} /> Por correo
           </TabsTrigger>
           {puedeCobrar && (
             <TabsTrigger
               value="cobranza"
-              className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+              className={TAB}
             >
               <Send className="h-3.5 w-3.5" strokeWidth={1.75} /> Cobranza
             </TabsTrigger>
           )}
           <TabsTrigger
             value="comisiones"
-            className="flex items-center gap-2 text-[12.5px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+            className={TAB}
           >
             <Percent className="h-3.5 w-3.5" strokeWidth={1.75} /> Comisiones
           </TabsTrigger>
