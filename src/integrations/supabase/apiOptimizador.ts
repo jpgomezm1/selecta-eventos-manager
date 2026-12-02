@@ -1,6 +1,6 @@
 import { supabase } from "./client";
 import { rpc } from "./rpc";
-import { rutaGoogle } from "./apiMapas";
+import { recordarTrazado, rutaGoogle } from "./apiMapas";
 import { matrizEstimada, planear, trabajosDesdeTramos, type ConfigPlan, type DiaPlan, type Matriz, type Punto, type Trabajo, type VehiculoPlan } from "@/lib/optimizador";
 
 /** F3.1.1 · plan de la semana con el optimizador propio. */
@@ -39,14 +39,22 @@ export async function construirMatriz(puntos: Punto[]): Promise<{ matriz: Matriz
         }
         if (r) {
           tabla.set(k, { km: r.km, min: r.minutos });
-          nuevos.push({ origen: clave(a), destino: clave(b), km: r.km, minutos: r.minutos, fuente: "google", updated_at: new Date().toISOString() });
+          recordarTrazado(a, b, r.polilinea);
+          nuevos.push({
+            origen: clave(a), destino: clave(b), km: r.km, minutos: r.minutos, polilinea: r.polilinea,
+            fuente: "google", updated_at: new Date().toISOString(),
+          });
         }
       } catch {
         googleDisponible = false;
       }
     }
   }
-  if (nuevos.length) await db.from("rutas_cache").upsert(nuevos);
+  if (nuevos.length) {
+    // El trazado va a rutas_cache.polilinea (para el mapa). Si la columna aún no existe, se guardan solo los tiempos.
+    const { error } = await db.from("rutas_cache").upsert(nuevos);
+    if (error) await db.from("rutas_cache").upsert(nuevos.map(({ polilinea: _p, ...resto }) => resto));
+  }
 
   let estimados = 0;
   const matriz: Matriz = (a, b) => {

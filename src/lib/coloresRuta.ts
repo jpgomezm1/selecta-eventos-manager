@@ -9,3 +9,5 @@ const token = (nombre: string, respaldo: string) => {
 
 export const colorRuta = (i: number, apoyo = false) => token(apoyo ? "--warning" : TOKENS[i % TOKENS.length], "#555");
 export const colorPeligro = () => token("--destructive", "#b33");
+/** El lugar del evento en los mapas: oscuro, para que no se confunda con ningún camión. */
+export const colorLugar = () => token("--foreground", "#222");
