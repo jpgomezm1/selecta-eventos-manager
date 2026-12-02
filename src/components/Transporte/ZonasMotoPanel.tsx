@@ -33,14 +33,14 @@ export function ZonasMotoPanel() {
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="kicker">Moto</h2>
+        <h2 className="text-[15px] font-semibold text-foreground">Moto</h2>
         <p className="text-[13px] text-muted-foreground">
           Tarifas de moto desde Selecta (To Go y entregas pequeñas). Otras ubicaciones se cotizan con mensajería externa.
         </p>
       </div>
-      <ul className="divide-y divide-border rounded-md border border-border text-[13px]">
+      <ul className="divide-y divide-border border-y border-border text-[13px]">
         {zonas.map((z) => (
-          <li key={z.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+          <li key={z.id} className="flex flex-wrap items-center justify-between gap-2 px-1 py-2.5">
             <span>
               {z.nombre}
               <span className="block text-xs text-muted-foreground">{z.municipios.join(", ")}</span>
