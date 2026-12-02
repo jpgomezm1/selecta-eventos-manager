@@ -3,12 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { History, Loader2, Minus, Plus, Search, Trash2, UserPlus, X } from "lucide-react";
 
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PanelHeader } from "@/components/Layout/PageHeader";
 import { useCan } from "@/hooks/useCan";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -173,23 +171,24 @@ export default function ConsumosPanel({ eventoId, encargadoId }: { eventoId: str
   );
 
   return (
-    <div className="space-y-5">
-      <PanelHeader
-        kicker="Durante el evento"
-        title="Consumos adicionales"
-        description="Lo que se consumió de más y hay que cobrarle al cliente, con el precio de su lista."
-        actions={
-          puedeEditar && !modo ? (
-            <Button size="sm" onClick={() => setModo("catalogo")}>
-              <Plus className="mr-2 h-4 w-4" />
-              Agregar
-            </Button>
-          ) : undefined
-        }
-      />
+    <section className="space-y-5">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-[15px] font-semibold text-foreground">Consumos adicionales</h2>
+          <p className="text-[13px] text-muted-foreground">
+            Lo que se consumió de más y hay que cobrarle al cliente, con el precio de su lista.
+          </p>
+        </div>
+        {puedeEditar && !modo && (
+          <Button size="sm" className="shrink-0" onClick={() => setModo("catalogo")}>
+            <Plus className="mr-1.5 h-4 w-4" />
+            Agregar
+          </Button>
+        )}
+      </div>
 
       {modo && (
-        <Card className="space-y-4 border-primary/40 bg-primary/5 p-4">
+        <div className="space-y-4 rounded-lg border border-border p-4">
           <div className="flex items-center justify-between">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tipo de consumo">
               <Button size="sm" variant={modo === "catalogo" ? "secondary" : "ghost"} onClick={() => { setModo("catalogo"); setSel(null); }}>Catálogo</Button>
@@ -219,7 +218,7 @@ export default function ConsumosPanel({ eventoId, encargadoId }: { eventoId: str
                   {filtro === "menu" && !busca ? "El evento no tiene platos en el menú: busca en el catálogo." : "Sin resultados."}
                 </p>
               ) : (
-                <ul className="max-h-80 divide-y divide-border overflow-y-auto rounded-md border border-border bg-background">
+                <ul className="max-h-80 divide-y divide-border overflow-y-auto rounded-md border border-border">
                   {lista.map((i) => (
                     <li key={`${i.tipo}-${i.item_id}`}>
                       <button type="button" onClick={() => { setSel(i); setCantidad(1); }}
@@ -239,7 +238,7 @@ export default function ConsumosPanel({ eventoId, encargadoId }: { eventoId: str
 
           {modo === "catalogo" && sel && (
             <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2">
+              <div className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2">
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{sel.nombre}</span>
                   <span className="text-xs text-muted-foreground">{sinPrecio ? "Cargo por evento: escribe el precio de la hora" : `${formatCOP(sel.precio ?? 0)} c/u · precio de lista del cliente`}</span>
@@ -283,7 +282,7 @@ export default function ConsumosPanel({ eventoId, encargadoId }: { eventoId: str
                 ) : previa.length === 0 ? (
                   <p className="text-sm text-warning">El evento no tiene menú o número de invitados: no se puede calcular por persona.</p>
                 ) : (
-                  <ul className="divide-y divide-border rounded-md border border-border bg-background text-sm">
+                  <ul className="divide-y divide-border rounded-md border border-border text-sm">
                     {previa.map((l) => (
                       <li key={l.plato_id} className="flex items-center justify-between gap-2 px-3 py-2">
                         <span className="min-w-0 truncate">{l.nombre}</span>
@@ -329,26 +328,26 @@ export default function ConsumosPanel({ eventoId, encargadoId }: { eventoId: str
               </div>
             </div>
           )}
-        </Card>
+        </div>
       )}
 
       {cargos.length === 0 ? (
-        <p className="py-8 text-center text-muted-foreground">Todavía no hay consumos adicionales en este evento.</p>
+        <p className="py-6 text-[13px] text-muted-foreground">Todavía no hay consumos adicionales en este evento.</p>
       ) : (
-        <Card className="divide-y divide-border">
+        <div className="divide-y divide-border border-y border-border">
           {cargos.map((c) => (
-            <div key={c.id} className="flex items-center gap-3 px-4 py-3">
+            <div key={c.id} className="flex items-center gap-3 py-2">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-medium">{c.concepto}</p>
-                <p className="text-xs tabular-nums text-muted-foreground">
+                <p className="truncate text-[14px] font-medium text-foreground">{c.concepto}</p>
+                <p className="text-[12px] tabular-nums text-muted-foreground">
                   {c.cantidad} × {formatCOP(c.precio_unitario)} ·{" "}
                   {new Date(c.ocurrido_at).toLocaleString("es-CO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
                   {c.notas && ` · ${c.notas}`}
                 </p>
               </div>
-              <span className="shrink-0 font-semibold tabular-nums">{formatCOP(c.subtotal)}</span>
+              <span className="shrink-0 text-[14px] font-medium tabular-nums text-foreground">{formatCOP(c.subtotal)}</span>
               {puedeEditar && (
-                <Button variant="ghost" size="icon" aria-label={`Eliminar ${c.concepto}`} disabled={eliminar.isPending}
+                <Button variant="ghost" size="icon" className="h-11 w-11 text-muted-foreground hover:text-destructive sm:h-9 sm:w-9" aria-label={`Eliminar ${c.concepto}`} disabled={eliminar.isPending}
                   onClick={async () => {
                     if (await confirmar({ title: `¿Eliminar "${c.concepto}" (${formatCOP(c.subtotal)})?`, description: "Queda registrado en el historial.", destructive: true }))
                       eliminar.mutate(c.id);
@@ -358,15 +357,15 @@ export default function ConsumosPanel({ eventoId, encargadoId }: { eventoId: str
               )}
             </div>
           ))}
-          <div className="flex items-center justify-between bg-muted/40 px-4 py-3">
-            <span className="kicker text-muted-foreground">Total a sumar a la factura</span>
-            <span className="font-serif text-lg tabular-nums">{formatCOP(total)}</span>
+          <div className="flex items-center justify-between py-3">
+            <span className="text-[13px] font-medium text-foreground">Total a sumar a la factura</span>
+            <span className="text-[15px] font-semibold tabular-nums text-foreground">{formatCOP(total)}</span>
           </div>
-        </Card>
+        </div>
       )}
 
       <div>
-        <Button variant="ghost" size="sm" onClick={() => setVerHistorial((v) => !v)}>
+        <Button variant="ghost" size="sm" className="-ml-3 text-muted-foreground" onClick={() => setVerHistorial((v) => !v)}>
           <History className="mr-2 h-4 w-4" />
           {verHistorial ? "Ocultar historial" : "Historial de cambios"}
         </Button>
@@ -382,6 +381,6 @@ export default function ConsumosPanel({ eventoId, encargadoId }: { eventoId: str
           </ul>
         )}
       </div>
-    </div>
+    </section>
   );
 }
