@@ -278,7 +278,7 @@ export default function EventoDetallePage() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="flex h-auto w-full justify-start gap-0 overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
+        <TabsList className="flex h-auto w-full justify-start gap-0 overflow-x-auto rounded-none border-b border-border bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <EditorialTab value="requerimientos" icon={FileText} label="Requerimientos" />
           <EditorialTab value="personal" icon={Users} label="Personal" />
           <EditorialTab value="menaje" icon={UtensilsCrossed} label="Menaje" />
