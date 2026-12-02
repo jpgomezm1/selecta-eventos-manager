@@ -442,7 +442,7 @@ export async function generateSelectaPremiumPDF(
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8);
     pdf.setTextColor(...selectaColors.lightText);
-    const pageText = `Página ${pdf.internal.getNumberOfPages()}`;
+    const pageText = `Página ${pdf.getNumberOfPages()}`;
     const pageTextWidth = pdf.getTextWidth(pageText);
     pdf.text(pageText, pageWidth - 20 - pageTextWidth, footerY);
   };
@@ -462,7 +462,7 @@ export async function generateSelectaPremiumPDF(
   addExecutiveSummary();
 
   // Agregar footer a todas las páginas
-  const totalPages = pdf.internal.getNumberOfPages();
+  const totalPages = pdf.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     pdf.setPage(i);
     addProfessionalFooter();

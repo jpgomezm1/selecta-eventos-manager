@@ -254,7 +254,7 @@ export async function generateOrdenMenajePDF(data: OrdenMenajePDFData): Promise<
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(7);
     pdf.setTextColor(...colors.lightText);
-    const totalPages = pdf.internal.getNumberOfPages();
+    const totalPages = pdf.getNumberOfPages();
     const currentPage = (pdf as unknown as { internal: { getCurrentPageInfo(): { pageNumber: number } } }).internal.getCurrentPageInfo().pageNumber;
     const pageTxt = `${currentPage} / ${totalPages}`;
     pdf.text(pageTxt, pageWidth - 15 - pdf.getTextWidth(pageTxt), footerY);
@@ -266,7 +266,7 @@ export async function generateOrdenMenajePDF(data: OrdenMenajePDFData): Promise<
   y = addItemsTable(y);
   addTotal(y);
 
-  const totalPages = pdf.internal.getNumberOfPages();
+  const totalPages = pdf.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     pdf.setPage(i);
     addFooter();
