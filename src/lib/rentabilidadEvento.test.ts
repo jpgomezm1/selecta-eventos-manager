@@ -144,3 +144,19 @@ describe("costo real de transporte (F3.1.6)", () => {
     expect(r.costosFaltantes).toContain("Transporte (cobrado, sin costo cargado)");
   });
 });
+
+describe("réplica SQL del margen (F3.4)", () => {
+  it("el caso de prueba de _fn_rentabilidad_evento da lo mismo aquí: ventas 5 M, costo 1,1 M, 78 %", () => {
+    // Evento sin cotización, consumo libre de $5 M, costos manuales $1 M (incluye transporte) e imprevistos 10 %.
+    const r = calcularRentabilidad({
+      platos: [], personal: [], menaje: [], transporte: [], costoPorPlato: new Map(), pagosPersonal: [],
+      costosManuales: [{ categoria: "Transporte y fletes", monto: 300_000 } as EventoCosto, { categoria: "Otros", monto: 700_000 } as EventoCosto],
+      imprevistoPct: 10, totalCotizado: 0, precioLugar: 0,
+      consumosAdicionales: [{ plato_id: null, cantidad: 1, subtotal: 5_000_000 }],
+      costoTransporte: { costo: 999_999, fuente: "rutas" },
+    });
+    expect(r.ingresos.total).toBe(5_000_000);
+    expect(Math.round(r.costos.total)).toBe(1_100_000);
+    expect(r.margen).toBeCloseTo(78, 5);
+  });
+});

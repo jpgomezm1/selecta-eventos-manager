@@ -20,3 +20,34 @@ export const datosResultados = (desde: string, hasta: string) =>
     gastos: d?.gastos ?? [],
     meta_mensual: Number(d?.meta_mensual) || 0,
   }));
+
+/** F3.4 · indicadores de gerencia guardados (los refresca el cron cada hora). */
+export interface IndicadoresSemana {
+  semana: string;
+  hasta: string;
+  calculado_at?: string;
+  ventas_confirmadas: { monto: number; cotizaciones: number };
+  margen_cerrados: { eventos: number; ventas: number; margen: number; pct: number | null; bajo_umbral: { evento: string; pct: number | null }[] };
+  cartera_vencida: { monto: number; facturas: number; mas_de_30: number };
+  uso_camiones: { horas: number; disponibles: number; pct: number | null; rutas: number; apoyos: number };
+  menaje_perdido: { perdido_valor: number; perdidos: number; roto_valor: number; rotos: number };
+  aprobaciones: { tipo: string; motivo: string; dias: number }[];
+  eficiencia: {
+    desde: string;
+    hasta: string;
+    costo_real_vs_teorico: { teorico: number; real: number; eventos: number };
+    compras_urgencia: { cantidad: number; monto: number; por_causa: Record<string, number> };
+    envios_urgentes: { cantidad: number; error_despacho: number; pedido_cliente: number; otro: number };
+    horas_extra: { cobradas: number; pagadas: number };
+    cambios_tardios: { cantidad: number; eventos: number; aprobados: number; rechazados: number };
+    entregas: { total: number; a_tiempo: number };
+    apoyo: { rutas: number; de: number; costo: number; sin_contratar: number };
+  };
+  alertas: string[];
+}
+
+export const indicadoresGerencia = (lunes: string, refrescar = false) =>
+  rpc<{ actual: IndicadoresSemana | null; anterior: IndicadoresSemana | null }>("fn_indicadores_gerencia", {
+    p_lunes: lunes,
+    p_refrescar: refrescar,
+  });
