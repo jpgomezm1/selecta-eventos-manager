@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, RefreshCw, TriangleAlert } from "lucide-react";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { EstadoError } from "@/components/EstadoError";
 import { indicadoresGerencia, type IndicadoresSemana } from "@/integrations/supabase/apiGerenciaFinanciera";
 import { rangoAgenda, sumarDiasISO } from "@/lib/agendaPagos";
@@ -40,12 +39,12 @@ function Numero({ titulo, valor, detalle, antes, mejorSiSube = true, malo }: {
     buena = mejorSiSube ? d >= 0 : d <= 0;
   }
   return (
-    <Card className="space-y-1 p-4">
-      <p className="text-xs text-muted-foreground">{titulo}</p>
-      <p className={cn("text-2xl font-semibold tabular-nums", malo && "text-destructive")}>{valor}</p>
-      <p className="text-xs text-muted-foreground">{detalle}</p>
-      {variacion && <p className={cn("text-xs", buena ? "text-muted-foreground" : "text-warning")}>{variacion}</p>}
-    </Card>
+    <div className="min-w-0">
+      <p className={cn("font-serif text-[24px] leading-none tracking-[-0.02em] tabular-nums md:text-[26px]", malo && "text-destructive")}>{valor}</p>
+      <p className="mt-1.5 text-[12.5px] text-foreground">{titulo}</p>
+      <p className="mt-0.5 text-[11.5px] text-muted-foreground">{detalle}</p>
+      {variacion && <p className={cn("mt-0.5 text-[11.5px]", buena ? "text-muted-foreground" : "text-warning")}>{variacion}</p>}
+    </div>
   );
 }
 
@@ -63,15 +62,15 @@ function Eficiencia({ e }: { e: IndicadoresSemana["eficiencia"] }) {
   ];
   return (
     <section className="space-y-2">
-      <h2 className="text-sm font-medium">Eficiencia · {formatFecha(e.desde)} – {formatFecha(e.hasta)}</h2>
-      <Card className="divide-y divide-border">
+      <h2 className="text-[15px] font-semibold">Eficiencia · {formatFecha(e.desde)} – {formatFecha(e.hasta)}</h2>
+      <div className="divide-y divide-border border-y border-border">
         {filas.map(([k, v, alerta]) => (
-          <div key={k} className="flex flex-wrap justify-between gap-2 px-4 py-2 text-[13px]">
+          <div key={k} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 px-2 py-2.5 text-[13px]">
             <span className="text-muted-foreground">{k}</span>
             <span className={cn("text-right", alerta && "text-warning")}>{v}</span>
           </div>
         ))}
-      </Card>
+      </div>
     </section>
   );
 }
@@ -97,10 +96,10 @@ export default function TableroGerenciaPage() {
     <div className="space-y-6">
       <PageHeader kicker="Gerencia" title="Tablero de gerencia" description="Los cinco números de la semana, las alertas y lo que espera una decisión." />
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="icon" aria-label="Semana anterior" onClick={() => setLunes(sumarDiasISO(lunes, -7))}><ChevronLeft className="h-4 w-4" /></Button>
-        <span className="min-w-52 text-center text-sm font-medium">{formatFecha(lunes)} – {formatFecha(sumarDiasISO(lunes, 6))}</span>
-        <Button variant="outline" size="icon" aria-label="Semana siguiente" onClick={() => setLunes(sumarDiasISO(lunes, 7))}><ChevronRight className="h-4 w-4" /></Button>
-        <span className="ml-auto text-xs text-muted-foreground">
+        <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Semana anterior" onClick={() => setLunes(sumarDiasISO(lunes, -7))}><ChevronLeft className="h-4 w-4" /></Button>
+        <span className="text-center text-[13px] font-medium tabular-nums sm:min-w-52">{formatFecha(lunes)} – {formatFecha(sumarDiasISO(lunes, 6))}</span>
+        <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Semana siguiente" onClick={() => setLunes(sumarDiasISO(lunes, 7))}><ChevronRight className="h-4 w-4" /></Button>
+        <span className="order-last w-full text-[12px] text-muted-foreground sm:order-none sm:ml-auto sm:w-auto">
           {a?.calculado_at && `Calculado ${new Date(a.calculado_at).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short", timeZone: "America/Bogota" })} · se actualiza cada hora`}
         </span>
         <Button variant="ghost" size="sm" disabled={refrescar.isPending} onClick={() => refrescar.mutate()}>
@@ -114,7 +113,7 @@ export default function TableroGerenciaPage() {
         <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-6 xl:grid-cols-5">
             <Numero titulo="Ventas confirmadas" valor={formatCOP(a.ventas_confirmadas.monto)} detalle={`${a.ventas_confirmadas.cotizaciones} cotización(es) aceptada(s)`} antes={comp((x) => x.ventas_confirmadas.monto)} />
             <Numero
               titulo="Margen real de eventos cerrados" valor={pct(a.margen_cerrados.pct)}
@@ -126,9 +125,9 @@ export default function TableroGerenciaPage() {
             <Numero titulo="Menaje perdido" valor={formatCOP(a.menaje_perdido.perdido_valor)} detalle={`${a.menaje_perdido.perdidos} perdidas · ${a.menaje_perdido.rotos} rotas (${formatCOP(a.menaje_perdido.roto_valor)})`} antes={comp((x) => x.menaje_perdido.perdido_valor)} mejorSiSube={false} />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-10 lg:grid-cols-2">
             <section className="space-y-2">
-              <h2 className="text-sm font-medium">Alertas</h2>
+              <h2 className="text-[15px] font-semibold">Alertas</h2>
               {a.alertas.length === 0 ? (
                 <p className="text-[13px] text-muted-foreground">Sin alertas esta semana.</p>
               ) : (
@@ -141,18 +140,18 @@ export default function TableroGerenciaPage() {
               )}
             </section>
             <section className="space-y-2">
-              <h2 className="text-sm font-medium">Aprobaciones pendientes ({a.aprobaciones.length})</h2>
+              <h2 className="text-[15px] font-semibold">Aprobaciones pendientes <span className="font-normal tabular-nums text-muted-foreground">{a.aprobaciones.length}</span></h2>
               {a.aprobaciones.length === 0 ? (
                 <p className="text-[13px] text-muted-foreground">No hay nada esperando aprobación.</p>
               ) : (
-                <Card className="divide-y divide-border">
+                <div className="divide-y divide-border border-y border-border">
                   {a.aprobaciones.map((x, i) => (
-                    <div key={i} className="flex justify-between gap-3 px-4 py-2 text-[13px]">
-                      <span>{TIPO_APROBACION[x.tipo] ?? x.tipo}<span className="block text-xs text-muted-foreground">{x.motivo}</span></span>
+                    <div key={i} className="flex justify-between gap-3 px-2 py-2.5 text-[13px]">
+                      <span>{TIPO_APROBACION[x.tipo] ?? x.tipo}<span className="block text-[12px] text-muted-foreground">{x.motivo}</span></span>
                       <span className={cn("shrink-0 tabular-nums", x.dias >= 2 ? "text-warning" : "text-muted-foreground")}>{x.dias === 0 ? "hoy" : `${x.dias} día(s)`}</span>
                     </div>
                   ))}
-                </Card>
+                </div>
               )}
             </section>
           </div>
