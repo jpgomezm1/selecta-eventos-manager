@@ -21,14 +21,14 @@ const COLUMNS: Column[] = [
 ];
 
 const TONE_ACCENT: Record<ColumnTone, string> = {
-  neutral: "bg-foreground/30",
+  neutral: "bg-muted-foreground/50",
   primary: "bg-primary",
   warning: "bg-warning",
   destructive: "bg-destructive",
 };
 
 const TONE_TEXT: Record<ColumnTone, string> = {
-  neutral: "text-foreground",
+  neutral: "text-muted-foreground",
   primary: "text-primary",
   warning: "text-warning",
   destructive: "text-destructive",
@@ -61,40 +61,33 @@ export function PipelineBoard({ cotizaciones, onMarcarEnviada, onRechazar, onRea
   }, [cotizaciones]);
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
       {COLUMNS.map((col) => {
         const items = grouped.get(col.key) || [];
         const Icon = col.icon;
         return (
           <section
             key={col.key}
-            className="flex flex-col overflow-hidden rounded-lg border border-border bg-card"
+            className="flex min-w-0 flex-col"
           >
-            <div className="relative border-b border-border px-4 py-3">
-              <div className={cn("absolute left-0 top-0 h-0.5 w-full", TONE_ACCENT[col.tone])} />
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Icon className={cn("h-3.5 w-3.5", TONE_TEXT[col.tone])} strokeWidth={1.75} />
-                  <span className="kicker">{col.label}</span>
-                </div>
-                <span
-                  className={cn(
-                    "font-serif text-[15px] tabular-nums",
-                    items.length > 0 ? TONE_TEXT[col.tone] : "text-muted-foreground"
-                  )}
-                >
-                  {items.length}
-                </span>
+            <div className="flex items-center justify-between border-b border-border pb-2">
+              <div className="flex items-center gap-2">
+                <span className={cn("h-1.5 w-1.5 rounded-full", TONE_ACCENT[col.tone])} aria-hidden />
+                <Icon className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
+                <span className="text-[13px] font-medium text-foreground">{col.label}</span>
               </div>
+              <span className={cn("text-[13px] tabular-nums", items.length > 0 ? TONE_TEXT[col.tone] : "text-muted-foreground")}>
+                {items.length}
+              </span>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3">
+            <div className="flex-1 pt-2.5">
               {items.length === 0 ? (
-                <p className="py-10 text-center text-[11.5px] italic text-muted-foreground">
+                <p className="py-6 text-center text-[12px] text-muted-foreground">
                   Sin cotizaciones
                 </p>
               ) : (
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {items.map((c) => (
                     <PipelineCard
                       key={c.id}

@@ -11,6 +11,7 @@ import { AnaliticaComerciales } from "@/components/Pipeline/AnaliticaComerciales
 import { RechazoDialog } from "@/components/Pipeline/RechazoDialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/Layout/PageHeader";
+import { PESTANAS } from "@/components/Layout/Segmentado";
 import { PageSkeleton } from "@/components/ui/skeletons";
 
 export default function PipelinePage() {
@@ -75,8 +76,8 @@ export default function PipelinePage() {
       <div className="flex items-center justify-center h-64">
         <div className="flex flex-col items-center space-y-4 text-center">
           <AlertTriangle className="h-9 w-9 text-destructive" strokeWidth={1.5} />
-          <h3 className="text-lg font-semibold text-slate-800">Error al cargar pipeline</h3>
-          <p className="text-slate-500">No se pudieron obtener las cotizaciones</p>
+          <h3 className="text-[15px] font-semibold text-foreground">Error al cargar el embudo</h3>
+          <p className="text-[13px] text-muted-foreground">No se pudieron obtener las cotizaciones</p>
           <Button onClick={() => window.location.reload()} variant="outline">
             Reintentar
           </Button>
@@ -93,16 +94,15 @@ export default function PipelinePage() {
       <PageHeader
         kicker="Operación"
         title="Embudo comercial"
-        accent="de ventas"
         description="Seguimiento del embudo de cotizaciones — del primer contacto al cierre."
       />
 
       <FunnelStats cotizaciones={cotizaciones} />
 
       <Tabs defaultValue="tablero">
-        <TabsList>
-          <TabsTrigger value="tablero">Tablero</TabsTrigger>
-          <TabsTrigger value="comerciales">Comerciales</TabsTrigger>
+        <TabsList className={PESTANAS.lista}>
+          <TabsTrigger value="tablero" className={PESTANAS.pestana}>Tablero</TabsTrigger>
+          <TabsTrigger value="comerciales" className={PESTANAS.pestana}>Comerciales</TabsTrigger>
         </TabsList>
 
         <TabsContent value="tablero" className="mt-6">

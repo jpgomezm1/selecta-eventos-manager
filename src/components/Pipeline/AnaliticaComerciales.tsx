@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { TABLA } from "@/components/Layout/Segmentado";
 import { cn } from "@/lib/utils";
 
 type Props = { cotizaciones: Cotizacion[] };
@@ -36,7 +36,7 @@ export function AnaliticaComerciales({ cotizaciones }: Props) {
 
   if (metricas.length === 0) {
     return (
-      <p className="py-12 text-center text-sm italic text-muted-foreground">
+      <p className="border-y border-border py-12 text-center text-sm text-muted-foreground">
         Todavía no hay cotizaciones para analizar.
       </p>
     );
@@ -45,7 +45,7 @@ export function AnaliticaComerciales({ cotizaciones }: Props) {
   return (
     <div className="space-y-8">
       {totalSinEnviar > 0 && (
-        <div className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4">
+        <div className="flex max-w-3xl items-start gap-3 border-l-2 border-warning py-1 pl-4">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
           <div className="text-sm">
             <span className="font-medium">
@@ -58,25 +58,25 @@ export function AnaliticaComerciales({ cotizaciones }: Props) {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-border">
+      <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead>Comercial</TableHead>
-              <TableHead className="text-right">Cotizaciones</TableHead>
-              <TableHead className="text-right">Ganadas</TableHead>
-              <TableHead className="text-right">Perdidas</TableHead>
-              <TableHead className="text-right">Tasa de cierre</TableHead>
-              <TableHead className="text-right">Valor ganado</TableHead>
-              <TableHead className="text-right">Días a enviar</TableHead>
-              <TableHead className="text-right">Días a cerrar</TableHead>
-              <TableHead className="text-right">Sin enviar</TableHead>
+            <TableRow className={TABLA.filaCabecera}>
+              <TableHead className={TABLA.th}>Comercial</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>Cotizaciones</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>Ganadas</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>Perdidas</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>Tasa de cierre</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>Valor ganado</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>Días a enviar</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>Días a cerrar</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>Sin enviar</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {metricas.map((m) => (
               <TableRow key={m.comercial}>
-                <TableCell>
+                <TableCell className={TABLA.td}>
                   <div className="font-medium">{m.comercial}</div>
                   {m.motivoTop && (
                     <div className="mt-0.5 text-xs text-muted-foreground">
@@ -84,17 +84,17 @@ export function AnaliticaComerciales({ cotizaciones }: Props) {
                     </div>
                   )}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums")}>
                   {m.total}
                   <div className="text-xs text-muted-foreground">
                     {formatCOP(m.valorCotizado)}
                   </div>
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-primary">{m.ganadas}</TableCell>
-                <TableCell className="text-right tabular-nums text-muted-foreground">
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums text-primary")}>{m.ganadas}</TableCell>
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums text-muted-foreground")}>
                   {m.perdidas}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums")}>
                   {m.winRate === null ? (
                     <span className="text-muted-foreground">—</span>
                   ) : (
@@ -108,18 +108,18 @@ export function AnaliticaComerciales({ cotizaciones }: Props) {
                     </span>
                   )}
                 </TableCell>
-                <TableCell className="text-right font-medium tabular-nums">
+                <TableCell className={cn(TABLA.td, "text-right font-medium tabular-nums")}>
                   {formatCOP(m.valorGanado)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-muted-foreground">
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums text-muted-foreground")}>
                   {formatDias(m.diasPromedioEnvio)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-muted-foreground">
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums text-muted-foreground")}>
                   {formatDias(m.diasPromedioCierre)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums")}>
                   {m.sinEnviarHace > 0 ? (
-                    <Badge variant="destructive">{m.sinEnviarHace}</Badge>
+                    <span className="font-medium text-destructive">{m.sinEnviarHace}</span>
                   ) : (
                     <span className="text-muted-foreground">0</span>
                   )}
@@ -138,12 +138,12 @@ export function AnaliticaComerciales({ cotizaciones }: Props) {
 
       {motivos.length > 0 && (
         <div>
-          <h3 className="kicker mb-4">Por qué se pierden</h3>
-          <div className="space-y-2">
+          <h3 className="mb-2 text-[15px] font-semibold text-foreground">Por qué se pierden</h3>
+          <div className="divide-y divide-border border-y border-border">
             {motivos.map((m) => (
               <div
                 key={m.motivo}
-                className="flex items-center justify-between gap-4 border-b border-border pb-2 text-sm last:border-0"
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 px-2 py-2.5 text-[13px]"
               >
                 <span>{m.motivo}</span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">
