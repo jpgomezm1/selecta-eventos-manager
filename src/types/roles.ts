@@ -83,6 +83,8 @@ export const ACCESO = {
   proveedores: ["admin", "compras", "produccion", "finanzas"],
   compras: ["admin", "compras", "produccion", "finanzas"],
   cuentasPorPagar: ["admin", "finanzas", "compras"],
+  /** F3.3.3 / F3.3.4 · flujo de caja y estado de resultados. */
+  gerenciaFinanciera: ["admin", "finanzas"],
   recetario: ["admin", "produccion", "compras"],
   recetarioCrearPlato: ["admin", "produccion"],
   produccion: ["admin", "produccion", "compras"],
