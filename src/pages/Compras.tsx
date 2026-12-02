@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarClock, Copy, FileText, Mail, MessageCircle, PackageCheck, PackagePlus, Send, Trash2, X } from "lucide-react";
+import { AlertTriangle, CalendarClock, Copy, FileDown, FileText, Mail, MessageCircle, PackageCheck, PackagePlus, Send, Trash2, X } from "lucide-react";
 import { RecepcionDialog } from "@/components/Compras/RecepcionDialog";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ import { mensajeError } from "@/lib/errores";
 import { formatCOP, formatFecha, formatNumero } from "@/lib/formato";
 import { enlaceCorreo, lineaPedido, textoPedido } from "@/lib/pedidoCompra";
 import { enlaceWhatsApp } from "@/lib/turno";
+import { generarPedidoCompraPDF } from "@/lib/pedido-compra-pdf";
 import { cn } from "@/lib/utils";
 
 const cantidadTxt = (l: { paquetes: number | null; presentacion_cantidad: number | null; presentacion_unidad: string | null; cantidad_pedida: number; unidad: string | null; insumo: string }) =>
@@ -329,6 +330,10 @@ function Pedido({ p, puedeGestionar }: { p: PedidoCompra; puedeGestionar: boolea
               <Trash2 className="mr-1 h-4 w-4" />Cancelar
             </Button>
           )}
+          <Button size="sm" variant="outline"
+            onClick={() => generarPedidoCompraPDF(p).catch((e) => toast.error("No se pudo generar el PDF", { description: mensajeError(e) }))}>
+            <FileDown className="mr-1 h-4 w-4" />PDF
+          </Button>
           <Button size="sm" variant="outline" onClick={copiar}><Copy className="mr-1 h-4 w-4" />Copiar</Button>
           {p.correo && (
             <Button asChild size="sm" variant="outline"><a href={enlaceCorreo(p.correo, datosTexto)}><Mail className="mr-1 h-4 w-4" />Correo</a></Button>
