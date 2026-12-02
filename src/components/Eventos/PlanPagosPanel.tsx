@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,11 +29,11 @@ type Cuota = {
 
 // "cierre": lo que se cobra de más al cierre (cambios del evento, menaje roto, su IVA); se recalcula solo.
 const TIPO: Record<Cuota["tipo"], string> = { anticipo: "Anticipo", saldo: "Saldo", cuota: "Cuota", credito: "Crédito", cierre: "Cobro de cierre" };
-const ESTADO: Record<Cuota["estado"], { label: string; clase: string }> = {
-  pendiente: { label: "Pendiente", clase: "border-warning/40 text-warning" },
-  pagada: { label: "Pagada", clase: "border-primary/40 text-primary" },
-  vencida: { label: "Vencida", clase: "border-destructive/40 text-destructive" },
-  anulada: { label: "Anulada", clase: "text-muted-foreground" },
+const ESTADO: Record<Cuota["estado"], { label: string; clase: string; punto: string }> = {
+  pendiente: { label: "Pendiente", clase: "text-muted-foreground", punto: "bg-warning" },
+  pagada: { label: "Pagada", clase: "text-muted-foreground", punto: "bg-primary" },
+  vencida: { label: "Vencida", clase: "text-destructive", punto: "bg-destructive" },
+  anulada: { label: "Anulada", clase: "text-muted-foreground", punto: "bg-muted-foreground/40" },
 };
 
 async function listCuotas(eventoId: string): Promise<Cuota[]> {
@@ -108,17 +106,17 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
   const saldoCuota = pagando ? pagando.monto - pagando.pagado : 0;
 
   return (
-    <Card className="space-y-4 p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <span className="kicker">Plan de pagos</span>
-          <p className="text-sm text-muted-foreground tabular-nums">
+          <h2 className="text-[15px] font-semibold text-foreground">Plan de pagos</h2>
+          <p className="text-[13px] tabular-nums text-muted-foreground">
             Pagado {formatCOP(pagado)} de {formatCOP(total)}
           </p>
         </div>
         {puedeRegenerar && sinPagos && (
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             disabled={regenerar.isPending}
             onClick={async () => {
@@ -138,28 +136,29 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Cargando…</p>
+        <p className="text-[13px] text-muted-foreground">Cargando…</p>
       ) : cuotas.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           Este evento no tiene plan de pagos (el total cotizado es $ 0 o se creó antes de las cuotas).
         </p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border border-y border-border">
           {cuotas.map((q) => (
-            <li key={q.id} className="flex flex-wrap items-center gap-3 py-3">
+            <li key={q.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
               <div className="min-w-[8rem] flex-1">
-                <p className="font-medium text-foreground">{TIPO[q.tipo]}</p>
-                <p className="text-xs text-muted-foreground">Vence {formatFecha(q.fecha_limite)}</p>
+                <p className="text-[14px] font-medium text-foreground">{TIPO[q.tipo]}</p>
+                <p className="text-[12px] tabular-nums text-muted-foreground">Vence {formatFecha(q.fecha_limite)}</p>
               </div>
-              <div className="text-right tabular-nums">
-                <p className="font-medium">{formatCOP(q.monto)}</p>
+              <span className={`inline-flex items-center gap-1.5 text-[12.5px] ${ESTADO[q.estado].clase}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${ESTADO[q.estado].punto}`} aria-hidden />
+                {ESTADO[q.estado].label}
+              </span>
+              <div className="w-32 text-right tabular-nums">
+                <p className="text-[14px] font-medium text-foreground">{formatCOP(q.monto)}</p>
                 {q.pagado > 0 && q.estado !== "pagada" && (
-                  <p className="text-xs text-muted-foreground">abonado {formatCOP(q.pagado)}</p>
+                  <p className="text-[12px] text-muted-foreground">abonado {formatCOP(q.pagado)}</p>
                 )}
               </div>
-              <Badge variant="outline" className={ESTADO[q.estado].clase}>
-                {ESTADO[q.estado].label}
-              </Badge>
               {puedeCobrar && q.estado !== "pagada" && q.estado !== "anulada" && (
                 <Button
                   size="sm"
@@ -176,7 +175,6 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
           ))}
         </ul>
       )}
-
       <Dialog open={pagando != null} onOpenChange={(o) => !o && setPagando(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -210,6 +208,6 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </section>
   );
 }

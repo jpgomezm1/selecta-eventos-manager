@@ -2,12 +2,19 @@ import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useToast } from "@/hooks/use-toast";
 import {
-  UtensilsCrossed, RefreshCw, CheckCircle, Package, Clock, FileDown,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
+import { formatCOP, formatNumero } from "@/lib/formato";
+import {
+  UtensilsCrossed, RefreshCw, CheckCircle, Package, FileDown, MoreHorizontal,
 } from "lucide-react";
 import {
   getOrdenMenaje,
@@ -17,7 +24,6 @@ import {
   setReservaEstado,
 } from "@/integrations/supabase/apiMenaje";
 import { generateOrdenMenajePDF } from "@/lib/orden-menaje-pdf";
-import { PanelHeader } from "@/components/Layout/PageHeader";
 import type { MenajeReserva, OrdenMenajeItem } from "@/types/menaje";
 
 type Props = {
@@ -195,178 +201,180 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
   };
 
   const estadoBadge = (estado: string) => {
-    const map: Record<string, { variant: "default" | "secondary" | "outline" | "destructive"; icon: React.ReactNode }> = {
-      borrador: { variant: "outline", icon: <Clock className="h-3 w-3 mr-1" /> },
-      confirmado: { variant: "secondary", icon: <CheckCircle className="h-3 w-3 mr-1" /> },
-      devuelto: { variant: "default", icon: <Package className="h-3 w-3 mr-1" /> },
+    const tono: Record<string, string> = {
+      borrador: "bg-muted-foreground/50",
+      confirmado: "bg-primary",
+      devuelto: "bg-primary",
     };
-    const c = map[estado] ?? map.borrador;
     return (
-      <Badge variant={c.variant} className="font-normal">
-        {c.icon}
+      <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+        <span className={`h-1.5 w-1.5 rounded-full ${tono[estado] ?? tono.borrador}`} aria-hidden />
         {estado.charAt(0).toUpperCase() + estado.slice(1)}
-      </Badge>
+      </span>
     );
   };
 
   const totalCalculado = items.reduce((a, i) => a + i.cantidad_reservar * i.precio_alquiler, 0);
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-3 py-12">
-        <div className="h-8 w-8 animate-pulse rounded-full bg-muted/70" />
-        <p className="text-sm italic text-muted-foreground">Cargando menaje…</p>
-      </div>
-    );
+    return <p className="py-10 text-center text-[13px] text-muted-foreground">Cargando menaje…</p>;
   }
 
   if (!reserva) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center">
-        <UtensilsCrossed className="h-9 w-9 mx-auto text-muted-foreground/60 mb-4" strokeWidth={1.5} />
-        <p className="font-serif text-[20px] text-foreground mb-1">Sin orden de menaje</p>
-        <p className="max-w-xs text-sm text-muted-foreground mb-4">
+      <div className="flex flex-col items-center justify-center py-14 text-center">
+        <UtensilsCrossed className="mx-auto mb-3 h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
+        <p className="text-[15px] font-semibold text-foreground">Sin orden de menaje</p>
+        <p className="mb-4 mt-0.5 max-w-xs text-[13px] text-muted-foreground">
           Genera una orden automáticamente desde el requerimiento del evento.
         </p>
         <Button onClick={handleGenerate} disabled={generating} size="sm">
-          <UtensilsCrossed className="h-4 w-4 mr-2" />
+          <UtensilsCrossed className="mr-1.5 h-4 w-4" />
           {generating ? "Generando..." : "Generar Orden de Menaje"}
         </Button>
       </div>
     );
   }
 
+  const esBorrador = reserva.estado === "borrador";
+  const puedePdf = items.length > 0 && !!eventoInfo;
+
   return (
-    <div className="space-y-5">
-      <PanelHeader
-        kicker="Operación"
-        title="Reserva de menaje"
-        description="Items reservados, ajustes y orden para bodega."
-      />
-      {/* Action bar */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          {estadoBadge(reserva.estado)}
-          {reserva.estado === "borrador" && (
-            <Button variant="ghost" size="sm" onClick={handleRegenerate} disabled={generating} className="h-8">
-              <RefreshCw className={`h-3.5 w-3.5 mr-1 ${generating ? "animate-spin" : ""}`} />
-              Regenerar
-            </Button>
-          )}
+    <section className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="flex items-center gap-3">
+            <h2 className="text-[15px] font-semibold text-foreground">Reserva de menaje</h2>
+            {estadoBadge(reserva.estado)}
+          </div>
+          <p className="text-[13px] text-muted-foreground">Items reservados, ajustes y orden para bodega.</p>
         </div>
+
         <div className="flex items-center gap-2">
-          {reserva.estado === "borrador" && (
+          {esBorrador && (
             <>
-              <Button variant="outline" size="sm" onClick={handleSave} disabled={saving} className="h-8">
+              <Button variant="outline" size="sm" onClick={handleSave} disabled={saving}>
                 {saving ? "Guardando..." : "Guardar"}
               </Button>
-              <Button variant="outline" size="sm" onClick={handleConfirmar} disabled={saving} className="h-8">
-                <CheckCircle className="h-3.5 w-3.5 mr-1" />
+              <Button size="sm" onClick={handleConfirmar} disabled={saving}>
+                <CheckCircle className="mr-1.5 h-3.5 w-3.5" />
                 Confirmar
               </Button>
             </>
           )}
-          {items.length > 0 && eventoInfo && (
-            <Button variant="outline" size="sm" onClick={handleDownloadPDF} disabled={downloadingPdf} className="h-8">
-              <FileDown className="h-3.5 w-3.5 mr-1" />
+          {!esBorrador && puedePdf && (
+            <Button variant="outline" size="sm" onClick={handleDownloadPDF} disabled={downloadingPdf}>
+              <FileDown className="mr-1.5 h-3.5 w-3.5" />
               {downloadingPdf ? "Generando..." : "Descargar PDF"}
             </Button>
           )}
-          {reserva.estado === "borrador" && (
-            <Button variant="ghost" size="sm" onClick={handleCancelar} className="h-8 text-muted-foreground hover:text-destructive">
-              Cancelar
-            </Button>
+          {esBorrador && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-9 w-9 p-0" aria-label="Más acciones">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handleRegenerate} disabled={generating}>
+                  <RefreshCw className={`mr-2 h-3.5 w-3.5 ${generating ? "animate-spin" : ""}`} />
+                  Regenerar
+                </DropdownMenuItem>
+                {puedePdf && (
+                  <DropdownMenuItem onClick={handleDownloadPDF} disabled={downloadingPdf}>
+                    <FileDown className="mr-2 h-3.5 w-3.5" />
+                    {downloadingPdf ? "Generando..." : "Descargar PDF"}
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleCancelar} className="text-destructive focus:text-destructive">
+                  Cancelar
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
       </div>
 
       {/* Table */}
       {items.length === 0 ? (
-        <div className="text-center py-8 bg-muted/40 rounded-lg">
-          <Package className="h-8 w-8 text-muted-foreground/70 mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground">No se generaron items (sin menaje en el requerimiento)</p>
-        </div>
+        <p className="flex items-center gap-2 py-4 text-[13px] text-muted-foreground">
+          <Package className="h-4 w-4" strokeWidth={1.75} />
+          No se generaron items (sin menaje en el requerimiento)
+        </p>
       ) : (
-        <div className="border border-border rounded-lg overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="kicker text-muted-foreground">Item</TableHead>
-                <TableHead className="kicker text-muted-foreground">Unidad</TableHead>
-                <TableHead className="kicker text-right text-muted-foreground">Requerido</TableHead>
-                <TableHead className="kicker text-right text-muted-foreground">Disponible</TableHead>
-                <TableHead className="kicker text-right text-muted-foreground">A Reservar</TableHead>
-                <TableHead className="kicker text-right text-muted-foreground">Precio Alq.</TableHead>
-                <TableHead className="kicker text-right text-muted-foreground">Subtotal</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item) => {
-                const subtotal = item.cantidad_reservar * item.precio_alquiler;
-                const insuficiente = item.disponible < item.cantidad_requerida;
-                return (
-                  <TableRow key={item.menaje_id}>
-                    <TableCell className="font-medium text-foreground">{item.nombre}</TableCell>
-                    <TableCell className="text-muted-foreground">{item.unidad}</TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      {item.cantidad_requerida.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <span className={insuficiente ? "text-destructive font-medium" : "text-primary font-medium"}>
-                        {item.disponible.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {reserva.estado === "borrador" ? (
-                        <Input
-                          type="number"
-                          min={0}
-                          step={1}
-                          className="w-24 text-right h-8 ml-auto"
-                          value={item.cantidad_reservar}
-                          onChange={(e) => handleItemUpdate(item.menaje_id, "cantidad_reservar", Number(e.target.value))}
-                        />
-                      ) : (
-                        <span className="font-medium text-foreground">
-                          {item.cantidad_reservar.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <span className="text-muted-foreground">${item.precio_alquiler.toLocaleString("es-CO")}</span>
-                    </TableCell>
-                    <TableCell className="text-right font-medium text-foreground">
-                      ${subtotal.toLocaleString("es-CO")}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+        <Table>
+          <TableHeader>
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Item</TableHead>
+              <TableHead className="hidden h-9 text-[12px] font-medium text-muted-foreground sm:table-cell">Unidad</TableHead>
+              <TableHead className="h-9 text-right text-[12px] font-medium text-muted-foreground">Requerido</TableHead>
+              <TableHead className="h-9 text-right text-[12px] font-medium text-muted-foreground">Disponible</TableHead>
+              <TableHead className="h-9 text-right text-[12px] font-medium text-muted-foreground">A reservar</TableHead>
+              <TableHead className="hidden h-9 text-right text-[12px] font-medium text-muted-foreground md:table-cell">Precio alq.</TableHead>
+              <TableHead className="h-9 text-right text-[12px] font-medium text-muted-foreground">Subtotal</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((item) => {
+              const subtotal = item.cantidad_reservar * item.precio_alquiler;
+              const insuficiente = item.disponible < item.cantidad_requerida;
+              return (
+                <TableRow key={item.menaje_id} className="border-border">
+                  <TableCell className="py-2.5 text-[13.5px] font-medium text-foreground">{item.nombre}</TableCell>
+                  <TableCell className="hidden py-2.5 text-[13px] text-muted-foreground sm:table-cell">{item.unidad}</TableCell>
+                  <TableCell className="py-2.5 text-right tabular-nums text-muted-foreground">
+                    {formatNumero(item.cantidad_requerida)}
+                  </TableCell>
+                  <TableCell className={`py-2.5 text-right tabular-nums ${insuficiente ? "font-medium text-destructive" : "text-muted-foreground"}`}>
+                    {formatNumero(item.disponible)}
+                  </TableCell>
+                  <TableCell className="py-2 text-right">
+                    {esBorrador ? (
+                      <Input
+                        type="number"
+                        min={0}
+                        step={1}
+                        className="ml-auto h-8 w-20 text-right tabular-nums"
+                        value={item.cantidad_reservar}
+                        onChange={(e) => handleItemUpdate(item.menaje_id, "cantidad_reservar", Number(e.target.value))}
+                      />
+                    ) : (
+                      <span className="tabular-nums text-foreground">{formatNumero(item.cantidad_reservar)}</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="hidden py-2.5 text-right tabular-nums text-muted-foreground md:table-cell">
+                    {formatCOP(item.precio_alquiler)}
+                  </TableCell>
+                  <TableCell className="py-2.5 text-right font-medium tabular-nums text-foreground">
+                    {formatCOP(subtotal)}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       )}
 
       {/* Total */}
       {items.length > 0 && (
-        <div className="flex justify-end">
-          <div className="rounded-md border border-border p-4 text-right">
-            <p className="kicker text-muted-foreground mb-1">Total estimado alquiler</p>
-            <p className="text-xl font-semibold text-primary tabular-nums">${totalCalculado.toLocaleString("es-CO")}</p>
-          </div>
+        <div className="flex items-baseline justify-between border-t border-border pt-4">
+          <span className="text-[13px] font-medium text-foreground">Total estimado alquiler</span>
+          <span className="text-[17px] font-semibold tabular-nums text-foreground">{formatCOP(totalCalculado)}</span>
         </div>
       )}
 
       {/* Read-only status indicators for non-borrador states */}
       {reserva.estado === "confirmado" && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/40 border border-border rounded-md px-3 py-2">
+        <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
           <CheckCircle className="h-4 w-4 text-primary" strokeWidth={1.75} /> Orden confirmada — pendiente despacho desde Bodega
-        </div>
+        </p>
       )}
       {reserva.estado === "devuelto" && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/40 border border-border rounded-md px-3 py-2">
+        <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
           <Package className="h-4 w-4 text-primary" strokeWidth={1.75} /> Menaje devuelto
-        </div>
+        </p>
       )}
-    </div>
+    </section>
   );
 }

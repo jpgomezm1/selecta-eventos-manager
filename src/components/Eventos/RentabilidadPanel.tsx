@@ -20,7 +20,6 @@ import {
 } from "@/lib/rentabilidadEvento";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -38,17 +37,18 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { formatCOP } from "@/lib/formato";
 
 type Props = { eventoId: string };
 
-const fmt = (n: number) => `$ ${Math.round(n).toLocaleString("es-CO")}`;
+const fmt = (n: number) => formatCOP(n);
 
 const SEMAFORO_STYLE = {
-  verde: "border-primary/30 bg-primary/10 text-primary",
-  amarillo: "border-warning/40 bg-warning/10 text-warning",
-  rojo: "border-destructive/30 bg-destructive/10 text-destructive",
-  parcial: "border-warning/40 bg-warning/10 text-warning",
-  "sin-datos": "border-border bg-muted/40 text-muted-foreground",
+  verde: "text-primary",
+  amarillo: "text-warning",
+  rojo: "text-destructive",
+  parcial: "text-warning",
+  "sin-datos": "text-muted-foreground",
 } as const;
 
 const SEMAFORO_TEXTO = {
@@ -146,10 +146,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center gap-3 py-10">
-        <div className="h-8 w-8 animate-pulse rounded-full bg-muted/70" />
-        <p className="text-sm italic text-muted-foreground">Calculando rentabilidad…</p>
-      </div>
+      <p className="py-8 text-center text-[13px] text-muted-foreground">Calculando rentabilidad…</p>
     );
   }
 
@@ -157,7 +154,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
   // en vez de dejar el panel girando: el resto del tab Financiero sí funciona.
   if (error || !rent || !data) {
     return (
-      <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 p-4 text-sm">
+      <div className="flex items-start gap-2 text-[13px]">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
         <div>
           <span className="font-medium">No se pudo calcular la rentabilidad.</span>{" "}
@@ -188,33 +185,33 @@ export default function RentabilidadPanel({ eventoId }: Props) {
   return (
     <div className="space-y-8">
       {/* Resultado */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-lg border border-border p-4">
-          <div className="kicker mb-2">Ingreso cotizado</div>
-          <div className="font-serif text-[28px] leading-none tabular-nums">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3">
+        <div>
+          <div className="text-[12px] text-muted-foreground">Ingreso cotizado</div>
+          <div className="mt-1 text-[20px] font-semibold leading-none tabular-nums text-foreground md:text-[22px]">
             {fmt(rent.ingresos.total)}
           </div>
         </div>
-        <div className="rounded-lg border border-border p-4">
-          <div className="kicker mb-2">Costo total</div>
-          <div className="font-serif text-[28px] leading-none tabular-nums">
+        <div>
+          <div className="text-[12px] text-muted-foreground">Costo total</div>
+          <div className="mt-1 text-[20px] font-semibold leading-none tabular-nums text-foreground md:text-[22px]">
             {fmt(rent.costos.total)}
           </div>
         </div>
-        <div className={cn("rounded-lg border p-4", SEMAFORO_STYLE[rent.semaforo])}>
-          <div className="kicker mb-2">Margen bruto</div>
-          <div className="font-serif text-[28px] leading-none tabular-nums">
+        <div className="col-span-2 md:col-span-1">
+          <div className="text-[12px] text-muted-foreground">Margen bruto</div>
+          <div className={cn("mt-1 text-[20px] font-semibold leading-none tabular-nums md:text-[22px]", SEMAFORO_STYLE[rent.semaforo])}>
             {rent.margen === null ? "—" : `${rent.margen.toFixed(1)}%`}
           </div>
-          <div className="mt-2 text-[11.5px] leading-snug">{SEMAFORO_TEXTO[rent.semaforo]}</div>
+          <div className="mt-1.5 text-[12px] leading-snug text-muted-foreground">{SEMAFORO_TEXTO[rent.semaforo]}</div>
         </div>
       </div>
 
       <div className="flex items-baseline justify-between border-y border-border py-3">
-        <span className="kicker">Utilidad bruta</span>
+        <span className="text-[13px] font-medium text-foreground">Utilidad bruta</span>
         <span
           className={cn(
-            "font-serif text-[22px] tabular-nums",
+            "text-[17px] font-semibold tabular-nums",
             rent.utilidad >= 0 ? "text-foreground" : "text-destructive"
           )}
         >
@@ -223,7 +220,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       </div>
 
       {rent.costoAlimentosIncompleto && (
-        <div className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
+        <div className="flex items-start gap-2 text-[13px]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
           <div>
             <span className="font-medium">El margen no es confiable todavía.</span>{" "}
@@ -236,7 +233,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       )}
 
       {rent.costosFaltantes.length > 0 && (
-        <div className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
+        <div className="flex items-start gap-2 text-[13px]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
           <div>
             <span className="font-medium">Faltan costos por cargar:</span>
@@ -250,7 +247,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       )}
 
       {rent.ingresoSinCotizacion && (
-        <div className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
+        <div className="flex items-start gap-2 text-[13px]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
           <div>
             <span className="font-medium">El ingreso es una estimación.</span>{" "}
@@ -265,8 +262,8 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       {/* Desglose */}
       <div className="grid gap-8 md:grid-cols-2">
         <div>
-          <h3 className="kicker mb-3">Ingresos</h3>
-          <dl className="space-y-2 text-sm">
+          <h3 className="mb-2 text-[13px] font-medium text-muted-foreground">Ingresos</h3>
+          <dl className="space-y-2 text-[13px]">
             {[
               ["Menú y platos", rent.ingresos.platos],
               ["Personal", rent.ingresos.personal],
@@ -348,8 +345,8 @@ export default function RentabilidadPanel({ eventoId }: Props) {
         </div>
 
         <div>
-          <h3 className="kicker mb-3">Costos</h3>
-          <dl className="space-y-2 text-sm">
+          <h3 className="mb-2 text-[13px] font-medium text-muted-foreground">Costos</h3>
+          <dl className="space-y-2 text-[13px]">
             <div className="flex justify-between border-b border-border pb-2">
               <dt className="text-muted-foreground">
                 Alimentos{" "}
@@ -421,55 +418,60 @@ export default function RentabilidadPanel({ eventoId }: Props) {
 
       {/* Costos manuales */}
       <div>
-        <div className="mb-3 flex items-center gap-2">
-          <h3 className="kicker">Costos del evento</h3>
-          <span className="text-xs text-muted-foreground">
+        <div className="mb-2 flex flex-wrap items-baseline gap-x-2">
+          <h3 className="text-[14px] font-semibold text-foreground">Costos del evento</h3>
+          <span className="text-[12.5px] text-muted-foreground">
             <Info className="mr-1 inline h-3 w-3" />
             alimentos y personal se calculan solos — acá va lo demás
           </span>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Categoría</TableHead>
-                <TableHead>Detalle</TableHead>
-                <TableHead>Proveedor</TableHead>
-                <TableHead className="text-right">Monto</TableHead>
-                <TableHead>Pago</TableHead>
-                <TableHead className="w-10" />
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Categoría</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Detalle</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Proveedor</TableHead>
+                <TableHead className="h-9 text-right text-[12px] font-medium text-muted-foreground">Monto</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Pago</TableHead>
+                <TableHead className="h-9 w-10" />
               </TableRow>
             </TableHeader>
             <TableBody>
               {data.costosManuales.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell className="font-medium">{c.categoria}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                <TableRow key={c.id} className="border-border">
+                  <TableCell className="py-2 text-[13px] font-medium text-foreground">{c.categoria}</TableCell>
+                  <TableCell className="py-2 text-[13px] text-muted-foreground">
                     {c.descripcion ?? "—"}
                   </TableCell>
-                  <TableCell className="text-sm">{c.proveedor ?? "—"}</TableCell>
-                  <TableCell className="text-right tabular-nums">{fmt(c.monto)}</TableCell>
-                  <TableCell>
-                    <Badge variant={c.estado_pago === "pagado" ? "secondary" : "outline"}>
+                  <TableCell className="py-2 text-[13px]">{c.proveedor ?? "—"}</TableCell>
+                  <TableCell className="py-2 text-right tabular-nums">{fmt(c.monto)}</TableCell>
+                  <TableCell className="py-2">
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[12.5px] text-muted-foreground">
+                      <span
+                        className={cn("h-1.5 w-1.5 rounded-full", c.estado_pago === "pagado" ? "bg-primary" : "bg-muted-foreground/50")}
+                        aria-hidden
+                      />
                       {ESTADOS_PAGO.find((e) => e.value === c.estado_pago)?.label ?? c.estado_pago}
-                    </Badge>
+                    </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="py-1">
                     <Button aria-label="Eliminar"
                       variant="ghost"
                       size="icon"
+                      className="text-muted-foreground hover:text-destructive"
                       onClick={() => borrarMut.mutate(c.id)}
                       disabled={borrarMut.isPending}
                     >
-                      <Trash2 className="h-4 w-4 text-destructive" />
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </TableCell>
                 </TableRow>
               ))}
 
               {/* Fila de captura */}
-              <TableRow className="bg-muted/30">
+              <TableRow className="border-border hover:bg-transparent">
                 <TableCell>
                   <Select
                     value={nuevo.categoria}

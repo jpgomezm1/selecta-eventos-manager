@@ -2,16 +2,14 @@ import { Link } from "react-router-dom";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, Camera, Loader2, Receipt, X } from "lucide-react";
+import { AlertTriangle, Camera, Loader2, MoreHorizontal, Receipt, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PanelHeader } from "@/components/Layout/PageHeader";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   CAUSA_COMPRA,
   CAUSA_INCIDENTE,
@@ -147,26 +145,38 @@ export default function NovedadesPanel({ eventoId, encargadoId }: { eventoId: st
   const listaI = incidentes.data ?? [];
 
   return (
-    <div className="space-y-5">
-      <PanelHeader
-        kicker="Durante el evento"
-        title="Compras e incidentes"
-        description="Lo que hubo que comprar sobre la marcha y lo que salió mal, con foto. Al terminar, el acta de cierre."
-        actions={
-          puede && !form ? (
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" asChild><Link to={`/acta/${eventoId}`}>Acta de cierre</Link></Button>
-              <Button size="sm" variant="outline" onClick={() => setForm("compra")}><Receipt className="mr-2 h-4 w-4" />Compra</Button>
-              <Button size="sm" variant="outline" onClick={() => setForm("incidente")}><AlertTriangle className="mr-2 h-4 w-4" />Incidente</Button>
-            </div>
-          ) : undefined
-        }
-      />
+    <section className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-[15px] font-semibold text-foreground">Compras e incidentes</h2>
+          <p className="text-[13px] text-muted-foreground">
+            Lo que hubo que comprar sobre la marcha y lo que salió mal, con foto. Al terminar, el acta de cierre.
+          </p>
+        </div>
+        {puede && !form && (
+          <div className="flex shrink-0 items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => setForm("compra")}><Receipt className="mr-1.5 h-4 w-4" />Compra</Button>
+            <Button size="sm" variant="outline" onClick={() => setForm("incidente")}><AlertTriangle className="mr-1.5 h-4 w-4" />Incidente</Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-9 w-9 p-0" aria-label="Más acciones">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link to={`/acta/${eventoId}`}>Acta de cierre</Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
+      </div>
 
       {form === "compra" && (
-        <Card className="space-y-3 border-primary/40 bg-primary/5 p-4">
+        <div className="space-y-3 rounded-lg border border-border p-4">
           <div className="flex items-center justify-between">
-            <span className="kicker text-primary">Compra de emergencia</span>
+            <span className="text-[14px] font-semibold text-foreground">Compra de emergencia</span>
             <Button variant="ghost" size="icon" aria-label="Cerrar" onClick={cerrar}><X className="h-4 w-4" /></Button>
           </div>
           <div className="space-y-1">
@@ -207,13 +217,13 @@ export default function NovedadesPanel({ eventoId, encargadoId }: { eventoId: st
               Registrar {monto ? formatCOP(Number(monto)) : ""}
             </Button>
           </div>
-        </Card>
+        </div>
       )}
 
       {form === "incidente" && (
-        <Card className="space-y-3 border-primary/40 bg-primary/5 p-4">
+        <div className="space-y-3 rounded-lg border border-border p-4">
           <div className="flex items-center justify-between">
-            <span className="kicker text-primary">Incidente</span>
+            <span className="text-[14px] font-semibold text-foreground">Incidente</span>
             <Button variant="ghost" size="icon" aria-label="Cerrar" onClick={cerrar}><X className="h-4 w-4" /></Button>
           </div>
           <div className="space-y-1">
@@ -253,60 +263,77 @@ export default function NovedadesPanel({ eventoId, encargadoId }: { eventoId: st
               Registrar incidente
             </Button>
           </div>
-        </Card>
+        </div>
       )}
 
       {listaC.length === 0 && listaI.length === 0 && !form && (
-        <p className="py-4 text-center text-sm text-muted-foreground">Sin compras de emergencia ni incidentes.</p>
+        <p className="py-4 text-[13px] text-muted-foreground">Sin compras de emergencia ni incidentes.</p>
       )}
 
       {listaC.length > 0 && (
-        <Card className="divide-y divide-border">
-          <p className="kicker px-4 py-2 text-muted-foreground">Compras de emergencia</p>
-          {listaC.map((c) => (
-            <div key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{c.descripcion}</p>
-                <p className="text-xs text-muted-foreground">
-                  {CAUSA_COMPRA[c.causa].replace(" (se le cobra)", "")} · pagó {c.pagado_por}
-                  {c.proveedor ? ` · ${c.proveedor}` : ""}
-                </p>
+        <div className="space-y-1">
+          <h3 className="text-[13px] font-medium text-muted-foreground">Compras de emergencia</h3>
+          <div className="divide-y divide-border border-y border-border">
+            {listaC.map((c) => (
+              <div key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-[13px]">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[14px] font-medium text-foreground">{c.descripcion}</p>
+                  <p className="text-[12px] text-muted-foreground">
+                    {CAUSA_COMPRA[c.causa].replace(" (se le cobra)", "")} · pagó {c.pagado_por}
+                    {c.proveedor ? ` · ${c.proveedor}` : ""}
+                  </p>
+                </div>
+                {c.foto_path && <Button variant="link" size="sm" className="h-auto p-0 text-[13px]" onClick={() => abrirFoto(c.foto_path!)}>Ver factura</Button>}
+                <span className="font-medium tabular-nums text-foreground">{formatCOP(c.monto)}</span>
+                {c.reembolso_estado === "pendiente" && (
+                  esFinanzas ? (
+                    <Button size="sm" variant="outline" disabled={reembolsar.isPending} onClick={() => reembolsar.mutate(c.id)}>Marcar reembolsado</Button>
+                  ) : (
+                    <span className="text-[12.5px] text-warning">Reembolso pendiente</span>
+                  )
+                )}
+                {c.reembolso_estado === "pagado" && <span className="text-[12.5px] text-muted-foreground">Reembolsado</span>}
               </div>
-              {c.foto_path && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => abrirFoto(c.foto_path!)}>Ver factura</Button>}
-              <span className="font-semibold tabular-nums">{formatCOP(c.monto)}</span>
-              {c.reembolso_estado === "pendiente" && (
-                esFinanzas ? (
-                  <Button size="sm" variant="outline" disabled={reembolsar.isPending} onClick={() => reembolsar.mutate(c.id)}>Marcar reembolsado</Button>
-                ) : (
-                  <Badge variant="outline" className="border-warning/40 font-normal">Reembolso pendiente</Badge>
-                )
-              )}
-              {c.reembolso_estado === "pagado" && <Badge variant="outline" className="font-normal">Reembolsado</Badge>}
-            </div>
-          ))}
-        </Card>
+            ))}
+          </div>
+        </div>
       )}
 
       {listaI.length > 0 && (
-        <Card className="divide-y divide-border">
-          <p className="kicker px-4 py-2 text-muted-foreground">Incidentes</p>
-          {listaI.map((i) => (
-            <div key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{i.descripcion}</p>
-                <p className="text-xs text-muted-foreground">
-                  {CAUSA_INCIDENTE[i.causa]}{i.responsable ? ` · responsable: ${i.responsable}` : ""} ·{" "}
-                  {new Date(i.created_at).toLocaleString("es-CO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
-                </p>
+        <div className="space-y-1">
+          <h3 className="text-[13px] font-medium text-muted-foreground">Incidentes</h3>
+          <div className="divide-y divide-border border-y border-border">
+            {listaI.map((i) => (
+              <div key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-[13px]">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[14px] font-medium text-foreground">{i.descripcion}</p>
+                  <p className="text-[12px] text-muted-foreground">
+                    {CAUSA_INCIDENTE[i.causa]}{i.responsable ? ` · responsable: ${i.responsable}` : ""} ·{" "}
+                    {new Date(i.created_at).toLocaleString("es-CO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                  </p>
+                </div>
+                {i.foto_path && <Button variant="link" size="sm" className="h-auto p-0 text-[13px]" onClick={() => abrirFoto(i.foto_path!)}>Ver foto</Button>}
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1.5 text-[12.5px] capitalize text-muted-foreground",
+                    i.gravedad === "alta" && "text-destructive",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full bg-muted-foreground/50",
+                      i.gravedad === "media" && "bg-warning",
+                      i.gravedad === "alta" && "bg-destructive",
+                    )}
+                    aria-hidden
+                  />
+                  {i.gravedad}
+                </span>
               </div>
-              {i.foto_path && <Button variant="link" size="sm" className="h-auto p-0" onClick={() => abrirFoto(i.foto_path!)}>Ver foto</Button>}
-              <Badge variant="outline" className={cn("font-normal capitalize", i.gravedad === "alta" && "border-destructive/40 text-destructive")}>
-                {i.gravedad}
-              </Badge>
-            </div>
-          ))}
-        </Card>
+            ))}
+          </div>
+        </div>
       )}
-    </div>
+    </section>
   );
 }
