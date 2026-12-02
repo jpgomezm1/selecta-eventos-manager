@@ -1,5 +1,6 @@
 import {
   CalendarRange,
+  Navigation,
   Users,
   Store,
   Receipt,
@@ -60,6 +61,7 @@ export const navSections: NavSection[] = [
       { title: "Clientes", url: "/clientes", icon: UserCircle, match: /^\/clientes/, roles: ACCESO.clientes },
       { title: "Transporte", url: "/transporte", icon: Truck, match: /^\/transporte/, roles: ACCESO.transporte },
       { title: "Logística de la semana", url: "/logistica", icon: CalendarRange, match: /^\/logistica/, roles: ACCESO.logistica },
+      { title: "Mi ruta del día", url: "/mi-ruta", icon: Navigation, match: /^\/mi-ruta/, roles: ACCESO.miRuta },
     ],
   },
   {
