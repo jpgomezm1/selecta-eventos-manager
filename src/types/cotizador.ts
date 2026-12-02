@@ -131,6 +131,11 @@ export interface IngredienteCatalogo {
     notas: string | null;
     activo: boolean;
     created_at?: string | null;
+    /** Ubicación de Google guardada en el catálogo (si la tiene). */
+    lat?: number | null;
+    lng?: number | null;
+    place_id?: string | null;
+    direccion_normalizada?: string | null;
   }
 
   export type EstadoCotizacion = "Pendiente por Aprobación" | "Enviada" | "Cotización Aprobada" | "Rechazada";

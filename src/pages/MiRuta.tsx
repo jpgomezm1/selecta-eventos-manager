@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { EstadoError } from "@/components/EstadoError";
 import { EsqueletoTarjetas } from "@/components/movil/Estados";
 import { VistaRuta } from "@/components/MiRuta/VistaRuta";
+import { MapaMiRuta } from "@/components/MiRuta/MapaMiRuta";
 import { DetalleParada, type AvanceParada } from "@/components/MiRuta/DetalleParada";
 import { useCan } from "@/hooks/useCan";
 import { mensajeError } from "@/lib/errores";
@@ -121,6 +122,7 @@ export default function MiRutaPage() {
           {!esHoy && <Button size="sm" variant="ghost" onClick={() => ir({ fecha: null })}>Hoy</Button>}
         </div>
       </header>
+      {data.length > 0 && <MapaMiRuta rutas={data} />}
       <VistaRuta rutas={data} fecha={fecha} esLogistica={esLogistica} onAbrir={(id) => ir({ parada: id })} />
     </div>
   );

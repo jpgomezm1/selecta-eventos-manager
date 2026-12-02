@@ -1,6 +1,6 @@
 import { rpc } from "./rpc";
 import { supabase } from "./client";
-import { rutaGoogle } from "./apiMapas";
+import { recordarTrazado, rutaGoogle } from "./apiMapas";
 import { clavePar, planearPiernas, totalizar } from "@/lib/rutas";
 import { decodificarPolilinea, detectarPeajes, type Peaje, type PeajeDetectado } from "@/lib/peajes";
 import { firmaTransporte, type EntradasTransporte } from "@/lib/transporteCotizacion";
@@ -41,6 +41,11 @@ export interface Tramo {
   peajes_detalle: { peajes: PeajeTramo[]; avisos: string[] } | null;
   /** F2.4.6 · costo y tarifa con la fórmula del Excel de tarifas. */
   margen_pct: number | null;
+  /** F2.4.4 · trazados de Google de las piernas con carga (para el mapa). */
+  polilineas?: string[] | null;
+  /** Ubicación del lugar del evento (el destino de cada tramo). */
+  destino_lat?: number | null;
+  destino_lng?: number | null;
   recargo_mo: boolean | null;
   costo_detalle: {
     combustible: number;
@@ -155,6 +160,7 @@ export async function rutearRecorrido(p: {
       if (detectados.some((x) => x.restringido)) restringida = true;
     }
     rutas.set(k, { ...r, peajes: detectados });
+    recordarTrazado(pierna.desde, pierna.hasta, r.polilinea);
     if (r.peajes && pierna.cargado) googlePeajes.push(r.peajes);
   }
   const t = totalizar(piernas, rutas);
@@ -181,6 +187,25 @@ export async function rutearRecorrido(p: {
     avisos,
     googlePeajes,
   };
+}
+
+/** Bodega/cocina y lugar de cada tramo, para el mapa del evento (vacío para roles sin acceso al ruteo). */
+export async function puntosMapaEvento(eventoId: string): Promise<Map<string, { deposito: { lat: number; lng: number } | null; lugar: { lat: number; lng: number } | null }>> {
+  let datos: DatosRuteo[] = [];
+  try {
+    datos = (await rpc<DatosRuteo[]>("fn_datos_ruteo", { p_evento_id: eventoId })) ?? [];
+  } catch {
+    datos = [];
+  }
+  return new Map(
+    datos.map((d) => [
+      d.tramo_id,
+      {
+        deposito: d.deposito_lat != null && d.deposito_lng != null ? { lat: d.deposito_lat, lng: d.deposito_lng } : null,
+        lugar: d.lugar_lat != null && d.lugar_lng != null ? { lat: d.lugar_lat, lng: d.lugar_lng } : null,
+      },
+    ])
+  );
 }
 
 export async function calcularRutasEvento(eventoId: string, opciones: { forzar?: boolean } = {}) {

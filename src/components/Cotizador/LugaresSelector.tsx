@@ -1,4 +1,5 @@
 import { BuscarLugarGoogle } from "./BuscarLugarGoogle";
+import { MiniMapaLugar } from "./MiniMapaLugar";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
@@ -62,6 +63,11 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
             capacidad_estimada: lugar.capacidad_estimada,
             precio_referencia: lugar.precio_referencia || 0,
             notas: lugar.notas,
+            // La ubicación es la del lugar del catálogo; nunca se queda la del lugar anterior.
+            lat: lugar.lat ?? null,
+            lng: lugar.lng ?? null,
+            place_id: lugar.place_id ?? null,
+            direccion_normalizada: lugar.direccion_normalizada ?? null,
           }
         : l
     );
@@ -269,6 +275,7 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
                     Con ubicación: {lugar.direccion_normalizada ?? `${lugar.lat.toFixed(4)}, ${lugar.lng?.toFixed(4)}`}
                   </p>
                 )}
+                {lugar.lat != null && lugar.lng != null && <MiniMapaLugar lat={lugar.lat} lng={lugar.lng} nombre={lugar.nombre} />}
 
                 {/* Input manual para nombre (siempre visible para editar o escribir custom) */}
                 <Input

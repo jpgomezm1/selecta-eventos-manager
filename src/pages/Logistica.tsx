@@ -7,8 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader, KPI } from "@/components/Layout/PageHeader";
 import { MapaRutas } from "@/components/Logistica/MapaRutas";
-import { MapaRutasGoogle } from "@/components/Logistica/MapaRutasGoogle";
-import { LLAVE_MAPA_NAVEGADOR } from "@/lib/mapaNavegador";
 import { LineaTiempo } from "@/components/Logistica/LineaTiempo";
 import { ApoyoContratacion } from "@/components/Logistica/ApoyoContratacion";
 import { TiemposReales } from "@/components/Logistica/TiemposReales";
@@ -272,8 +270,8 @@ export default function LogisticaPage() {
                 ))}
               </ul>
             )}
-            {/* Google Maps cuando hay llave del navegador; si no, el mapa abierto de respaldo. */}
-            {LLAVE_MAPA_NAVEGADOR ? <MapaRutasGoogle dia={dia} /> : <MapaRutas dia={dia} />}
+            {/* Mapa abierto (CARTO/OpenStreetMap) con el trazado por calles que da el servidor. */}
+            <MapaRutas dia={dia} />
             <LineaTiempo dia={dia} />
             <div className="grid gap-3 md:grid-cols-2">
               {dia.rutas.map((r) => (

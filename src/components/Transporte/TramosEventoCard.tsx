@@ -12,6 +12,7 @@ import { hasAnyRole } from "@/types/roles";
 import { formatCOP, formatNumero } from "@/lib/formato";
 import { mensajeError } from "@/lib/errores";
 import { aInputLocal, deInputLocal, formatVentana } from "@/lib/tramos";
+import { MapaTramosEvento } from "./MapaTramosEvento";
 import { TIPO_TRAMO, ajustarVentanaTramo, calcularRutasEvento, generarTramos, tramosEvento, type Tramo } from "@/integrations/supabase/apiTramos";
 
 const ESTADO: Record<Tramo["estado"], string> = {
@@ -109,6 +110,7 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
           {sinCosto > 0 && <span className="text-warning">{sinCosto} {sinCosto === 1 ? "tramo" : "tramos"} sin costo (falta la ruta)</span>}
         </div>
       )}
+      {activos.length > 0 && <MapaTramosEvento eventoId={eventoId} tramos={tramos} calculando={rutear.isPending || generar.isPending} />}
       {isLoading || (generar.isPending && tramos.length === 0) ? null : activos.length === 0 ? (
         <p className="text-sm text-muted-foreground">Este evento no lleva nada de bodega ni comida: no hay tramos.</p>
       ) : (
