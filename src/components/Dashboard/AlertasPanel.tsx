@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { parseLocalDate } from "@/lib/dateLocal";
-import { PanelHeader } from "@/components/Layout/PageHeader";
+import type React from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -208,13 +208,23 @@ export function AlertasPanel() {
     informacion: alertas.filter((a) => a.tipo === "informacion"),
   };
 
+  const encabezado = (detalle: string, accion?: React.ReactNode) => (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="text-[16px] font-medium tracking-tight text-foreground">Alertas</h2>
+        <p className="mt-0.5 text-[12.5px] text-muted-foreground">{detalle}</p>
+      </div>
+      {accion}
+    </div>
+  );
+
   if (loading) {
     return (
-      <div className="p-6">
-        <PanelHeader kicker="Alertas" title="Pendientes" description="Cargando…" />
-        <div className="mt-6 space-y-2">
+      <div>
+        {encabezado("Cargando…")}
+        <div className="mt-5 space-y-2">
           {[1, 2].map((i) => (
-            <div key={i} className="h-14 animate-pulse rounded-md bg-muted/70" />
+            <div key={i} className="h-10 animate-pulse rounded-md bg-muted/70" />
           ))}
         </div>
       </div>
@@ -222,47 +232,39 @@ export function AlertasPanel() {
   }
 
   return (
-    <div className="p-6">
-      <PanelHeader
-        kicker="Alertas"
-        title="Pendientes"
-        description={
-          errorCarga ? "No se pudieron revisar" : alertas.length === 0 ? "Todo en orden" : `${alertas.length} requieren atención`
-        }
-        actions={
-          alertas.length > 0 ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={marcarTodas}
-              className="h-8 gap-1.5 px-2.5 text-[12px] text-muted-foreground hover:text-foreground"
-            >
-              <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
-              Marcar todas
-            </Button>
-          ) : undefined
-        }
-      />
+    <div>
+      {encabezado(
+        errorCarga ? "No se pudieron revisar" : alertas.length === 0 ? "Todo en orden" : `${alertas.length} requieren atención`,
+        alertas.length > 0 ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={marcarTodas}
+            className="h-8 shrink-0 gap-1.5 px-2.5 text-[12px] text-muted-foreground hover:text-foreground"
+          >
+            <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Marcar todas
+          </Button>
+        ) : undefined
+      )}
 
-      <div className="mt-6">
+      <div className="mt-4">
         {errorCarga ? (
           <EstadoError error={errorCarga} onRetry={() => { setLoading(true); generarAlertas(); }} titulo="No se pudieron revisar las alertas" />
         ) : alertas.length === 0 ? (
           <EmptyState />
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-5">
             {SEV_ORDER.map((sev) => {
               const items = grupos[sev];
               if (items.length === 0) return null;
               return (
-                <section key={sev} className="space-y-2">
-                  <div className="flex items-baseline justify-between">
-                    <span className="kicker">{SEV_LABEL[sev]}</span>
-                    <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
-                      {items.length}
-                    </span>
+                <section key={sev}>
+                  <div className="flex items-baseline justify-between border-b border-border pb-1.5 text-[12px] text-muted-foreground">
+                    <span>{SEV_LABEL[sev]}</span>
+                    <span className="tabular-nums">{items.length}</span>
                   </div>
-                  <ul className="divide-y divide-border overflow-hidden rounded-md border border-border bg-card">
+                  <ul>
                     {items.map((alerta) => (
                       <AlertaRow
                         key={alerta.id}
@@ -291,12 +293,12 @@ function AlertaRow({ alerta, onDismiss }: { alerta: Alerta; onDismiss: () => voi
       : "text-muted-foreground";
 
   return (
-    <li className="group flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/40">
+    <li className="group flex items-start gap-3 border-b border-border px-1 py-2.5 transition-colors hover:bg-muted/40">
       <Icon className={cn("mt-0.5 h-[15px] w-[15px] shrink-0", iconClass)} strokeWidth={1.75} />
       <p className="flex-1 text-[13px] leading-relaxed text-foreground">{alerta.mensaje}</p>
       <button
         onClick={onDismiss}
-        className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100"
+        className="rounded p-1 text-muted-foreground transition-opacity hover:bg-accent hover:text-foreground focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
         aria-label="Descartar"
       >
         <X className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -307,12 +309,9 @@ function AlertaRow({ alerta, onDismiss }: { alerta: Alerta; onDismiss: () => voi
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-center py-6 text-center">
-      <ShieldCheck className="mb-3 h-8 w-8 text-primary" strokeWidth={1.5} />
-      <p className="font-serif text-[17px] tracking-tight text-foreground">Todo en orden</p>
-      <p className="mt-1 max-w-[22ch] text-[12px] text-muted-foreground">
-        Sin alertas pendientes en este momento.
-      </p>
+    <div className="flex items-center gap-2 border-y border-border py-4 text-[13px] text-muted-foreground">
+      <ShieldCheck className="h-4 w-4 text-primary" strokeWidth={1.75} />
+      Sin alertas pendientes en este momento.
     </div>
   );
 }
