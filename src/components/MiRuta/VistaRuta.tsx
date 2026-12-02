@@ -30,18 +30,21 @@ export function VistaRuta({ rutas, fecha, esLogistica, onAbrir }: {
   const pendientes = todas.length - hechas;
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 rounded-2xl bg-muted p-1">
+    <div className="space-y-5">
+      <div className="flex border-b border-border" role="group" aria-label="Ver paradas">
         {([["pendientes", "Por hacer", pendientes], ["hechas", "Hechas", hechas]] as const).map(([k, t, n]) => (
           <button
             key={k}
             type="button"
             onClick={() => setVer(k)}
             aria-pressed={ver === k}
-            className={cn("flex flex-col items-center rounded-xl py-2 text-sm font-medium", ver === k ? "bg-card shadow-sm" : "text-muted-foreground")}
+            className={cn(
+              "-mb-px flex min-h-[44px] flex-1 items-center justify-center gap-1.5 border-b-2 px-3 text-[13px] font-medium sm:flex-none",
+              ver === k ? "border-primary text-foreground" : "border-transparent text-muted-foreground"
+            )}
           >
             {t}
-            <span className={cn("mt-0.5 min-w-6 rounded-full px-2 text-xs", ver === k && n > 0 ? "bg-primary text-primary-foreground" : "bg-background/60")}>{n}</span>
+            <span className="text-[12px] tabular-nums text-muted-foreground">{n}</span>
           </button>
         ))}
       </div>
@@ -50,16 +53,16 @@ export function VistaRuta({ rutas, fecha, esLogistica, onAbrir }: {
         const actual = paradaActual(ruta.paradas);
         const lista = ruta.paradas.filter((p) => (ver === "hechas") === (p.estado === "hecha" || p.estado === "omitida"));
         return (
-          <section key={ruta.id} className="space-y-3">
-            <p className="flex flex-wrap items-center gap-x-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              <Truck className="h-4 w-4" />{ruta.vehiculo}{ruta.placa ? ` · ${ruta.placa}` : ""}
-              <span className="normal-case tracking-normal">· sale {hora(ruta.salida)} · {formatNumero(ruta.km)} km · {ruta.estado === "terminada" ? "terminada" : ruta.estado === "en_curso" ? "en curso" : "por arrancar"}</span>
+          <section key={ruta.id} className="space-y-2">
+            <p className="flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
+              <span className="flex items-center gap-1.5 text-[15px] font-semibold text-foreground"><Truck className="h-4 w-4 text-muted-foreground" />{ruta.vehiculo}{ruta.placa ? ` · ${ruta.placa}` : ""}</span>
+              <span>· sale {hora(ruta.salida)} · {formatNumero(ruta.km)} km · {ruta.estado === "terminada" ? "terminada" : ruta.estado === "en_curso" ? "en curso" : "por arrancar"}</span>
             </p>
-            {ruta.avisos.length > 0 && ver === "pendientes" && <p className="text-xs text-warning">{ruta.avisos.join(" · ")}</p>}
+            {ruta.avisos.length > 0 && ver === "pendientes" && <p className="text-[12.5px] text-warning">{ruta.avisos.join(" · ")}</p>}
             {lista.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">{ver === "hechas" ? "Todavía no has cerrado paradas." : "¡Terminaste la ruta!"}</p>
             ) : (
-              <div className="grid gap-3 lg:grid-cols-2">
+              <div className="border-t border-border">
                 {lista.map((p) => <TarjetaParada key={p.id} p={p} actual={actual?.id === p.id} onAbrir={() => onAbrir(p.id)} />)}
               </div>
             )}
