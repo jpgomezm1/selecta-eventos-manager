@@ -1,4 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/integrations/supabase/rpc";
+import type { EstadoPedido, ItemTipoPedido, PedidoCliente, TipoPedido } from "@/lib/pedidosCliente";
 import type {
   Cotizacion,
   CotizacionVersion,
@@ -66,6 +68,17 @@ export async function deactivateShareToken(tokenId: string): Promise<void> {
   if (error) throw error;
 }
 
+/** Campos que la RPC pública agrega a la cotización. */
+export interface CotizacionPublicaExtra {
+  tipo_evento?: string | null;
+  plantilla_propuesta?: string | null;
+  vence_at?: string | null;
+  modo_iva?: string | null;
+  iva_pct?: number | null;
+  aceptada_at?: string | null;
+  aceptada_version_id?: string | null;
+}
+
 /** El enlace existe pero pasó su fecha de vencimiento (F0.1.4b). */
 export class PropuestaVencida extends Error {
   constructor() {
@@ -75,7 +88,7 @@ export class PropuestaVencida extends Error {
 }
 
 type RpcItems = {
-  platos: Array<{ plato_id: string; nombre: string; precio_unitario: number | string; cantidad: number }>;
+  platos: Array<{ plato_id: string; nombre: string; categoria?: string | null; precio_unitario: number | string; cantidad: number }>;
   transportes: Array<{ transporte_id: string; lugar: string; tarifa_unitaria: number | string; cantidad: number }>;
   personal: Array<{
     personal_costo_id: string;
@@ -96,7 +109,7 @@ type RpcItems = {
  * lanza PropuestaVencida si venció.
  */
 export async function getCotizacionByShareToken(token: string): Promise<{
-  cotizacion: Cotizacion;
+  cotizacion: Cotizacion & CotizacionPublicaExtra;
   versiones: Array<CotizacionVersion & { items: CotizacionItemsState }>;
   lugares: LugarOption[];
   /** F1.1.10 · condiciones comerciales armadas desde los parámetros */
@@ -138,7 +151,7 @@ export async function getCotizacionByShareToken(token: string): Promise<{
       total_cotizado: n(r.cotizacion.total_cotizado),
       cliente: (r.cotizacion.cliente ?? null) as Cotizacion["cliente"],
       contacto: null,
-    } as unknown as Cotizacion,
+    } as unknown as Cotizacion & CotizacionPublicaExtra,
     versiones,
     lugares: (r.lugares ?? []).map((l) => ({ ...l, precio_referencia: n(l.precio_referencia) })),
     condiciones: r.condiciones ?? [],
@@ -168,4 +181,52 @@ export async function aceptarPropuesta(token: string, versionId: string, nombre:
     pct_anticipo: Number(r.pct_anticipo),
     condiciones: (r.condiciones as string[]) ?? [],
   };
+}
+
+/* ── Pedidos de cambio del cliente (propuesta pública) ───────────────────── */
+
+export interface NuevoPedidoCliente {
+  versionId: string | null;
+  itemTipo: ItemTipoPedido;
+  itemRef: string | null;
+  itemNombre: string | null;
+  tipo: TipoPedido;
+  nota: string;
+  cantidad?: number | null;
+}
+
+const aPedido = (r: Record<string, unknown>): PedidoCliente => ({
+  ...(r as unknown as PedidoCliente),
+  cantidad: r.cantidad != null ? Number(r.cantidad) : null,
+});
+
+/** El cliente pide un cambio desde el enlace (sin sesión). La base valida el token y limita los pedidos. */
+export async function crearPedidoCliente(token: string, p: NuevoPedidoCliente): Promise<void> {
+  await rpc("fn_pedido_cliente_crear", {
+    p_token: token,
+    p_version_id: p.versionId,
+    p_item_tipo: p.itemTipo,
+    p_item_ref: p.itemRef,
+    p_item_nombre: p.itemNombre,
+    p_tipo: p.tipo,
+    p_nota: p.nota,
+    p_cantidad: p.cantidad ?? null,
+  });
+}
+
+/** Los pedidos que el cliente ya mandó (sin sesión, por token). */
+export async function listarPedidosPublicos(token: string): Promise<PedidoCliente[]> {
+  const data = await rpc<Array<Record<string, unknown>>>("fn_pedidos_cliente_publicos", { p_token: token });
+  return (data ?? []).map(aPedido);
+}
+
+/** Vista interna (admin/comercial): pedidos de una cotización, pendientes primero. */
+export async function listarPedidosCliente(cotizacionId: string): Promise<PedidoCliente[]> {
+  const data = await rpc<Array<Record<string, unknown>>>("fn_pedidos_cliente_listar", { p_cotizacion_id: cotizacionId });
+  return (data ?? []).map(aPedido);
+}
+
+/** Vista interna: marcar un pedido aplicado, descartado o devolverlo a pendiente. */
+export async function resolverPedidoCliente(pedidoId: string, estado: EstadoPedido): Promise<void> {
+  await rpc("fn_pedido_cliente_resolver", { p_pedido_id: pedidoId, p_estado: estado });
 }

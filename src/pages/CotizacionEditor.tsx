@@ -1,6 +1,9 @@
 import { formatFecha } from "@/lib/formato";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MODO_IVA_LABEL, type ModoIva } from "@/lib/impuestos";
+import { esPlantilla, PLANTILLA_INFO, PLANTILLAS, plantillaPorTipoEvento, type Plantilla } from "@/lib/propuestaPlantillas";
+import { setPlantillaPropuesta } from "@/integrations/supabase/apiCotizador";
+import { PedidosClientePanel } from "@/components/Cotizador/PedidosClientePanel";
 import { SolicitarPrecioEspecial } from "@/components/Aprobaciones/SolicitarPrecioEspecial";
 import { ACCESO } from "@/types/roles";
 import { useCan } from "@/hooks/useCan";
@@ -347,6 +350,39 @@ export default function CotizacionEditorPage() {
               </SelectContent>
             </Select>
           )}
+          {can(ACCESO.cotizacionesEditar) && (() => {
+            const c = cotizacion as { plantilla_propuesta?: string | null; tipo_evento?: string | null };
+            const automatica = plantillaPorTipoEvento(c.tipo_evento);
+            return (
+              <Select
+                value={esPlantilla(c.plantilla_propuesta) ? c.plantilla_propuesta : "auto"}
+                onValueChange={async (v) => {
+                  try {
+                    await setPlantillaPropuesta(cotizacion.id, v === "auto" ? null : v);
+                    toast({
+                      title: "Plantilla de la propuesta actualizada",
+                      description: v === "auto" ? `Automática: ${PLANTILLA_INFO[automatica].nombre}` : PLANTILLA_INFO[v as Plantilla].nombre,
+                    });
+                    qc.invalidateQueries({ queryKey: ["cotizacion", id] });
+                  } catch (e) {
+                    toast({ title: "No se pudo cambiar la plantilla", description: mensajeError(e), variant: "destructive" });
+                  }
+                }}
+              >
+                <SelectTrigger aria-label="Plantilla de la propuesta" className="h-9 w-auto gap-2 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">Plantilla automática ({PLANTILLA_INFO[automatica].nombre})</SelectItem>
+                  {PLANTILLAS.map((p) => (
+                    <SelectItem key={p} value={p}>
+                      Plantilla {PLANTILLA_INFO[p].nombre} · {PLANTILLA_INFO[p].descripcion}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          })()}
           <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
               <h1
@@ -731,6 +767,14 @@ export default function CotizacionEditorPage() {
                   )}
                 </CardContent>
               </Card>
+            )}
+
+            {/* Pedidos de cambio que mandó el cliente desde el enlace */}
+            {can(ACCESO.cotizacionesEditar) && (
+              <PedidosClientePanel
+                cotizacionId={cotizacion.id}
+                versiones={versiones.map((v) => ({ id: v.id, nombre_opcion: v.nombre_opcion }))}
+              />
             )}
 
             {/* Lugares */}
