@@ -13,13 +13,29 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EstadoError } from "@/components/EstadoError";
-import { ORIGEN_CXP, anularCxp, crearCxp, listarCxp, pagarCxp, subirSoportePago, type CuentaPorPagar } from "@/integrations/supabase/apiCuentasPorPagar";
+import {
+  ORIGEN_CXP,
+  anularCxp,
+  crearCxp,
+  listarCxp,
+  pagarCxp,
+  registrarGasto,
+  subirFacturaGasto,
+  subirSoportePago,
+  sugerenciasGasto,
+  type CuentaPorPagar,
+} from "@/integrations/supabase/apiCuentasPorPagar";
+import { listEmpresasEmisoras } from "@/integrations/supabase/apiCartera";
+import { AgendaPagos } from "@/components/CuentasPorPagar/AgendaPagos";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { urlFacturaCompra } from "@/integrations/supabase/apiCompras";
 import { listProveedores } from "@/integrations/supabase/apiProveedores";
 import { useCan } from "@/hooks/useCan";
 import { mensajeError } from "@/lib/errores";
 import { formatCOP, formatFecha } from "@/lib/formato";
 import { cn } from "@/lib/utils";
+
+const SIN_EMPRESA = "__sin_empresa__";
 
 const hoyISO = () => {
   const d = new Date();
@@ -126,10 +142,25 @@ function NuevaDialog({ onClose }: { onClose: () => void }) {
   const [monto, setMonto] = useState("");
   const [vence, setVence] = useState("");
   const [notas, setNotas] = useState("");
+  const [categoria, setCategoria] = useState("");
+  const [centro, setCentro] = useState("");
+  const [empresa, setEmpresa] = useState(SIN_EMPRESA);
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const esGasto = origen === "gasto";
+  const sugerencias = useQuery({ queryKey: ["sugerencias-gasto"], queryFn: sugerenciasGasto, enabled: esGasto });
+  const empresas = useQuery({ queryKey: ["empresas-emisoras"], queryFn: listEmpresasEmisoras, enabled: esGasto });
+  const valor = Number(monto.replace(/\./g, "").replace(",", ".")) || 0;
   const crear = useMutation({
-    mutationFn: () => crearCxp({ proveedorId: prov, origen, factura, fecha, monto: Number(monto.replace(/\./g, "").replace(",", ".")) || 0, vencimiento: vence || null, notas }),
+    mutationFn: async () =>
+      esGasto
+        ? registrarGasto({
+            proveedorId: prov, categoria, centroCosto: centro, empresaId: empresa === SIN_EMPRESA ? null : empresa, factura, fecha,
+            monto: valor, vencimiento: vence || null, facturaPath: archivo ? await subirFacturaGasto(archivo) : null, notas,
+          })
+        : crearCxp({ proveedorId: prov, origen, factura, fecha, monto: valor, vencimiento: vence || null, notas }),
     onSuccess: () => {
-      toast.success("Cuenta por pagar registrada");
+      toast.success(esGasto ? `Gasto de ${categoria} registrado` : "Cuenta por pagar registrada");
+      qc.invalidateQueries({ queryKey: ["sugerencias-gasto"] });
       qc.invalidateQueries({ queryKey: ["cxp"] });
       onClose();
     },
@@ -141,7 +172,9 @@ function NuevaDialog({ onClose }: { onClose: () => void }) {
         <DialogHeader>
           <DialogTitle className="text-base">Nueva cuenta por pagar</DialogTitle>
         </DialogHeader>
-        <p className="text-xs text-muted-foreground">Para gastos y vehículos de apoyo. Las compras de insumos se registran solas al recibir el pedido.</p>
+        <p className="text-xs text-muted-foreground">
+          Para gastos generales (servicios, internet, arriendo, oficina) y vehículos de apoyo. Las compras de insumos se registran solas al recibir el pedido.
+        </p>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2 space-y-1">
             <Label className="text-xs">Proveedor</Label>
@@ -155,7 +188,7 @@ function NuevaDialog({ onClose }: { onClose: () => void }) {
             <Select value={origen} onValueChange={(v) => setOrigen(v as typeof origen)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="gasto">Gasto</SelectItem>
+                <SelectItem value="gasto">Gasto general</SelectItem>
                 <SelectItem value="vehiculo_apoyo">Vehículo de apoyo</SelectItem>
               </SelectContent>
             </Select>
@@ -176,11 +209,40 @@ function NuevaDialog({ onClose }: { onClose: () => void }) {
             <Label htmlFor="nc-vence" className="text-xs">Vence (vacío: según el crédito del proveedor)</Label>
             <Input id="nc-vence" type="date" value={vence} onChange={(e) => setVence(e.target.value)} />
           </div>
+          {esGasto && (
+            <>
+              <div className="space-y-1">
+                <Label htmlFor="nc-cat" className="text-xs">Categoría</Label>
+                <Input id="nc-cat" list="nc-cats" value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Servicios públicos…" />
+                <datalist id="nc-cats">{(sugerencias.data?.categorias ?? []).map((x) => <option key={x} value={x} />)}</datalist>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="nc-centro" className="text-xs">Centro de costo</Label>
+                <Input id="nc-centro" list="nc-centros" value={centro} onChange={(e) => setCentro(e.target.value)} placeholder="Administración…" />
+                <datalist id="nc-centros">{(sugerencias.data?.centros ?? []).map((x) => <option key={x} value={x} />)}</datalist>
+              </div>
+              <div className="col-span-2 space-y-1">
+                <Label className="text-xs">Empresa que paga</Label>
+                <Select value={empresa} onValueChange={setEmpresa}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={SIN_EMPRESA}>Sin asignar</SelectItem>
+                    {(empresas.data ?? []).map((e) => <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <label className="col-span-2 inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-3 py-2 text-sm hover:bg-muted/40">
+                <FileUp className="h-4 w-4" />
+                {archivo ? archivo.name : "Adjuntar factura: foto, PDF o XML (opcional)"}
+                <input type="file" accept="image/*,application/pdf,.xml,text/xml,application/xml" className="hidden" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
+              </label>
+            </>
+          )}
           <Textarea className="col-span-2" rows={2} placeholder="Notas" value={notas} onChange={(e) => setNotas(e.target.value)} />
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button disabled={!prov || !monto || crear.isPending} onClick={() => crear.mutate()}>Registrar</Button>
+          <Button disabled={!prov || !(valor > 0) || (esGasto && !categoria.trim()) || crear.isPending} onClick={() => crear.mutate()}>Registrar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -216,6 +278,19 @@ export default function CuentasPorPagarPage() {
         <KPI kicker={`Vencidas (${vencidas.length})`} value={formatCOP(suma(vencidas))} tone={vencidas.length ? "destructive" : "neutral"} />
         <KPI kicker={`Vencen en 7 días (${semana.length})`} value={formatCOP(suma(semana))} />
       </div>
+      <Tabs defaultValue="lista">
+        <TabsList>
+          <TabsTrigger value="lista">Lista</TabsTrigger>
+          <TabsTrigger value="agenda">Programación de pagos</TabsTrigger>
+        </TabsList>
+        <TabsContent value="agenda" className="pt-4">
+          {error ? (
+            <EstadoError titulo="No se pudieron cargar las cuentas" error={error} onRetry={() => refetch()} />
+          ) : (
+            <AgendaPagos cuentas={pendientes} hoy={hoyISO()} puedePagar={puedePagar} onPagar={setPagando} />
+          )}
+        </TabsContent>
+        <TabsContent value="lista" className="space-y-4 pt-4">
       <div className="flex items-center gap-2">
         <Switch id="cxp-cerradas" checked={cerradas} onCheckedChange={setCerradas} />
         <Label htmlFor="cxp-cerradas" className="text-sm">Ver también pagadas y anuladas</Label>
@@ -246,7 +321,10 @@ export default function CuentasPorPagarPage() {
                     {c.nit && <span className="block text-xs text-muted-foreground">NIT {c.nit}</span>}
                   </td>
                   <td className="px-4 py-2">
-                    {ORIGEN_CXP[c.origen]}
+                    {c.origen === "gasto" && c.categoria ? `Gasto · ${c.categoria}` : ORIGEN_CXP[c.origen]}
+                    <span className="block text-xs text-muted-foreground">
+                      {[c.centro_costo, c.empresa].filter(Boolean).join(" · ")}
+                    </span>
                     <span className="block text-xs text-muted-foreground">
                       {[c.numero_factura && `Factura ${c.numero_factura}`, c.pedido, c.evento, formatFecha(c.fecha_factura)].filter(Boolean).join(" · ")}
                     </span>
@@ -284,6 +362,8 @@ export default function CuentasPorPagarPage() {
           </table>
         </Card>
       )}
+        </TabsContent>
+      </Tabs>
       {pagando && <PagarDialog c={pagando} onClose={() => setPagando(null)} />}
       {anulando && <AnularDialog c={anulando} onClose={() => setAnulando(null)} />}
       {nueva && <NuevaDialog onClose={() => setNueva(false)} />}
