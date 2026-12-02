@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { diaJornada, matrizEstimada, planear, type ConfigPlan, type Trabajo, type VehiculoPlan } from "./optimizador";
+
+const cocina = { lat: 6.2108, lng: -75.5687 };
+const bodega = { lat: 6.1785, lng: -75.4405 };
+const forest = { lat: 6.1265, lng: -75.4175 };
+const poblado = { lat: 6.2071, lng: -75.5722 };
+
+const cfg: ConfigPlan = { jornadaInicioHora: 5, jornadaMaxHoras: 12, maxMinAlimentos: 120, factorApoyo: 1.5, esperaMin: 30 };
+const camion = (id: string, extra: Partial<VehiculoPlan> = {}): VehiculoPlan => ({
+  id, nombre: id, base: cocina, capacidad_m3: 11.9, capacidad_kg: 3000, costo_km: 456, costo_hora: 35174,
+  dia_pico_placa: null, apto_alimentos: true, ...extra,
+});
+// Sábado 19 de diciembre de 2026, hora de Colombia (UTC−5).
+const h = (hh: number, dia = 19) => Date.parse(`2026-12-${dia}T${String(hh).padStart(2, "0")}:00:00-05:00`);
+const trabajo = (id: string, extra: Partial<Trabajo> = {}): Trabajo => ({
+  id, tramoId: id, evento: id, tipo: "entrega_bodega", origen: bodega, destino: forest, origenNombre: "Bodega", destinoNombre: "Forest",
+  ventanaIni: h(9), ventanaFin: h(12), m3: 10, kg: 1000, minCargue: 20, minDescargue: 20, comida: false, ...extra,
+});
+
+describe("optimizador de rutas (F3.1)", () => {
+  it("la madrugada cuenta como la jornada de la noche anterior", () => {
+    expect(diaJornada(h(1, 20))).toBe("2026-12-19");
+    expect(diaJornada(h(8, 20))).toBe("2026-12-20");
+  });
+
+  it("con ventanas de 9 a 12 un solo camión hace las dos entregas seguidas (más barato)", () => {
+    const [dia] = planear([trabajo("a"), trabajo("b", { destino: poblado, destinoNombre: "El Poblado" })], [camion("C1"), camion("C2")], matrizEstimada, cfg);
+    expect(dia.rutas).toHaveLength(1);
+  });
+
+  it("dos entregas grandes a la misma hora (9 a 10) van en camiones distintos", () => {
+    const [dia] = planear(
+      [trabajo("a", { ventanaFin: h(10) }), trabajo("b", { destino: poblado, destinoNombre: "El Poblado", ventanaFin: h(10) })],
+      [camion("C1"), camion("C2")], matrizEstimada, cfg
+    );
+    expect(dia.sinAsignar).toEqual([]);
+    expect(dia.rutas).toHaveLength(2);
+    for (const r of dia.rutas) {
+      const entrega = r.paradas.find((p) => p.tipo === "entrega_bodega")!;
+      expect(entrega.llegada).toBeLessThanOrEqual(h(12));
+      expect(entrega.llegada).toBeGreaterThanOrEqual(h(9));
+    }
+  });
+
+  it("si llega antes de que abra la ventana, sale más tarde en vez de esperar", () => {
+    const [dia] = planear([trabajo("a", { ventanaIni: h(14), ventanaFin: h(16) })], [camion("C1")], matrizEstimada, cfg);
+    expect(dia.rutas[0].paradas.find((p) => p.tipo === "entrega_bodega")!.llegada).toBe(h(14));
+  });
+
+  it("pico y placa: el camión restringido no sale ese día hábil", () => {
+    // Martes 15 de diciembre.
+    const t = trabajo("a", { ventanaIni: h(9, 15), ventanaFin: h(12, 15) });
+    const [dia] = planear([t], [camion("C1", { dia_pico_placa: 2 }), camion("C2")], matrizEstimada, cfg);
+    expect(dia.rutas.map((r) => r.vehiculo.id)).toEqual(["C2"]);
+  });
+
+  it("la comida solo va en camiones aptos", () => {
+    const comida = trabajo("c", { tipo: "entrega_cocina", origen: cocina, origenNombre: "Cocina", comida: true, m3: 1, kg: 100 });
+    const [dia] = planear([comida], [camion("C1", { apto_alimentos: false }), camion("C2")], matrizEstimada, cfg);
+    expect(dia.rutas[0].vehiculo.id).toBe("C2");
+  });
+
+  it("un camión hace dos entregas seguidas si le da el tiempo, y vuelve a la base", () => {
+    const [dia] = planear(
+      [trabajo("a", { ventanaIni: h(7), ventanaFin: h(10) }), trabajo("b", { ventanaIni: h(14), ventanaFin: h(17), destino: poblado, destinoNombre: "El Poblado" })],
+      [camion("C1")], matrizEstimada, cfg
+    );
+    expect(dia.rutas).toHaveLength(1);
+    expect(dia.rutas[0].paradas.map((p) => p.tipo)).toEqual(["cargue", "entrega_bodega", "cargue", "entrega_bodega", "regreso"]);
+    expect(dia.rutas[0].km).toBeGreaterThan(0);
+  });
+
+  it("si los dos camiones están ocupados, propone un vehículo de apoyo", () => {
+    const t = (id: string) => trabajo(id, { ventanaFin: h(10) });
+    const [dia] = planear([t("a"), t("b"), t("c")], [camion("C1"), camion("C2")], matrizEstimada, cfg);
+    expect(dia.sinAsignar).toEqual([]);
+    expect(dia.rutas.filter((r) => r.vehiculo.apoyo)).toHaveLength(1);
+    expect(dia.rutas.find((r) => r.vehiculo.apoyo)!.avisos).toContain("Requiere contratar un vehículo de apoyo");
+  });
+
+  it("lo imposible queda sin asignar con el motivo: comida a más de 2 horas de camino", () => {
+    const monteria = { lat: 8.75, lng: -75.88 };
+    const lejos = trabajo("x", { tipo: "entrega_cocina", origen: cocina, destino: monteria, comida: true, m3: 1, kg: 100 });
+    const [dia] = planear([lejos], [camion("C1")], matrizEstimada, cfg);
+    expect(dia.sinAsignar[0].motivo).toBe("La comida estaría más de 120 min en el camión");
+  });
+});

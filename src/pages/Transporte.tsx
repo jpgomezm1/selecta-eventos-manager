@@ -13,6 +13,7 @@ import { parseLocalDate } from "@/lib/dateLocal";
 import { PageHeader, KPI } from "@/components/Layout/PageHeader";
 import { cn } from "@/lib/utils";
 import { VehiculosPanel } from "@/components/Transporte/VehiculosPanel";
+import { PlanSemanaPanel } from "@/components/Transporte/PlanSemanaPanel";
 import { PeajesPanel } from "@/components/Transporte/PeajesPanel";
 import { ZonasMotoPanel } from "@/components/Transporte/ZonasMotoPanel";
 
@@ -113,6 +114,9 @@ export default function TransportePage() {
         <KPI kicker="Borradores" value={stats.borradores} />
         <KPI kicker="Finalizadas" value={stats.finalizadas} tone="primary" />
       </div>
+
+      {/* F3.1.1 · plan de la semana */}
+      <PlanSemanaPanel />
 
       {/* F2.4.1 · flota */}
       <VehiculosPanel />
