@@ -64,6 +64,7 @@ export interface Parada {
   trabajoId: string | null;
   evento: string | null;
   lugar: string;
+  punto: Punto;
   llegada: number;
   salida: number;
 }
@@ -151,8 +152,8 @@ function probar(e: Estado, j: Trabajo, m: Matriz, cfg: ConfigPlan): { ok: true; 
     fin,
     inicio,
     plan: [
-      { tipo: "cargue", trabajoId: j.id, lugar: j.origenNombre, llegada: enOrigen, salida: salidaOrigen },
-      { tipo: j.tipo, trabajoId: j.id, lugar: j.destinoNombre, llegada, salida: fin },
+      { tipo: "cargue", trabajoId: j.id, lugar: j.origenNombre, punto: j.origen, llegada: enOrigen, salida: salidaOrigen },
+      { tipo: j.tipo, trabajoId: j.id, lugar: j.destinoNombre, punto: j.destino, llegada, salida: fin },
     ],
   };
 }
@@ -223,7 +224,7 @@ export function planear(trabajos: Trabajo[], vehiculos: VehiculoPlan[], m: Matri
         if (jornadaHoras > cfg.jornadaMaxHoras) avisos.push(`Jornada de ${jornadaHoras.toFixed(1)} h (máximo ${cfg.jornadaMaxHoras} h)`);
         return {
           vehiculo: e.v,
-          paradas: e.v.apoyo ? e.paradas : [...e.paradas, { tipo: "regreso" as const, trabajoId: null, evento: null, lugar: "Base", llegada: regreso, salida: regreso }],
+          paradas: e.v.apoyo ? e.paradas : [...e.paradas, { tipo: "regreso" as const, trabajoId: null, evento: null, lugar: "Base", punto: e.v.base, llegada: regreso, salida: regreso }],
           km: Math.round(km * 10) / 10,
           horasActivas: Math.round(((e.minActivos + vuelta.min) / 60) * 100) / 100,
           costo: Math.round(costo),

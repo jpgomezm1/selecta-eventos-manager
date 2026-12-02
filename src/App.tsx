@@ -46,6 +46,7 @@ const CargaEditor = lazy(() => import("./pages/CargaEditor"));
 const CatalogosPage = lazy(() => import("./pages/Catalogos"));
 const PipelinePage = lazy(() => import("./pages/Pipeline"));
 const TransportePage = lazy(() => import("./pages/Transporte"));
+const LogisticaPage = lazy(() => import("./pages/Logistica"));
 const UsuariosPage = lazy(() => import("./pages/Usuarios"));
 const AprobacionesPage = lazy(() => import("./pages/Aprobaciones"));
 const ParametrosPage = lazy(() => import("./pages/Parametros"));
@@ -360,6 +361,16 @@ const App = () => (
             <Route path="/cotizador" element={<Navigate to="/cotizaciones/nueva" replace />} />
             <Route path="/cotizador/nueva" element={<Navigate to="/cotizaciones/nueva" replace />} />
             <Route path="/cotizador/:id" element={<Navigate to="/cotizaciones" replace />} />
+
+            {/* F3.1.3 · Logística de la semana */}
+            <Route
+              path="/logistica"
+              element={
+                <ProtectedRoute allowedRoles={ACCESO.logistica}>
+                  <LogisticaPage />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Transporte */}
             <Route
