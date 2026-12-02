@@ -1,14 +1,13 @@
 import { ACCESO } from "@/types/roles";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Edit, Users, Eye, UserPlus, Upload, ChevronLeft, ChevronRight, Percent } from "lucide-react";
+import { Search, Edit, Users, UserPlus, Upload, ChevronLeft, ChevronRight, Percent } from "lucide-react";
 import { RecargosFestivosDialog } from "@/components/Personal/RecargosFestivosDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { MasAcciones } from "@/components/Layout/MasAcciones";
+import { formatCOP } from "@/lib/formato";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PersonalForm } from "@/components/Forms/PersonalForm";
@@ -85,15 +84,6 @@ export default function PersonalPage() {
     setSelectedPersonal(null);
   };
 
-  // Los roles que llevan acento primary (operación directa con comensales) vs neutros (back).
-  const PRIMARY_ROLES = new Set(["Coordinador", "Chef", "Mesero", "Bartender"]);
-
-  const getRoleBadgeVariant = (rol: string) => {
-    const base = "border font-medium";
-    return PRIMARY_ROLES.has(rol)
-      ? `${base} border-primary/30 bg-primary/8 text-primary`
-      : `${base} border-border bg-muted/60 text-muted-foreground`;
-  };
 
   const totalPersonal = personal.length;
 
@@ -118,31 +108,30 @@ export default function PersonalPage() {
     );
   }
 
+  const sufijoModalidad = (m: Personal["modalidad_cobro"]) =>
+    ({
+      por_hora: "/ hora",
+      jornada_9h: "/ 9h",
+      jornada_10h: "/ 10h",
+      jornada_hasta_10h: "/ hasta 10h",
+      jornada_nocturna: "/ nocturna",
+      por_evento: "/ evento",
+    })[m as string] ?? "";
+
+  const abrir = (id: string) => navigate(`/personal/${id}`);
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {verRecargos && <RecargosFestivosDialog onClose={() => setVerRecargos(false)} puedeEditarReglas={can(["admin"])} />}
       <PageHeader
-        kicker="Recursos"
         title="Personal"
         description={`${totalPersonal} ${totalPersonal === 1 ? "empleado registrado" : "empleados registrados"} · tarifas, modalidades y liquidaciones`}
         actions={
           <>
-            {puedeGestionar && (
-              <Button onClick={() => setVerRecargos(true)} variant="outline" size="sm" className="gap-2">
-                <Percent className="h-4 w-4" strokeWidth={1.75} />
-                Recargos y festivos
-              </Button>
-            )}
-            {puedeGestionar && (
-              <Button onClick={() => setIsCargaMasivaOpen(true)} variant="outline" size="sm" className="gap-2">
-                <Upload className="h-4 w-4" strokeWidth={1.75} />
-                Importar
-              </Button>
-            )}
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               {puedeGestionar && (
                 <DialogTrigger asChild>
-                  <Button size="sm" className="gap-2">
+                  <Button size="sm" className="gap-1.5">
                     <UserPlus className="h-4 w-4" strokeWidth={1.75} />
                     Agregar
                   </Button>
@@ -170,188 +159,182 @@ export default function PersonalPage() {
               />
             </DialogContent>
           </Dialog>
+            {puedeGestionar && (
+              <MasAcciones
+                acciones={[
+                  { label: "Recargos y festivos", icon: Percent, onSelect: () => setVerRecargos(true) },
+                  { label: "Importar desde Excel", icon: Upload, onSelect: () => setIsCargaMasivaOpen(true) },
+                ]}
+              />
+            )}
           </>
         }
       />
 
-      {/* Tabla con filtros integrados */}
-      <Card>
-        {/* Filtros */}
-        <div className="p-4 border-b border-slate-200">
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <Input
-                placeholder="Buscar por nombre o cédula..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 h-9"
-              />
-            </div>
-            <Select value={filterRole} onValueChange={setFilterRole}>
-              <SelectTrigger className="w-full sm:w-48 h-9">
-                <SelectValue placeholder="Todos los roles" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos los roles</SelectItem>
-                {ROLES_PERSONAL.map((rol) => (
-                  <SelectItem key={rol} value={rol}>
-                    {rol}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+      {/* Filtros: una sola barra compacta */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[180px] flex-1 sm:max-w-xs">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nombre o cédula…"
+            aria-label="Buscar personal"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="h-9 pl-9"
+          />
         </div>
+        <Select value={filterRole} onValueChange={setFilterRole}>
+          <SelectTrigger className="h-9 w-auto min-w-[140px] sm:w-48" aria-label="Rol">
+            <SelectValue placeholder="Todos los roles" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos los roles</SelectItem>
+            {ROLES_PERSONAL.map((rol) => (
+              <SelectItem key={rol} value={rol}>
+                {rol}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
-        {/* Tabla */}
-        {filteredPersonal.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-            <Users className="h-9 w-9 text-muted-foreground/60 mb-4" strokeWidth={1.5} />
-            <p className="text-slate-900 font-medium">
-              {personal.length === 0 ? "No hay personal registrado" : "Sin resultados"}
-            </p>
-            <p className="text-slate-500 text-sm mt-1">
-              {personal.length === 0
-                ? "Agrega el primer empleado para comenzar"
-                : "Intenta con otros criterios de búsqueda"
-              }
-            </p>
+      {filteredPersonal.length === 0 ? (
+        <div className="flex flex-col items-center justify-center border-y border-border px-4 py-12 text-center">
+          <Users className="mb-3 h-8 w-8 text-muted-foreground/60" strokeWidth={1.5} />
+          <p className="font-medium text-foreground">
+            {personal.length === 0 ? "No hay personal registrado" : "Sin resultados"}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {personal.length === 0
+              ? "Agrega el primer empleado para comenzar"
+              : "Intenta con otros criterios de búsqueda"
+            }
+          </p>
+        </div>
+      ) : (
+        <div>
+          {/* Encabezado de columnas (solo PC) */}
+          <div className="hidden grid-cols-[minmax(0,1fr)_140px_160px_180px_96px] items-center gap-4 border-b border-border px-2 pb-2 text-[12px] text-muted-foreground md:grid">
+            <span>Nombre</span>
+            <span>Cédula</span>
+            <span>Rol</span>
+            <span>Tarifa</span>
+            <span />
           </div>
-        ) : (
-          <>
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead className="font-medium">Nombre</TableHead>
-                  <TableHead className="font-medium">Cédula</TableHead>
-                  <TableHead className="font-medium">Rol</TableHead>
-                  <TableHead className="font-medium">Tarifa</TableHead>
-                  <TableHead className="w-[100px]"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedPersonal.map((person) => (
-                  <TableRow key={person.id} className="group">
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-primary/10 text-primary rounded-full flex items-center justify-center">
-                          <span className="text-[11px] font-medium">
-                            {person.nombre_completo.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
-                          </span>
-                        </div>
-                        <span className="font-medium text-foreground">{person.nombre_completo}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-slate-600">{person.numero_cedula}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary" className={getRoleBadgeVariant(person.rol)}>
-                        {person.rol}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div>
-                        <span className="font-medium text-slate-900">
-                          ${Number(person.tarifa).toLocaleString("es-CO")}
-                        </span>
-                        <span className="text-slate-500 text-xs ml-1">
-                          {person.modalidad_cobro === 'por_hora' && '/ hora'}
-                          {person.modalidad_cobro === 'jornada_9h' && '/ 9h'}
-                          {person.modalidad_cobro === 'jornada_10h' && '/ 10h'}
-                          {person.modalidad_cobro === 'jornada_hasta_10h' && '/ hasta 10h'}
-                          {person.modalidad_cobro === 'jornada_nocturna' && '/ nocturna'}
-                          {person.modalidad_cobro === 'por_evento' && '/ evento'}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button aria-label="Ver detalle"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => navigate(`/personal/${person.id}`)}
-                          className="h-8 w-8 p-0"
-                        >
-                          <Eye className="h-4 w-4 text-slate-500" />
-                        </Button>
-                        <Button aria-label="Editar"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedPersonal(person);
-                            setIsDialogOpen(true);
-                          }}
-                          className="h-8 w-8 p-0"
-                        >
-                          <Edit className="h-4 w-4 text-slate-500" />
-                        </Button>
-                        <EliminarPersonalDialog
-                          person={{ id: person.id, nombre_completo: person.nombre_completo }}
-                          onDeleted={fetchPersonal}
-                        />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
 
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200">
-                <p className="text-sm text-slate-500">
-                  {startIndex + 1}-{Math.min(endIndex, filteredPersonal.length)} de {filteredPersonal.length}
-                </p>
-                <div className="flex items-center gap-1">
-                  <Button aria-label="Anterior"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => goToPage(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    className="h-8 w-8 p-0"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-
-                  {Array.from({ length: totalPages }, (_, i) => i + 1)
-                    .filter(page => {
-                      if (totalPages <= 5) return true;
-                      if (page === 1 || page === totalPages) return true;
-                      if (page >= currentPage - 1 && page <= currentPage + 1) return true;
-                      return false;
-                    })
-                    .map((page, index, array) => (
-                      <span key={page} className="flex items-center">
-                        {index > 0 && array[index - 1] !== page - 1 && (
-                          <span className="px-1 text-slate-400">...</span>
-                        )}
-                        <Button
-                          variant={currentPage === page ? "default" : "ghost"}
-                          size="sm"
-                          onClick={() => goToPage(page)}
-                          className="h-8 w-8 p-0 font-mono tabular-nums text-[12px]"
-                        >
-                          {page}
-                        </Button>
-                      </span>
-                    ))
-                  }
-
-                  <Button aria-label="Siguiente"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => goToPage(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    className="h-8 w-8 p-0"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
+          <ul>
+            {paginatedPersonal.map((person) => (
+              <li
+                key={person.id}
+                role="link"
+                tabIndex={0}
+                onClick={() => abrir(person.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && e.target === e.currentTarget) abrir(person.id);
+                }}
+                className="group flex cursor-pointer items-center gap-3 border-b border-border px-2 py-2.5 transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none md:grid md:grid-cols-[minmax(0,1fr)_140px_160px_180px_96px] md:gap-4"
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                    <span className="text-[10.5px] font-medium">
+                      {person.nombre_completo.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-[14px] font-medium text-foreground">{person.nombre_completo}</p>
+                    {/* Celular: rol, cédula y tarifa debajo del nombre */}
+                    <p className="truncate text-[12px] text-muted-foreground md:hidden">
+                      {person.rol} · {formatCOP(person.tarifa)} {sufijoModalidad(person.modalidad_cobro)}
+                    </p>
+                  </div>
                 </div>
+                <span className="hidden text-[13px] tabular-nums text-muted-foreground md:block">{person.numero_cedula}</span>
+                <span className="hidden text-[13px] text-muted-foreground md:block">{person.rol}</span>
+                <span className="hidden text-[13px] tabular-nums text-foreground md:block">
+                  {formatCOP(person.tarifa)}
+                  <span className="ml-1 text-[12px] text-muted-foreground">{sufijoModalidad(person.modalidad_cobro)}</span>
+                </span>
+                {/* Las acciones no abren la ficha: se corta la propagación (también la del diálogo, que burbujea por React). */}
+                <div
+                  className="flex shrink-0 items-center justify-end gap-0.5 transition-opacity md:opacity-0 md:focus-within:opacity-100 md:group-hover:opacity-100"
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
+                >
+                  <Button aria-label="Editar"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setSelectedPersonal(person);
+                      setIsDialogOpen(true);
+                    }}
+                    className="h-8 w-8 p-0"
+                  >
+                    <Edit className="h-4 w-4 text-muted-foreground" />
+                  </Button>
+                  <EliminarPersonalDialog
+                    person={{ id: person.id, nombre_completo: person.nombre_completo }}
+                    onDeleted={fetchPersonal}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="mt-4 flex items-center justify-between">
+              <p className="text-xs tabular-nums text-muted-foreground">
+                {startIndex + 1}–{Math.min(endIndex, filteredPersonal.length)} de {filteredPersonal.length}
+              </p>
+              <div className="flex items-center gap-1">
+                <Button aria-label="Anterior"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => goToPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="h-8 w-8 p-0"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter(page => {
+                    if (totalPages <= 5) return true;
+                    if (page === 1 || page === totalPages) return true;
+                    if (page >= currentPage - 1 && page <= currentPage + 1) return true;
+                    return false;
+                  })
+                  .map((page, index, array) => (
+                    <span key={page} className="flex items-center">
+                      {index > 0 && array[index - 1] !== page - 1 && (
+                        <span className="px-1 text-muted-foreground/60">…</span>
+                      )}
+                      <Button
+                        variant={currentPage === page ? "secondary" : "ghost"}
+                        size="sm"
+                        onClick={() => goToPage(page)}
+                        className="h-8 w-8 p-0 tabular-nums text-[12px]"
+                      >
+                        {page}
+                      </Button>
+                    </span>
+                  ))
+                }
+
+                <Button aria-label="Siguiente"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => goToPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="h-8 w-8 p-0"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
               </div>
-            )}
-          </>
-        )}
-      </Card>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Diálogo de carga masiva */}
       <CargaMasivaPersonal
