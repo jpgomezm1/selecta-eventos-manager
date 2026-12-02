@@ -102,6 +102,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       personalSinLiquidar: data.pagosPersonal.filter((p) => p.pago_calculado == null).length,
       menajeNoDespachado: data.menajeNoDespachado,
       costoAlimentosCompras: data.costoAlimentosCompras,
+      costoTransporte: data.costoTransporte,
     });
   }, [data, platoIngredientes, platoSubrecetas]);
 
@@ -349,6 +350,21 @@ export default function RentabilidadPanel({ eventoId }: Props) {
                 Personal <span className="text-xs">· liquidación</span>
               </dt>
               <dd className="tabular-nums">{fmt(rent.costos.personal)}</dd>
+            </div>
+            <div className="flex justify-between border-b border-border pb-2">
+              <dt className="text-muted-foreground">
+                Transporte{" "}
+                <span className="text-xs">
+                  · {rent.costos.transporteFuente === "rutas"
+                    ? "según las rutas aprobadas (repartido por volumen y tiempo)"
+                    : rent.costos.transporteFuente === "estimado"
+                      ? "estimado de los tramos (sin plan aprobado)"
+                      : rent.costos.transporteFuente === "manual"
+                        ? "en costos registrados"
+                        : "sin calcular"}
+                </span>
+              </dt>
+              <dd className="tabular-nums">{fmt(rent.costos.transporte)}</dd>
             </div>
             <div className="flex justify-between border-b border-border pb-2">
               <dt className="text-muted-foreground">Costos registrados</dt>

@@ -115,3 +115,32 @@ describe("sub-recetas (F2.3.1)", () => {
     expect(Number.isFinite(m.get("a"))).toBe(true);
   });
 });
+
+describe("costo real de transporte (F3.1.6)", () => {
+  const conTransporte = { ...base, transporte: [{ subtotal: 400_000 }] };
+
+  it("el costo de las rutas aprobadas entra como costo y deja de faltar", () => {
+    const r = calcularRentabilidad({ ...conTransporte, costoTransporte: { costo: 165_000, fuente: "rutas" } });
+    expect(r.costos.transporte).toBe(165_000);
+    expect(r.costos.transporteFuente).toBe("rutas");
+    expect(r.costos.total).toBe(100 * 15_000 + 600_000 + 165_000);
+    expect(r.costosFaltantes.some((c) => c.startsWith("Transporte"))).toBe(false);
+  });
+
+  it("un costo manual de transporte manda: no se cuenta dos veces", () => {
+    const r = calcularRentabilidad({
+      ...conTransporte,
+      costosManuales: [{ categoria: "Transporte y fletes", monto: 200_000 } as EventoCosto],
+      costoTransporte: { costo: 165_000, fuente: "rutas" },
+    });
+    expect(r.costos.transporte).toBe(0);
+    expect(r.costos.transporteFuente).toBe("manual");
+    expect(r.costos.total).toBe(100 * 15_000 + 600_000 + 200_000);
+  });
+
+  it("sin rutas ni costo manual, el transporte cobrado sigue faltando", () => {
+    const r = calcularRentabilidad({ ...conTransporte, costoTransporte: { costo: 0, fuente: "sin_datos" } });
+    expect(r.costos.transporteFuente).toBe("sin_datos");
+    expect(r.costosFaltantes).toContain("Transporte (cobrado, sin costo cargado)");
+  });
+});
