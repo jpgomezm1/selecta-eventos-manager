@@ -2,9 +2,8 @@ import { Fragment, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronDown } from "lucide-react";
-import { PageHeader, KPI } from "@/components/Layout/PageHeader";
+import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -31,7 +30,7 @@ function Movimientos({ lista }: { lista: MovimientoCaja[] }) {
         <li key={i} className="flex justify-between gap-3 py-1.5">
           <span>
             <span className="tabular-nums text-muted-foreground">{formatFecha(m.fecha)}</span> · {m.descripcion}
-            <span className="block text-xs text-muted-foreground">
+            <span className="block text-[12px] text-muted-foreground">
               {[FUENTE[m.fuente] ?? m.fuente, m.empresa, m.fecha !== m.vence && `vence ${formatFecha(m.vence)}`].filter(Boolean).join(" · ")}
             </span>
           </span>
@@ -75,12 +74,12 @@ export default function FlujoCajaPage() {
         <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : (
         <>
-          <div className="flex flex-wrap items-end gap-4">
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
             <div className="space-y-1">
-              <Label htmlFor="saldo" className="text-xs">Saldo en bancos hoy</Label>
+              <Label htmlFor="saldo" className="text-[12px] font-normal text-muted-foreground">Saldo en bancos hoy</Label>
               <div className="flex gap-2">
                 <Input
-                  id="saldo" inputMode="numeric" className="w-44"
+                  id="saldo" inputMode="numeric" className="h-9 w-44"
                   value={saldo ?? String(data.saldoInicial)}
                   onChange={(e) => setSaldo(e.target.value)}
                 />
@@ -88,62 +87,62 @@ export default function FlujoCajaPage() {
                   <Button size="sm" disabled={guardar.isPending} onClick={() => guardar.mutate(Number(saldo.replace(/\./g, "").replace(",", ".")) || 0)}>Guardar</Button>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">{data.saldoFecha ? `Registrado el ${formatFecha(data.saldoFecha)}` : "Aún no se ha registrado."}</p>
+              <p className="text-[12px] text-muted-foreground">{data.saldoFecha ? `Registrado el ${formatFecha(data.saldoFecha)}` : "Aún no se ha registrado."}</p>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Semanas</Label>
+              <Label className="text-[12px] font-normal text-muted-foreground">Semanas</Label>
               <Select value={String(semanas)} onValueChange={(v) => setSemanas(Number(v))}>
-                <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-9 w-24"><SelectValue /></SelectTrigger>
                 <SelectContent>{[4, 5, 6, 7, 8].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div className="flex items-center gap-2 pb-6">
+            <div className="flex items-center gap-2 sm:pb-6">
               <Switch id="atrasados" checked={conAtrasados} onCheckedChange={setConAtrasados} />
-              <Label htmlFor="atrasados" className="text-sm">Contar los cobros atrasados en esta semana</Label>
+              <Label htmlFor="atrasados" className="text-[13px] font-normal text-muted-foreground">Contar los cobros atrasados en esta semana</Label>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-3">
+          <KPIFila>
             <KPI kicker="Saldo al final del horizonte" value={formatCOP(f.semanas.at(-1)?.saldo ?? data.saldoInicial)} tone={(f.semanas.at(-1)?.saldo ?? 0) < 0 ? "destructive" : "neutral"} />
             <KPI kicker={`Cobros atrasados (${f.cobrosAtrasados.movimientos.length})`} value={formatCOP(f.cobrosAtrasados.total)} tone={f.cobrosAtrasados.total ? "destructive" : "neutral"} />
             <KPI kicker={`Pagos atrasados (${f.pagosAtrasados.movimientos.length})`} value={formatCOP(f.pagosAtrasados.total)} tone={f.pagosAtrasados.total ? "destructive" : "neutral"} />
-          </div>
+          </KPIFila>
 
           {f.primeraNegativa && (
-            <p className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">
+            <p className="max-w-3xl border-l-2 border-destructive py-1 pl-4 text-sm text-destructive">
               La caja queda en negativo la semana del {formatFecha(f.primeraNegativa.desde)} ({formatCOP(f.primeraNegativa.saldo)}). Toca mover pagos o adelantar cobros.
             </p>
           )}
 
-          <Card className="overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
-                  <th className="px-4 py-2 font-medium">Semana</th>
-                  <th className="px-4 py-2 text-right font-medium">Cobros</th>
-                  <th className="px-4 py-2 text-right font-medium">Pagos</th>
-                  <th className="px-4 py-2 text-right font-medium">Neto</th>
-                  <th className="px-4 py-2 text-right font-medium">Saldo</th>
+                <tr className="border-b border-border text-left text-[12px] text-muted-foreground">
+                  <th className="h-9 px-2 font-medium">Semana</th>
+                  <th className="h-9 px-2 text-right font-medium">Cobros</th>
+                  <th className="h-9 px-2 text-right font-medium">Pagos</th>
+                  <th className="h-9 px-2 text-right font-medium">Neto</th>
+                  <th className="h-9 px-2 text-right font-medium">Saldo</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-border border-b border-border">
                 {f.semanas.map((s) => (
                   <Fragment key={s.desde}>
-                    <tr className="cursor-pointer hover:bg-muted/30" onClick={() => setAbierta(abierta === s.desde ? null : s.desde)}>
-                      <td className="px-4 py-2">
+                    <tr className="cursor-pointer hover:bg-muted/40" onClick={() => setAbierta(abierta === s.desde ? null : s.desde)}>
+                      <td className="px-2 py-2.5">
                         <span className="inline-flex items-center gap-1">
                           <ChevronDown className={cn("h-4 w-4 transition-transform", abierta === s.desde && "rotate-180")} />
                           {formatFecha(s.desde)} – {formatFecha(s.hasta)}
                         </span>
                       </td>
-                      <td className="px-4 py-2 text-right tabular-nums">{formatCOP(s.cobros)}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{formatCOP(s.pagos)}</td>
-                      <td className={cn("px-4 py-2 text-right tabular-nums", s.neto < 0 && "text-destructive")}>{formatCOP(s.neto)}</td>
-                      <td className={cn("px-4 py-2 text-right font-medium tabular-nums", s.saldo < 0 && "text-destructive")}>{formatCOP(s.saldo)}</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums">{formatCOP(s.cobros)}</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums">{formatCOP(s.pagos)}</td>
+                      <td className={cn("px-2 py-2.5 text-right tabular-nums", s.neto < 0 && "text-destructive")}>{formatCOP(s.neto)}</td>
+                      <td className={cn("px-2 py-2.5 text-right font-medium tabular-nums", s.saldo < 0 && "text-destructive")}>{formatCOP(s.saldo)}</td>
                     </tr>
                     {abierta === s.desde && (
                       <tr>
-                        <td colSpan={5} className="px-4 pb-3">
+                        <td colSpan={5} className="pb-3 pl-8 pr-2">
                           {s.movimientos.length ? <Movimientos lista={s.movimientos} /> : <p className="text-[13px] text-muted-foreground">Sin movimientos esta semana.</p>}
                         </td>
                       </tr>
@@ -152,20 +151,20 @@ export default function FlujoCajaPage() {
                 ))}
               </tbody>
             </table>
-          </Card>
+          </div>
 
           {f.cobrosAtrasados.movimientos.length > 0 && (
             <section className="space-y-2">
-              <h2 className="text-sm font-medium">Cobros atrasados {conAtrasados ? "(contados en esta semana)" : "(no contados)"}</h2>
+              <h2 className="text-[15px] font-semibold">Cobros atrasados {conAtrasados ? "(contados en esta semana)" : "(no contados)"}</h2>
               <Movimientos lista={f.cobrosAtrasados.movimientos} />
             </section>
           )}
           {(f.despues.cobros > 0 || f.despues.pagos > 0) && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[12px] text-muted-foreground">
               Después de estas {semanas} semanas: cobros por {formatCOP(f.despues.cobros)} y pagos por {formatCOP(f.despues.pagos)}.
             </p>
           )}
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[12px] text-muted-foreground">
             Cobros: cuotas aún sin facturar (en su fecha límite) y facturas con saldo (en su vencimiento o en la fecha que prometió el cliente).
             Pagos: cuentas por pagar pendientes en su fecha programada. La nómina del personal no está incluida.
           </p>
