@@ -50,6 +50,7 @@ const LogisticaPage = lazy(() => import("./pages/Logistica"));
 const MiRutaPage = lazy(() => import("./pages/MiRuta"));
 const FlujoCajaPage = lazy(() => import("./pages/FlujoCaja"));
 const TableroGerenciaPage = lazy(() => import("./pages/TableroGerencia"));
+const SaludSistemaPage = lazy(() => import("./pages/SaludSistema"));
 const EstadoResultadosPage = lazy(() => import("./pages/EstadoResultados"));
 const UsuariosPage = lazy(() => import("./pages/Usuarios"));
 const AprobacionesPage = lazy(() => import("./pages/Aprobaciones"));
@@ -380,6 +381,14 @@ const App = () => (
               element={
                 <ProtectedRoute allowedRoles={ACCESO.miRuta}>
                   <MiRutaPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/salud"
+              element={
+                <ProtectedRoute allowedRoles={ACCESO.salud}>
+                  <SaludSistemaPage />
                 </ProtectedRoute>
               }
             />
