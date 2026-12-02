@@ -7,10 +7,10 @@ import { Calendar as BigCalendar, dateFnsLocalizer, Views } from "react-big-cale
 import { format, parse, startOfWeek, getDay } from "date-fns";
 import { es } from "date-fns/locale";
 import "react-big-calendar/lib/css/react-big-calendar.css";
-import { Card } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
+import { CalendarX } from "lucide-react";
+import { VacioPlano } from "@/components/Layout/SeccionPlana";
 import ReservaDetalleDialog from "./ReservaDetalleDialog";
-import { KPI } from "@/components/Layout/PageHeader";
+import { KPI, KPIFila } from "@/components/Layout/PageHeader";
 import { parseLocalDate } from "@/lib/dateLocal";
 import { useToast } from "@/hooks/use-toast";
 
@@ -102,20 +102,20 @@ export default function ReservasCalendar() {
     setDialogOpen(true);
   };
 
-  // Color by estado — paleta olive editorial
+  // Color por estado, con los tokens del tema
   const eventStyleGetter = (event: CalEvent) => {
     const estado = event.resource.estado;
     let backgroundColor: string;
 
     switch (estado) {
       case "confirmado":
-        backgroundColor = "hsl(82 28% 28%)"; // primary olive
+        backgroundColor = "hsl(var(--primary))";
         break;
       case "devuelto":
-        backgroundColor = "hsl(82 18% 50%)"; // sage muted
+        backgroundColor = "hsl(var(--muted-foreground))";
         break;
       default:
-        backgroundColor = "hsl(30 20% 55%)"; // warm neutral for borrador
+        backgroundColor = "hsl(var(--warning))"; // borrador
     }
 
     return {
@@ -123,7 +123,7 @@ export default function ReservasCalendar() {
         backgroundColor,
         borderRadius: "6px",
         opacity: 0.95,
-        color: "white",
+        color: "hsl(var(--primary-foreground))",
         border: "0px",
         display: "block",
         fontSize: "12px",
@@ -134,8 +134,7 @@ export default function ReservasCalendar() {
 
   return (
     <div className="space-y-6">
-      {/* KPIs editoriales */}
-      <div className="grid grid-cols-1 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-3">
+      <KPIFila>
         <KPI kicker="Reservas en el periodo" value={stats.totalReservas} />
         <KPI
           kicker="Eventos activos hoy"
@@ -143,25 +142,24 @@ export default function ReservasCalendar() {
           tone={stats.eventosActivos > 0 ? "primary" : "neutral"}
         />
         <KPI kicker="Elementos reservados" value={stats.totalItems} />
-      </div>
+      </KPIFila>
 
       {/* Leyenda inline */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11.5px]">
-        <span className="kicker text-muted-foreground">Estados</span>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px]">
         <div className="flex items-center gap-2">
-          <span className="inline-block h-3 w-3 rounded-sm bg-[hsl(30_20%_55%)]" />
+          <span className="inline-block h-2 w-2 rounded-full bg-warning" />
           <span className="text-muted-foreground">Borrador</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="inline-block h-3 w-3 rounded-sm bg-primary" />
+          <span className="inline-block h-2 w-2 rounded-full bg-primary" />
           <span className="text-muted-foreground">Confirmado</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="inline-block h-3 w-3 rounded-sm bg-[hsl(82_18%_50%)]" />
+          <span className="inline-block h-2 w-2 rounded-full bg-muted-foreground" />
           <span className="text-muted-foreground">Devuelto</span>
         </div>
         <div className="ml-auto flex items-center gap-3 text-xs">
-          <span className="font-mono tabular-nums text-muted-foreground">
+          <span className="tabular-nums text-muted-foreground">
             {format(range.from, "MMM yyyy", { locale: es })}
           </span>
           {isLoading && <span className="text-muted-foreground">Cargando…</span>}
@@ -169,21 +167,19 @@ export default function ReservasCalendar() {
       </div>
 
       {/* Calendario */}
-      <Card className="overflow-hidden">
-        <div className="h-[620px] overflow-hidden bg-background">
+      <div>
+        <div className="h-[620px] overflow-hidden">
           <style>{`
               .rbc-calendar {
                 font-family: inherit;
               }
               .rbc-header {
-                background: hsl(var(--muted) / 0.4);
+                background: transparent;
                 border-bottom: 1px solid hsl(var(--border));
                 color: hsl(var(--muted-foreground));
-                font-weight: 600;
-                font-size: 11px;
-                letter-spacing: 0.12em;
-                text-transform: uppercase;
-                padding: 12px 8px;
+                font-weight: 500;
+                font-size: 12px;
+                padding: 8px;
               }
               .rbc-month-view, .rbc-time-view {
                 border-color: hsl(var(--border));
@@ -273,26 +269,15 @@ export default function ReservasCalendar() {
               }}
             />
         </div>
-      </Card>
+      </div>
 
       {/* Empty state */}
       {!isLoading && reservas && reservas.length === 0 && (
-        <Card className="border-dashed">
-          <div className="flex flex-col items-center gap-3 p-8 text-center">
-            <AlertCircle
-              className="h-10 w-10 text-muted-foreground/50"
-              strokeWidth={1.25}
-            />
-            <div>
-              <h3 className="font-serif text-lg text-foreground">
-                No hay reservas en este periodo
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Selecciona un rango diferente o verifica que existan eventos programados.
-              </p>
-            </div>
-          </div>
-        </Card>
+        <VacioPlano
+          icono={CalendarX}
+          titulo="No hay reservas en este periodo"
+          texto="Selecciona un rango diferente o verifica que existan eventos programados."
+        />
       )}
 
       {/* Reserva detail dialog */}

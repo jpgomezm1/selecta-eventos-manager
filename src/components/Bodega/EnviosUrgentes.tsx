@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Siren } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { enviosUrgentes, marcarEnvioUrgente } from "@/integrations/supabase/apiEncargado";
 import { useCan } from "@/hooks/useCan";
 import { confirmar } from "@/lib/confirmar";
@@ -34,14 +33,14 @@ export function EnviosUrgentes() {
 
   if (data.length === 0) return null;
   return (
-    <Card className="space-y-3 border-destructive/40 p-4" role="alert">
-      <p className="flex items-center gap-2 font-medium">
+    <section className="space-y-1 border-l-2 border-destructive pl-4" role="alert">
+      <p className="flex items-center gap-2 text-[15px] font-semibold text-destructive">
         <Siren className="h-4 w-4 text-destructive" />
         {data.length === 1 ? "1 envío urgente" : `${data.length} envíos urgentes`}
       </p>
-      <ul className="space-y-2">
+      <ul>
         {data.map((u) => (
-          <li key={u.id} className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-card px-3 py-2 text-sm">
+          <li key={u.id} className="flex flex-wrap items-center gap-3 border-b border-border py-2.5 text-[13px] last:border-b-0">
             <div className="min-w-0 flex-1">
               <p className="font-medium">
                 {u.nombre_evento} <span className="text-xs font-normal text-muted-foreground">· {hace(u.created_at)} · error de despacho</span>
@@ -56,13 +55,14 @@ export function EnviosUrgentes() {
               {u.ubicacion && <p className="text-xs text-muted-foreground">Llevar a: {u.ubicacion}</p>}
             </div>
             {puede && (
-              <div className="flex gap-2">
-                <Button size="sm" disabled={marcar.isPending} onClick={() => marcar.mutate({ id: u.id, estado: "enviado" })}>
+              <div className="flex w-full gap-2 sm:w-auto">
+                <Button size="sm" className="h-11 flex-1 sm:h-9 sm:flex-none" disabled={marcar.isPending} onClick={() => marcar.mutate({ id: u.id, estado: "enviado" })}>
                   Marcar enviado
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
+                  className="h-11 sm:h-9"
                   disabled={marcar.isPending}
                   onClick={async () => {
                     if (await confirmar({ title: `¿Cancelar el envío urgente de ${u.nombre_evento}?`, destructive: true }))
@@ -76,6 +76,6 @@ export function EnviosUrgentes() {
           </li>
         ))}
       </ul>
-    </Card>
+    </section>
   );
 }

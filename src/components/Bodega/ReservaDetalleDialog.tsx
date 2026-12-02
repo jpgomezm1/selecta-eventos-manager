@@ -7,11 +7,11 @@ import { mensajeError } from "@/lib/errores";
 import { useCallback, useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle, Package, Clock, Truck, RotateCcw, Calendar, AlertTriangle } from "lucide-react";
+import { Package, Truck, RotateCcw, Calendar, AlertTriangle } from "lucide-react";
 import {
   readReserva,
   despacharMenajeDesdeReserva,
@@ -242,18 +242,8 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
   // ---- Render helpers ----
 
   const estadoBadge = (est: string) => {
-    const map: Record<string, { cls: string; icon: React.ReactNode }> = {
-      borrador: { cls: "bg-muted text-muted-foreground", icon: <Clock className="h-3 w-3 mr-1" /> },
-      confirmado: { cls: "bg-blue-50 text-blue-700", icon: <CheckCircle className="h-3 w-3 mr-1" /> },
-      devuelto: { cls: "bg-emerald-50 text-emerald-700", icon: <Package className="h-3 w-3 mr-1" /> },
-    };
-    const c = map[est] ?? map.borrador;
-    return (
-      <Badge variant="secondary" className={c.cls}>
-        {c.icon}
-        {est.charAt(0).toUpperCase() + est.slice(1)}
-      </Badge>
-    );
+    const tono: Record<string, TonoEstado> = { borrador: "warning", confirmado: "primary", devuelto: "muted" };
+    return <EstadoPunto tono={tono[est] ?? "muted"}>{est.charAt(0).toUpperCase() + est.slice(1)}</EstadoPunto>;
   };
 
   return (
@@ -261,7 +251,7 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5 text-slate-600" />
+            <Calendar className="h-5 w-5 text-muted-foreground" />
             {reservaCal.nombre_evento}
           </DialogTitle>
         </DialogHeader>
@@ -269,7 +259,7 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
         <div className="space-y-4">
           {/* Info */}
           <div className="flex items-center justify-between">
-            <div className="text-sm text-slate-500">
+            <div className="text-sm text-muted-foreground">
               {reservaCal.fecha_inicio === reservaCal.fecha_fin
                 ? reservaCal.fecha_inicio
                 : `${reservaCal.fecha_inicio} → ${reservaCal.fecha_fin}`}
@@ -277,9 +267,7 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
             <div className="flex items-center gap-2">
               {estadoBadge(estado)}
               {despachado && estado !== "devuelto" && (
-                <Badge variant="secondary" className="bg-emerald-50 text-emerald-700">
-                  <CheckCircle className="h-3 w-3 mr-1" /> Despachado
-                </Badge>
+                <EstadoPunto tono="primary">Despachado</EstadoPunto>
               )}
             </div>
           </div>
@@ -290,10 +278,10 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
               <div className="h-5 w-5 animate-pulse rounded-full bg-muted/70" />
             </div>
           ) : reservaFull && reservaFull.items.length > 0 ? (
-            <div className="border border-slate-200 rounded-lg overflow-hidden">
+            <div>
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableRow className="border-border hover:bg-transparent">
                     <TableHead className="font-medium">Item</TableHead>
                     <TableHead className="font-medium">Unidad</TableHead>
                     <TableHead className="text-right font-medium">Cantidad Reservada</TableHead>
@@ -302,8 +290,8 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
                 <TableBody>
                   {reservaFull.items.map((it) => (
                     <TableRow key={it.id}>
-                      <TableCell className="font-medium text-slate-900">{it.menaje?.nombre ?? it.menaje_id}</TableCell>
-                      <TableCell className="text-slate-600">{it.menaje?.unidad ?? "und"}</TableCell>
+                      <TableCell className="font-medium text-foreground">{it.menaje?.nombre ?? it.menaje_id}</TableCell>
+                      <TableCell className="text-muted-foreground">{it.menaje?.unidad ?? "und"}</TableCell>
                       <TableCell className="text-right font-medium">{Number(it.cantidad)}</TableCell>
                     </TableRow>
                   ))}
@@ -311,7 +299,7 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
               </Table>
             </div>
           ) : (
-            <p className="text-sm text-slate-500 text-center py-4">Sin items en la reserva</p>
+            <p className="text-sm text-muted-foreground text-center py-4">Sin items en la reserva</p>
           )}
 
           {/* Actions */}
@@ -346,7 +334,7 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
                 </Button>
               )}
               {estado === "devuelto" && (
-                <div className="flex items-center gap-2 text-sm text-emerald-700">
+                <div className="flex items-center gap-2 text-sm text-primary">
                   <Package className="h-4 w-4" /> Menaje devuelto
                 </div>
               )}
@@ -355,17 +343,17 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
 
           {/* ===== DESPACHO FORM ===== */}
           {showDespacho && (
-            <div className="border border-blue-200 bg-blue-50 rounded-lg p-4 space-y-3">
-              <h3 className="font-medium text-blue-900 flex items-center gap-2 text-sm">
+            <div className="space-y-3 border-t border-border pt-4">
+              <h3 className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
                 <Truck className="h-4 w-4" /> Confirmar Despacho
               </h3>
-              <p className="text-xs text-blue-700">
+              <p className="text-[13px] text-muted-foreground">
                 Confirma la cantidad real a despachar. Si es menor a lo reservado, indica el motivo.
               </p>
-              <div className="border border-blue-200 rounded-lg overflow-hidden">
+              <div>
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-blue-100/50 hover:bg-blue-100/50">
+                    <TableRow className="border-border hover:bg-transparent">
                       <TableHead className="font-medium text-xs">Item</TableHead>
                       <TableHead className="text-center font-medium text-xs">Reservado</TableHead>
                       <TableHead className="text-center font-medium text-xs">A Despachar</TableHead>
@@ -377,11 +365,11 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
                       const needsNota = despachoNotaRequired(di);
                       return (
                         <TableRow key={di.menaje_id}>
-                          <TableCell className="font-medium text-slate-900 text-sm">
+                          <TableCell className="font-medium text-foreground text-sm">
                             {di.nombre}
-                            <span className="text-slate-400 text-xs ml-1">({di.unidad})</span>
+                            <span className="text-muted-foreground text-xs ml-1">({di.unidad})</span>
                           </TableCell>
-                          <TableCell className="text-center text-slate-600">{di.cantidad_reservada}</TableCell>
+                          <TableCell className="text-center text-muted-foreground">{di.cantidad_reservada}</TableCell>
                           <TableCell className="text-center">
                             <Input
                               type="number"
@@ -400,7 +388,7 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
                           <TableCell>
                             <Input
                               placeholder={needsNota ? "Requerido..." : "Opcional"}
-                              className={`h-7 text-sm ${needsNota && !di.nota.trim() ? "border-red-400 bg-red-50" : ""}`}
+                              className={`h-7 text-sm ${needsNota && !di.nota.trim() ? "border-destructive bg-destructive/5" : ""}`}
                               value={di.nota}
                               onChange={(e) =>
                                 setDespachoItems((prev) =>
@@ -428,17 +416,17 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
 
           {/* ===== DEVOLUCION FORM ===== */}
           {showDevolucion && (
-            <div className="border border-amber-200 bg-amber-50 rounded-lg p-4 space-y-3">
-              <h3 className="font-medium text-amber-900 flex items-center gap-2 text-sm">
+            <div className="space-y-3 border-t border-border pt-4">
+              <h3 className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
                 <RotateCcw className="h-4 w-4" /> Registrar Devolución
               </h3>
-              <p className="text-xs text-amber-700">
+              <p className="text-[13px] text-muted-foreground">
                 Registra lo que regresó. Si hay merma o faltante, indica el motivo.
               </p>
-              <div className="border border-amber-200 rounded-lg overflow-hidden">
+              <div>
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-amber-100/50 hover:bg-amber-100/50">
+                    <TableRow className="border-border hover:bg-transparent">
                       <TableHead className="font-medium text-xs">Item</TableHead>
                       <TableHead className="text-center font-medium text-xs">Despachado</TableHead>
                       <TableHead className="text-center font-medium text-xs">Devuelto</TableHead>
@@ -454,11 +442,11 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
                       const needsNota = devolucionNotaRequired(di);
                       return (
                         <TableRow key={di.menaje_id}>
-                          <TableCell className="font-medium text-slate-900 text-sm">
+                          <TableCell className="font-medium text-foreground text-sm">
                             {di.nombre}
-                            <span className="text-slate-400 text-xs ml-1">({di.unidad})</span>
+                            <span className="text-muted-foreground text-xs ml-1">({di.unidad})</span>
                           </TableCell>
-                          <TableCell className="text-center text-slate-600">{di.cantidad_despachada}</TableCell>
+                          <TableCell className="text-center text-muted-foreground">{di.cantidad_despachada}</TableCell>
                           <TableCell className="text-center">
                             <Input
                               type="number"
@@ -495,12 +483,12 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
                           </TableCell>
                           <TableCell className="text-center">
                             {faltante > 0 ? (
-                              <span className="inline-flex items-center gap-1 text-red-600 font-semibold text-sm">
+                              <span className="inline-flex items-center gap-1 text-destructive font-semibold text-sm">
                                 <AlertTriangle className="h-3.5 w-3.5" />
                                 {faltante}
                               </span>
                             ) : (
-                              <span className="text-slate-400 text-sm">0</span>
+                              <span className="text-muted-foreground text-sm">0</span>
                             )}
                           </TableCell>
                           {/* La causa solo aplica si algo se perdio; pedirla
@@ -526,13 +514,13 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
                                 <option value="otro">Otro</option>
                               </select>
                             ) : (
-                              <span className="text-sm text-slate-400">—</span>
+                              <span className="text-sm text-muted-foreground">—</span>
                             )}
                           </TableCell>
                           <TableCell>
                             <Input
                               placeholder={needsNota ? "Requerido..." : "Opcional"}
-                              className={`h-7 text-sm min-w-[120px] ${needsNota && !di.nota.trim() ? "border-red-400 bg-red-50" : ""}`}
+                              className={`h-7 text-sm min-w-[120px] ${needsNota && !di.nota.trim() ? "border-destructive bg-destructive/5" : ""}`}
                               value={di.nota}
                               onChange={(e) =>
                                 setDevolucionItems((prev) =>

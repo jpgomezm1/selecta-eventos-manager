@@ -3,20 +3,19 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ChevronRight, ClipboardList } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EstadoError } from "@/components/EstadoError";
 import { bandejaBodega, ESTADO_SOLICITUD, type EstadoSolicitud } from "@/integrations/supabase/apiBodega";
 import { formatFecha, formatNumero } from "@/lib/formato";
-import { cn } from "@/lib/utils";
+import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
+import { VacioPlano } from "@/components/Layout/SeccionPlana";
 
-const TONO: Record<EstadoSolicitud, string> = {
-  pendiente: "border-warning/40 bg-warning/10 text-foreground",
-  en_alistamiento: "border-primary/30 bg-primary/10 text-primary",
-  lista: "border-primary/40 bg-primary/15 text-foreground",
-  despachada: "border-border bg-muted/40 text-muted-foreground",
-  cancelada: "border-border bg-muted/40 text-muted-foreground line-through",
+const TONO: Record<EstadoSolicitud, TonoEstado> = {
+  pendiente: "warning",
+  en_alistamiento: "primary",
+  lista: "primary",
+  despachada: "muted",
+  cancelada: "muted",
 };
 
 /** Bandeja de bodega (F1.3.4): solicitudes ordenadas por fecha de salida. */
@@ -34,7 +33,7 @@ export default function SolicitudesBodega() {
     <div className="space-y-4">
       <EnviosUrgentes />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           {abiertas.length} {abiertas.length === 1 ? "solicitud abierta" : "solicitudes abiertas"}, ordenadas por fecha de salida.
         </p>
         <Button variant="ghost" size="sm" onClick={() => setVerCerradas((v) => !v)}>
@@ -45,44 +44,42 @@ export default function SolicitudesBodega() {
       {isLoading ? (
         <p className="py-10 text-center text-sm text-muted-foreground">Cargando solicitudes…</p>
       ) : lista.length === 0 ? (
-        <Card className="flex flex-col items-center gap-2 py-12 text-center">
-          <ClipboardList className="h-8 w-8 text-muted-foreground/60" strokeWidth={1.5} />
-          <p className="font-serif text-lg">{verCerradas ? "Nada despachado todavía" : "No hay solicitudes abiertas"}</p>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            Una solicitud aparece sola cuando un evento con menaje reservado queda confirmado.
-          </p>
-        </Card>
+        <VacioPlano
+          icono={ClipboardList}
+          titulo={verCerradas ? "Nada despachado todavía" : "No hay solicitudes abiertas"}
+          texto="Una solicitud aparece sola cuando un evento con menaje reservado queda confirmado."
+        />
       ) : (
-        <ul className="space-y-2">
+        <ul className="border-t border-border">
           {lista.map((s) => (
             <li key={s.id}>
               <Link
                 to={`/bodega/alistamiento/${s.id}`}
-                className="flex items-center gap-3 rounded-3xl border border-border bg-card p-4 transition-colors hover:bg-muted/30 active:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-4 sm:rounded-lg sm:px-4 sm:py-3"
+                className="flex min-h-[56px] items-center gap-3 border-b border-border px-2 py-3 transition-colors hover:bg-muted/40 active:bg-muted/60 focus-visible:bg-muted/40 focus-visible:outline-none sm:gap-4 sm:py-2.5"
               >
-                <div className="w-16 shrink-0 text-center sm:w-20">
-                  <p className="kicker text-muted-foreground">Sale</p>
-                  <p className="font-mono text-sm font-semibold tabular-nums">{formatFecha(s.fecha_salida)}</p>
+                <div className="w-14 shrink-0 sm:w-16">
+                  <p className="text-[11px] text-muted-foreground">Sale</p>
+                  <p className="text-[13px] font-medium tabular-nums text-foreground">{formatFecha(s.fecha_salida)}</p>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold leading-snug text-foreground sm:truncate sm:font-medium">{s.nombre_evento}</p>
-                  <p className="text-xs text-muted-foreground tabular-nums">
+                  <p className="text-[14px] font-medium leading-snug text-foreground sm:truncate">{s.nombre_evento}</p>
+                  <p className="text-[12px] tabular-nums text-muted-foreground">
                     Evento {formatFecha(s.fecha_evento)} · {s.items} ítems · {s.embalajes} embalajes
-                    <span className="hidden sm:inline"> · {formatNumero(s.unidades)} unidades · {formatNumero(s.volumen_m3)} m³ · {formatNumero(s.peso_kg)} kg</span>
+                    <span className="hidden md:inline"> · {formatNumero(s.unidades)} unidades · {formatNumero(s.volumen_m3)} m³ · {formatNumero(s.peso_kg)} kg</span>
                   </p>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2 sm:hidden">
-                    <Badge variant="outline" className={cn("font-normal", TONO[s.estado])}>{ESTADO_SOLICITUD[s.estado]}</Badge>
-                    {s.con_faltantes && <span className="flex items-center gap-1 text-xs text-warning"><AlertTriangle className="h-3.5 w-3.5" />Con faltantes</span>}
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
+                    <EstadoPunto tono={TONO[s.estado]} className={s.estado === "cancelada" ? "line-through" : undefined}>{ESTADO_SOLICITUD[s.estado]}</EstadoPunto>
+                    {s.con_faltantes && <span className="flex items-center gap-1 text-[12px] text-warning"><AlertTriangle className="h-3.5 w-3.5" />Con faltantes</span>}
                   </div>
                 </div>
                 {s.con_faltantes && (
-                  <span className="hidden items-center gap-1 text-xs text-warning sm:flex">
+                  <span className="hidden items-center gap-1 text-[12px] text-warning sm:flex">
                     <AlertTriangle className="h-3.5 w-3.5" /> Con faltantes
                   </span>
                 )}
-                <Badge variant="outline" className={cn("hidden shrink-0 font-normal sm:inline-flex", TONO[s.estado])}>
+                <EstadoPunto tono={TONO[s.estado]} className={s.estado === "cancelada" ? "hidden line-through sm:inline-flex" : "hidden sm:inline-flex"}>
                   {ESTADO_SOLICITUD[s.estado]}
-                </Badge>
+                </EstadoPunto>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
               </Link>
             </li>
