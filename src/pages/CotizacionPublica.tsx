@@ -6,46 +6,24 @@ import {
   listarPedidosPublicos,
   PropuestaVencida,
 } from "@/integrations/supabase/apiShare";
-import { desgloseIva, type ModoIva } from "@/lib/impuestos";
 import { enlaceContacto } from "@/lib/contactoSelecta";
-import { formatFechaLarga } from "@/lib/formato";
 import { clavePedido, pedidosPorItem } from "@/lib/pedidosCliente";
-import { esPlantilla, resolverPlantilla, type Plantilla } from "@/lib/propuestaPlantillas";
-import { armarSecciones, totalesPropuesta, type ItemPropuesta } from "@/lib/propuestaSecciones";
+import type { Plantilla } from "@/lib/propuestaPlantillas";
+import type { ItemPropuesta } from "@/lib/propuestaSecciones";
+import { datosPropuesta } from "@/lib/vistaPreviaPropuesta";
 import { BarraConversar, PiePropuesta } from "@/components/Propuesta/compartido";
 import { PedirCambioDialog, type ObjetivoPedido } from "@/components/Propuesta/PedirCambioDialog";
 import { PlantillaBoda } from "@/components/Propuesta/PlantillaBoda";
 import { PlantillaCorporativo } from "@/components/Propuesta/PlantillaCorporativo";
 import { PlantillaSocial } from "@/components/Propuesta/PlantillaSocial";
 import { PlantillaCoctel } from "@/components/Propuesta/PlantillaCoctel";
-import { FUENTES, LOGO_URL, URL_FUENTES_PROPUESTA, type VistaPropuesta } from "@/components/Propuesta/tipos";
+import { FUENTES, LOGO_URL, useFuentesPropuesta, type VistaPropuesta } from "@/components/Propuesta/tipos";
 
 const PLANTILLA_COMPONENTE: Record<Plantilla, (p: { vista: VistaPropuesta }) => JSX.Element> = {
   boda: PlantillaBoda,
   corporativo: PlantillaCorporativo,
   social: PlantillaSocial,
   coctel: PlantillaCoctel,
-};
-
-/** Carga una sola vez las tipografías propias de las plantillas (solo en la propuesta). */
-function useFuentesPropuesta() {
-  useEffect(() => {
-    if (document.querySelector("link[data-fuentes-propuesta]")) return;
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = URL_FUENTES_PROPUESTA;
-    link.dataset.fuentesPropuesta = "1";
-    document.head.appendChild(link);
-  }, []);
-}
-
-const hora = (t: string | null | undefined) => (t ? t.slice(0, 5) : null);
-const rango = (a: string | null | undefined, b: string | null | undefined) => {
-  const i = hora(a);
-  const f = hora(b);
-  if (i && f) return `${i} – ${f}`;
-  if (i) return `Desde ${i}`;
-  return null;
 };
 
 export default function CotizacionPublica() {
@@ -162,62 +140,21 @@ export default function CotizacionPublica() {
   }
 
   /* ─── Datos ─── */
-  const { cotizacion, lugares } = data;
-  const plantilla = esPlantilla(plantillaUrl)
-    ? plantillaUrl
-    : resolverPlantilla(cotizacion.plantilla_propuesta, cotizacion.tipo_evento);
-  const actual = versiones[indice] ?? versiones[0];
-  const lugar = lugares.find((l) => l.es_seleccionado);
-  const lugarTexto = lugar
-    ? [lugar.nombre, lugar.ciudad].filter(Boolean).join(", ")
-    : cotizacion.ubicacion_evento ?? null;
-
-  const secciones = actual
-    ? armarSecciones(
-        plantilla,
-        actual.items,
-        lugar ? { id: lugar.id, nombre: lugar.nombre, ciudad: lugar.ciudad, precio_referencia: Number(lugar.precio_referencia) || 0 } : null
-      )
-    : [];
-  const totales = totalesPropuesta(secciones, actual?.total_override, cotizacion.numero_invitados);
-  const ivaPct = Number(cotizacion.iva_pct ?? 19);
-  const iva = desgloseIva(totales.total, cotizacion.modo_iva as ModoIva | undefined, ivaPct);
-
-  const validez = (() => {
-    if (cotizacion.vence_at) return formatFechaLarga(cotizacion.vence_at);
-    const base = cotizacion.fecha_envio || cotizacion.created_at;
-    if (!base) return null;
-    const d = new Date(base);
-    d.setDate(d.getDate() + 30);
-    return formatFechaLarga(d);
-  })();
+  const { cotizacion } = data;
+  const datos = datosPropuesta(data, { versiones, indice, plantillaForzada: plantillaUrl });
+  const { plantilla, actual } = datos;
 
   const vista: VistaPropuesta = {
-    plantilla,
+    ...datos,
     token,
     cotizacion,
     versiones,
-    actual,
     indiceActual: indice,
     cambiarOpcion,
     transicion,
-    secciones,
-    totales,
-    iva,
-    ivaPct,
-    totalMostrado: iva.mostrarMonto ? iva.total : totales.total,
-    clienteNombre: cotizacion.cliente?.nombre || cotizacion.cliente_nombre || null,
-    fechaLarga: cotizacion.fecha_evento_estimada ? formatFechaLarga(cotizacion.fecha_evento_estimada) : null,
-    horario: rango(cotizacion.hora_inicio, cotizacion.hora_fin),
-    horarioMontaje: rango(cotizacion.hora_montaje_inicio, cotizacion.hora_montaje_fin),
-    lugarTexto,
-    comercial: cotizacion.comercial_encargado && cotizacion.comercial_encargado !== "Sin asignar" ? cotizacion.comercial_encargado : null,
-    validez,
-    condiciones: data.condiciones ?? [],
     contacto: enlaceContacto(
       `Hola, me interesa la propuesta "${cotizacion.nombre_cotizacion}". Me gustaría conversar sobre los detalles.`
     ),
-    numero: cotizacion.id ? `№ ${String(cotizacion.id).slice(0, 4).toUpperCase()}` : "№ —",
     pedidos,
     pedidosDe: (item: ItemPropuesta) => porItem.get(clavePedido(actual?.id ?? null, item.tipo, item.ref, item.nombre)) ?? [],
     pedirCambio: (item) =>

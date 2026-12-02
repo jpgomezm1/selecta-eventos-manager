@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { createContext, useEffect, type RefObject } from "react";
 import type { CotizacionPublicaExtra } from "@/integrations/supabase/apiShare";
 import type { Cotizacion, CotizacionItemsState, CotizacionVersion } from "@/types/cotizador";
 import type { DesgloseIva } from "@/lib/impuestos";
@@ -7,6 +7,14 @@ import type { Plantilla } from "@/lib/propuestaPlantillas";
 import type { ItemPropuesta, SeccionPropuesta, TotalesPropuesta } from "@/lib/propuestaSecciones";
 
 export const LOGO_URL = "https://storage.googleapis.com/cluvi/Selecta-Eventos/logo_selecta_nuevo.png";
+
+/**
+ * true dentro de la vista previa del cotizador: la propuesta se ve igual que la
+ * del cliente, pero aceptar, pedir cambios y conversar quedan deshabilitados.
+ */
+export const PreviaPropuesta = createContext(false);
+
+export const AVISO_PREVIA = "No disponible en la vista previa";
 
 export type VersionPropuesta = CotizacionVersion & { items: CotizacionItemsState };
 
@@ -74,3 +82,15 @@ export const FUENTES: Record<Plantilla, { titulo: string; texto: string }> = {
 
 export const URL_FUENTES_PROPUESTA =
   "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap";
+
+/** Carga una sola vez las tipografías propias de las plantillas (solo en la propuesta y su vista previa). */
+export function useFuentesPropuesta() {
+  useEffect(() => {
+    if (document.querySelector("link[data-fuentes-propuesta]")) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = URL_FUENTES_PROPUESTA;
+    link.dataset.fuentesPropuesta = "1";
+    document.head.appendChild(link);
+  }, []);
+}

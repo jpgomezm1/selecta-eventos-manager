@@ -36,6 +36,8 @@ import { TransporteCalculado, AvisoTransporteDesactualizado } from "@/components
 import { entradasDesdeCotizacion, faltaMotivoTransporte } from "@/lib/transporteCotizacion";
 import { MenajeSelector } from "@/components/Cotizador/MenajeSelector";
 import { ResumenCotizacion } from "@/components/Cotizador/ResumenCotizacion";
+import { BotonVistaPrevia, VistaPreviaPropuesta } from "@/components/Cotizador/VistaPreviaPropuesta";
+import { propuestaDesdeBorrador, type CotizacionPropuesta } from "@/lib/vistaPreviaPropuesta";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -59,6 +61,7 @@ import {
   CheckCircle2,
   FileText,
   Pencil,
+  Eye,
 } from "lucide-react";
 import { nombrePersonal, precioPorPersona, subtotalPersonal, totalPersonal } from "@/lib/cotizacionPersonal";
 import { horasJornadaEvento } from "@/lib/horasTurno";
@@ -186,6 +189,45 @@ export default function VersionEditorWizard() {
   };
 
   const subt = calcSubtotales(editingItems);
+
+  // Vista previa: la propuesta con esta opción como está en pantalla (sin guardar)
+  // y las demás opciones como están guardadas.
+  const [previaAbierta, setPreviaAbierta] = useState(false);
+  const categoriasPlato = useMemo(
+    () => Object.fromEntries((platos ?? []).map((p) => [p.id, p.categoria])),
+    [platos]
+  );
+  const datosPrevia = (() => {
+    if (!previaAbierta || !data) return null;
+    const c = data.cotizacion as CotizacionPropuesta;
+    return propuestaDesdeBorrador({
+      cotizacionId: c.id,
+      nombre: c.nombre_cotizacion,
+      clienteNombre: c.cliente?.nombre || c.cliente_nombre,
+      invitados: c.numero_invitados,
+      fechaEvento: c.fecha_evento_estimada,
+      horaInicio: c.hora_inicio,
+      horaFin: c.hora_fin,
+      horaMontajeInicio: c.hora_montaje_inicio,
+      horaMontajeFin: c.hora_montaje_fin,
+      comercial: c.comercial_encargado,
+      tipoEvento: c.tipo_evento,
+      plantilla: c.plantilla_propuesta,
+      modoIva: c.modo_iva,
+      ivaPct: c.iva_pct,
+      venceAt: c.vence_at,
+      fechaEnvio: c.fecha_envio,
+      creadaEn: c.created_at,
+      lugares: data.lugares ?? [],
+      ubicacion: c.ubicacion_evento,
+      opciones: data.versiones.map((v) =>
+        v.id === versionId
+          ? { id: v.id, nombre_opcion: versionName.trim() || v.nombre_opcion, items: editingItems, total_override: totalOverride }
+          : { id: v.id, nombre_opcion: v.nombre_opcion, items: v.items, total_override: v.total_override }
+      ),
+      categoriasPlato,
+    });
+  })();
 
   // Item mutation helpers
   const mutate = (updater: (it: CotizacionItemsState) => CotizacionItemsState) => {
@@ -492,10 +534,13 @@ export default function VersionEditorWizard() {
         }
         description={`${invitados} invitados · ajusta los items por categoría`}
         actions={
-          <Button variant="ghost" onClick={() => nav(`/cotizaciones/${id}`)} size="sm">
-            <ArrowLeft className="h-4 w-4 mr-1" />
-            Volver a cotización
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="ghost" onClick={() => nav(`/cotizaciones/${id}`)} size="sm">
+              <ArrowLeft className="h-4 w-4 mr-1" />
+              Volver a cotización
+            </Button>
+            <BotonVistaPrevia onClick={() => setPreviaAbierta(true)} />
+          </div>
         }
         size="md"
         className="mb-8"
@@ -662,6 +707,16 @@ export default function VersionEditorWizard() {
               >
                 Saltar
               </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setPreviaAbierta(true)}
+                aria-label="Vista previa"
+                className="h-9 px-2 text-muted-foreground hover:text-foreground sm:hidden"
+              >
+                <Eye className="h-4 w-4" strokeWidth={1.75} />
+              </Button>
               <Button onClick={goNext} size="sm" className="h-9">
                 Siguiente
                 <ArrowRight className="h-4 w-4 ml-1.5" />
@@ -670,6 +725,13 @@ export default function VersionEditorWizard() {
           </div>
         </div>
       )}
+
+      <VistaPreviaPropuesta
+        abierta={previaAbierta}
+        onAbiertaChange={setPreviaAbierta}
+        datos={datosPrevia}
+        indiceInicial={Math.max(0, data.versiones.findIndex((v) => v.id === versionId))}
+      />
 
       <AlertDialog
         open={zeroConfirmOpen}
