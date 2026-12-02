@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { Check, MessageSquarePlus, RotateCcw, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { listarPedidosCliente, resolverPedidoCliente } from "@/integrations/supabase/apiShare";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
@@ -93,17 +92,18 @@ export function PedidosClientePanel({
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="kicker flex items-center gap-1.5 text-muted-foreground">
-          <MessageSquarePlus className="h-3 w-3" strokeWidth={1.75} />
-          Pedidos del cliente
-          {pendientes.length > 0 && (
-            <Badge className="ml-auto bg-warning text-warning-foreground hover:bg-warning">{pendientes.length} pendiente{pendientes.length === 1 ? "" : "s"}</Badge>
-          )}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <section aria-labelledby="pedidos-cliente" className="space-y-2">
+      <h2 id="pedidos-cliente" className="flex items-center gap-1.5 text-[15px] font-semibold text-foreground">
+        <MessageSquarePlus className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} aria-hidden />
+        Pedidos del cliente
+        {pendientes.length > 0 && (
+          <span className="ml-auto inline-flex items-center gap-1.5 text-[12.5px] font-normal text-warning">
+            <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden />
+            {pendientes.length} pendiente{pendientes.length === 1 ? "" : "s"}
+          </span>
+        )}
+      </h2>
+      <div>
         {pendientes.length === 0 ? (
           <p className="text-sm text-muted-foreground">No hay pedidos pendientes.</p>
         ) : (
@@ -127,7 +127,7 @@ export function PedidosClientePanel({
             )}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

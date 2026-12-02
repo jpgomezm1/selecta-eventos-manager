@@ -1,21 +1,7 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Progress } from "@/components/ui/progress";
-import {
-  Users,
-  Sparkles,
-  Calculator,
-  TrendingUp,
-  BarChart3,
-  Utensils,
-  ChefHat,
-  Truck,
-  Package,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Utensils, ChefHat, Truck, Package } from "lucide-react";
 import type { CotizacionItemsState } from "@/types/cotizador";
-import { nombrePersonal, precioPorPersona, subtotalPersonal, totalPersonal } from "@/lib/cotizacionPersonal";
+import { formatCOP } from "@/lib/formato";
+import { nombrePersonal, precioPorPersona, subtotalPersonal } from "@/lib/cotizacionPersonal";
 
 const SECTION_CONFIG = {
   platos: { icon: Utensils, label: "Platos y menú" },
@@ -30,37 +16,15 @@ type Props = {
   total: number;
   subtotales: { platos: number; personal: number; transportes: number; menaje: number };
   versionName: string;
+  /** Total manual de la opción (lo que ve el cliente), si lo hay. */
+  totalOverride?: number | null;
 };
 
-export function ResumenCotizacionReadOnly({
-  invitados,
-  items,
-  total,
-  subtotales,
-  versionName,
-}: Props) {
-  const totalItems =
-    items.platos.length +
-    items.personal.length +
-    items.transportes.length +
-    (items.menaje ?? []).length;
-  const totalQuantity = [
-    ...items.platos.map((p) => p.cantidad),
-    ...items.personal.map((p) => p.cantidad),
-    ...items.transportes.map((t) => t.cantidad),
-    ...(items.menaje ?? []).map((m) => m.cantidad),
-  ].reduce((sum, qty) => sum + qty, 0);
-
-  const costPerGuest = invitados > 0 ? total / invitados : 0;
-  const hasItems = totalItems > 0;
-
-  const itemsTotal =
-    subtotales.platos + subtotales.personal + subtotales.transportes + (subtotales.menaje ?? 0);
-  const platosPercentage = itemsTotal > 0 ? (subtotales.platos / itemsTotal) * 100 : 0;
-  const personalPercentage = itemsTotal > 0 ? (subtotales.personal / itemsTotal) * 100 : 0;
-  const transportesPercentage = itemsTotal > 0 ? (subtotales.transportes / itemsTotal) * 100 : 0;
-  const menajePercentage = itemsTotal > 0 ? ((subtotales.menaje ?? 0) / itemsTotal) * 100 : 0;
-
+/**
+ * Resumen de solo lectura de una opción: secciones con líneas finas, sin
+ * tarjetas; cada ítem en una fila (nombre, precio × cantidad, subtotal).
+ */
+export function ResumenCotizacionReadOnly({ invitados, items, total, subtotales, versionName, totalOverride }: Props) {
   const sections = [
     {
       key: "platos" as const,
@@ -73,7 +37,6 @@ export function ResumenCotizacionReadOnly({
         subtotal: p.cantidad * p.precio_unitario,
       })),
       subtotal: subtotales.platos,
-      percentage: platosPercentage,
     },
     {
       key: "personal" as const,
@@ -86,7 +49,6 @@ export function ResumenCotizacionReadOnly({
         subtotal: subtotalPersonal(p),
       })),
       subtotal: subtotales.personal,
-      percentage: personalPercentage,
     },
     {
       key: "transportes" as const,
@@ -99,7 +61,6 @@ export function ResumenCotizacionReadOnly({
         subtotal: t.cantidad * t.tarifa_unitaria,
       })),
       subtotal: subtotales.transportes,
-      percentage: transportesPercentage,
     },
     {
       key: "menaje" as const,
@@ -112,157 +73,87 @@ export function ResumenCotizacionReadOnly({
         subtotal: m.cantidad * m.precio_alquiler,
       })),
       subtotal: subtotales.menaje ?? 0,
-      percentage: menajePercentage,
     },
   ].filter((section) => section.items.length > 0);
 
+  const itemsTotal = subtotales.platos + subtotales.personal + subtotales.transportes + (subtotales.menaje ?? 0);
+  // El total guardado de la versión incluye el lugar (vive a nivel cotización).
+  const lugar = total - itemsTotal > 0.5 ? total - itemsTotal : 0;
+  const especial = totalOverride != null && Math.abs(Number(totalOverride) - total) > 0.5 ? Number(totalOverride) : null;
+  const totalCliente = especial ?? total;
+  const porInvitado = invitados > 0 ? totalCliente / invitados : 0;
+
+  if (sections.length === 0) {
+    return (
+      <div className="border-b border-border py-10 text-center">
+        <p className="text-[15px] font-semibold text-foreground">{versionName} no tiene ítems</p>
+        <p className="mt-1 text-[13px] text-muted-foreground">Edítala para agregar platos, personal, transporte o menaje.</p>
+      </div>
+    );
+  }
+
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="pb-4 border-b border-border">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <Calculator className="h-5 w-5 text-primary" strokeWidth={1.75} />
-            <div>
-              <CardTitle className="font-serif text-lg text-foreground">{versionName}</CardTitle>
-              <p className="text-muted-foreground text-sm">Resumen de cotización</p>
+    <div className="space-y-8">
+      {sections.map((section) => {
+        const pct = itemsTotal > 0 ? (section.subtotal / itemsTotal) * 100 : 0;
+        return (
+          <section key={section.key} className="space-y-1" aria-label={section.label}>
+            <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2">
+              <h3 className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
+                <section.icon className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} aria-hidden />
+                {section.label}
+                <span className="text-[12px] font-normal tabular-nums text-muted-foreground">{section.items.length}</span>
+              </h3>
+              <span className="text-[13px] tabular-nums text-foreground">
+                <span className="mr-2 text-[12px] text-muted-foreground">{pct.toFixed(0)} %</span>
+                {formatCOP(section.subtotal)}
+              </span>
             </div>
-          </div>
-          {hasItems && (
-            <Badge variant="outline" className="font-normal tabular-nums">
-              {totalItems} elementos
-            </Badge>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 mt-4">
-          <div className="text-center p-3 bg-muted/40 rounded-md border border-border">
-            <div className="flex items-center justify-center mb-1">
-              <Users className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
-            </div>
-            <div className="font-semibold text-foreground tabular-nums">{invitados}</div>
-            <div className="kicker text-muted-foreground">Invitados</div>
-          </div>
-          <div className="text-center p-3 bg-muted/40 rounded-md border border-border">
-            <div className="flex items-center justify-center mb-1">
-              <TrendingUp className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
-            </div>
-            <div className="font-semibold text-foreground tabular-nums">
-              ${costPerGuest.toLocaleString("es-CO")}
-            </div>
-            <div className="kicker text-muted-foreground">Por invitado</div>
-          </div>
-        </div>
-      </CardHeader>
-
-      <CardContent className="p-6 space-y-6">
-        {!hasItems ? (
-          <div className="text-center py-12 space-y-3">
-            <Sparkles className="h-8 w-8 mx-auto text-muted-foreground" strokeWidth={1.5} />
-            <div>
-              <h3 className="font-serif text-lg text-foreground mb-1">Opción sin elementos</h3>
-              <p className="text-sm text-muted-foreground">
-                Esta versión aún no tiene elementos asignados
-              </p>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="font-semibold text-foreground flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
-                  Distribución de costos
-                </h4>
-                <span className="text-sm text-muted-foreground tabular-nums">{totalQuantity} items</span>
-              </div>
-              <div className="space-y-2">
-                {sections.map((section) => (
-                  <div key={section.key} className="flex items-center gap-3">
-                    <section.icon className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
-                    <div className="flex-1">
-                      <div className="flex justify-between text-sm mb-1">
-                        <span className="font-medium text-foreground">{section.label}</span>
-                        <span className="text-muted-foreground tabular-nums">{section.percentage.toFixed(1)}%</span>
-                      </div>
-                      <Progress value={section.percentage} className="h-1.5" />
-                    </div>
-                    <span className="text-sm font-semibold text-primary tabular-nums">
-                      ${section.subtotal.toLocaleString("es-CO")}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <Separator />
-
-            <div className="space-y-6">
-              {sections.map((section) => (
-                <div key={section.key} className="space-y-3">
-                  <div className="flex items-center justify-between p-3 rounded-md border border-border bg-muted/40">
-                    <div className="flex items-center space-x-2">
-                      <section.icon className="h-4 w-4 text-primary" strokeWidth={1.75} />
-                      <h4 className="font-semibold text-foreground">{section.label}</h4>
-                      <Badge variant="outline" className="text-xs font-normal tabular-nums">
-                        {section.items.length}
-                      </Badge>
-                    </div>
-                    <div className="font-semibold text-primary tabular-nums">
-                      ${section.subtotal.toLocaleString("es-CO")}
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    {section.items.map((item) => (
-                      <div
-                        key={item.id}
-                        className="bg-card rounded-md p-4 border border-border"
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex-1 min-w-0">
-                            <h4 className="font-medium text-foreground truncate mb-1">
-                              {item.nombre}
-                            </h4>
-                            <div className="flex items-baseline gap-1 text-sm text-muted-foreground tabular-nums">
-                              <span>${item.precio.toLocaleString("es-CO")}</span>
-                              <span>×</span>
-                              <span>{item.cantidad}</span>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <div className="font-semibold text-primary tabular-nums">
-                              ${item.subtotal.toLocaleString("es-CO")}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <Separator />
-
-            <div className="space-y-4">
-              <div className="rounded-md p-6 border border-border">
-                <div className="kicker text-muted-foreground mb-2">Total de la cotización</div>
-                <div className={cn(
-                  "font-serif text-3xl font-semibold text-primary tabular-nums mb-2"
-                )}>
-                  ${total.toLocaleString("es-CO")}
-                </div>
-                <div className="flex items-center justify-between text-sm text-muted-foreground">
-                  <span>Cotización aprobada</span>
-                  <span className="tabular-nums">
-                    {invitados > 0 && `$${costPerGuest.toLocaleString("es-CO")} por invitado`}
+            <ul>
+              {section.items.map((item, i) => (
+                <li
+                  key={`${item.id}-${i}`}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-b border-border/60 py-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+                >
+                  <span className="truncate text-[13px] text-foreground" title={item.nombre}>
+                    {item.nombre}
                   </span>
-                </div>
-              </div>
+                  <span className="text-right text-[13px] font-medium tabular-nums text-foreground sm:order-last">
+                    {formatCOP(item.subtotal)}
+                  </span>
+                  <span className="col-span-2 text-[12px] tabular-nums text-muted-foreground sm:col-span-1 sm:text-right">
+                    {formatCOP(item.precio)} × {item.cantidad}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
 
-            </div>
-          </>
+      <div className="space-y-1.5 border-t border-border pt-4">
+        {lugar > 0 && (
+          <div className="flex items-baseline justify-between text-[13px] text-muted-foreground">
+            <span>Lugar</span>
+            <span className="tabular-nums">{formatCOP(lugar)}</span>
+          </div>
         )}
-      </CardContent>
-    </Card>
+        {especial != null && (
+          <div className="flex items-baseline justify-between text-[13px] text-muted-foreground">
+            <span>Total calculado</span>
+            <span className="tabular-nums line-through">{formatCOP(total)}</span>
+          </div>
+        )}
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-[13px] font-medium text-foreground">{especial != null ? "Precio especial" : "Total"}</span>
+          <span className="font-serif text-[24px] leading-none tracking-tight tabular-nums text-foreground">
+            {formatCOP(totalCliente)}
+          </span>
+        </div>
+        {porInvitado > 0 && (
+          <p className="text-right text-[12.5px] tabular-nums text-muted-foreground">{formatCOP(porInvitado)} por invitado</p>
+        )}
+      </div>
+    </div>
   );
 }
