@@ -15,8 +15,11 @@ function isItemActive(pathname: string, item: NavItem): boolean {
   return pathname === item.url;
 }
 
-export function MobileSidebar() {
-  const [open, setOpen] = useState(false);
+/** Menú completo en el celular. Se abre con la hamburguesa o desde "Menú" en la barra de abajo. */
+export function MobileSidebar({ open: abiertoExterno, onOpenChange }: { open?: boolean; onOpenChange?: (v: boolean) => void } = {}) {
+  const [abiertoInterno, setAbiertoInterno] = useState(false);
+  const open = abiertoExterno ?? abiertoInterno;
+  const setOpen = onOpenChange ?? setAbiertoInterno;
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
