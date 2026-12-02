@@ -56,3 +56,11 @@ export const TABLA = {
   th: "h-9 px-2 text-[12px] font-medium text-muted-foreground",
   td: "px-2 py-2.5",
 } as const;
+
+/** Pestañas subrayadas (como en la ficha del evento y Cartera): clases para `TabsList` y `TabsTrigger`. */
+export const PESTANAS = {
+  lista:
+    "flex h-auto w-full justify-start gap-0 overflow-x-auto rounded-none border-b border-border bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+  pestana:
+    "-mb-px flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-none border-b-2 border-transparent bg-transparent px-3 text-[13px] font-medium text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none",
+} as const;
