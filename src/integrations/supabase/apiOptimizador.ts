@@ -186,6 +186,12 @@ export interface RutaAprobada {
   /** F3.1.5 · cambió algún tramo del día después de aprobar. */
   requiere_revision: boolean;
   motivo_revision: string | null;
+  /** F3.1.7 · contratación del vehículo de apoyo. */
+  apoyo_costo: number | null;
+  costo_estimado: number | null;
+  apoyo_proveedor_id: string | null;
+  apoyo_proveedor: string | null;
+  apoyo_cxp_estado: "pendiente" | "pagada" | "anulada" | null;
   paradas: Array<{ orden: number; tipo: string; tramo_id: string | null; evento: string | null; lugar: string; llegada: string; salida: string; estado: string }>;
 }
 
@@ -199,4 +205,9 @@ export function firmaPlanDia(rutas: Array<{ vehiculo: string; paradas: Array<{ t
     .map((r) => `${r.vehiculo}:${r.paradas.filter((p) => p.tipo !== "regreso").map((p) => `${p.tipo}/${p.tramo ?? ""}`).join(",")}`)
     .sort()
     .join("|");
+}
+
+/** F3.1.7 · registra el vehículo de apoyo contratado: cuenta por pagar y costo real de la ruta. */
+export async function registrarApoyo(rutaId: string, proveedorId: string, costo: number, factura?: string): Promise<string> {
+  return rpc<string>("fn_registrar_apoyo", { p_ruta_id: rutaId, p_proveedor_id: proveedorId, p_costo: costo, p_numero_factura: factura?.trim() || null });
 }

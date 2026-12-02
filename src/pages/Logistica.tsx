@@ -10,6 +10,7 @@ import { MapaRutas } from "@/components/Logistica/MapaRutas";
 import { MapaRutasGoogle } from "@/components/Logistica/MapaRutasGoogle";
 import { LLAVE_MAPA_NAVEGADOR } from "@/lib/mapaNavegador";
 import { LineaTiempo } from "@/components/Logistica/LineaTiempo";
+import { ApoyoContratacion } from "@/components/Logistica/ApoyoContratacion";
 import { formatCOP, formatFechaLarga, formatNumero } from "@/lib/formato";
 import { mensajeError } from "@/lib/errores";
 import { horaColombia, hoyColombia, lunesDe, sumarDias } from "@/lib/semana";
@@ -240,6 +241,8 @@ export default function LogisticaPage() {
                 </Button>
               )}
             </div>
+            {/* F3.1.7 · vehículos de apoyo del plan aprobado */}
+            <ApoyoContratacion rutas={aprobadasDia} puedeRegistrar={hasAnyRole(roles, ["admin", "logistica", "finanzas"])} semana={lunes} />
             {cambios.length > 0 && (
               <div className="rounded-md border border-warning/40 p-3 text-[13px]">
                 <p className="mb-1 font-medium">Cambios frente al plan aprobado</p>
