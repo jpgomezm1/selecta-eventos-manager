@@ -20,6 +20,7 @@ import { hasAnyRole } from "@/types/roles";
 import { confirmar } from "@/lib/confirmar";
 import { TIPO_TRAMO, type TipoTramo } from "@/integrations/supabase/apiTramos";
 import { formatVentana } from "@/lib/tramos";
+import { diffPlan, type TipoCambio } from "@/lib/diffPlan";
 
 const ETIQUETA_PARADA: Record<string, string> = {
   cargue: "Carga en",
@@ -30,6 +31,13 @@ const ETIQUETA_PARADA: Record<string, string> = {
   regreso: "Regresa a",
 };
 const ESTADOS = ["pendiente", "programado", "realizado", "cancelado"] as const;
+const NOMBRE_CAMBIO: Record<TipoCambio, string> = {
+  sin_camion: "Se quedó sin camión",
+  nuevo: "Nuevo",
+  quitado: "Ya no va",
+  camion: "Cambia de camión",
+  hora: "Cambia de hora",
+};
 const NOMBRE_ESTADO: Record<(typeof ESTADOS)[number], string> = {
   pendiente: "Pendientes",
   programado: "Programados",
@@ -77,6 +85,23 @@ export default function LogisticaPage() {
   const firmaAprobada = firmaPlanDia(aprobadasDia.map((r) => ({ vehiculo: r.vehiculo_nombre, paradas: r.paradas.map((x) => ({ tipo: x.tipo, tramo: x.tramo_id })) })));
   const firmaActual = dia ? firmaPlanDia(dia.rutas.map((r) => ({ vehiculo: r.vehiculo.nombre, paradas: r.paradas.map((x) => ({ tipo: x.tipo, tramo: tramoDeTrabajo(x.trabajoId) })) }))) : "";
   const cambioFrenteAprobado = aprobadasDia.length > 0 && firmaAprobada !== firmaActual;
+  const requiereRevision = aprobadasDia.some((r) => r.requiere_revision);
+  // F3.1.5 · qué cambió frente al plan aprobado (para que Julio decida si reaprueba).
+  const cambios = useMemo(() => {
+    if (!dia || aprobadasDia.length === 0) return [];
+    return diffPlan(
+      aprobadasDia.map((r) => ({
+        vehiculo: r.vehiculo_nombre,
+        paradas: r.paradas.map((x) => ({ tipo: x.tipo, tramo: x.tramo_id, evento: x.evento, lugar: x.lugar, llegada: Date.parse(x.llegada) })),
+      })),
+      dia.rutas.map((r) => ({
+        vehiculo: r.vehiculo.nombre,
+        paradas: r.paradas.map((x) => ({ tipo: x.tipo, tramo: tramoDeTrabajo(x.trabajoId), evento: x.evento, lugar: x.lugar, llegada: x.llegada })),
+      })),
+      dia.sinAsignar.map((s) => ({ tramo: s.trabajo.tramoId, evento: s.trabajo.evento, lugar: s.trabajo.destinoNombre }))
+    );
+  }, [dia, aprobadasDia]);
+  const diasPorRevisar = [...new Map((aprobadas.data ?? []).filter((r) => r.requiere_revision).map((r) => [r.fecha, r])).values()];
   const vehiculosDia = p?.entradas.vehiculos ?? [];
 
   const aprobar = useMutation({
@@ -129,6 +154,21 @@ export default function LogisticaPage() {
         <KPI kicker="Costo del plan" value={formatCOP(costoSemana)} />
       </div>
 
+      {diasPorRevisar.length > 0 && (
+        <div className="flex gap-2 rounded-md border border-warning/40 bg-warning/5 p-3 text-[13px]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+          <div className="space-y-0.5">
+            <p className="font-medium">Planes aprobados que cambiaron y hay que revisar:</p>
+            {diasPorRevisar.map((r) => (
+              <p key={r.fecha}>
+                <button type="button" className="capitalize underline" onClick={() => setDiaSel(r.fecha)}>{formatFechaLarga(r.fecha)}</button>
+                {r.motivo_revision ? ` · ${r.motivo_revision}` : ""}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+
       {p && (p.sinDatos.length > 0 || p.vehiculosSinBase.length > 0) && (
         <div className="flex gap-2 rounded-md border border-warning/40 bg-warning/5 p-3 text-[13px]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
@@ -148,6 +188,7 @@ export default function LogisticaPage() {
               <Button key={d.fecha} size="sm" variant={d.fecha === diaSel ? "default" : "outline"} onClick={() => setDiaSel(d.fecha)} className="capitalize">
                 {formatFechaLarga(d.fecha).split(",")[0]} {d.fecha.slice(8)}
                 {faltan > 0 && <Badge variant="destructive" className="ml-1.5 h-5 px-1.5">{faltan}</Badge>}
+                {diasPorRevisar.some((r) => r.fecha === d.fecha) && <Badge variant="outline" className="ml-1.5 h-5 border-warning px-1.5 text-warning">Revisar</Badge>}
               </Button>
             );
           })}
@@ -168,7 +209,10 @@ export default function LogisticaPage() {
                 ) : (
                   <p className="text-muted-foreground">Este día todavía no tiene plan aprobado.</p>
                 )}
-                {cambioFrenteAprobado && <p className="text-warning">El plan de abajo es distinto al aprobado (cambiaron tramos o se movieron paradas).</p>}
+                {requiereRevision && aprobadasDia[0].motivo_revision && (
+                  <p className="text-warning">Cambió después de aprobar: {aprobadasDia[0].motivo_revision}</p>
+                )}
+                {cambioFrenteAprobado && cambios.length === 0 && <p className="text-warning">El plan de abajo es distinto al aprobado.</p>}
                 {Object.keys(forzados).length > 0 && (
                   <p className="text-muted-foreground">
                     {Object.keys(forzados).length} {Object.keys(forzados).length === 1 ? "parada movida" : "paradas movidas"} a mano ·{" "}
@@ -179,7 +223,7 @@ export default function LogisticaPage() {
               {puedeAprobar && (
                 <Button
                   size="sm"
-                  disabled={aprobar.isPending || dia.rutas.length === 0 || (aprobadasDia.length > 0 && !cambioFrenteAprobado)}
+                  disabled={aprobar.isPending || dia.rutas.length === 0 || (aprobadasDia.length > 0 && !cambioFrenteAprobado && !requiereRevision)}
                   onClick={async () => {
                     const faltan = dia.sinAsignar.length;
                     if (
@@ -196,6 +240,21 @@ export default function LogisticaPage() {
                 </Button>
               )}
             </div>
+            {cambios.length > 0 && (
+              <div className="rounded-md border border-warning/40 p-3 text-[13px]">
+                <p className="mb-1 font-medium">Cambios frente al plan aprobado</p>
+                <ul className="space-y-0.5">
+                  {cambios.map((c, i) => (
+                    <li key={i} className="flex flex-wrap gap-x-2">
+                      <span className={c.tipo === "sin_camion" ? "font-medium text-destructive" : "font-medium"}>{NOMBRE_CAMBIO[c.tipo]}:</span>
+                      <span>{c.evento} · {c.lugar}</span>
+                      <span className="text-muted-foreground">{c.detalle}</span>
+                    </li>
+                  ))}
+                </ul>
+                {puedeAprobar && <p className="mt-1 text-xs text-muted-foreground">Si está bien, reemplaza el plan aprobado para que los conductores vean el nuevo.</p>}
+              </div>
+            )}
             {dia.sinAsignar.length > 0 && (
               <ul className="space-y-1 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-[13px]">
                 {dia.sinAsignar.map((s) => (

@@ -183,6 +183,9 @@ export interface RutaAprobada {
   estado: string;
   aprobada_at: string;
   aprobada_por: string | null;
+  /** F3.1.5 · cambió algún tramo del día después de aprobar. */
+  requiere_revision: boolean;
+  motivo_revision: string | null;
   paradas: Array<{ orden: number; tipo: string; tramo_id: string | null; evento: string | null; lugar: string; llegada: string; salida: string; estado: string }>;
 }
 
