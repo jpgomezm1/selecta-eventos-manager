@@ -1,10 +1,17 @@
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Clock } from "lucide-react";
+import type { ReactNode } from "react";
+import { Check, ChevronRight, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
@@ -19,10 +26,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCan } from "@/hooks/useCan";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
+import { cn } from "@/lib/utils";
 import {
   accionHacia,
   ESTADO_EVENTO_LABEL,
-  ESTADO_EVENTO_TONO,
   ROLES_PARA,
   TRANSICIONES,
   type EstadoEvento,
@@ -37,23 +44,59 @@ async function cambiarEstado(eventoId: string, nuevo: EstadoEvento, motivo?: str
   if (error) throw error;
 }
 
-const hhmm = (t?: string | null) => (t ? t.slice(0, 5) : null);
+/** Etapas en orden, para la línea de estados del encabezado. */
+const ETAPAS: EstadoEvento[] = ["tentativo", "confirmado", "congelado", "en_ejecucion", "cerrado_operativo", "facturado", "pagado"];
 
-/** Estado, horario y acciones del evento (F0.5.1, F0.5.2). */
+/** Línea de estados: dónde va el evento y qué etapas ya pasó. */
+export function LineaEstados({ estado }: { estado: EstadoEvento }) {
+  if (estado === "cancelado") {
+    return (
+      <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        Evento cancelado
+      </p>
+    );
+  }
+  const actual = ETAPAS.indexOf(estado);
+  return (
+    <ol className="flex items-center gap-1 overflow-x-auto pb-1 text-[12.5px]" aria-label="Etapas del evento">
+      {ETAPAS.map((e, i) => {
+        const hecho = i < actual;
+        const aqui = i === actual;
+        return (
+          <li key={e} className="flex shrink-0 items-center gap-1" aria-current={aqui ? "step" : undefined}>
+            {i > 0 && <span className={cn("h-px w-4 sm:w-6", i <= actual ? "bg-primary/50" : "bg-border")} aria-hidden />}
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-2.5 py-1",
+                aqui && "bg-primary font-medium text-primary-foreground",
+                hecho && "text-primary",
+                !aqui && !hecho && "text-muted-foreground"
+              )}
+            >
+              {hecho && <Check className="h-3 w-3" strokeWidth={2.5} aria-hidden />}
+              {ESTADO_EVENTO_LABEL[e]}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
+ * Acciones del evento (F0.5.1, F0.5.2): una sola acción principal (el siguiente paso) y lo demás
+ * (volver atrás, reprogramar, cancelar) en el menú "⋯". `children` va entre las dos (p. ej. "Cambiar el evento").
+ */
 export function EstadoEventoAcciones({
   eventoId,
   estado,
-  horaInicio,
-  horaFin,
-  horaMontaje,
   fechaEvento,
+  children,
 }: {
   eventoId: string;
   estado: EstadoEvento;
-  horaInicio?: string | null;
-  horaFin?: string | null;
-  horaMontaje?: string | null;
   fechaEvento?: string;
+  children?: ReactNode;
 }) {
   const qc = useQueryClient();
   const can = useCan();
@@ -94,10 +137,10 @@ export function EstadoEventoAcciones({
   });
 
   const pasos = (TRANSICIONES[estado] ?? []).filter((p) => can(ROLES_PARA[p]));
-  const horario =
-    hhmm(horaInicio) && hhmm(horaFin)
-      ? `${hhmm(horaInicio)}–${hhmm(horaFin)}${hhmm(horaMontaje) ? ` · montaje ${hhmm(horaMontaje)}` : ""}`
-      : null;
+  const adelante = pasos.find((p) => p !== "cancelado" && ETAPAS.indexOf(p) > ETAPAS.indexOf(estado));
+  const atras = pasos.filter((p) => p !== "cancelado" && p !== adelante);
+  const puedeCancelar = pasos.includes("cancelado");
+  const hayMenu = atras.length > 0 || puedeReprogramar || puedeCancelar;
 
   const ir = async (nuevo: EstadoEvento) => {
     if (nuevo === "cancelado") return setCancelando(true);
@@ -114,39 +157,46 @@ export function EstadoEventoAcciones({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Badge variant="outline" className={ESTADO_EVENTO_TONO[estado]}>
-        {ESTADO_EVENTO_LABEL[estado]}
-      </Badge>
-      {horario && (
-        <span className="inline-flex items-center gap-1 text-sm text-muted-foreground tabular-nums">
-          <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
-          {horario}
-        </span>
+      {adelante && (
+        <Button size="sm" className="gap-1" disabled={mut.isPending} onClick={() => ir(adelante)}>
+          {accionHacia(estado, adelante)}
+          <ChevronRight className="h-4 w-4" aria-hidden />
+        </Button>
       )}
-      {pasos.map((p) => (
-        <Button
-          key={p}
-          size="sm"
-          variant={p === "cancelado" || TRANSICIONES[p]?.includes(estado) ? "outline" : "default"}
-          className={p === "cancelado" ? "text-destructive" : undefined}
-          disabled={mut.isPending}
-          onClick={() => ir(p)}
-        >
-          {accionHacia(estado, p)}
-        </Button>
-      ))}
-
-      {puedeReprogramar && (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            setNuevaFecha(fechaEvento ?? "");
-            setReprogramando(true);
-          }}
-        >
-          Reprogramar
-        </Button>
+      {children}
+      {hayMenu && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="ghost" className="h-9 w-9 p-0" aria-label="Más acciones del evento">
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-52">
+            {atras.map((p) => (
+              <DropdownMenuItem key={p} disabled={mut.isPending} onSelect={() => ir(p)}>
+                {accionHacia(estado, p)}
+              </DropdownMenuItem>
+            ))}
+            {puedeReprogramar && (
+              <DropdownMenuItem
+                onSelect={() => {
+                  setNuevaFecha(fechaEvento ?? "");
+                  setReprogramando(true);
+                }}
+              >
+                Reprogramar
+              </DropdownMenuItem>
+            )}
+            {puedeCancelar && (
+              <>
+                {(atras.length > 0 || puedeReprogramar) && <DropdownMenuSeparator />}
+                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => ir("cancelado")}>
+                  Cancelar evento
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
 
       <Dialog open={reprogramando} onOpenChange={setReprogramando}>

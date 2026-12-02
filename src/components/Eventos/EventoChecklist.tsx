@@ -4,12 +4,15 @@ import type { ChecklistResult } from "@/lib/eventoChecklist";
 type Props = {
   checklist: ChecklistResult;
   onItemClick?: (tab: string) => void;
+  /** Oculta la barra y el conteo (cuando el encabezado ya los muestra). */
+  sinResumen?: boolean;
 };
 
-export default function EventoChecklist({ checklist, onItemClick }: Props) {
+export default function EventoChecklist({ checklist, onItemClick, sinResumen }: Props) {
   return (
     <div className="space-y-3">
-      {/* Progress bar */}
+      {!sinResumen && (
+      <>
       <div className="flex items-center justify-between mb-1">
         <span className="text-[13px] text-foreground/75">
           {checklist.completedCount} de {checklist.totalCount} tareas completadas
@@ -24,9 +27,11 @@ export default function EventoChecklist({ checklist, onItemClick }: Props) {
           style={{ width: `${checklist.percent}%` }}
         />
       </div>
+      </>
+      )}
 
       {/* Items */}
-      <div className="mt-4 grid grid-cols-1 gap-1 sm:grid-cols-2">
+      <div className={`${sinResumen ? "" : "mt-4 "}grid grid-cols-1 gap-1 sm:grid-cols-2`}>
         {checklist.items.map((item) => (
           <button
             key={item.key}

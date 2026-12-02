@@ -53,7 +53,7 @@ export function EncargadoSelector({
         onValueChange={(v) => asignar.mutate(v === NADIE ? null : v)}
         disabled={asignar.isPending}
       >
-        <SelectTrigger className="h-9 w-56" aria-label="Encargado del evento">
+        <SelectTrigger className="h-9 w-auto min-w-44 gap-2 border-transparent bg-transparent px-2 hover:bg-muted/60" aria-label="Encargado del evento">
           <SelectValue placeholder="Encargado del evento" />
         </SelectTrigger>
         <SelectContent>
