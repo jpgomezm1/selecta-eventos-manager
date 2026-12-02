@@ -54,8 +54,8 @@ export interface RutaHoja {
 
 export const hojaRuta = (fecha: string) => rpc<RutaHoja[]>("fn_hoja_ruta", { p_fecha: fecha }).then((d) => d ?? []);
 
-export async function subirFotoParada(paradaId: string, archivo: File): Promise<string> {
-  const ext = (archivo.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+export async function subirFotoParada(paradaId: string, archivo: Blob, nombre = "foto.jpg"): Promise<string> {
+  const ext = archivo.type === "image/jpeg" ? "jpg" : (nombre.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
   const ruta = `paradas/${paradaId}/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from("rutas").upload(ruta, archivo, { contentType: archivo.type || undefined });
   if (error) throw error;
