@@ -1,11 +1,14 @@
 import { useState, useRef } from "react";
 import * as XLSX from "xlsx";
-import { Upload, FileSpreadsheet, CheckCircle2, XCircle, AlertTriangle, Save, X, Download } from "lucide-react";
+import { Upload, FileSpreadsheet, XCircle, AlertTriangle, Save, X, Download } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { KPI, KPIFila } from "@/components/Layout/PageHeader";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
+import { formatCOP } from "@/lib/formato";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TABLA } from "@/components/Layout/Segmentado";
+import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -283,9 +286,9 @@ export function CargaMasivaPersonal({ isOpen, onClose, onSuccess }: CargaMasivaP
     <Dialog open={isOpen} onOpenChange={handleCerrar}>
       <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle className="flex items-center space-x-2 text-2xl">
-            <FileSpreadsheet className="h-6 w-6 text-selecta-green" />
-            <span>Carga Masiva de Personal</span>
+          <DialogTitle className="flex items-center gap-2 text-lg">
+            <FileSpreadsheet className="h-5 w-5 text-primary" strokeWidth={1.75} />
+            <span>Carga masiva de personal</span>
           </DialogTitle>
           <DialogDescription>
             Sube un archivo Excel (.xlsx) con los datos del personal. Máximo 200 registros por archivo.
@@ -294,34 +297,23 @@ export function CargaMasivaPersonal({ isOpen, onClose, onSuccess }: CargaMasivaP
 
         <div className="flex-1 overflow-auto space-y-6">
           {/* Botón de descarga de plantilla */}
-          <Card className="border-blue-200 bg-blue-50/50">
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="font-semibold text-slate-800 mb-1">¿Primera vez?</h3>
-                  <p className="text-sm text-slate-600 mb-3">
-                    Descarga la plantilla de ejemplo para ver el formato correcto
-                  </p>
-                </div>
-                <Button
-                  variant="outline"
-                  onClick={descargarPlantilla}
-                  className="border-blue-300 hover:bg-blue-100"
-                >
-                  <Download className="h-4 w-4 mr-2" />
-                  Descargar Plantilla
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+            <div>
+              <h3 className="text-[15px] font-semibold text-foreground">¿Primera vez?</h3>
+              <p className="text-[13px] text-muted-foreground">
+                Descarga la plantilla de ejemplo para ver el formato correcto
+              </p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={descargarPlantilla}>
+              <Download className="h-4 w-4 mr-2" />
+              Descargar plantilla
+            </Button>
+          </div>
 
           {/* Zona de carga */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">1. Selecciona el archivo Excel</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:border-selecta-green transition-colors">
+          <section>
+              <h3 className="mb-2 text-[15px] font-semibold text-foreground">1. Selecciona el archivo Excel</h3>
+              <div className="rounded-md border border-dashed border-input p-8 text-center transition-colors hover:border-primary">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -334,14 +326,12 @@ export function CargaMasivaPersonal({ isOpen, onClose, onSuccess }: CargaMasivaP
                   htmlFor="excel-upload"
                   className="cursor-pointer flex flex-col items-center space-y-3"
                 >
-                  <div className="w-14 h-14 bg-muted rounded-xl flex items-center justify-center">
-                    <Upload className="h-7 w-7 text-slate-500" />
-                  </div>
+                  <Upload className="h-6 w-6 text-muted-foreground" strokeWidth={1.5} />
                   <div>
-                    <p className="text-lg font-semibold text-slate-800">
+                    <p className="text-[14px] font-medium text-foreground">
                       {archivo ? archivo.name : 'Haz clic para seleccionar archivo'}
                     </p>
-                    <p className="text-sm text-slate-500 mt-1">
+                    <p className="text-sm text-muted-foreground mt-1">
                       o arrastra y suelta aquí
                     </p>
                   </div>
@@ -351,92 +341,69 @@ export function CargaMasivaPersonal({ isOpen, onClose, onSuccess }: CargaMasivaP
               {cargando && (
                 <div className="mt-4 flex flex-col items-center gap-3">
                   <div className="h-8 w-8 animate-pulse rounded-full bg-muted/70" />
-                  <p className="text-sm italic text-muted-foreground">Procesando archivo…</p>
+                  <p className="text-sm text-muted-foreground">Procesando archivo…</p>
                 </div>
               )}
-            </CardContent>
-          </Card>
+          </section>
 
           {/* Preview de datos */}
           {datosPreview.length > 0 && (
             <>
               {/* Resumen */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">2. Revisa los datos</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="bg-muted/40 rounded-xl p-4 border border-slate-200">
-                      <div className="text-3xl font-bold text-slate-800">{datosPreview.length}</div>
-                      <div className="text-sm text-slate-600">Total registros</div>
-                    </div>
-                    <div className="bg-green-50 rounded-xl p-4 border border-green-200">
-                      <div className="text-3xl font-bold text-green-700">{datosValidos.length}</div>
-                      <div className="text-sm text-green-700">Válidos</div>
-                    </div>
-                    <div className="bg-red-50 rounded-xl p-4 border border-red-200">
-                      <div className="text-3xl font-bold text-red-700">{datosInvalidos.length}</div>
-                      <div className="text-sm text-red-700">Con errores</div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <section className="space-y-4">
+                <h3 className="text-[15px] font-semibold text-foreground">2. Revisa los datos</h3>
+                <KPIFila>
+                  <KPI kicker="Total registros" value={datosPreview.length} />
+                  <KPI kicker="Válidos" value={datosValidos.length} tone="primary" />
+                  <KPI kicker="Con errores" value={datosInvalidos.length} tone={datosInvalidos.length ? "destructive" : "neutral"} />
+                </KPIFila>
 
               {/* Tabla de preview */}
-              <Card>
-                <CardContent className="pt-6">
                   <ScrollArea className="h-[400px]">
                     <Table>
                       <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-12">Fila</TableHead>
-                          <TableHead>Estado</TableHead>
-                          <TableHead>Nombre</TableHead>
-                          <TableHead>Cédula</TableHead>
-                          <TableHead>Rol</TableHead>
-                          <TableHead>Modalidad</TableHead>
-                          <TableHead className="text-right">Tarifa</TableHead>
+                        <TableRow className={TABLA.filaCabecera}>
+                          <TableHead className={cn(TABLA.th, "w-12")}>Fila</TableHead>
+                          <TableHead className={TABLA.th}>Estado</TableHead>
+                          <TableHead className={TABLA.th}>Nombre</TableHead>
+                          <TableHead className={TABLA.th}>Cédula</TableHead>
+                          <TableHead className={TABLA.th}>Rol</TableHead>
+                          <TableHead className={TABLA.th}>Modalidad</TableHead>
+                          <TableHead className={cn(TABLA.th, "text-right")}>Tarifa</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {datosPreview.map((dato, index) => {
                           const tieneErrores = dato.errores && dato.errores.length > 0;
                           return (
-                            <TableRow key={index} className={tieneErrores ? 'bg-red-50' : 'bg-green-50/30'}>
-                              <TableCell className="font-mono text-xs">{dato.fila_excel}</TableCell>
-                              <TableCell>
+                            <TableRow key={index} className="border-border">
+                              <TableCell className={cn(TABLA.td, "font-mono text-xs")}>{dato.fila_excel}</TableCell>
+                              <TableCell className={TABLA.td}>
                                 {tieneErrores ? (
-                                  <Badge variant="destructive" className="gap-1">
-                                    <XCircle className="h-3 w-3" />
-                                    Error
-                                  </Badge>
+                                  <EstadoPunto tono="destructive">Error</EstadoPunto>
                                 ) : (
-                                  <Badge className="bg-green-600 gap-1">
-                                    <CheckCircle2 className="h-3 w-3" />
-                                    OK
-                                  </Badge>
+                                  <EstadoPunto tono="primary">OK</EstadoPunto>
                                 )}
                               </TableCell>
-                              <TableCell className="font-medium">
+                              <TableCell className={cn(TABLA.td, "font-medium")}>
                                 {dato.nombre_completo}
                                 {tieneErrores && (
-                                  <div className="text-xs text-red-600 mt-1">
+                                  <div className="text-xs text-destructive mt-1">
                                     {dato.errores?.map((err, i) => (
                                       <div key={i}>• {err}</div>
                                     ))}
                                   </div>
                                 )}
                               </TableCell>
-                              <TableCell className="font-mono">{dato.numero_cedula}</TableCell>
-                              <TableCell>
-                                <Badge variant="outline">{dato.rol}</Badge>
+                              <TableCell className={cn(TABLA.td, "font-mono")}>{dato.numero_cedula}</TableCell>
+                              <TableCell className={TABLA.td}>
+                                <span className="text-[13px]">{dato.rol}</span>
                               </TableCell>
-                              <TableCell>
+                              <TableCell className={TABLA.td}>
                                 <span className="text-xs">{getModalidadCobroLabel(dato.modalidad_cobro)}</span>
                               </TableCell>
-                              <TableCell className="text-right font-semibold">
-                                ${dato.tarifa.toLocaleString("es-CO")}
+                              <TableCell className={cn(TABLA.td, "text-right font-semibold")}>
+                                {formatCOP(dato.tarifa)}
                               </TableCell>
                             </TableRow>
                           );
@@ -444,54 +411,47 @@ export function CargaMasivaPersonal({ isOpen, onClose, onSuccess }: CargaMasivaP
                       </TableBody>
                     </Table>
                   </ScrollArea>
-                </CardContent>
-              </Card>
+              </section>
 
               {/* Advertencias */}
               {datosInvalidos.length > 0 && (
-                <Card className="border-amber-200 bg-amber-50/50">
-                  <CardContent className="pt-6">
-                    <div className="flex items-start space-x-3">
-                      <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <div className="border-l-2 border-warning py-1 pl-4">
+                    <div className="flex items-start gap-3">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
                       <div>
-                        <h4 className="font-semibold text-amber-900">Atención</h4>
-                        <p className="text-sm text-amber-800 mt-1">
+                        <h4 className="font-semibold text-warning">Atención</h4>
+                        <p className="mt-0.5 text-[13px] text-muted-foreground">
                           Hay {datosInvalidos.length} registro(s) con errores que no se guardarán.
                           Solo se guardarán los {datosValidos.length} registros válidos.
                         </p>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
+                </div>
               )}
 
               {/* Errores al guardar (se producen si algo se escapa del check
                   previo, ej. race con otro usuario creando en paralelo). */}
               {erroresInsercion.length > 0 && (
-                <Card className="border-red-200 bg-red-50/50">
-                  <CardHeader>
-                    <CardTitle className="text-lg text-red-900 flex items-center gap-2">
-                      <XCircle className="h-5 w-5 text-red-600" />
+                <div className="border-l-2 border-destructive py-1 pl-4">
+                    <h4 className="flex items-center gap-2 text-[15px] font-semibold text-destructive">
+                      <XCircle className="h-4 w-4" strokeWidth={1.75} />
                       Errores al guardar ({erroresInsercion.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ul className="space-y-1 text-sm text-red-800 list-disc list-inside">
+                    </h4>
+                    <ul className="mt-1 list-inside list-disc space-y-1 text-[13px] text-destructive">
                       {erroresInsercion.map((e, i) => (
                         <li key={i}>{e}</li>
                       ))}
                     </ul>
-                  </CardContent>
-                </Card>
+                </div>
               )}
             </>
           )}
         </div>
 
         {/* Botones de acción */}
-        <div className="flex justify-end space-x-3 pt-4 border-t">
+        <div className="flex justify-end gap-2 border-t border-border pt-4">
           <Button
-            variant="outline"
+            variant="ghost"
             onClick={handleCerrar}
             disabled={guardando}
           >
@@ -503,11 +463,10 @@ export function CargaMasivaPersonal({ isOpen, onClose, onSuccess }: CargaMasivaP
             <Button
               onClick={handleGuardarTodos}
               disabled={guardando}
-              className="bg-emerald-600 hover:bg-emerald-700"
             >
               {guardando ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2"></div>
+                  <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin mr-2"></div>
                   Guardando...
                 </>
               ) : (

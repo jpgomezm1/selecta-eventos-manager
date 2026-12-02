@@ -27,7 +27,7 @@ const TONE_TEXT: Record<StageTone, string> = {
 };
 
 const TONE_BAR: Record<StageTone, string> = {
-  neutral: "bg-foreground/70",
+  neutral: "bg-muted-foreground/60",
   primary: "bg-primary",
   warning: "bg-warning",
   destructive: "bg-destructive",
@@ -67,26 +67,26 @@ export function FunnelStats({ cotizaciones }: Props) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* KPI strip */}
-      <div className="grid grid-cols-2 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-4">
         {stats.grouped.map((s) => {
           const Icon = s.icon;
           return (
             <div key={s.key}>
-              <div className="mb-2 flex items-center gap-2">
-                <Icon className={cn("h-3.5 w-3.5", TONE_TEXT[s.tone])} strokeWidth={1.75} />
-                <span className="kicker">{s.label}</span>
-              </div>
               <div
                 className={cn(
-                  "font-serif text-[40px] leading-none tracking-[-0.025em] tabular-nums md:text-[48px]",
+                  "font-serif text-[24px] leading-none tracking-[-0.02em] tabular-nums md:text-[28px]",
                   TONE_TEXT[s.tone]
                 )}
               >
                 {s.count}
               </div>
-              <div className="mt-2 text-[11.5px] tabular-nums text-muted-foreground">
+              <div className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+                <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                {s.label}
+              </div>
+              <div className="mt-0.5 text-[11.5px] tabular-nums text-muted-foreground/80">
                 {formatCOP(s.total)}
               </div>
             </div>
@@ -95,10 +95,10 @@ export function FunnelStats({ cotizaciones }: Props) {
       </div>
 
       {/* Funnel bars */}
-      <div className="rounded-lg border border-border bg-card p-6">
-        <div className="mb-4 flex items-center justify-between">
-          <span className="kicker">Embudo</span>
-          <div className="flex items-center gap-4 text-[11.5px] tabular-nums text-muted-foreground">
+      <section className="max-w-4xl">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h3 className="text-[15px] font-semibold text-foreground">Embudo</h3>
+          <div className="flex items-center gap-4 text-[12px] tabular-nums text-muted-foreground">
             <span>
               Tasa de envío{" "}
               <span className="font-medium text-foreground">{stats.tasaEnvio.toFixed(0)}%</span>
@@ -116,27 +116,27 @@ export function FunnelStats({ cotizaciones }: Props) {
             const pct = (s.count / stats.maxCount) * 100;
             return (
               <div key={s.key} className="flex items-center gap-4">
-                <span className="w-20 shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <span className="w-20 shrink-0 text-[13px] text-muted-foreground">
                   {s.label}
                 </span>
                 <div className="relative flex-1">
                   <div
                     className={cn(
-                      "h-6 rounded-sm transition-all duration-500",
+                      "h-2 rounded-full transition-all duration-500",
                       TONE_BAR[s.tone],
                       s.count === 0 && "opacity-30"
                     )}
                     style={{ width: `${Math.max(pct, s.count > 0 ? 4 : 2)}%` }}
                   />
                 </div>
-                <span className="w-8 shrink-0 text-right font-serif text-[15px] tabular-nums text-foreground">
+                <span className="w-8 shrink-0 text-right text-[13px] tabular-nums text-foreground">
                   {s.count}
                 </span>
               </div>
             );
           })}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

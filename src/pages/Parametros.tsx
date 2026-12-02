@@ -4,7 +4,6 @@ import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { EstadoError } from "@/components/EstadoError";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { actualizarParametro, listParametros, type Parametro } from "@/integrations/supabase/apiAprobaciones";
@@ -55,9 +54,9 @@ export default function ParametrosPage() {
         <p className="text-sm text-muted-foreground">Cargando…</p>
       ) : (
         porArea.map(([area, params]) => (
-          <section key={area} className="space-y-3">
-            <h2 className="kicker text-muted-foreground">{area}</h2>
-            <Card className="divide-y divide-border">
+          <section key={area}>
+            <h2 className="text-[15px] font-semibold first-letter:uppercase">{area}</h2>
+            <div className="mt-2 divide-y divide-border border-y border-border">
               {params.map((p) => {
                 const actual = String(p.valor);
                 const valor = borrador[p.id] ?? actual;
@@ -65,12 +64,12 @@ export default function ParametrosPage() {
                 const valido = valor.trim() !== "" && Number.isFinite(n) && n >= 0;
                 const cambiado = valor !== actual;
                 return (
-                  <div key={p.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                    <div className="flex-1">
-                      <label htmlFor={`param-${p.id}`} className="text-sm font-medium text-foreground">
+                  <div key={p.id} className="flex flex-col gap-2 px-2 py-3 sm:flex-row sm:items-center sm:gap-4">
+                    <div className="min-w-0 flex-1">
+                      <label htmlFor={`param-${p.id}`} className="text-[14px] font-medium text-foreground">
                         {p.descripcion}
                       </label>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-[12px] text-muted-foreground">
                         Por defecto: {String(p.valor_por_defecto)} {p.unidad} · Último cambio: {formatFecha(p.updated_at)}
                       </p>
                     </div>
@@ -78,12 +77,12 @@ export default function ParametrosPage() {
                       <Input
                         id={`param-${p.id}`}
                         inputMode="decimal"
-                        className="w-24 text-right tabular-nums"
+                        className="h-9 w-24 text-right tabular-nums"
                         value={valor}
                         onChange={(e) => setBorrador((b) => ({ ...b, [p.id]: e.target.value }))}
                         aria-invalid={!valido}
                       />
-                      <span className="w-12 text-sm text-muted-foreground">{p.unidad}</span>
+                      <span className="w-12 text-[13px] text-muted-foreground">{p.unidad}</span>
                       {String(p.valor) !== String(p.valor_por_defecto) && !cambiado && (
                         <Button
                           variant="ghost"
@@ -97,6 +96,7 @@ export default function ParametrosPage() {
                       )}
                       <Button
                         size="sm"
+                        variant={cambiado ? "default" : "ghost"}
                         disabled={!cambiado || !valido || guardar.isPending}
                         onClick={() => guardar.mutate({ id: p.id, valor: n })}
                       >
@@ -106,7 +106,7 @@ export default function ParametrosPage() {
                   </div>
                 );
               })}
-            </Card>
+            </div>
           </section>
         ))
       )}

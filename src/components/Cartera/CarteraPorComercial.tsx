@@ -1,4 +1,3 @@
-import { Card } from "@/components/ui/card";
 import type { FacturaCartera } from "@/types/cartera";
 import { formatCOP } from "@/lib/formato";
 import { cn } from "@/lib/utils";
@@ -30,9 +29,9 @@ export function CarteraPorComercial({
   if (filas.length === 0) return null;
 
   return (
-    <Card className="overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border px-4 py-2">
-        <span className="kicker text-muted-foreground">Cartera por comercial</span>
+    <section>
+      <div className="flex items-baseline justify-between gap-3 pb-2">
+        <h3 className="text-[15px] font-semibold text-foreground">Cartera por comercial</h3>
         {seleccionado && (
           <button type="button" className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={() => onSeleccionar(null)}>
             Ver todos
@@ -42,29 +41,29 @@ export function CarteraPorComercial({
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs text-muted-foreground">
-              <th className="px-4 py-2 font-medium">Comercial</th>
-              <th className="px-4 py-2 text-right font-medium">Facturas</th>
-              <th className="px-4 py-2 text-right font-medium">Saldo</th>
-              <th className="px-4 py-2 text-right font-medium">Vencido</th>
+            <tr className="border-b border-border text-left text-[12px] text-muted-foreground">
+              <th className="px-2 py-2 font-medium">Comercial</th>
+              <th className="px-2 py-2 text-right font-medium">Facturas</th>
+              <th className="px-2 py-2 text-right font-medium">Saldo</th>
+              <th className="px-2 py-2 text-right font-medium">Vencido</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-border border-b border-border">
             {filas.map(([id, g]) => (
-              <tr key={id} className={cn("cursor-pointer hover:bg-muted/30", seleccionado === id && "bg-primary/5")}>
-                <td className="px-4 py-2">
+              <tr key={id} className={cn("cursor-pointer hover:bg-muted/40", seleccionado === id && "bg-muted/60")}>
+                <td className="px-2 py-2">
                   <button type="button" className="text-left font-medium hover:underline" aria-pressed={seleccionado === id} onClick={() => onSeleccionar(seleccionado === id ? null : id)}>
                     {g.nombre}
                   </button>
                 </td>
-                <td className="px-4 py-2 text-right tabular-nums">{g.facturas}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{formatCOP(g.saldo)}</td>
-                <td className={cn("px-4 py-2 text-right tabular-nums", g.vencido > 0 && "text-warning")}>{formatCOP(g.vencido)}</td>
+                <td className="px-2 py-2 text-right tabular-nums">{g.facturas}</td>
+                <td className="px-2 py-2 text-right tabular-nums">{formatCOP(g.saldo)}</td>
+                <td className={cn("px-2 py-2 text-right tabular-nums", g.vencido > 0 && "text-warning")}>{formatCOP(g.vencido)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </Card>
+    </section>
   );
 }

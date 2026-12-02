@@ -11,8 +11,6 @@ import type { PersonalCosto, ModalidadCobroCotizador } from "@/types/cotizador";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +23,7 @@ import {
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Search, Users, Trash2, Filter, Edit3, Save, X } from "lucide-react";
-import { KPI } from "@/components/Layout/PageHeader";
+import { KPI, KPIFila } from "@/components/Layout/PageHeader";
 
 const ROLES: PersonalCosto["rol"][] = [
   "Coordinador",
@@ -141,11 +139,11 @@ export default function PersonalCostosTab() {
   return (
     <div className="space-y-6">
       {/* KPIs editoriales */}
-      <div className="grid grid-cols-1 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-3">
+      <KPIFila>
         <KPI kicker="Total registros" value={totalRegistros} />
         <KPI kicker="Roles configurados" value={rolesUnicos} />
         <KPI kicker="Tarifa promedio" value={fmt(tarifaPromedio)} tone="primary" />
-      </div>
+      </KPIFila>
 
       {/* Toolbar */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
@@ -253,15 +251,15 @@ export default function PersonalCostosTab() {
       </div>
 
       {/* Tabla */}
-      <Card className="overflow-hidden">
+      <div>
         <div className="overflow-x-auto">
-          <Table>
+          <Table className="[&_td]:px-2 [&_td]:py-2.5 [&_th]:px-2">
             <TableHeader>
               <TableRow className="border-border hover:bg-transparent">
-                <TableHead className="kicker text-muted-foreground">Rol</TableHead>
-                <TableHead className="kicker text-muted-foreground">Modalidad</TableHead>
-                <TableHead className="kicker text-right text-muted-foreground">Tarifa</TableHead>
-                <TableHead className="kicker text-right text-muted-foreground">Acciones</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Rol</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Modalidad</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-right text-muted-foreground">Tarifa</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-right text-muted-foreground">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -294,7 +292,7 @@ export default function PersonalCostosTab() {
                 filteredData.map((item) => {
                   const isEditing = editingId === item.id;
                   return (
-                    <TableRow key={item.id} className="border-border transition-colors hover:bg-muted/30">
+                    <TableRow key={item.id} className="border-border transition-colors hover:bg-muted/40">
                       <TableCell className="font-medium">
                         {isEditing ? (
                           <select
@@ -337,12 +335,7 @@ export default function PersonalCostosTab() {
                             ))}
                           </select>
                         ) : (
-                          <Badge
-                            variant="outline"
-                            className="border-border bg-muted/40 font-normal text-muted-foreground"
-                          >
-                            {modalidadLabel(item.modalidad_cobro)}
-                          </Badge>
+                          <span className="text-[13px] text-muted-foreground">{modalidadLabel(item.modalidad_cobro)}</span>
                         )}
                       </TableCell>
                       <TableCell className="text-right">
@@ -423,7 +416,7 @@ export default function PersonalCostosTab() {
             </TableBody>
           </Table>
         </div>
-      </Card>
+      </div>
     </div>
   );
 }

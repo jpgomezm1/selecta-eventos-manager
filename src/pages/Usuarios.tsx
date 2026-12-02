@@ -4,8 +4,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { Mail, ShieldCheck, Check, AlertCircle, UserPlus, Eye, EyeOff } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,7 +26,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
-import { PageHeader } from "@/components/Layout/PageHeader";
+import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
 import { TableSkeleton } from "@/components/ui/skeletons";
 import { ROLE_LABELS, ROLES_ASIGNABLES, type UserRole } from "@/types/roles";
 import {
@@ -127,16 +126,16 @@ export default function UsuariosPage() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-6 md:grid-cols-5">
-        <Stat kicker="Total" value={usuarios.length} />
-        <Stat kicker={ROLE_LABELS.admin} value={totales.admin} />
-        <Stat kicker={ROLE_LABELS.comercial} value={totales.comercial} />
-        <Stat kicker={ROLE_LABELS.finanzas} value={totales.finanzas} />
-        <Stat kicker="Operación" value={totales.operacion} />
-      </div>
+      <KPIFila>
+        <KPI kicker="Total" value={usuarios.length} />
+        <KPI kicker={ROLE_LABELS.admin} value={totales.admin} />
+        <KPI kicker={ROLE_LABELS.comercial} value={totales.comercial} />
+        <KPI kicker={ROLE_LABELS.finanzas} value={totales.finanzas} />
+        <KPI kicker="Operación" value={totales.operacion} />
+      </KPIFila>
 
       {sinRol > 0 && (
-        <div className="flex items-start gap-3 rounded-md border border-warning-soft bg-warning-tint px-4 py-3">
+        <div className="flex max-w-3xl items-start gap-3 border-l-2 border-warning py-1 pl-4">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
           <div className="text-[13px] leading-relaxed text-warning">
             {sinRol} {sinRol === 1 ? "cuenta no tiene rol asignado" : "cuentas no tienen rol asignado"}.
@@ -145,9 +144,9 @@ export default function UsuariosPage() {
         </div>
       )}
 
-      <Card>
-        <div className="flex flex-col gap-3 border-b border-border/70 p-4 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
+      <div className="space-y-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1 sm:max-w-sm">
             <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Buscar por correo o rol..."
@@ -159,21 +158,19 @@ export default function UsuariosPage() {
         </div>
 
         {usuariosQuery.isLoading ? (
-          <div className="p-4">
-            <TableSkeleton rows={5} />
-          </div>
+          <TableSkeleton rows={5} />
         ) : usuariosQuery.isError ? (
-          <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
+          <div className="flex flex-col items-center justify-center border-y border-border px-4 py-12 text-center">
             <AlertCircle className="mb-3 h-6 w-6 text-destructive" strokeWidth={1.75} />
-            <p className="font-serif text-[18px] text-foreground">No se pudo cargar la lista</p>
+            <p className="font-medium text-foreground">No se pudo cargar la lista</p>
             <p className="mt-1 text-[13px] text-muted-foreground">
               {(usuariosQuery.error as Error).message}
             </p>
           </div>
         ) : filtrados.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
-            <ShieldCheck className="mb-3 h-6 w-6 text-muted-foreground" strokeWidth={1.5} />
-            <p className="font-serif text-[18px] text-foreground">
+          <div className="flex flex-col items-center justify-center border-y border-border px-4 py-12 text-center">
+            <ShieldCheck className="mb-3 h-8 w-8 text-muted-foreground/60" strokeWidth={1.5} />
+            <p className="font-medium text-foreground">
               {usuarios.length === 0 ? "Sin usuarios registrados" : "Sin resultados"}
             </p>
             <p className="mt-1 text-[13px] text-muted-foreground">
@@ -183,13 +180,14 @@ export default function UsuariosPage() {
             </p>
           </div>
         ) : (
-          <Table>
+          <div className="overflow-x-auto">
+          <Table className="[&_td]:px-2 [&_td]:py-2.5 [&_th]:px-2">
             <TableHeader>
-              <TableRow className="bg-muted/30 hover:bg-muted/30">
-                <TableHead className="font-medium">Correo</TableHead>
-                <TableHead className="font-medium">Roles</TableHead>
-                <TableHead className="font-medium">Último ingreso</TableHead>
-                <TableHead className="w-[140px] text-right font-medium">Acciones</TableHead>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Correo</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Roles</TableHead>
+                <TableHead className="hidden h-9 text-[12px] font-medium text-muted-foreground md:table-cell">Último ingreso</TableHead>
+                <TableHead className="h-9 text-right text-[12px] font-medium text-muted-foreground"><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -204,34 +202,26 @@ export default function UsuariosPage() {
                   </TableCell>
                   <TableCell>
                     {u.roles.length === 0 ? (
-                      <span className="text-[12px] italic text-muted-foreground">Sin rol asignado</span>
+                      <EstadoPunto tono="warning">Sin rol asignado</EstadoPunto>
                     ) : (
-                      <div className="flex flex-wrap gap-1.5">
-                        {u.roles.map((r) => (
-                          <Badge
-                            key={r}
-                            variant="outline"
-                            className="border-primary/40 bg-primary/5 font-normal text-primary"
-                          >
-                            {ROLE_LABELS[r]}
-                          </Badge>
-                        ))}
-                      </div>
+                      <span className="text-[13px] text-foreground">
+                        {u.roles.map((r) => ROLE_LABELS[r]).join(" · ")}
+                      </span>
                     )}
                   </TableCell>
-                  <TableCell className="text-muted-foreground tabular-nums">
+                  <TableCell className="hidden text-[13px] text-muted-foreground tabular-nums md:table-cell">
                     {u.last_sign_in_at
                       ? format(new Date(u.last_sign_in_at), "d MMM yyyy · HH:mm", { locale: es })
                       : "—"}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="whitespace-nowrap text-right">
                     <Button variant="ghost" size="sm" className="mr-1 h-8" onClick={() => setEditandoPerfil({ userId: u.user_id, email: u.email })}>
                       Perfil
                     </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm" className="h-8">
-                          Cambiar roles
+                        <Button variant="ghost" size="sm" className="h-8">
+                          Roles
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-56">
@@ -264,8 +254,9 @@ export default function UsuariosPage() {
               ))}
             </TableBody>
           </Table>
+          </div>
         )}
-      </Card>
+      </div>
 
       <NuevoUsuarioDialog open={crearOpen} onOpenChange={setCrearOpen} />
       <PerfilDialog usuario={editandoPerfil} perfil={editandoPerfil ? perfilDe(editandoPerfil.userId) : undefined} onClose={() => setEditandoPerfil(null)} />
@@ -471,13 +462,4 @@ function NuevoUsuarioDialog({
   );
 }
 
-function Stat({ kicker, value }: { kicker: string; value: number }) {
-  return (
-    <div>
-      <div className="kicker mb-1.5">{kicker}</div>
-      <div className="font-serif text-[26px] leading-none tracking-[-0.02em] tabular-nums text-foreground md:text-[30px]">
-        {value}
-      </div>
-    </div>
-  );
-}
+

@@ -3,8 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CalendarClock, ChevronDown, Loader2, MailCheck, PauseCircle, RefreshCw, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -82,24 +81,24 @@ function Pendiente({ c, onListo }: { c: CorreoCobranza; onListo: () => void }) {
   });
 
   return (
-    <Card className={cn("space-y-3 p-4", c.estado === "error" && "border-destructive/40")}>
+    <div className="space-y-2 border-b border-border px-2 py-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-medium">
+          <p className="text-[14px] font-medium">
             Factura {c.factura?.numero} · {c.factura?.cliente_nombre ?? "cliente"}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[12px] text-muted-foreground">
             Paso: {etiquetaPaso(c.paso)} del vencimiento · {c.para ?? "sin correo"}
             {c.cc.length > 0 ? ` · copia a ${c.cc.length}` : ""}
           </p>
         </div>
-        <Badge variant="outline" className={cn("font-normal", c.estado === "sin_correo" && "border-warning/40", c.estado === "error" && "border-destructive/40 text-destructive")}>
+        <EstadoPunto tono={c.estado === "error" ? "destructive" : c.estado === "sin_correo" ? "warning" : "muted"}>
           {ESTADO[c.estado]}
-        </Badge>
+        </EstadoPunto>
       </div>
       {c.error && <p className="text-xs text-destructive">{c.error}</p>}
-      <p className="text-sm">{c.asunto}</p>
-      <Button variant="ghost" size="sm" className="-ml-2" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto}>
+      <p className="text-[13px]">{c.asunto}</p>
+      <Button variant="ghost" size="sm" className="-ml-2 h-8 text-muted-foreground" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto}>
         <ChevronDown className={cn("mr-1 h-4 w-4 transition-transform", abierto && "rotate-180")} />
         {abierto ? "Cerrar" : "Revisar y editar"}
       </Button>
@@ -154,7 +153,7 @@ function Pendiente({ c, onListo }: { c: CorreoCobranza; onListo: () => void }) {
           </div>
         </div>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -170,7 +169,7 @@ function Plantilla({ p, onListo }: { p: PlantillaCobranza; onListo: () => void }
     onError: (e) => toast.error("No se pudo guardar", { description: mensajeError(e) }),
   });
   return (
-    <div className="space-y-2 px-4 py-3">
+    <div className="space-y-2 px-2 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium">{etiquetaPaso(p.paso)} del vencimiento{p.copia_aprobadoras ? " · con copia a aprobadoras" : ""}</p>
         <div className="flex items-center gap-2 text-xs">
@@ -229,16 +228,16 @@ export function BandejaCobranza() {
   const salidos = lista.filter((c) => ["aprobado", "enviado"].includes(c.estado)).slice(0, verTodos ? 100 : 10);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className={cn("font-normal", automatica ? "border-warning/40" : "border-primary/40 text-primary")}>
+        <div className="flex flex-wrap items-center gap-2">
+          <EstadoPunto tono={automatica ? "warning" : "primary"}>
             {automatica ? "Modo automático: los correos salen solos" : "Modo borrador: nada sale sin aprobación"}
-          </Badge>
-          <span className="text-xs text-muted-foreground">Se cambia en Parámetros (cobranza_automatica)</span>
+          </EstadoPunto>
+          <span className="hidden text-[12px] text-muted-foreground sm:inline">Se cambia en Parámetros (cobranza_automatica)</span>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setVerPlantillas((v) => !v)}>{verPlantillas ? "Ocultar plantillas" : "Plantillas"}</Button>
+          <Button variant="ghost" size="sm" onClick={() => setVerPlantillas((v) => !v)}>{verPlantillas ? "Ocultar plantillas" : "Plantillas"}</Button>
           <Button size="sm" disabled={generar.isPending} onClick={() => generar.mutate()}>
             <RefreshCw className={cn("mr-2 h-4 w-4", generar.isPending && "animate-spin")} />Revisar facturas ahora
           </Button>
@@ -246,64 +245,78 @@ export function BandejaCobranza() {
       </div>
 
       {verPlantillas && (
-        <Card className="divide-y divide-border">
-          <p className="px-4 py-2 text-xs text-muted-foreground">
+        <section>
+          <h3 className="text-[15px] font-semibold text-foreground">Plantillas</h3>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">
             Datos que se rellenan solos: {"{cliente}"} {"{numero}"} {"{saldo}"} {"{vencimiento}"} {"{dias_mora}"} {"{empresa}"}
           </p>
-          {(plantillas.data ?? []).map((p) => <Plantilla key={p.id} p={p} onListo={refrescar} />)}
-        </Card>
+          <div className="mt-2 divide-y divide-border border-y border-border">
+            {(plantillas.data ?? []).map((p) => <Plantilla key={p.id} p={p} onListo={refrescar} />)}
+          </div>
+        </section>
       )}
 
       {correos.isLoading ? (
         <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : (
         <>
-          <section className="space-y-2">
-            <h3 className="kicker text-muted-foreground">Para revisar ({conCorreo.length})</h3>
-            {conCorreo.length === 0 && <p className="text-sm text-muted-foreground">Nada pendiente.</p>}
-            {conCorreo.map((c) => <Pendiente key={c.id} c={c} onListo={refrescar} />)}
+          <section>
+            <h3 className="text-[15px] font-semibold text-foreground">
+              Para revisar <span className="font-normal tabular-nums text-muted-foreground">{conCorreo.length}</span>
+            </h3>
+            {conCorreo.length === 0 ? (
+              <p className="mt-1 text-[13px] text-muted-foreground">Nada pendiente.</p>
+            ) : (
+              <div className="mt-2 border-t border-border">
+                {conCorreo.map((c) => <Pendiente key={c.id} c={c} onListo={refrescar} />)}
+              </div>
+            )}
           </section>
 
           {sinCorreo.length > 0 && (
-            <section className="space-y-2">
-              <h3 className="kicker text-muted-foreground">Sin correo del cliente ({sinCorreo.length})</h3>
-              <p className="text-xs text-muted-foreground">Carga el correo en la ficha del cliente o escríbelo aquí al revisar.</p>
-              {sinCorreo.slice(0, verTodos ? 200 : 5).map((c) => <Pendiente key={c.id} c={c} onListo={refrescar} />)}
+            <section>
+              <h3 className="text-[15px] font-semibold text-foreground">
+                Sin correo del cliente <span className="font-normal tabular-nums text-muted-foreground">{sinCorreo.length}</span>
+              </h3>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">Carga el correo en la ficha del cliente o escríbelo aquí al revisar.</p>
+              <div className="mt-2 border-t border-border">
+                {sinCorreo.slice(0, verTodos ? 200 : 5).map((c) => <Pendiente key={c.id} c={c} onListo={refrescar} />)}
+              </div>
               {sinCorreo.length > 5 && !verTodos && <Button variant="link" size="sm" onClick={() => setVerTodos(true)}>Ver todas</Button>}
             </section>
           )}
 
           {(pausas.data ?? []).length > 0 && (
-            <section className="space-y-2">
-              <h3 className="kicker text-muted-foreground">Cobro en pausa</h3>
-              <Card className="divide-y divide-border">
+            <section>
+              <h3 className="text-[15px] font-semibold text-foreground">Cobro en pausa</h3>
+              <div className="mt-2 divide-y divide-border border-y border-border">
                 {(pausas.data ?? []).map((p) => (
-                  <div key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm">
+                  <div key={p.id} className="flex flex-wrap items-center gap-3 px-2 py-2.5 text-[13px]">
                     <PauseCircle className="h-4 w-4 text-muted-foreground" />
                     <span className="min-w-0 flex-1">
                       {p.facturas_venta ? `Factura ${p.facturas_venta.numero}` : `Cliente ${p.clientes?.nombre ?? ""}`} · {p.motivo}
-                      <span className="text-xs text-muted-foreground"> · {p.origen === "compromiso" ? "compromiso de pago" : "aprobada"} · {p.hasta ? `hasta ${formatFecha(p.hasta)}` : "sin fecha"}</span>
+                      <span className="text-[12px] text-muted-foreground"> · {p.origen === "compromiso" ? "compromiso de pago" : "aprobada"} · {p.hasta ? `hasta ${formatFecha(p.hasta)}` : "sin fecha"}</span>
                     </span>
                     <Button variant="ghost" size="sm" disabled={levantar.isPending} onClick={() => levantar.mutate(p.id)}>Levantar</Button>
                   </div>
                 ))}
-              </Card>
+              </div>
             </section>
           )}
 
           {salidos.length > 0 && (
-            <section className="space-y-2">
-              <h3 className="kicker text-muted-foreground">Enviados</h3>
-              <Card className="divide-y divide-border">
+            <section>
+              <h3 className="text-[15px] font-semibold text-foreground">Enviados</h3>
+              <div className="mt-2 divide-y divide-border border-y border-border">
                 {salidos.map((c) => (
-                  <div key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm">
+                  <div key={c.id} className="flex flex-wrap items-center gap-3 px-2 py-2.5 text-[13px]">
                     <MailCheck className="h-4 w-4 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate">Factura {c.factura?.numero} · {c.asunto}</span>
-                    {!!c.respuestas && <Badge variant="outline" className="border-primary/40 font-normal text-primary">{c.respuestas} {c.respuestas === 1 ? "respuesta" : "respuestas"} en Soportes</Badge>}
+                    {!!c.respuestas && <EstadoPunto tono="primary">{c.respuestas} {c.respuestas === 1 ? "respuesta" : "respuestas"} en Soportes</EstadoPunto>}
                     <span className="text-xs text-muted-foreground">{c.enviado_at ? formatFecha(c.enviado_at) : ESTADO[c.estado]}</span>
                   </div>
                 ))}
-              </Card>
+              </div>
             </section>
           )}
         </>

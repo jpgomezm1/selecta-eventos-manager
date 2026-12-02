@@ -1,7 +1,6 @@
-import { fechaLocal } from "@/lib/formato";
+import { fechaLocal, formatCOP } from "@/lib/formato";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Download, Printer, FileText, ClipboardList } from "lucide-react";
 import { RegistroPagoConEventos } from "@/types/database";
@@ -28,8 +27,8 @@ export function ComprobanteModal({ isOpen, onClose, registroPago, empleadoNombre
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="border-b pb-4">
-          <DialogTitle className="flex items-center space-x-2 text-xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-lg">
             {tipoIcon}
             <span>Comprobante de Pago #{registroPago.numero_comprobante.split('-').pop()}</span>
           </DialogTitle>
@@ -40,11 +39,11 @@ export function ComprobanteModal({ isOpen, onClose, registroPago, empleadoNombre
 
         <div className="space-y-6">
           {/* Información del empleado y pago */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Datos del Pago</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
+          <section>
+            <div>
+              <h3 className="mb-2 text-[15px] font-semibold">Datos del Pago</h3>
+            </div>
+            <div className="space-y-3">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Empleado</p>
@@ -63,20 +62,20 @@ export function ComprobanteModal({ isOpen, onClose, registroPago, empleadoNombre
                   <p className="font-medium">{tipoTexto}</p>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
 
           {/* Detalle de eventos */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">
+          <section>
+            <div>
+              <h3 className="mb-2 text-[15px] font-semibold">
                 {registroPago.tipo_liquidacion === 'evento' ? 'Detalle del Evento' : 'Detalle de Eventos'}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
+              </h3>
+            </div>
+            <div>
+              <div className="divide-y divide-border border-y border-border">
                 {registroPago.eventos.map((eventoDetalle, index) => (
-                  <div key={eventoDetalle.id} className="border rounded-lg p-4">
+                  <div key={eventoDetalle.id} className="px-2 py-3">
                     <div className="flex justify-between items-start mb-2">
                       <div>
                         <h4 className="font-medium">{index + 1}. {eventoDetalle.evento.nombre_evento}</h4>
@@ -85,7 +84,7 @@ export function ComprobanteModal({ isOpen, onClose, registroPago, empleadoNombre
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="font-medium">${eventoDetalle.monto_evento.toLocaleString("es-CO")}</p>
+                        <p className="font-medium tabular-nums">{formatCOP(eventoDetalle.monto_evento)}</p>
                       </div>
                     </div>
                     <div className="flex justify-between text-sm">
@@ -94,15 +93,15 @@ export function ComprobanteModal({ isOpen, onClose, registroPago, empleadoNombre
                   </div>
                 ))}
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
 
           {/* Resumen */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Resumen</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <section>
+            <div>
+              <h3 className="mb-2 text-[15px] font-semibold">Resumen</h3>
+            </div>
+            <div>
               <div className="space-y-2">
                 {registroPago.tipo_liquidacion === 'multiple' && (
                   <>
@@ -119,17 +118,17 @@ export function ComprobanteModal({ isOpen, onClose, registroPago, empleadoNombre
                   </>
                 )}
                 <Separator />
-                <div className="flex justify-between text-lg font-bold">
+                <div className="flex justify-between text-[15px] font-semibold">
                   <span>Total pagado:</span>
-                  <span>${registroPago.monto_total.toLocaleString("es-CO")}</span>
+                  <span className="tabular-nums">{formatCOP(registroPago.monto_total)}</span>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
 
           {/* Información adicional */}
-          <Card>
-            <CardContent className="pt-6">
+          <section className="border-t border-border pt-4">
+            <div>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <p className="text-muted-foreground">Liquidado por:</p>
@@ -146,12 +145,12 @@ export function ComprobanteModal({ isOpen, onClose, registroPago, empleadoNombre
                   <p className="text-sm">{registroPago.notas}</p>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
 
           {/* Botones de acción */}
           <div className="flex justify-end space-x-2 pt-4">
-            <Button variant="outline" onClick={onClose}>
+            <Button variant="ghost" onClick={onClose}>
               Cerrar
             </Button>
             <Button variant="outline">

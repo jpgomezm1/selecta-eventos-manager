@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,9 +37,9 @@ export default function ListasPrecioTab({ puedeEditar = true }: { puedeEditar?: 
   const valida = nueva.nombre.trim() && pct >= 0 && pct < 100 && nueva.desde && (!nueva.hasta || nueva.hasta >= nueva.desde);
 
   return (
-    <div className="space-y-6">
-      {puedeEditar && <Card className="space-y-4 p-4">
-        <p className="text-sm font-medium">Nueva lista</p>
+    <div className="space-y-10">
+      {puedeEditar && <section className="space-y-3">
+        <h2 className="text-[15px] font-semibold">Nueva lista</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="lp-nombre">Nombre *</Label>
@@ -73,29 +72,31 @@ export default function ListasPrecioTab({ puedeEditar = true }: { puedeEditar?: 
         >
           Crear lista
         </Button>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[12px] text-muted-foreground">
           La lista se asigna en la ficha de cada cliente (Condiciones de pago). El cotizador la aplica sola.
         </p>
-      </Card>}
+      </section>}
 
       {listas.length === 0 ? (
         <p className="text-sm text-muted-foreground">Todavía no hay listas: todos cotizan con el portafolio.</p>
       ) : (
-        <Card className="divide-y divide-border">
+        <section>
+        <h2 className="text-[15px] font-semibold">Listas</h2>
+        <div className="mt-2 divide-y divide-border border-y border-border">
           {listas.map((l) => (
-            <div key={l.id} className="flex flex-wrap items-center gap-3 p-4">
+            <div key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 py-2.5">
               <div className="min-w-[10rem] flex-1">
-                <p className="font-medium">{l.nombre}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[14px] font-medium">{l.nombre}</p>
+                <p className="text-[12px] text-muted-foreground">
                   Desde {formatFecha(l.vigente_desde)}
                   {l.vigente_hasta ? ` hasta ${formatFecha(l.vigente_hasta)}` : " · sin fecha de fin"}
                 </p>
               </div>
-              <Badge variant="outline" className="tabular-nums">−{l.pct_descuento}%</Badge>
-              <Badge variant="outline" className={listaVigente(l) ? "border-primary/40 text-primary" : "text-muted-foreground"}>
+              <span className="text-[13px] font-medium tabular-nums">−{l.pct_descuento}%</span>
+              <EstadoPunto tono={listaVigente(l) ? "primary" : "muted"}>
                 {listaVigente(l) ? "Vigente" : "No vigente"}
-              </Badge>
-              <label className="flex items-center gap-2 text-sm">
+              </EstadoPunto>
+              <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
                 <Switch
                   disabled={!puedeEditar}
                   checked={l.activa}
@@ -106,7 +107,8 @@ export default function ListasPrecioTab({ puedeEditar = true }: { puedeEditar?: 
               </label>
             </div>
           ))}
-        </Card>
+        </div>
+        </section>
       )}
     </div>
   );

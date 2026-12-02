@@ -11,6 +11,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Segmentado, TABLA } from "@/components/Layout/Segmentado";
+import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
+import { cn } from "@/lib/utils";
 import { RIESGO_LABEL, type EstadoRiesgo, type ResumenCartera } from "@/types/cartera";
 import { money, pct } from "./formato";
 
@@ -27,10 +30,10 @@ interface Props {
   resumen: ResumenCartera;
 }
 
-const BADGE: Record<EstadoRiesgo, string> = {
-  SANO: "bg-primary/10 text-primary",
-  VIGILANCIA: "bg-warning/15 text-warning",
-  CRITICO: "bg-destructive/10 text-destructive",
+const TONO_RIESGO: Record<EstadoRiesgo, TonoEstado> = {
+  SANO: "primary",
+  VIGILANCIA: "warning",
+  CRITICO: "destructive",
 };
 
 type Filtro = "todos" | EstadoRiesgo;
@@ -61,81 +64,67 @@ export default function MatrizEdades({ resumen }: Props) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative w-full lg:max-w-xs">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="relative w-full sm:max-w-xs">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar cliente o NIT…"
-            className="pl-9"
+            className="h-9 pl-9"
           />
         </div>
-        <div className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted p-1">
-          {(["todos", "CRITICO", "VIGILANCIA", "SANO"] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setFiltro(f)}
-              aria-pressed={filtro === f}
-              className={`rounded-sm px-3 py-1.5 text-sm transition-colors ${
-                filtro === f
-                  ? "bg-background font-semibold text-foreground shadow-soft"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {f === "todos" ? "Todos" : RIESGO_LABEL[f]}
-              <span className="ml-1.5 text-xs tabular-nums opacity-70">{conteos[f]}</span>
-            </button>
-          ))}
-        </div>
+        <Segmentado
+          ariaLabel="Riesgo"
+          valor={filtro}
+          onChange={setFiltro}
+          opciones={(["todos", "CRITICO", "VIGILANCIA", "SANO"] as const).map((f) => ({
+            valor: f,
+            label: f === "todos" ? "Todos" : RIESGO_LABEL[f],
+            conteo: conteos[f],
+          }))}
+        />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border">
+      <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead>Cliente</TableHead>
-              <TableHead className="text-right">Total</TableHead>
-              <TableHead className="text-right">Corriente</TableHead>
-              <TableHead className="text-right">Hasta 60</TableHead>
-              <TableHead className="text-right">61–90</TableHead>
-              <TableHead className="text-right">&gt; 90</TableHead>
-              <TableHead className="text-right">% vencido</TableHead>
-              <TableHead>Riesgo</TableHead>
+            <TableRow className={TABLA.filaCabecera}>
+              <TableHead className={TABLA.th}>Cliente</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>Total</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>Corriente</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>Hasta 60</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>61–90</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>&gt; 90</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>% vencido</TableHead>
+              <TableHead className={TABLA.th}>Riesgo</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filas.map((f) => (
               <TableRow key={f.cliente_id}>
-                <TableCell>
+                <TableCell className={TABLA.td}>
                   <div className="max-w-[22rem] truncate font-medium">{f.nombre}</div>
                   <div className="text-xs text-muted-foreground">
                     {f.documento ?? "sin documento"} · {f.emisora}
                   </div>
                 </TableCell>
-                <TableCell className="text-right font-semibold tabular-nums">{money(f.total)}</TableCell>
-                <TableCell className="text-right tabular-nums text-muted-foreground">
+                <TableCell className={cn(TABLA.td, "text-right font-semibold tabular-nums")}>{money(f.total)}</TableCell>
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums text-muted-foreground")}>
                   {f.corriente > 0 ? money(f.corriente) : "—"}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums")}>
                   {f.t31_60 > 0 ? money(f.t31_60) : <span className="text-muted-foreground">—</span>}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums")}>
                   {f.t61_90 > 0 ? money(f.t61_90) : <span className="text-muted-foreground">—</span>}
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-destructive">
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums text-destructive")}>
                   {f.t_mas_90 > 0 ? money(f.t_mas_90) : <span className="text-muted-foreground">—</span>}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{pct(f.pct_vencido)}</TableCell>
-                <TableCell>
-                  <span
-                    className={`inline-flex rounded-sm px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-                      BADGE[f.estado_riesgo]
-                    }`}
-                  >
-                    {RIESGO_LABEL[f.estado_riesgo]}
-                  </span>
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums")}>{pct(f.pct_vencido)}</TableCell>
+                <TableCell className={TABLA.td}>
+                  <EstadoPunto tono={TONO_RIESGO[f.estado_riesgo]}>{RIESGO_LABEL[f.estado_riesgo]}</EstadoPunto>
                 </TableCell>
               </TableRow>
             ))}
@@ -151,7 +140,7 @@ export default function MatrizEdades({ resumen }: Props) {
       </div>
 
       {filas.length > 0 && (
-        <p className="text-sm tabular-nums text-muted-foreground">
+        <p className="text-[13px] tabular-nums text-muted-foreground">
           {filas.length} {filas.length === 1 ? "cliente" : "clientes"} · {money(totalFiltrado)}
           {filtro !== "todos" && ` de ${money(resumen.totales.cartera_total)} totales`}
         </p>

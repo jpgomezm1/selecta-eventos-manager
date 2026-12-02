@@ -3,6 +3,7 @@ import { Send, XCircle, RotateCcw, Check, Calendar, Building2, User } from "luci
 import type { Cotizacion } from "@/types/cotizador";
 import { formatLocalDate } from "@/lib/dateLocal";
 import { cn } from "@/lib/utils";
+import { formatCOP } from "@/lib/formato";
 
 type Props = {
   cotizacion: Cotizacion;
@@ -17,17 +18,17 @@ export function PipelineCard({ cotizacion: c, onMarcarEnviada, onRechazar, onRea
   const clienteTipo = c.cliente?.tipo;
 
   return (
-    <article className="group rounded-md border border-border bg-card px-3 py-3 transition-colors hover:border-primary/40 hover:bg-accent/30">
+    <article className="group rounded-md border border-border bg-background px-3 py-2.5 transition-colors hover:border-foreground/20">
       {/* Name */}
       <button
         onClick={onAbrir}
-        className="block w-full text-left font-serif text-[14px] leading-snug tracking-tight text-foreground transition-colors hover:text-primary"
+        className="block w-full text-left text-[13.5px] font-medium leading-snug text-foreground transition-colors hover:text-primary"
       >
         {c.nombre_cotizacion}
       </button>
 
       {/* Cliente */}
-      <div className="mt-2 flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+      <div className="mt-1 flex items-center gap-1.5 text-[12px] text-muted-foreground">
         {clienteTipo === "empresa" ? (
           <Building2 className="h-3 w-3 shrink-0" strokeWidth={1.75} />
         ) : (
@@ -37,13 +38,11 @@ export function PipelineCard({ cotizacion: c, onMarcarEnviada, onRechazar, onRea
       </div>
 
       {c.comercial_encargado && (
-        <div className="mt-0.5 text-[11px] text-muted-foreground">
-          <span className="italic">por</span> {c.comercial_encargado}
-        </div>
+        <div className="mt-0.5 truncate text-[12px] text-muted-foreground">{c.comercial_encargado}</div>
       )}
 
       {c.fecha_evento_estimada && (
-        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted-foreground">
           <Calendar className="h-3 w-3 shrink-0" strokeWidth={1.75} />
           <span className="inline-block tabular-nums first-letter:uppercase">
             {formatLocalDate(c.fecha_evento_estimada, "es-CO", {
@@ -56,25 +55,20 @@ export function PipelineCard({ cotizacion: c, onMarcarEnviada, onRechazar, onRea
       )}
 
       {/* Total */}
-      <div className="mt-3 flex items-baseline justify-between border-t border-border pt-2">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          Total
-        </span>
-        <span className="font-serif text-[15px] leading-none tracking-tight tabular-nums text-foreground">
-          ${c.total_cotizado.toLocaleString("es-CO")}
-        </span>
+      <div className="mt-2 text-[13px] font-medium tabular-nums text-foreground">
+        {formatCOP(c.total_cotizado)}
       </div>
 
       {/* Motivo rechazo */}
       {c.estado === "Rechazada" && c.motivo_rechazo && (
-        <div className="mt-2 rounded-sm border border-destructive/30 bg-destructive/5 px-2 py-1 text-[11px] italic text-destructive">
+        <div className="mt-1.5 text-[12px] text-destructive">
           {c.motivo_rechazo}
         </div>
       )}
 
       {/* Actions */}
       {(onMarcarEnviada || onRechazar || onReabrir) && (
-        <div className="mt-3 flex flex-wrap items-center gap-1 opacity-80 transition-opacity group-hover:opacity-100">
+        <div className="-mx-2 mt-1.5 flex flex-wrap items-center gap-0.5">
           {c.estado === "Pendiente por Aprobación" && onMarcarEnviada && (
             <PipelineAction onClick={onMarcarEnviada} icon={Send} label="Enviar" />
           )}
@@ -110,7 +104,7 @@ function PipelineAction({
       size="sm"
       onClick={onClick}
       className={cn(
-        "h-7 gap-1 px-2 text-[11px] font-medium",
+        "h-7 gap-1 px-2 text-[12px] font-medium",
         tone === "primary" && "text-primary hover:bg-primary/10 hover:text-primary",
         tone === "destructive" && "text-destructive hover:bg-destructive/10 hover:text-destructive",
         tone === "neutral" && "text-muted-foreground hover:text-foreground"

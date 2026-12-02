@@ -3,8 +3,8 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ExternalLink, Loader2, Mail, Sparkles, X } from "lucide-react";
 
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Segmentado } from "@/components/Layout/Segmentado";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -69,32 +69,24 @@ export default function BandejaSoportes({ facturas }: Props) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-0.5 rounded-md bg-muted p-1">
-          {(["pendiente", "conciliado", "descartado"] as const).map((e) => (
-            <button
-              key={e}
-              type="button"
-              onClick={() => setFiltro(e)}
-              aria-pressed={filtro === e}
-              className={`rounded-sm px-3 py-1.5 text-sm capitalize transition-colors ${
-                filtro === e
-                  ? "bg-background font-semibold text-foreground shadow-soft"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {e === "pendiente" ? "Pendientes" : e === "conciliado" ? "Conciliados" : "Descartados"}
-            </button>
-          ))}
-        </div>
-        <p className="text-sm text-muted-foreground">
+        <Segmentado
+          ariaLabel="Estado del soporte"
+          valor={filtro}
+          onChange={setFiltro}
+          opciones={(["pendiente", "conciliado", "descartado"] as const).map((e) => ({
+            valor: e,
+            label: e === "pendiente" ? "Pendientes" : e === "conciliado" ? "Conciliados" : "Descartados",
+          }))}
+        />
+        <p className="text-[13px] text-muted-foreground">
           Los comprobantes que llegan al buzón entran acá.
         </p>
       </div>
 
       {soportes.length === 0 ? (
-        <div className="py-14 text-center">
-          <Mail className="mx-auto h-8 w-8 text-muted-foreground" strokeWidth={1.5} />
-          <p className="mt-4 font-serif text-lg">
+        <div className="border-y border-border py-12 text-center">
+          <Mail className="mx-auto h-8 w-8 text-muted-foreground/60" strokeWidth={1.5} />
+          <p className="mt-3 font-medium text-foreground">
             {filtro === "pendiente" ? "No hay soportes pendientes" : `Nada en ${filtro}s`}
           </p>
           {filtro === "pendiente" && (
@@ -105,16 +97,17 @@ export default function BandejaSoportes({ facturas }: Props) {
           )}
         </div>
       ) : (
-        <div className="space-y-2">
+        <ul className="border-t border-border">
           {soportes.map((s) => (
+            <li key={s.id}>
             <button
-              key={s.id}
               type="button"
               onClick={() => setAbierto(s)}
-              className="flex w-full items-center gap-4 rounded-md border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-accent/40"
+              aria-pressed={abierto?.id === s.id}
+              className="flex w-full items-center gap-4 border-b border-border px-2 py-2.5 text-left transition-colors hover:bg-muted/40 aria-pressed:bg-muted/60"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-medium">
+                <p className="truncate text-[14px] font-medium">
                   {motivoSospecha(s) && (
                     <AlertTriangle
                       className="mr-1.5 inline h-3.5 w-3.5 shrink-0 text-warning"
@@ -124,13 +117,13 @@ export default function BandejaSoportes({ facturas }: Props) {
                   )}
                   {s.asunto || "(sin asunto)"}
                 </p>
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="truncate text-[12px] text-muted-foreground">
                   {s.remitente ?? "remitente desconocido"} · {fechaCorta(s.recibido_at)}
                   {s.archivo_nombre && ` · ${s.archivo_nombre}`}
                 </p>
               </div>
               {s.monto_detectado != null && (
-                <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
+                <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">
                   ~{money(s.monto_detectado)}
                 </span>
               )}
@@ -138,8 +131,9 @@ export default function BandejaSoportes({ facturas }: Props) {
                 <span className="shrink-0 text-xs text-warning">sin adjunto</span>
               )}
             </button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       {abierto && (
@@ -289,11 +283,11 @@ function DetalleSoporte({
   const yaConciliado = soporte.estado !== "pendiente";
 
   return (
-    <Card className="border-primary/40 bg-primary/5 p-5">
+    <section className="border-l-2 border-primary py-1 pl-4 sm:pl-5" aria-label="Detalle del soporte">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-serif text-lg tracking-tight">{soporte.asunto || "(sin asunto)"}</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[15px] font-semibold text-foreground">{soporte.asunto || "(sin asunto)"}</p>
+          <p className="text-[13px] text-muted-foreground">
             {soporte.remitente ?? "remitente desconocido"} · {fechaCorta(soporte.recibido_at)}
           </p>
         </div>
@@ -303,7 +297,7 @@ function DetalleSoporte({
       </div>
 
       {motivoSospecha(soporte) && (
-        <div className="mb-4 flex items-start gap-3 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+        <div className="mb-4 flex items-start gap-3 border-l-2 border-warning py-1 pl-3 text-sm">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
           <div>
             <span className="font-medium">Remitente sin verificar.</span>{" "}
@@ -313,7 +307,7 @@ function DetalleSoporte({
       )}
 
       {soporte.cuerpo && (
-        <p className="mb-4 whitespace-pre-line rounded-sm border border-border bg-background px-3 py-2 text-sm text-muted-foreground">
+        <p className="mb-4 whitespace-pre-line text-[13px] text-muted-foreground">
           {soporte.cuerpo.slice(0, 400)}
         </p>
       )}
@@ -409,13 +403,13 @@ function DetalleSoporte({
                   placeholder="Buscar por número o cliente…"
                 />
                 {candidatas.length > 0 && (
-                  <ul className="mt-1 overflow-hidden rounded-md border border-border">
+                  <ul className="mt-1 divide-y divide-border border-y border-border">
                     {candidatas.map((f) => (
                       <li key={f.id}>
                         <button
                           type="button"
                           onClick={() => setFacturaId(f.id)}
-                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-accent"
+                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted/60"
                         >
                           <span className="truncate">
                             {f.numero} · {f.cliente_nombre}
@@ -464,6 +458,6 @@ function DetalleSoporte({
           </div>
         </div>
       )}
-    </Card>
+    </section>
   );
 }

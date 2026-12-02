@@ -1,16 +1,16 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FileText, ClipboardList, Eye, Download, Calendar, CreditCard, Filter, Receipt, Search, DollarSign } from "lucide-react";
+import { FileText, ClipboardList, Eye, Download, Calendar, CreditCard, Receipt, Search, DollarSign } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { RegistroPagoConEventos } from "@/types/database";
 import { ComprobanteModal } from "./ComprobanteModal";
-import { KPI, PanelHeader } from "@/components/Layout/PageHeader";
+import { KPI, KPIFila } from "@/components/Layout/PageHeader";
+import { formatCOP } from "@/lib/formato";
 import { formatLocalDate } from "@/lib/dateLocal";
 
 interface RegistroPagosProps {
@@ -95,17 +95,17 @@ export function RegistroPagos({ empleadoId, empleadoNombre }: RegistroPagosProps
   const getTipoBadge = (tipo: string, cantidadEventos: number) => {
     if (tipo === "evento") {
       return (
-        <Badge variant="outline" className="font-normal">
+        <span className="inline-flex items-center whitespace-nowrap text-[13px] text-muted-foreground">
           <FileText className="h-3 w-3 mr-1" strokeWidth={1.75} />
           Evento individual
-        </Badge>
+        </span>
       );
     }
     return (
-      <Badge variant="outline" className="font-normal border-primary/25 bg-primary/10 text-primary">
+      <span className="inline-flex items-center whitespace-nowrap text-[13px] text-foreground">
         <ClipboardList className="h-3 w-3 mr-1" strokeWidth={1.75} />
         Liquidación múltiple ({cantidadEventos})
-      </Badge>
+      </span>
     );
   };
 
@@ -116,10 +116,10 @@ export function RegistroPagos({ empleadoId, empleadoNombre }: RegistroPagosProps
       nomina: <Receipt className="h-3 w-3 mr-1" strokeWidth={1.75} />,
     };
     return (
-      <Badge variant="outline" className="font-normal capitalize">
+      <span className="inline-flex items-center whitespace-nowrap text-[13px] capitalize text-muted-foreground">
         {icons[metodo] ?? <FileText className="h-3 w-3 mr-1" strokeWidth={1.75} />}
         {metodo}
-      </Badge>
+      </span>
     );
   };
 
@@ -140,41 +140,36 @@ export function RegistroPagos({ empleadoId, empleadoNombre }: RegistroPagosProps
   return (
     <div className="space-y-8">
       {/* KPIs editoriales */}
-      <div className="grid grid-cols-2 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-3">
+      <KPIFila>
         <KPI kicker="Pagos totales" value={registros.length} hint="Registros históricos" />
         <KPI
           kicker="Este mes"
-          value={`$${totalMesActual.toLocaleString("es-CO")}`}
+          value={formatCOP(totalMesActual)}
           tone="primary"
           hint={new Date().toLocaleDateString("es-CO", { month: "long", year: "numeric" })}
         />
         <KPI
           kicker="Total acumulado"
-          value={`$${totalGeneral.toLocaleString("es-CO")}`}
+          value={formatCOP(totalGeneral)}
           hint="Todos los pagos"
         />
-      </div>
+      </KPIFila>
 
       {/* Header de la sección */}
-      <PanelHeader
-        kicker="Liquidaciones"
-        title="Registro oficial de pagos"
-        description="Constancias y comprobantes de las liquidaciones procesadas."
-      />
+      <div>
+        <h2 className="text-[15px] font-semibold text-foreground">Registro oficial de pagos</h2>
+        <p className="text-[13px] text-muted-foreground">Constancias y comprobantes de las liquidaciones procesadas.</p>
+      </div>
 
       {/* Filtros */}
-      <div className="space-y-4 rounded-md border border-border bg-card p-5">
-        <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
-          <span className="kicker text-muted-foreground">Filtros</span>
-        </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5">
-            <Label htmlFor="filtro-metodo" className="kicker text-muted-foreground">
+            <Label htmlFor="filtro-metodo" className="text-[12px] font-normal text-muted-foreground">
               Método de pago
             </Label>
             <Select value={filtroMetodo} onValueChange={setFiltroMetodo}>
-              <SelectTrigger id="filtro-metodo" className="h-10 text-[13px]">
+              <SelectTrigger id="filtro-metodo" className="h-9 text-[13px]">
                 <SelectValue placeholder="Todos" />
               </SelectTrigger>
               <SelectContent>
@@ -188,11 +183,11 @@ export function RegistroPagos({ empleadoId, empleadoNombre }: RegistroPagosProps
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="filtro-tipo" className="kicker text-muted-foreground">
+            <Label htmlFor="filtro-tipo" className="text-[12px] font-normal text-muted-foreground">
               Tipo de liquidación
             </Label>
             <Select value={filtroTipo} onValueChange={setFiltroTipo}>
-              <SelectTrigger id="filtro-tipo" className="h-10 text-[13px]">
+              <SelectTrigger id="filtro-tipo" className="h-9 text-[13px]">
                 <SelectValue placeholder="Todos" />
               </SelectTrigger>
               <SelectContent>
@@ -204,7 +199,7 @@ export function RegistroPagos({ empleadoId, empleadoNombre }: RegistroPagosProps
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="filtro-fecha" className="kicker text-muted-foreground">
+            <Label htmlFor="filtro-fecha" className="text-[12px] font-normal text-muted-foreground">
               Período (año-mes)
             </Label>
             <Input
@@ -213,12 +208,12 @@ export function RegistroPagos({ empleadoId, empleadoNombre }: RegistroPagosProps
               value={filtroFecha}
               onChange={(e) => setFiltroFecha(e.target.value)}
               placeholder="2026-01"
-              className="h-10 text-[13px]"
+              className="h-9 text-[13px]"
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="busqueda-comprobante" className="kicker text-muted-foreground">
+            <Label htmlFor="busqueda-comprobante" className="text-[12px] font-normal text-muted-foreground">
               Buscar comprobante
             </Label>
             <div className="relative">
@@ -231,7 +226,7 @@ export function RegistroPagos({ empleadoId, empleadoNombre }: RegistroPagosProps
                 placeholder="TXN-20260101-001"
                 value={busquedaComprobante}
                 onChange={(e) => setBusquedaComprobante(e.target.value)}
-                className="h-10 pl-9 text-[13px]"
+                className="h-9 pl-9 text-[13px]"
               />
             </div>
           </div>
@@ -240,9 +235,9 @@ export function RegistroPagos({ empleadoId, empleadoNombre }: RegistroPagosProps
 
       {/* Empty state */}
       {registrosFiltrados.length === 0 ? (
-        <div className="flex flex-col items-center rounded-md border border-dashed border-border py-16 text-center">
-          <Receipt className="mb-4 h-10 w-10 text-muted-foreground/60" strokeWidth={1.5} />
-          <p className="font-serif text-[20px] tracking-tight text-foreground">
+        <div className="flex flex-col items-center border-y border-border py-12 text-center">
+          <Receipt className="mb-3 h-8 w-8 text-muted-foreground/60" strokeWidth={1.5} />
+          <p className="font-medium text-foreground">
             {registros.length === 0 ? "Sin pagos registrados" : "Sin resultados"}
           </p>
           <p className="mt-1 max-w-[44ch] text-[12.5px] text-muted-foreground">
@@ -257,28 +252,28 @@ export function RegistroPagos({ empleadoId, empleadoNombre }: RegistroPagosProps
             <p className="font-mono text-xs tabular-nums text-muted-foreground">
               {registrosFiltrados.length} de {registros.length} registros
             </p>
-            <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[12px]">
+            <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-[12px]">
               <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
               Exportar PDF
             </Button>
           </div>
 
-          <div className="overflow-hidden rounded-md border border-border bg-card">
+          <div>
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="[&_td]:px-2 [&_td]:py-2.5 [&_th]:px-2">
                 <TableHeader>
-                  <TableRow className="border-border bg-muted/40 hover:bg-muted/40">
-                    <TableHead className="kicker text-muted-foreground">Fecha</TableHead>
-                    <TableHead className="kicker text-muted-foreground">Tipo</TableHead>
-                    <TableHead className="kicker text-right text-muted-foreground">Monto</TableHead>
-                    <TableHead className="kicker text-muted-foreground">Método</TableHead>
-                    <TableHead className="kicker text-muted-foreground">Comprobante</TableHead>
-                    <TableHead className="kicker text-right text-muted-foreground">Acciones</TableHead>
+                  <TableRow className="border-border hover:bg-transparent">
+                    <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Fecha</TableHead>
+                    <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Tipo</TableHead>
+                    <TableHead className="h-9 text-[12px] font-medium text-right text-muted-foreground">Monto</TableHead>
+                    <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Método</TableHead>
+                    <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Comprobante</TableHead>
+                    <TableHead className="h-9 text-[12px] font-medium text-right text-muted-foreground">Acciones</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {registrosFiltrados.map((registro) => (
-                    <TableRow key={registro.id} className="border-border transition-colors hover:bg-muted/30">
+                    <TableRow key={registro.id} className="border-border transition-colors hover:bg-muted/40">
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <Calendar className="h-3.5 w-3.5 text-muted-foreground/60" strokeWidth={1.75} />
@@ -293,13 +288,13 @@ export function RegistroPagos({ empleadoId, empleadoNombre }: RegistroPagosProps
                       </TableCell>
                       <TableCell>{getTipoBadge(registro.tipo_liquidacion, registro.eventos.length)}</TableCell>
                       <TableCell className="text-right">
-                        <span className="font-mono text-[13px] font-semibold tabular-nums text-foreground">
-                          ${registro.monto_total.toLocaleString("es-CO")}
+                        <span className="text-[13px] font-semibold tabular-nums text-foreground">
+                          {formatCOP(registro.monto_total)}
                         </span>
                       </TableCell>
                       <TableCell>{getMetodoBadge(registro.metodo_pago)}</TableCell>
                       <TableCell>
-                        <span className="rounded border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11.5px] text-foreground/80">
+                        <span className="font-mono text-[12px] text-muted-foreground">
                           {registro.numero_comprobante}
                         </span>
                       </TableCell>
@@ -323,17 +318,17 @@ export function RegistroPagos({ empleadoId, empleadoNombre }: RegistroPagosProps
 
           {/* Resumen del período (sólo si hay filtros activos) */}
           {registrosFiltrados.length > 0 && (
-            <div className="flex flex-col items-start justify-between gap-4 rounded-md border border-border bg-card p-5 sm:flex-row sm:items-center">
+            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
               <div>
-                <span className="kicker text-muted-foreground">Resumen del período</span>
+                <span className="text-[13px] font-medium text-foreground">Resumen del período</span>
                 <p className="mt-1 text-[13px] text-foreground/85">
                   {registrosFiltrados.length} pagos procesados.
                 </p>
               </div>
               <div className="text-right">
-                <span className="kicker text-muted-foreground">Total período</span>
-                <div className="mt-1 font-serif text-[26px] leading-none tracking-[-0.02em] tabular-nums text-primary">
-                  ${totalFiltrado.toLocaleString("es-CO")}
+                <span className="text-[12.5px] text-muted-foreground">Total período</span>
+                <div className="mt-1 font-serif text-[24px] leading-none tracking-[-0.02em] tabular-nums text-primary">
+                  {formatCOP(totalFiltrado)}
                 </div>
               </div>
             </div>

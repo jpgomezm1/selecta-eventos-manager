@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Download } from "lucide-react";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EstadoError } from "@/components/EstadoError";
@@ -95,15 +94,17 @@ export function ComisionesPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <Label htmlFor="comisiones-mes" className="text-xs">Mes</Label>
-          <Input id="comisiones-mes" type="month" className="w-44" value={mes} onChange={(e) => setMes(e.target.value || mesActual())} />
-        </div>
-        <p className="text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="comisiones-mes" className="text-[13px] font-normal text-muted-foreground">Mes</Label>
+            <Input id="comisiones-mes" type="month" className="h-9 w-44" value={mes} onChange={(e) => setMes(e.target.value || mesActual())} />
+          </div>
+          <p className="text-[12px] text-muted-foreground">
           {pct}% sobre lo cobrado {sinIva ? "sin IVA" : "con IVA"} · se cambia en Parámetros
-        </p>
-        <Button variant="outline" size="sm" disabled={data.length === 0} onClick={exportar}>
+          </p>
+        </div>
+        <Button variant="ghost" size="sm" disabled={data.length === 0} onClick={exportar}>
           <Download className="mr-2 h-4 w-4" />Exportar Excel
         </Button>
       </div>
@@ -113,24 +114,24 @@ export function ComisionesPanel() {
       ) : isLoading ? (
         <p className="py-10 text-center text-sm text-muted-foreground">Calculando…</p>
       ) : grupos.length === 0 ? (
-        <Card className="py-10 text-center text-sm text-muted-foreground">No hay abonos registrados en ese mes.</Card>
+        <p className="border-y border-border py-10 text-center text-sm text-muted-foreground">No hay abonos registrados en ese mes.</p>
       ) : (
-        <Card className="divide-y divide-border">
+        <div className="divide-y divide-border border-y border-border">
           {grupos.map(([k, g]) => (
             <div key={k}>
               <button
                 type="button"
-                className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-muted/30"
+                className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-2 py-2.5 text-left hover:bg-muted/40"
                 aria-expanded={abierto === k}
                 onClick={() => setAbierto(abierto === k ? null : k)}
               >
                 <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", abierto === k && "rotate-180")} />
-                <span className="min-w-0 flex-1 font-medium">{g.nombre}</span>
-                <span className="text-xs text-muted-foreground tabular-nums">{g.lineas.length} abonos · cobrado {formatCOP(g.cobrado)} · base {formatCOP(g.base)}</span>
-                <span className="w-32 text-right font-semibold tabular-nums">{formatCOP(g.comision)}</span>
+                <span className="min-w-0 flex-1 text-[14px] font-medium">{g.nombre}</span>
+                <span className="order-last w-full pl-7 text-[12px] tabular-nums text-muted-foreground sm:order-none sm:w-auto sm:pl-0">{g.lineas.length} abonos · cobrado {formatCOP(g.cobrado)} · base {formatCOP(g.base)}</span>
+                <span className="text-right font-semibold tabular-nums sm:w-32">{formatCOP(g.comision)}</span>
               </button>
               {abierto === k && (
-                <div className="overflow-x-auto px-4 pb-3">
+                <div className="overflow-x-auto pb-3 pl-9 pr-2">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="text-left text-muted-foreground">
@@ -159,11 +160,11 @@ export function ComisionesPanel() {
               )}
             </div>
           ))}
-          <div className="flex items-center justify-between bg-muted/40 px-4 py-3">
-            <span className="kicker text-muted-foreground">Total comisiones del mes</span>
+          <div className="flex items-center justify-between px-2 py-3">
+            <span className="text-[13px] font-medium text-muted-foreground">Total comisiones del mes</span>
             <span className="font-serif text-lg tabular-nums">{formatCOP(total)}</span>
           </div>
-        </Card>
+        </div>
       )}
     </div>
   );

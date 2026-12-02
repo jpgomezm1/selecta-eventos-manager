@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
+import { Segmentado, TABLA } from "@/components/Layout/Segmentado";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -75,8 +77,8 @@ export default function TablaFacturas({ facturas, onAbonar, puedeAbonar }: Props
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative w-full lg:max-w-xs">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="relative w-full sm:max-w-xs">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={busqueda}
@@ -85,60 +87,52 @@ export default function TablaFacturas({ facturas, onAbonar, puedeAbonar }: Props
               setVisibles(50);
             }}
             placeholder="Buscar factura, cliente o NIT…"
-            className="pl-9"
+            className="h-9 pl-9"
           />
         </div>
-        <div className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted p-1">
-          {(["pendientes", "vencidas", "saldadas", "todas"] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => {
-                setFiltro(f);
-                setVisibles(50);
-              }}
-              aria-pressed={filtro === f}
-              className={`rounded-sm px-3 py-1.5 text-sm capitalize transition-colors ${
-                filtro === f
-                  ? "bg-background font-semibold text-foreground shadow-soft"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {f}
-              <span className="ml-1.5 text-xs tabular-nums opacity-70">{conteos[f]}</span>
-            </button>
-          ))}
-        </div>
+        <Segmentado
+          ariaLabel="Filtro de facturas"
+          valor={filtro}
+          onChange={(f) => {
+            setFiltro(f);
+            setVisibles(50);
+          }}
+          opciones={(["pendientes", "vencidas", "saldadas", "todas"] as const).map((f) => ({
+            valor: f,
+            label: f.charAt(0).toUpperCase() + f.slice(1),
+            conteo: conteos[f],
+          }))}
+        />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border">
+      <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead>Factura</TableHead>
-              <TableHead>Cliente</TableHead>
-              <TableHead>Emisión</TableHead>
-              <TableHead className="text-right">Saldo</TableHead>
-              <TableHead className="text-right">Edad</TableHead>
-              <TableHead>Tramo</TableHead>
+            <TableRow className={TABLA.filaCabecera}>
+              <TableHead className={TABLA.th}>Factura</TableHead>
+              <TableHead className={TABLA.th}>Cliente</TableHead>
+              <TableHead className={TABLA.th}>Emisión</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>Saldo</TableHead>
+              <TableHead className={cn(TABLA.th, "text-right")}>Edad</TableHead>
+              <TableHead className={TABLA.th}>Tramo</TableHead>
               {puedeAbonar && <TableHead className="w-24" />}
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtradas.slice(0, visibles).map((f) => (
               <TableRow key={f.id} className={f.anulada ? "opacity-50" : undefined}>
-                <TableCell>
+                <TableCell className={TABLA.td}>
                   <div className="font-medium">{f.numero}</div>
                   <div className="text-xs text-muted-foreground">{f.emisora}</div>
                 </TableCell>
-                <TableCell>
+                <TableCell className={TABLA.td}>
                   <div className="max-w-[20rem] truncate">{f.cliente_nombre}</div>
                   <div className="text-xs text-muted-foreground">{f.cliente_documento ?? "—"}</div>
                 </TableCell>
-                <TableCell className="tabular-nums text-muted-foreground">
+                <TableCell className={cn(TABLA.td, "tabular-nums text-muted-foreground")}>
                   {fechaCorta(f.fecha_emision)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums")}>
                   <div className="font-semibold">{money(f.saldo)}</div>
                   {f.abonado > 0 && (
                     <div className="text-xs text-muted-foreground">
@@ -146,16 +140,16 @@ export default function TablaFacturas({ facturas, onAbonar, puedeAbonar }: Props
                     </div>
                   )}
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-muted-foreground">
+                <TableCell className={cn(TABLA.td, "text-right tabular-nums text-muted-foreground")}>
                   {f.edad_dias} d
                 </TableCell>
-                <TableCell>
-                  <span className={`text-sm ${TONO[f.tramo]}`}>{TRAMO_LABEL[f.tramo]}</span>
+                <TableCell className={TABLA.td}>
+                  <span className={`text-[13px] ${TONO[f.tramo]}`}>{TRAMO_LABEL[f.tramo]}</span>
                 </TableCell>
                 {puedeAbonar && (
-                  <TableCell>
+                  <TableCell className={TABLA.td}>
                     {f.saldo > 0.005 && !f.anulada && (
-                      <Button variant="outline" size="sm" onClick={() => onAbonar(f)}>
+                      <Button variant="ghost" size="sm" className="h-8" onClick={() => onAbonar(f)}>
                         Abonar
                       </Button>
                     )}
@@ -175,7 +169,7 @@ export default function TablaFacturas({ facturas, onAbonar, puedeAbonar }: Props
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm tabular-nums text-muted-foreground">
+        <p className="text-[13px] tabular-nums text-muted-foreground">
           {filtradas.length} {filtradas.length === 1 ? "factura" : "facturas"} ·{" "}
           {money(totalFiltrado)} por cobrar
         </p>

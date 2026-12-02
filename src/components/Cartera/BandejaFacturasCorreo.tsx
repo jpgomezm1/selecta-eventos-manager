@@ -3,8 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CheckCircle, FileText, Inbox, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EstadoError } from "@/components/EstadoError";
@@ -52,24 +51,24 @@ function PorRevisar({ f, emisoras, onListo }: { f: FacturaCorreo; emisoras: Empr
   });
 
   return (
-    <Card className="space-y-3 border-warning/40 p-4">
+    <div className="space-y-3 border-b border-border px-2 py-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-medium">
+          <p className="text-[14px] font-medium">
             {d.numero ? `Factura ${d.numero}` : f.asunto ?? "Correo sin asunto"}
             {d.total != null && <span className="ml-2 tabular-nums text-muted-foreground">{formatCOP(Number(d.total))}</span>}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[12px] text-muted-foreground">
             {d.fecha ? `Emitida ${formatFecha(d.fecha)}` : ""}
             {d.vencimiento ? ` · vence ${formatFecha(d.vencimiento)}` : ""} · llegó {formatFecha(f.recibido_at)}
             {f.remitente ? ` · de ${f.remitente}` : ""}
           </p>
         </div>
-        <Badge variant="outline" className="border-warning/40 font-normal">Por revisar</Badge>
+        <EstadoPunto tono="warning">Por revisar</EstadoPunto>
       </div>
-      <p className="text-sm text-warning">{f.motivo}</p>
+      <p className="text-[13px] text-warning">{f.motivo}</p>
       {legible && (
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-[13px] sm:grid-cols-2">
           <div><dt className="inline text-muted-foreground">Emisor: </dt><dd className="inline">{d.emisor_nombre ?? "—"} (NIT {d.emisor_nit ?? "?"})</dd></div>
           <div><dt className="inline text-muted-foreground">Cliente: </dt><dd className="inline">{d.cliente_nombre ?? "—"} (NIT {d.cliente_nit ?? "?"})</dd></div>
         </dl>
@@ -112,8 +111,8 @@ function PorRevisar({ f, emisoras, onListo }: { f: FacturaCorreo; emisoras: Empr
           </Button>
         )}
       </div>
-      {legible && emisora && <p className="text-xs text-muted-foreground">El NIT del emisor queda guardado en la empresa: las próximas facturas suyas entran solas.</p>}
-    </Card>
+      {legible && emisora && <p className="text-[12px] text-muted-foreground">El NIT del emisor queda guardado en la empresa: las próximas facturas suyas entran solas.</p>}
+    </div>
   );
 }
 
@@ -147,21 +146,25 @@ export function BandejaFacturasCorreo({ emisoras }: { emisoras: EmpresaEmisora[]
   const recientes = data.filter((f) => !porRevisar.includes(f) && !conSugerencia.includes(f)).slice(0, 15);
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
+    <div className="space-y-6">
+      <p className="max-w-3xl text-[13px] text-muted-foreground">
         Las facturas electrónicas que llegan en copia a <span className="font-medium text-foreground">selecta@agentmail.to</span> (XML o ZIP) entran
         solas a la cartera cuando se reconocen la empresa y el cliente por NIT.
       </p>
       {porRevisar.length === 0 && conSugerencia.length === 0 && (
-        <Card className="flex flex-col items-center gap-2 py-10 text-center">
+        <div className="flex flex-col items-center gap-2 border-y border-border py-10 text-center">
           <Inbox className="h-8 w-8 text-muted-foreground/60" strokeWidth={1.5} />
-          <p className="font-serif text-lg">Nada pendiente</p>
-        </Card>
+          <p className="font-medium text-foreground">Nada pendiente</p>
+        </div>
       )}
+      {(porRevisar.length > 0 || conSugerencia.length > 0) && (
+        <section>
+          <h3 className="text-[15px] font-semibold text-foreground">Por revisar</h3>
+          <div className="mt-2 border-t border-border">
       {porRevisar.map((f) => <PorRevisar key={f.id} f={f} emisoras={emisoras} onListo={refrescar} />)}
       {conSugerencia.map((f) => (
-        <Card key={f.id} className="flex flex-wrap items-center gap-3 p-4">
-          <FileText className="h-5 w-5 text-muted-foreground" />
+        <div key={f.id} className="flex flex-wrap items-center gap-3 border-b border-border px-2 py-3">
+          <FileText className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-medium">Factura {f.datos.numero} · {formatCOP(Number(f.datos.total ?? 0))}</p>
             <p className="text-muted-foreground">
@@ -172,19 +175,24 @@ export function BandejaFacturasCorreo({ emisoras }: { emisoras: EmpresaEmisora[]
           <Button size="sm" disabled={confirmarEv.isPending} onClick={() => confirmarEv.mutate({ id: f.id, evento: f.evento_sugerido_id! })}>
             <CheckCircle className="mr-1 h-4 w-4" />Es de ese evento
           </Button>
-        </Card>
+        </div>
       ))}
+          </div>
+        </section>
+      )}
       {recientes.length > 0 && (
-        <Card className="divide-y divide-border">
-          <p className="kicker px-4 py-2 text-muted-foreground">Recientes</p>
+        <section>
+          <h3 className="text-[15px] font-semibold text-foreground">Recientes</h3>
+          <div className="mt-2 divide-y divide-border border-y border-border">
           {recientes.map((f) => (
-            <div key={f.id} className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm">
+            <div key={f.id} className="flex flex-wrap items-center gap-3 px-2 py-2.5 text-[13px]">
               <span className="min-w-0 flex-1 truncate">{f.datos.numero ? `Factura ${f.datos.numero}` : f.asunto}</span>
               <span className="tabular-nums text-muted-foreground">{f.datos.total != null ? formatCOP(Number(f.datos.total)) : ""}</span>
-              <Badge variant="outline" className="font-normal capitalize">{f.estado}{f.evento_confirmado ? " · con evento" : ""}</Badge>
+              <EstadoPunto tono={f.estado === "creada" ? "primary" : "muted"} className="capitalize">{f.estado}{f.evento_confirmado ? " · con evento" : ""}</EstadoPunto>
             </div>
           ))}
-        </Card>
+          </div>
+        </section>
       )}
     </div>
   );

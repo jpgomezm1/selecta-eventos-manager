@@ -11,8 +11,7 @@ import type { LugarCatalogo } from "@/types/cotizador";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
 import {
   Dialog,
   DialogContent,
@@ -26,7 +25,7 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Search, MapPin, Trash2, Filter, Edit3, Save, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { KPI } from "@/components/Layout/PageHeader";
+import { KPI, KPIFila } from "@/components/Layout/PageHeader";
 
 const fmt = (n: number) => `$ ${n.toLocaleString("es-CO")}`;
 
@@ -142,11 +141,11 @@ export default function LugaresCatalogoTab() {
   return (
     <div className="space-y-6">
       {/* KPIs editoriales */}
-      <div className="grid grid-cols-1 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-3">
+      <KPIFila>
         <KPI kicker="Total lugares" value={totalLugares} />
         <KPI kicker="Activos" value={activos} tone="primary" />
         <KPI kicker="Precio ref. promedio" value={fmt(precioPromedio)} />
-      </div>
+      </KPIFila>
 
       {/* Toolbar */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
@@ -274,17 +273,17 @@ export default function LugaresCatalogoTab() {
       </div>
 
       {/* Tabla */}
-      <Card className="overflow-hidden">
+      <div>
         <div className="overflow-x-auto">
-          <Table>
+          <Table className="[&_td]:px-2 [&_td]:py-2.5 [&_th]:px-2">
             <TableHeader>
               <TableRow className="border-border hover:bg-transparent">
-                <TableHead className="kicker text-muted-foreground">Nombre</TableHead>
-                <TableHead className="kicker text-muted-foreground">Ciudad</TableHead>
-                <TableHead className="kicker text-center text-muted-foreground">Capacidad</TableHead>
-                <TableHead className="kicker text-right text-muted-foreground">Precio ref.</TableHead>
-                <TableHead className="kicker text-center text-muted-foreground">Estado</TableHead>
-                <TableHead className="kicker text-right text-muted-foreground">Acciones</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Nombre</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Ciudad</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-center text-muted-foreground">Capacidad</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-right text-muted-foreground">Precio ref.</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-center text-muted-foreground">Estado</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-right text-muted-foreground">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -317,7 +316,7 @@ export default function LugaresCatalogoTab() {
                 filteredData.map((item) => {
                   const isEditing = editingId === item.id;
                   return (
-                    <TableRow key={item.id} className="border-border transition-colors hover:bg-muted/30">
+                    <TableRow key={item.id} className="border-border transition-colors hover:bg-muted/40">
                       <TableCell className="font-medium">
                         {isEditing ? (
                           <Input
@@ -382,18 +381,14 @@ export default function LugaresCatalogoTab() {
                         )}
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "cursor-pointer font-normal transition-colors",
-                            item.activo
-                              ? "border-primary/25 bg-primary/10 text-primary hover:bg-primary/15"
-                              : "border-border bg-muted/40 text-muted-foreground hover:bg-muted"
-                          )}
+                        <button
+                          type="button"
+                          className="rounded-sm px-1.5 py-0.5 transition-colors hover:bg-muted"
+                          title={item.activo ? "Marcar inactivo" : "Marcar activo"}
                           onClick={() => toggleActivo(item)}
                         >
-                          {item.activo ? "Activo" : "Inactivo"}
-                        </Badge>
+                          <EstadoPunto tono={item.activo ? "primary" : "muted"}>{item.activo ? "Activo" : "Inactivo"}</EstadoPunto>
+                        </button>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -454,7 +449,7 @@ export default function LugaresCatalogoTab() {
             </TableBody>
           </Table>
         </div>
-      </Card>
+      </div>
     </div>
   );
 }

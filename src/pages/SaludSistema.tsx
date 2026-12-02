@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { PageHeader, KPI } from "@/components/Layout/PageHeader";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
 import { EstadoError } from "@/components/EstadoError";
 import { saludSistema } from "@/integrations/supabase/apiSalud";
 import { formatNumero } from "@/lib/formato";
@@ -37,7 +36,7 @@ export default function SaludSistemaPage() {
         <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-4">
+          <KPIFila>
             <KPI kicker="Procesos con fallas (24 h)" value={String(data.procesos.filter((p) => p.fallas_24h > 0).length)} tone={data.procesos.some((p) => p.fallas_24h > 0) ? "destructive" : "neutral"} />
             <KPI kicker="Funciones con error (6 h)" value={`${data.funciones.errores_6h} de ${data.funciones.respuestas_6h}`} tone={data.funciones.errores_6h ? "destructive" : "neutral"} />
             {data.apis_hoy.map((a) => (
@@ -48,33 +47,33 @@ export default function SaludSistemaPage() {
                 tone={a.rechazadas > 0 || (a.tope > 0 && a.llamadas >= a.tope * 0.8) ? "destructive" : "neutral"}
               />
             ))}
-          </div>
+          </KPIFila>
 
           <section className="space-y-2">
-            <h2 className="text-sm font-medium">Procesos automáticos</h2>
-            <Card className="overflow-x-auto">
+            <h2 className="text-[15px] font-semibold">Procesos automáticos</h2>
+            <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
-                    <th className="px-4 py-2 font-medium">Proceso</th>
-                    <th className="px-4 py-2 font-medium">Última corrida</th>
-                    <th className="px-4 py-2 text-right font-medium">Corridas 24 h</th>
-                    <th className="px-4 py-2 text-right font-medium">Fallas 24 h</th>
+                  <tr className="border-b border-border text-left text-[12px] text-muted-foreground">
+                    <th className="h-9 px-2 font-medium">Proceso</th>
+                    <th className="h-9 px-2 font-medium">Última corrida</th>
+                    <th className="h-9 px-2 text-right font-medium">Corridas 24 h</th>
+                    <th className="h-9 px-2 text-right font-medium">Fallas 24 h</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-border border-b border-border">
                   {data.procesos.map((p) => (
                     <tr key={p.nombre}>
-                      <td className="px-4 py-2">
+                      <td className="px-2 py-2.5">
                         {NOMBRE_PROCESO[p.nombre] ?? p.nombre}
                         <span className="block font-mono text-xs text-muted-foreground">{p.horario}{p.activo ? "" : " · pausado"}</span>
                       </td>
-                      <td className="px-4 py-2">
+                      <td className="px-2 py-2.5">
                         {p.ultima ? (
                           <>
-                            <Badge variant="outline" className={cn("font-normal", p.ultima.estado === "failed" && "border-destructive/50 text-destructive")}>
+                            <EstadoPunto tono={p.ultima.estado === "succeeded" ? "primary" : p.ultima.estado === "failed" ? "destructive" : "muted"}>
                               {p.ultima.estado === "succeeded" ? "Bien" : p.ultima.estado === "failed" ? "Falló" : p.ultima.estado}
-                            </Badge>
+                            </EstadoPunto>
                             <span className="ml-2 text-xs text-muted-foreground">{cuando(p.ultima.inicio)}</span>
                             {p.ultima.estado === "failed" && p.ultima.mensaje && <span className="block text-xs text-destructive">{p.ultima.mensaje}</span>}
                           </>
@@ -82,42 +81,42 @@ export default function SaludSistemaPage() {
                           <span className="text-xs text-muted-foreground">Aún no ha corrido</span>
                         )}
                       </td>
-                      <td className="px-4 py-2 text-right tabular-nums">{p.corridas_24h}</td>
-                      <td className={cn("px-4 py-2 text-right tabular-nums", p.fallas_24h > 0 && "text-destructive")}>{p.fallas_24h}</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums">{p.corridas_24h}</td>
+                      <td className={cn("px-2 py-2.5 text-right tabular-nums", p.fallas_24h > 0 && "text-destructive")}>{p.fallas_24h}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </Card>
+            </div>
           </section>
 
           {data.funciones.ultimos_errores.length > 0 && (
             <section className="space-y-2">
-              <h2 className="text-sm font-medium">Errores de las funciones (últimas 6 horas)</h2>
-              <Card className="divide-y divide-border text-[13px]">
+              <h2 className="text-[15px] font-semibold">Errores de las funciones (últimas 6 horas)</h2>
+              <div className="divide-y divide-border border-y border-border text-[13px]">
                 {data.funciones.ultimos_errores.map((e, i) => (
-                  <div key={i} className="px-4 py-2">
-                    <span className="text-xs text-muted-foreground">{cuando(e.cuando)} · {e.estado ?? "sin respuesta"}</span>
+                  <div key={i} className="px-2 py-2.5">
+                    <span className="text-[12px] text-muted-foreground">{cuando(e.cuando)} · {e.estado ?? "sin respuesta"}</span>
                     <span className="block break-all">{e.detalle}</span>
                   </div>
                 ))}
-              </Card>
+              </div>
             </section>
           )}
 
           <section className="space-y-2">
-            <h2 className="text-sm font-medium">Errores que vieron los usuarios ({data.errores_cliente_24h} en 24 h)</h2>
+            <h2 className="text-[15px] font-semibold">Errores que vieron los usuarios ({data.errores_cliente_24h} en 24 h)</h2>
             {data.errores_cliente.length === 0 ? (
               <p className="text-[13px] text-muted-foreground">Sin errores registrados.</p>
             ) : (
-              <Card className="divide-y divide-border text-[13px]">
+              <div className="divide-y divide-border border-y border-border text-[13px]">
                 {data.errores_cliente.map((e, i) => (
-                  <div key={i} className="px-4 py-2">
-                    <span className="text-xs text-muted-foreground">{cuando(e.cuando)} · {e.usuario} · {e.ruta ?? "—"}</span>
+                  <div key={i} className="px-2 py-2.5">
+                    <span className="text-[12px] text-muted-foreground">{cuando(e.cuando)} · {e.usuario} · {e.ruta ?? "—"}</span>
                     <span className="block break-all">{e.mensaje}</span>
                   </div>
                 ))}
-              </Card>
+              </div>
             )}
           </section>
           <p className="text-xs text-muted-foreground">

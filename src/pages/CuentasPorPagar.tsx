@@ -2,10 +2,10 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { FileText, FileUp, Loader2, Plus } from "lucide-react";
-import { PageHeader, KPI } from "@/components/Layout/PageHeader";
+import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
+import { PESTANAS } from "@/components/Layout/Segmentado";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -273,66 +273,66 @@ export default function CuentasPorPagarPage() {
         description="Lo que se le debe a cada proveedor y cuándo vence."
         actions={puedeCrear ? <Button size="sm" onClick={() => setNueva(true)}><Plus className="mr-1 h-4 w-4" />Nueva</Button> : undefined}
       />
-      <div className="grid grid-cols-1 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-3">
+      <KPIFila>
         <KPI kicker="Por pagar" value={formatCOP(suma(pendientes))} />
         <KPI kicker={`Vencidas (${vencidas.length})`} value={formatCOP(suma(vencidas))} tone={vencidas.length ? "destructive" : "neutral"} />
         <KPI kicker={`Vencen en 7 días (${semana.length})`} value={formatCOP(suma(semana))} />
-      </div>
+      </KPIFila>
       <Tabs defaultValue="lista">
-        <TabsList>
-          <TabsTrigger value="lista">Lista</TabsTrigger>
-          <TabsTrigger value="agenda">Programación de pagos</TabsTrigger>
+        <TabsList className={PESTANAS.lista}>
+          <TabsTrigger value="lista" className={PESTANAS.pestana}>Lista</TabsTrigger>
+          <TabsTrigger value="agenda" className={PESTANAS.pestana}>Programación de pagos</TabsTrigger>
         </TabsList>
-        <TabsContent value="agenda" className="pt-4">
+        <TabsContent value="agenda" className="mt-5">
           {error ? (
             <EstadoError titulo="No se pudieron cargar las cuentas" error={error} onRetry={() => refetch()} />
           ) : (
             <AgendaPagos cuentas={pendientes} hoy={hoyISO()} puedePagar={puedePagar} onPagar={setPagando} />
           )}
         </TabsContent>
-        <TabsContent value="lista" className="space-y-4 pt-4">
+        <TabsContent value="lista" className="mt-5 space-y-4">
       <div className="flex items-center gap-2">
         <Switch id="cxp-cerradas" checked={cerradas} onCheckedChange={setCerradas} />
-        <Label htmlFor="cxp-cerradas" className="text-sm">Ver también pagadas y anuladas</Label>
+        <Label htmlFor="cxp-cerradas" className="text-[13px] font-normal text-muted-foreground">Ver también pagadas y anuladas</Label>
       </div>
       {error ? (
         <EstadoError titulo="No se pudieron cargar las cuentas" error={error} onRetry={() => refetch()} />
       ) : isLoading ? (
         <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : data.length === 0 ? (
-        <Card className="py-12 text-center text-sm text-muted-foreground">No hay cuentas por pagar pendientes.</Card>
+        <p className="border-y border-border py-12 text-center text-sm text-muted-foreground">No hay cuentas por pagar pendientes.</p>
       ) : (
-        <Card className="overflow-x-auto">
+        <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
-                <th className="px-4 py-2 font-medium">Proveedor</th>
-                <th className="px-4 py-2 font-medium">Concepto</th>
-                <th className="px-4 py-2 font-medium">Vence</th>
-                <th className="px-4 py-2 text-right font-medium">Monto</th>
-                <th className="px-4 py-2" />
+              <tr className="border-b border-border text-left text-[12px] text-muted-foreground">
+                <th className="h-9 px-2 font-medium">Proveedor</th>
+                <th className="h-9 px-2 font-medium">Concepto</th>
+                <th className="h-9 px-2 font-medium">Vence</th>
+                <th className="h-9 px-2 text-right font-medium">Monto</th>
+                <th className="h-9 px-2" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border border-b border-border">
               {data.map((c) => (
                 <tr key={c.id} className={cn(c.estado !== "pendiente" && "opacity-60")}>
-                  <td className="px-4 py-2">
+                  <td className="px-2 py-2.5">
                     <span className="font-medium">{c.proveedor}</span>
-                    {c.nit && <span className="block text-xs text-muted-foreground">NIT {c.nit}</span>}
+                    {c.nit && <span className="block text-[12px] text-muted-foreground">NIT {c.nit}</span>}
                   </td>
-                  <td className="px-4 py-2">
+                  <td className="px-2 py-2.5">
                     {c.origen === "gasto" && c.categoria ? `Gasto · ${c.categoria}` : ORIGEN_CXP[c.origen]}
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="block text-[12px] text-muted-foreground">
                       {[c.centro_costo, c.empresa].filter(Boolean).join(" · ")}
                     </span>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="block text-[12px] text-muted-foreground">
                       {[c.numero_factura && `Factura ${c.numero_factura}`, c.pedido, c.evento, formatFecha(c.fecha_factura)].filter(Boolean).join(" · ")}
                     </span>
                     {c.factura_path && (
                       <Button size="sm" variant="link" className="h-auto p-0 text-xs" onClick={() => abrirArchivo(c.factura_path!)}><FileText className="mr-1 h-3 w-3" />Factura</Button>
                     )}
                   </td>
-                  <td className="px-4 py-2">
+                  <td className="px-2 py-2.5">
                     {c.estado === "pendiente" ? (
                       <>
                         {formatFecha(c.vencimiento)}
@@ -341,14 +341,14 @@ export default function CuentasPorPagarPage() {
                         </span>
                       </>
                     ) : (
-                      <Badge variant="outline" className="font-normal">{c.estado === "pagada" ? `Pagada ${c.pagado_at ? formatFecha(c.pagado_at) : ""}` : "Anulada"}</Badge>
+                      <EstadoPunto tono={c.estado === "pagada" ? "primary" : "muted"}>{c.estado === "pagada" ? `Pagada ${c.pagado_at ? formatFecha(c.pagado_at) : ""}` : "Anulada"}</EstadoPunto>
                     )}
                     {c.soporte_path && (
                       <Button size="sm" variant="link" className="block h-auto p-0 text-xs" onClick={() => abrirArchivo(c.soporte_path!)}>Soporte</Button>
                     )}
                   </td>
-                  <td className="px-4 py-2 text-right font-medium tabular-nums">{formatCOP(c.monto)}</td>
-                  <td className="px-4 py-2 text-right">
+                  <td className="px-2 py-2.5 text-right font-medium tabular-nums">{formatCOP(c.monto)}</td>
+                  <td className="px-2 py-2.5 text-right">
                     {puedePagar && c.estado === "pendiente" && (
                       <div className="flex justify-end gap-1">
                         <Button size="sm" variant="ghost" onClick={() => setAnulando(c)}>Anular</Button>
@@ -360,7 +360,7 @@ export default function CuentasPorPagarPage() {
               ))}
             </tbody>
           </table>
-        </Card>
+        </div>
       )}
         </TabsContent>
       </Tabs>
