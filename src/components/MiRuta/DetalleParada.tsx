@@ -7,7 +7,7 @@ import { FirmaPad } from "@/components/FirmaPad";
 import { BarraAccion } from "@/components/movil/BarraAccion";
 import { cn } from "@/lib/utils";
 import { formatNumero } from "@/lib/formato";
-import { ETIQUETA_TIPO, cantidadEmbalaje, enlaceGoogleMaps, enlaceTelefono, enlaceWaze, pideEvidencia, siguienteAccion, type EstadoParada } from "@/lib/hojaRuta";
+import { cantidadEmbalaje, esRecogerEnEvento, etiquetaParada, enlaceGoogleMaps, enlaceTelefono, enlaceWaze, pideEvidencia, siguienteAccion, type EstadoParada } from "@/lib/hojaRuta";
 import { claveParada, faltaParaCerrar, guardarBorrador, leerBorrador, borrarBorrador, type BorradorParada } from "@/lib/borradorMovil";
 import { comprimirFoto } from "@/lib/fotoMovil";
 import type { ParadaHoja } from "@/integrations/supabase/apiHojaRuta";
@@ -71,9 +71,11 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
     });
   };
 
-  const accion = siguienteAccion(p.tipo, p.estado);
+  const accion = siguienteAccion(p.tipo, p.estado, p.tramo_tipo);
+  const recogeAqui = esRecogerEnEvento(p.tipo, p.tramo_tipo);
+  const nombreTipo = etiquetaParada(p.tipo, p.tramo_tipo);
   const cerrada = p.estado === "hecha" || p.estado === "omitida";
-  const cierre = accion?.estado === "hecha" && pideEvidencia(p.tipo);
+  const cierre = accion?.estado === "hecha" && pideEvidencia(p.tipo, p.tramo_tipo);
   const falta = cierre ? faltaParaCerrar(b) : [];
   const destino = p.restricciones?.direccion ?? p.lugar;
   const r = p.restricciones;
@@ -104,7 +106,7 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
 
       <header className="space-y-1">
         <p className="font-mono text-xs text-muted-foreground">
-          Parada {p.orden} · {ETIQUETA_TIPO[p.tipo]} · {ESTADO_PARADA[p.estado]}
+          Parada {p.orden} · {nombreTipo} · {ESTADO_PARADA[p.estado]}
         </p>
         <h1 className="font-serif text-3xl leading-tight tracking-tight">{p.evento ?? p.lugar}</h1>
         {p.evento && <p className="flex items-start gap-1 text-[15px] text-muted-foreground"><MapPin className="mt-1 h-4 w-4 shrink-0" />{destino}</p>}
@@ -124,7 +126,7 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
         </section>
       )}
 
-      {p.tipo !== "cargue" && p.tipo !== "regreso" && !cerrada && (
+      {(recogeAqui || (p.tipo !== "cargue" && p.tipo !== "regreso")) && !cerrada && (
         <section className="grid grid-cols-2 gap-2">
           <Button asChild variant="outline" className="h-12 rounded-2xl">
             <a href={enlaceGoogleMaps(p.lat, p.lng, destino)} target="_blank" rel="noopener noreferrer"><Navigation className="mr-2 h-4 w-4" />Google Maps</a>
@@ -156,7 +158,7 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
       {items.length > 0 && (
         <section className="overflow-hidden rounded-3xl border border-border bg-card">
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <p className="font-medium">{p.tipo === "recogida" ? "Revisa lo que recoges" : "Revisa lo que llevas"}</p>
+            <p className="font-medium">{recogeAqui ? "Revisa lo que recoges" : p.tipo === "recogida" ? "Lo que traes a bodega" : "Revisa lo que llevas"}</p>
             <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">{revisados.size}/{items.length}</span>
           </div>
           <ul className="divide-y divide-border">
@@ -200,12 +202,12 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
           <span className="flex-1"><span className="block font-medium">Remisión {p.remision.numero}</span><span className="text-xs text-muted-foreground">Ver el PDF que firmó bodega</span></span>
         </button>
       )}
-      {p.tipo === "recogida" && <p className="text-sm text-muted-foreground">El conteo del menaje se hace al llegar a bodega.</p>}
+      {(recogeAqui || p.tipo === "recogida") && <p className="text-sm text-muted-foreground">El conteo del menaje se hace al llegar a bodega.</p>}
 
       {cierre && puedeOperar && listo && (
         <section className="space-y-4 rounded-3xl border border-border bg-card p-4">
           <div>
-            <h2 className="font-serif text-2xl leading-none">{p.tipo === "recogida" ? "recogida." : "entrega."}</h2>
+            <h2 className="font-serif text-2xl leading-none">{recogeAqui ? "recogida." : "entrega."}</h2>
             <p className="mt-1 text-sm text-muted-foreground">Una foto o la firma de quien recibe (al menos una).</p>
           </div>
           {fotoUrl ? (
@@ -246,7 +248,7 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
       )}
 
       {p.nota && <p className="text-sm text-muted-foreground">Nota: {p.nota}</p>}
-      {cerrada && pideEvidencia(p.tipo) && (
+      {cerrada && pideEvidencia(p.tipo, p.tramo_tipo) && (
         <p className="text-sm text-muted-foreground">
           {[p.tiene_foto && "Con foto", p.tiene_firma && "con firma", p.recibe_nombre && `recibió ${p.recibe_nombre}`].filter(Boolean).join(" · ") || "Cerrada"}
         </p>
@@ -258,7 +260,7 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
       {puedeOperar && accion && !cerrada && (
         <BarraAccion
           estado={error ? "No se guardó" : falta.length ? "Falta" : cierre ? "Listo para cerrar" : ESTADO_PARADA[p.estado]}
-          detalle={error ? "Tus datos siguen guardados en el celular." : falta.length ? falta.join(", ") : `${ETIQUETA_TIPO[p.tipo]} · ${p.evento ?? p.lugar}`}
+          detalle={error ? "Tus datos siguen guardados en el celular." : falta.length ? falta.join(", ") : `${nombreTipo} · ${p.evento ?? p.lugar}`}
         >
           <Button
             size="lg"

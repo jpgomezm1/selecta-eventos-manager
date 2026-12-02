@@ -7,22 +7,40 @@ export const ETIQUETA_TIPO: Record<TipoParada, string> = {
   cargue: "Cargar",
   entrega_bodega: "Entregar menaje",
   entrega_cocina: "Entregar comida",
-  recogida: "Recoger",
+  recogida: "Descargar en bodega",
   urgente: "Envío urgente",
   regreso: "Regreso a la base",
 };
 
-/** Entrega o recogida: al cerrarla se pide foto o firma. */
-export const pideEvidencia = (tipo: TipoParada) => tipo !== "cargue" && tipo !== "regreso";
+/**
+ * En una recogida, el plan arma dos paradas: la carga en el lugar del evento (ahí se recoge el menaje)
+ * y la llegada a bodega (solo descargar; el conteo es en bodega).
+ */
+export const esRecogerEnEvento = (tipo: TipoParada, tramoTipo?: string | null) => tipo === "cargue" && tramoTipo === "recogida";
+
+/** Nombre de la parada para el conductor, teniendo en cuenta el tipo del tramo. */
+export function etiquetaParada(tipo: TipoParada, tramoTipo?: string | null): string {
+  return esRecogerEnEvento(tipo, tramoTipo) ? "Recoger en el evento" : ETIQUETA_TIPO[tipo];
+}
+
+/** Entregas, envíos urgentes y la recogida en el evento: al cerrarla se pide foto o firma. */
+export const pideEvidencia = (tipo: TipoParada, tramoTipo?: string | null) =>
+  tipo === "entrega_bodega" || tipo === "entrega_cocina" || tipo === "urgente" || esRecogerEnEvento(tipo, tramoTipo);
 
 /** Siguiente botón que ve el conductor según el tipo y el estado de la parada. */
-export function siguienteAccion(tipo: TipoParada, estado: EstadoParada): { estado: EstadoParada; etiqueta: string } | null {
+export function siguienteAccion(tipo: TipoParada, estado: EstadoParada, tramoTipo?: string | null): { estado: EstadoParada; etiqueta: string } | null {
   if (estado === "hecha" || estado === "omitida") return null;
+  if (esRecogerEnEvento(tipo, tramoTipo)) {
+    if (estado === "pendiente") return { estado: "en_ruta", etiqueta: "Salí para allá" };
+    if (estado === "en_ruta") return { estado: "llego", etiqueta: "Llegué" };
+    return { estado: "hecha", etiqueta: "Recogido" };
+  }
+  if (tipo === "recogida") return estado === "pendiente" ? { estado: "llego", etiqueta: "Llegué a bodega" } : { estado: "hecha", etiqueta: "Descargado" };
   if (tipo === "cargue") return estado === "pendiente" ? { estado: "llego", etiqueta: "Llegué a cargar" } : { estado: "hecha", etiqueta: "Cargado" };
   if (tipo === "regreso") return estado === "pendiente" ? { estado: "en_ruta", etiqueta: "Voy de regreso" } : { estado: "hecha", etiqueta: "Llegué a la base" };
   if (estado === "pendiente") return { estado: "en_ruta", etiqueta: "Salí para allá" };
   if (estado === "en_ruta") return { estado: "llego", etiqueta: "Llegué" };
-  return { estado: "hecha", etiqueta: tipo === "recogida" ? "Recogido" : "Entregado" };
+  return { estado: "hecha", etiqueta: "Entregado" };
 }
 
 /** La parada en la que va el conductor: la primera sin cerrar. */

@@ -13,7 +13,7 @@ export default function BodegaPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        kicker="Cocina"
+        kicker="Bodega"
         title="Menaje"
         description="Solicitudes, inventario, reservas y movimientos de lo que viaja a cada evento."
       />

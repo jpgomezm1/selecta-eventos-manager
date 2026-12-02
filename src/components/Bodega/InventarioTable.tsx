@@ -158,7 +158,7 @@ export default function InventarioTable() {
           value={lowStockItems}
           tone={lowStockItems > 0 ? "warning" : "neutral"}
         />
-        <KPI kicker="Unidades totales" value={totalValue} tone="primary" />
+        <KPI kicker="Unidades totales" value={totalValue.toLocaleString("es-CO")} tone="primary" />
       </div>
 
       {/* Toolbar: búsqueda + filtro + acción */}
@@ -310,8 +310,77 @@ export default function InventarioTable() {
         </div>
       </div>
 
-      {/* Tabla */}
-      <Card className="overflow-hidden">
+      {/* Celular: tarjetas (la tabla es para computador) */}
+      <div className="space-y-3 md:hidden">
+        {isLoading ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">Cargando inventario…</p>
+        ) : filteredData.length === 0 ? (
+          <p className="rounded-3xl border border-border bg-card py-10 text-center text-sm text-muted-foreground">
+            {searchTerm || filterCategory ? "No se encontraron resultados con los filtros aplicados." : "Comienza agregando elementos al catálogo."}
+          </p>
+        ) : (
+          filteredData.map((item) => {
+            const status = getStockStatus(item.stock_total);
+            const StatusIcon = status.icon;
+            return (
+              <div key={item.id} className="rounded-3xl border border-border bg-card p-4">
+                <div className="flex items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[16px] font-semibold leading-snug text-foreground">{item.nombre}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {item.categoria}
+                      {item.ubicacion_bodega ? ` · ${item.ubicacion_bodega}` : ""}
+                      {item.unidades_por_embalaje ? ` · ${item.unidades_por_embalaje} por ${item.embalaje_nombre || "embalaje"}` : ""}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-2xl font-semibold tabular-nums">{item.stock_total.toLocaleString("es-CO")}</p>
+                    <p className="text-xs text-muted-foreground">{item.unidad}</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "inline-flex items-center gap-1 font-normal",
+                      status.color === "red" && "border-destructive/30 bg-destructive/10 text-destructive",
+                      status.color === "amber" && "border-warning/30 bg-warning/10 text-warning",
+                      status.color === "green" && "border-primary/25 bg-primary/10 text-primary"
+                    )}
+                  >
+                    <StatusIcon className="h-3 w-3" strokeWidth={2} />{status.label}
+                  </Badge>
+                  <span className="tabular-nums text-muted-foreground">Alquiler ${(item.precio_alquiler ?? 0).toLocaleString("es-CO")}</span>
+                  {item.costo_reposicion > 0 ? (
+                    <span className="tabular-nums text-muted-foreground">Reposición ${item.costo_reposicion.toLocaleString("es-CO")}</span>
+                  ) : (
+                    <span className="text-warning">Reposición sin cargar</span>
+                  )}
+                </div>
+                <div className="mt-3 flex items-center justify-end gap-1 border-t border-border pt-2">
+                  <FichaBodegaDialog item={item} puedeEditar={puedeGestionar} />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={async () => {
+                      if (await confirmar({ title: `¿Eliminar "${item.nombre}" del inventario?`, description: "Se borra del catálogo de bodega.", destructive: true })) {
+                        delMut.mutate(item.id);
+                      }
+                    }}
+                    className="h-10 w-10 p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={`Eliminar ${item.nombre}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Computador: tabla */}
+      <Card className="hidden overflow-hidden md:block">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -394,7 +463,7 @@ export default function InventarioTable() {
                         ) : (
                           <Badge
                             variant="outline"
-                            className="border-border bg-muted/40 font-normal text-muted-foreground"
+                            className="whitespace-nowrap border-border bg-muted/40 font-normal text-muted-foreground"
                           >
                             {item.categoria}
                           </Badge>

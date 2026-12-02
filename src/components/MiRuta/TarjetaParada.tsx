@@ -1,6 +1,6 @@
 import { ChevronRight, MapPin, Navigation, Phone, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ETIQUETA_TIPO, enlaceGoogleMaps, enlaceTelefono } from "@/lib/hojaRuta";
+import { enlaceGoogleMaps, enlaceTelefono, esRecogerEnEvento, etiquetaParada } from "@/lib/hojaRuta";
 import { ESTADO_PARADA, hora, resumenCarga } from "./formatoParada";
 import type { ParadaHoja } from "@/integrations/supabase/apiHojaRuta";
 
@@ -28,7 +28,7 @@ export function TarjetaParada({ p, actual, onAbrir }: { p: ParadaHoja; actual: b
           </span>
           <div className="min-w-0 flex-1 space-y-0.5">
             <p className="font-mono text-xs text-muted-foreground">
-              {actual ? "Ahora · " : ""}{ETIQUETA_TIPO[p.tipo]} · {hora(p.llegada_estimada)}
+              {actual ? "Ahora · " : ""}{etiquetaParada(p.tipo, p.tramo_tipo)} · {hora(p.llegada_estimada)}
             </p>
             <p className="text-lg font-semibold leading-snug">{p.evento ?? p.lugar}</p>
             {p.evento && (
@@ -54,7 +54,7 @@ export function TarjetaParada({ p, actual, onAbrir }: { p: ParadaHoja; actual: b
           </div>
         )}
       </button>
-      {!cerrada && p.tipo !== "cargue" && p.tipo !== "regreso" && (
+      {!cerrada && (esRecogerEnEvento(p.tipo, p.tramo_tipo) || (p.tipo !== "cargue" && p.tipo !== "regreso" && p.tipo !== "recogida")) && (
         <div className="grid grid-cols-2 divide-x divide-border border-t border-border text-sm font-medium">
           <a href={enlaceGoogleMaps(p.lat, p.lng, destino)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 py-3.5 active:bg-muted">
             <Navigation className="h-4 w-4" />Cómo llegar
