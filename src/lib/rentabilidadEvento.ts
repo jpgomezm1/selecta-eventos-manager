@@ -84,6 +84,10 @@ export interface CostosEvento {
   ajusteCompras: number;
   /** Suma de pago_calculado del personal asignado. */
   personal: number;
+  /** F3.1.6 · costo de transporte de las rutas (o estimado de los tramos); 0 si hay costo manual de transporte. */
+  transporte: number;
+  /** De dónde sale el costo de transporte. */
+  transporteFuente: "rutas" | "estimado" | "manual" | "sin_datos";
   /** Suma de las líneas manuales de evento_costos. */
   manuales: number;
   /** Reserva sobre la suma de los tres anteriores. */
@@ -217,6 +221,8 @@ export function calcularRentabilidad(input: {
   menajeNoDespachado?: number;
   /** F2.2.8 · costo de alimentos con las compras reales del evento (fn_costo_alimentos_evento). */
   costoAlimentosCompras?: { teorico: number; real: number; insumosConCompra: number; insumos: number } | null;
+  /** F3.1.6 · costo de transporte de las rutas aprobadas (repartido) o estimado de los tramos. */
+  costoTransporte?: { costo: number; fuente: "rutas" | "estimado" | "sin_datos" } | null;
 }): Rentabilidad {
   const consumosAdicionales = input.consumosAdicionales ?? [];
   const lineas = {
@@ -266,7 +272,13 @@ export function calcularRentabilidad(input: {
 
   const manuales = input.costosManuales.reduce((s, c) => s + (Number(c.monto) || 0), 0);
 
-  const subtotal = alimentos + personal + manuales;
+  // Transporte: si alguien cargó un costo manual de transporte, ese manda (no se cuenta dos veces).
+  const transporteManual = input.costosManuales.some((c) => c.categoria === "Transporte y fletes" && Number(c.monto) > 0);
+  const ct = input.costoTransporte;
+  const transporte = transporteManual ? 0 : Math.max(0, Number(ct?.costo) || 0);
+  const transporteFuente: CostosEvento["transporteFuente"] = transporteManual ? "manual" : ct && transporte > 0 ? ct.fuente : "sin_datos";
+
+  const subtotal = alimentos + personal + transporte + manuales;
   const pct = Math.min(Math.max(input.imprevistoPct || 0, 0), 100);
   const imprevistos = subtotal * (pct / 100);
 
@@ -275,6 +287,8 @@ export function calcularRentabilidad(input: {
     alimentosTeorico,
     ajusteCompras,
     personal,
+    transporte,
+    transporteFuente,
     manuales,
     imprevistos,
     total: subtotal + imprevistos,
@@ -296,7 +310,7 @@ export function calcularRentabilidad(input: {
     costosFaltantes.push(`Personal (${input.personalSinLiquidar} sin pago calculado)`);
   const tieneManual = (categoria: string) =>
     input.costosManuales.some((c) => c.categoria === categoria && Number(c.monto) > 0);
-  if (lineas.transporte > 0 && !tieneManual("Transporte y fletes"))
+  if (lineas.transporte > 0 && !tieneManual("Transporte y fletes") && transporte === 0)
     costosFaltantes.push("Transporte (cobrado, sin costo cargado)");
   if (lineas.menaje > 0 && !tieneManual("Alquiler de menaje"))
     costosFaltantes.push("Menaje (cobrado, sin costo de lavado, alquiler o reposición)");

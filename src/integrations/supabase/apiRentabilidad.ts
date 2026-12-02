@@ -22,6 +22,8 @@ export interface DatosRentabilidad {
   menajeNoDespachado: number;
   /** F2.2.8 · costo de alimentos con las compras reales del evento. */
   costoAlimentosCompras: { teorico: number; real: number; insumosConCompra: number; insumos: number } | null;
+  /** F3.1.6 · costo de transporte (rutas aprobadas repartidas, o estimado de los tramos). */
+  costoTransporte: { costo: number; fuente: "rutas" | "estimado" | "sin_datos"; rutas: number } | null;
 }
 
 export async function getDatosRentabilidad(eventoId: string): Promise<DatosRentabilidad> {
@@ -94,8 +96,12 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
     { p_evento_id: eventoId }
   ).catch(() => null);
   const cc = compras?.[0];
+  const transp = await rpc<{ costo: number; fuente: "rutas" | "estimado" | "sin_datos"; rutas: number }>("fn_costo_transporte_evento", {
+    p_evento_id: eventoId,
+  }).catch(() => null);
 
   return {
+    costoTransporte: transp ? { costo: Number(transp.costo) || 0, fuente: transp.fuente, rutas: Number(transp.rutas) || 0 } : null,
     costoAlimentosCompras: cc
       ? { teorico: Number(cc.costo_teorico), real: Number(cc.costo_real), insumos: Number(cc.insumos), insumosConCompra: Number(cc.insumos_con_compra) }
       : null,
