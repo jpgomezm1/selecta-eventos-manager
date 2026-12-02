@@ -17,7 +17,7 @@ import {
 import type { Punto } from "@/lib/rutas";
 
 /**
- * Mapa reutilizable (Leaflet + teselas CARTO sobre OpenStreetMap, sin llave de Google en el navegador).
+ * Mapa reutilizable (Leaflet + teselas de OpenStreetMap, sin llave de Google en el navegador).
  * Los trazados por calles salen de las polilíneas guardadas o del proxy del servidor (maps-proxy);
  * lo que no tenga trazado se dibuja como línea recta punteada para que siempre se vea algo.
  */
@@ -43,9 +43,10 @@ const ALTOS = {
   normal: "h-[320px] sm:h-[420px]",
 } as const;
 
-const TESELAS = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+// Teselas estándar de OpenStreetMap (uso bajo, con atribución). CARTO empezó a exigir llave.
+const TESELAS = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const ATRIBUCION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const MEDELLIN: [number, number] = [6.2442, -75.5812];
 
 const esTactil = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
@@ -178,7 +179,7 @@ export function MapaRecorrido({
           className="h-full w-full"
           style={{ height: "100%", width: "100%" }}
         >
-          <TileLayer url={TESELAS} attribution={ATRIBUCION} subdomains="abcd" maxZoom={20} />
+          <TileLayer url={TESELAS} attribution={ATRIBUCION} maxZoom={19} />
           <Encuadre puntos={puntos} firma={firma} />
           <ControlArrastre activo={mover} />
 

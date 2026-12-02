@@ -36,7 +36,7 @@ Deployment target is **Netlify** (`netlify.toml` — publish `dist/`), prod URL 
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
 
-**Mapas sin llave de Google en el navegador** (decisión del dueño): no existe `VITE_GOOGLE_MAPS_BROWSER_KEY`. Todos los mapas usan `src/components/Mapa/MapaRecorrido.tsx` (Leaflet + teselas CARTO "voyager" sobre OpenStreetMap, gratuitas con atribución). Los trazados por calles salen de las polilíneas guardadas (`evento_tramos.polilineas`, `rutas_cache.polilinea`) o se piden al proxy (`trazadosEntre` en `apiMapas.ts`, con caché en memoria y tope por mapa); sin trazado se dibuja una línea recta punteada. La lógica pura (trayectos, marcadores, encuadre) está en `src/lib/mapaRecorrido.ts`. La única llave de Google es la del servidor (`GOOGLE_MAPS_API_KEY`, secreto de Supabase para `maps-proxy`), que nunca llega al navegador.
+**Mapas sin llave de Google en el navegador** (decisión del dueño): no existe `VITE_GOOGLE_MAPS_BROWSER_KEY`. Todos los mapas usan `src/components/Mapa/MapaRecorrido.tsx` (Leaflet + teselas estándar de OpenStreetMap, gratuitas con atribución; CARTO pide llave desde dic-2026). Los trazados por calles salen de las polilíneas guardadas (`evento_tramos.polilineas`, `rutas_cache.polilinea`) o se piden al proxy (`trazadosEntre` en `apiMapas.ts`, con caché en memoria y tope por mapa); sin trazado se dibuja una línea recta punteada. La lógica pura (trayectos, marcadores, encuadre) está en `src/lib/mapaRecorrido.ts`. La única llave de Google es la del servidor (`GOOGLE_MAPS_API_KEY`, secreto de Supabase para `maps-proxy`), que nunca llega al navegador.
 
 Client initialized in [src/integrations/supabase/client.ts](src/integrations/supabase/client.ts). Sessions persist in `localStorage`.
 

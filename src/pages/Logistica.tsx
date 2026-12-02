@@ -270,7 +270,7 @@ export default function LogisticaPage() {
                 ))}
               </ul>
             )}
-            {/* Mapa abierto (CARTO/OpenStreetMap) con el trazado por calles que da el servidor. */}
+            {/* Mapa abierto (OpenStreetMap) con el trazado por calles que da el servidor. */}
             <MapaRutas dia={dia} />
             <LineaTiempo dia={dia} />
             <div className="grid gap-3 md:grid-cols-2">
