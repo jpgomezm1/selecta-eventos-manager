@@ -36,6 +36,7 @@ import EventoChecklist from "@/components/Eventos/EventoChecklist";
 import CierreEventoPanel from "@/components/Eventos/CierreEventoPanel";
 import ConsumosPanel from "@/components/Eventos/ConsumosPanel";
 import RentabilidadPanel from "@/components/Eventos/RentabilidadPanel";
+import { ReunionesCliente } from "@/components/Clientes/ReunionesCliente";
 import { cn } from "@/lib/utils";
 import { nombrePersonal, precioPorPersona } from "@/lib/cotizacionPersonal";
 
@@ -54,6 +55,7 @@ type EventoHead = {
   hora_montaje_inicio?: string | null;
   numero_invitados?: number | null;
   encargado_id?: string | null;
+  cliente_id?: string | null;
 };
 
 async function getEventoHead(id: string): Promise<EventoHead> {
@@ -64,7 +66,8 @@ async function getEventoHead(id: string): Promise<EventoHead> {
       cotizacion_versiones (
         cotizaciones:cotizaciones!cotizacion_versiones_cotizacion_id_fkey (
           ubicacion_evento,
-          comercial_encargado
+          comercial_encargado,
+          cliente_id
         )
       )
     `)
@@ -76,11 +79,13 @@ async function getEventoHead(id: string): Promise<EventoHead> {
   const cotizacionInfo = data.cotizacion_versiones?.cotizaciones;
   const ubicacionEvento = cotizacionInfo?.ubicacion_evento || data.ubicacion;
   const comercialEncargado = cotizacionInfo?.comercial_encargado;
+  const clienteId = (cotizacionInfo as { cliente_id?: string | null } | undefined)?.cliente_id ?? null;
 
   return {
     ...data,
     ubicacion: ubicacionEvento,
     comercial_encargado: comercialEncargado,
+    cliente_id: clienteId,
   } as EventoHead;
 }
 
@@ -330,6 +335,12 @@ export default function EventoDetallePage() {
                     }]
                   : []}
               />
+
+              {head.cliente_id && can(["admin", "comercial"]) && (
+                <div className="border-t border-border pt-6">
+                  <ReunionesCliente clienteId={head.cliente_id} compacto />
+                </div>
+              )}
 
               <div className="flex items-baseline justify-between border-t border-border pt-4">
                 <span className="text-[13px] font-medium text-foreground">Total cotizado</span>

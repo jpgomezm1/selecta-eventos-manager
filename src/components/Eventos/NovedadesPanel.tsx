@@ -165,7 +165,7 @@ export default function NovedadesPanel({ eventoId, encargadoId }: { eventoId: st
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem asChild>
-                  <Link to={`/acta/${eventoId}`}>Acta de cierre</Link>
+                  <Link to={`/acta/${eventoId}`}>Reporte del encargado</Link>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
