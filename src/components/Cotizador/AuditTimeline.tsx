@@ -10,8 +10,6 @@ import {
   Pencil,
   Sparkles,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { listCotizacionAudit, type AuditEntry } from "@/integrations/supabase/apiAudit";
 import { TableSkeleton } from "@/components/ui/skeletons";
 import { cn } from "@/lib/utils";
@@ -95,60 +93,56 @@ export function AuditTimeline({ cotizacionId }: { cotizacionId: string }) {
   const entries = useMemo(() => query.data ?? [], [query.data]);
 
   return (
-    <Card>
-      <CardContent className="p-6">
-        <div className="mb-5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <History className="h-5 w-5 text-primary" strokeWidth={1.75} />
-            <div>
-              <h3 className="font-serif text-[18px] tracking-tight text-foreground">Historial de cambios</h3>
-              <p className="text-[12px] text-muted-foreground">
-                Quién modificó qué y cuándo. Solo cambios sensibles (totales, estado, definitiva).
-              </p>
-            </div>
-          </div>
-          {entries.length > 0 && (
-            <Badge variant="outline" className="font-normal tabular-nums">
-              {entries.length}
-            </Badge>
-          )}
+    <section aria-labelledby="historial-cotizacion" className="space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="historial-cotizacion" className="flex items-center gap-1.5 text-[15px] font-semibold text-foreground">
+            <History className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} aria-hidden />
+            Historial de cambios
+          </h2>
+          <p className="text-[13px] text-muted-foreground">
+            Quién modificó qué y cuándo. Solo cambios sensibles (totales, estado, definitiva).
+          </p>
         </div>
-
-        {query.isLoading ? (
-          <TableSkeleton rows={3} />
-        ) : query.isError ? (
-          <p className="text-[13px] text-destructive">
-            No se pudo cargar el historial: {(query.error as Error).message}
-          </p>
-        ) : entries.length === 0 ? (
-          <p className="text-[13px] italic text-muted-foreground">
-            Sin cambios registrados todavía.
-          </p>
-        ) : (
-          <ol className="relative space-y-4 border-l border-border/70 pl-5">
-            {entries.map((e) => {
-              const { icon: Icon, text } = describeChange(e);
-              return (
-                <li key={e.id} className="relative">
-                  <span className="absolute -left-[27px] top-1 flex h-4 w-4 items-center justify-center rounded-full border border-border bg-card">
-                    <Icon className="h-2.5 w-2.5 text-primary" strokeWidth={2} />
-                  </span>
-                  <div className="text-[13px] leading-relaxed text-foreground">{text}</div>
-                  <div className="mt-0.5 flex items-center gap-2 text-[11.5px] text-muted-foreground">
-                    <span className={cn("font-medium", !e.changed_by_email && "italic")}>
-                      {e.changed_by_email ?? "Sistema"}
-                    </span>
-                    <span aria-hidden>·</span>
-                    <time dateTime={e.changed_at} title={new Date(e.changed_at).toLocaleString("es-CO")}>
-                      {formatDistanceToNow(new Date(e.changed_at), { locale: es, addSuffix: true })}
-                    </time>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+        {entries.length > 0 && (
+          <span className="text-[12px] tabular-nums text-muted-foreground">{entries.length}</span>
         )}
-      </CardContent>
-    </Card>
+      </div>
+
+      {query.isLoading ? (
+        <TableSkeleton rows={3} />
+      ) : query.isError ? (
+        <p className="text-[13px] text-destructive">
+          No se pudo cargar el historial: {(query.error as Error).message}
+        </p>
+      ) : entries.length === 0 ? (
+        <p className="text-[13px] italic text-muted-foreground">
+          Sin cambios registrados todavía.
+        </p>
+      ) : (
+        <ol className="relative space-y-4 border-l border-border/70 pl-5">
+          {entries.map((e) => {
+            const { icon: Icon, text } = describeChange(e);
+            return (
+              <li key={e.id} className="relative">
+                <span className="absolute -left-[27px] top-1 flex h-4 w-4 items-center justify-center rounded-full border border-border bg-card">
+                  <Icon className="h-2.5 w-2.5 text-primary" strokeWidth={2} />
+                </span>
+                <div className="text-[13px] leading-relaxed text-foreground">{text}</div>
+                <div className="mt-0.5 flex items-center gap-2 text-[11.5px] text-muted-foreground">
+                  <span className={cn("font-medium", !e.changed_by_email && "italic")}>
+                    {e.changed_by_email ?? "Sistema"}
+                  </span>
+                  <span aria-hidden>·</span>
+                  <time dateTime={e.changed_at} title={new Date(e.changed_at).toLocaleString("es-CO")}>
+                    {formatDistanceToNow(new Date(e.changed_at), { locale: es, addSuffix: true })}
+                  </time>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
   );
 }

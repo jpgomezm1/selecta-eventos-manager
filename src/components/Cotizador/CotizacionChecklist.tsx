@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { rpc } from "@/integrations/supabase/rpc";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
@@ -108,11 +107,9 @@ export function CotizacionChecklist({ cotizacionVersionId }: Props) {
 
   if (isLoading) {
     return (
-      <Card>
-        <CardContent className="p-6 flex justify-center">
-          <div className="w-5 h-5 rounded-full bg-muted/70 animate-pulse" />
-        </CardContent>
-      </Card>
+      <div className="flex justify-center py-4">
+        <div className="w-5 h-5 rounded-full bg-muted/70 animate-pulse" />
+      </div>
     );
   }
 
@@ -122,14 +119,12 @@ export function CotizacionChecklist({ cotizacionVersionId }: Props) {
   const checklist = computeChecklist(checklistData);
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="kicker flex items-center gap-1.5">
-          <ClipboardList className="h-3.5 w-3.5" />
-          Checklist
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <section aria-labelledby="checklist-cotizacion" className="space-y-4">
+      <h2 id="checklist-cotizacion" className="flex items-center gap-1.5 text-[15px] font-semibold text-foreground">
+        <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+        Checklist del evento
+      </h2>
+      <div className="space-y-4">
         {/* Progress bar */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-sm">
@@ -153,7 +148,7 @@ export function CotizacionChecklist({ cotizacionVersionId }: Props) {
               )}
             >
               {item.completed ? (
-                <CheckCircle2 className="h-4 w-4 text-green-500 flex-shrink-0" />
+                <CheckCircle2 className="h-4 w-4 text-primary flex-shrink-0" />
               ) : (
                 <Circle className="h-4 w-4 text-muted-foreground/40 flex-shrink-0" />
               )}
@@ -174,7 +169,7 @@ export function CotizacionChecklist({ cotizacionVersionId }: Props) {
           Ver evento completo
           <ExternalLink className="h-3.5 w-3.5 ml-1.5" />
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

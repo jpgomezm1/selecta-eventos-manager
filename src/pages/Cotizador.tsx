@@ -46,6 +46,8 @@ import type {
 import type { MenajeCatalogo } from "@/types/menaje";
 
 import { ResumenCotizacion } from "@/components/Cotizador/ResumenCotizacion";
+import { BotonVistaPrevia, VistaPreviaPropuesta } from "@/components/Cotizador/VistaPreviaPropuesta";
+import { propuestaDesdeBorrador } from "@/lib/vistaPreviaPropuesta";
 import { CotizadorStepper } from "@/components/Cotizador/CotizadorStepper";
 import { PlatosSelector } from "@/components/Cotizador/PlatosSelector";
 import { PersonalSelector } from "@/components/Cotizador/PersonalSelector";
@@ -765,6 +767,33 @@ export default function Cotizador() {
   const pasosOmitidos: number[] =
     alcance === "solo_alimentos" ? [3, 4, 5] : alcance === "alimentos_personal" ? [4, 5] : [];
 
+  // Vista previa: la propuesta como la verá el cliente, con el borrador en memoria (no guarda nada).
+  const [previaAbierta, setPreviaAbierta] = useState(false);
+  const categoriasPlato = useMemo(
+    () => Object.fromEntries((platos ?? []).map((p) => [p.id, p.categoria])),
+    [platos]
+  );
+  const datosPrevia = previaAbierta
+    ? propuestaDesdeBorrador({
+        nombre: valoresForm.nombre_cotizacion ?? "",
+        clienteNombre: selectedCliente?.nombre || valoresForm.cliente_nombre,
+        invitados: Number(valoresForm.numero_invitados) || 0,
+        fechaEvento: valoresForm.fecha_evento_estimada,
+        horaInicio: valoresForm.hora_inicio,
+        horaFin: valoresForm.hora_fin,
+        horaMontajeInicio: valoresForm.hora_montaje_inicio,
+        horaMontajeFin: valoresForm.hora_montaje_fin,
+        comercial: valoresForm.comercial_encargado,
+        tipoEvento,
+        modoIva: modoIva || modoIvaCliente,
+        creadaEn: new Date().toISOString(),
+        lugares,
+        ubicacion: valoresForm.ubicacion_evento,
+        opciones: opciones.map((o) => ({ id: o.key, nombre_opcion: o.nombre_opcion, items: o.items, total_override: o.total_override })),
+        categoriasPlato,
+      })
+    : null;
+
   // F0.7.16 · validación del paso 1
   const [erroresPaso1, setErroresPaso1] = useState<Record<string, string>>({});
   const validarPaso1 = () => {
@@ -945,10 +974,13 @@ export default function Cotizador() {
         </div>
       )}
       {/* Header */}
-      <div className="mb-6">
-        <span className="kicker text-muted-foreground">Cotizador</span>
-        <h1 className="font-serif text-3xl font-semibold text-foreground mt-1">Nueva cotización</h1>
-        <p className="text-muted-foreground mt-1 text-sm">Construye el presupuesto paso a paso</p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <span className="kicker text-muted-foreground">Cotizador</span>
+          <h1 className="font-serif text-3xl font-semibold text-foreground mt-1">Nueva cotización</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Construye el presupuesto paso a paso</p>
+        </div>
+        <BotonVistaPrevia onClick={() => setPreviaAbierta(true)} />
       </div>
 
       {/* Stepper */}
@@ -1485,6 +1517,16 @@ export default function Cotizador() {
                   Saltar
                 </Button>
               )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setPreviaAbierta(true)}
+                aria-label="Vista previa"
+                className="h-9 px-2 text-muted-foreground hover:text-foreground sm:hidden"
+              >
+                <Eye className="h-4 w-4" strokeWidth={1.75} />
+              </Button>
               <Button onClick={goNext} size="sm" className="h-9">
                 Siguiente
                 <ArrowRight className="h-4 w-4 ml-1.5" />
@@ -1493,6 +1535,13 @@ export default function Cotizador() {
           </div>
         </div>
       )}
+
+      <VistaPreviaPropuesta
+        abierta={previaAbierta}
+        onAbiertaChange={setPreviaAbierta}
+        datos={datosPrevia}
+        indiceInicial={Math.max(0, opciones.findIndex((o) => o.key === activeKey))}
+      />
     </div>
   );
 }

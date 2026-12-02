@@ -4,31 +4,20 @@ import { listCotizaciones, getCotizacionDetalle } from "@/integrations/supabase/
 import { generateSelectaPremiumPDF } from "@/lib/selecta-premium-pdf";
 import { useToast } from "@/components/ui/use-toast";
 import CotizacionPDFModal from "@/components/CotizacionPDFModal";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useNavigate } from "react-router-dom";
-import { useState, useMemo, useEffect } from "react";
 import {
-  Calculator,
-  Plus,
-  Search,
-  Filter,
-  Users,
-  DollarSign,
-  Calendar,
-  Eye,
-  AlertTriangle,
-  X,
-  ArrowUpDown,
-  Download,
-  Building2,
-  Layers,
-  User,
-} from "lucide-react";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Link, useNavigate } from "react-router-dom";
+import { useState, useMemo, useEffect } from "react";
+import { Calculator, Plus, Search, Eye, AlertTriangle, X, Download, MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatCOP, formatFecha } from "@/lib/formato";
 import { PageSkeleton } from "@/components/ui/skeletons";
 import { PageHeader, KPI } from "@/components/Layout/PageHeader";
 import { useCan } from "@/hooks/useCan";
@@ -190,34 +179,6 @@ export default function CotizacionesListPage() {
     }
   };
 
-  const getStatusBadge = (estado: string) => {
-    const configs = {
-      "Pendiente por Aprobación": {
-        class: "border-warning/30 bg-warning/10 text-warning",
-        label: "Pendiente",
-      },
-      "Cotización Aprobada": {
-        class: "border-primary/25 bg-primary/10 text-primary",
-        label: "Aprobada",
-      },
-      Rechazada: {
-        class: "border-destructive/30 bg-destructive/10 text-destructive",
-        label: "Rechazada",
-      },
-      Enviada: {
-        class: "border-border bg-muted/40 text-foreground/80",
-        label: "Enviada",
-      },
-    };
-
-    const config = configs[estado as keyof typeof configs] || configs["Pendiente por Aprobación"];
-    return (
-      <Badge variant="outline" className={`${config.class} font-normal`}>
-        {config.label}
-      </Badge>
-    );
-  };
-
   if (isLoading) {
     return (
       <PageSkeleton label="Cargando cotizaciones..." />
@@ -229,8 +190,8 @@ export default function CotizacionesListPage() {
       <div className="flex items-center justify-center h-64">
         <div className="flex flex-col items-center space-y-4 text-center">
           <AlertTriangle className="h-9 w-9 text-destructive" strokeWidth={1.5} />
-          <h3 className="text-lg font-semibold text-slate-800">Error al cargar cotizaciones</h3>
-          <p className="text-slate-500">No se pudieron obtener las cotizaciones</p>
+          <h3 className="text-lg font-semibold text-foreground">Error al cargar cotizaciones</h3>
+          <p className="text-muted-foreground">No se pudieron obtener las cotizaciones</p>
           <Button onClick={() => window.location.reload()} variant="outline">
             Reintentar
           </Button>
@@ -238,6 +199,14 @@ export default function CotizacionesListPage() {
       </div>
     );
   }
+
+  const hayFiltros = !!searchTerm || filterStatus !== "all" || filterCliente !== "all" || filterComercial !== "all";
+  const limpiarFiltros = () => {
+    setSearchTerm("");
+    setFilterStatus("all");
+    setFilterCliente("all");
+    setFilterComercial("all");
+  };
 
   return (
     <div className="space-y-8">
@@ -268,279 +237,219 @@ export default function CotizacionesListPage() {
         />
       </div>
 
-      {/* Filtros y búsqueda */}
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            {/* Búsqueda */}
-            <div className="flex items-center w-full lg:max-w-md">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-500" />
-                <Input
-                  placeholder="Buscar cotizaciones o clientes..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 h-12"
-                />
-                {searchTerm && (
-                  <Button aria-label="Quitar"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSearchTerm("")}
-                    className="absolute right-2 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 hover:bg-muted rounded-full"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* Filtros */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-              <div className="flex items-center space-x-2">
-                <Filter className="h-4 w-4 text-slate-600" />
-                <span className="text-sm font-semibold text-slate-700">Estado:</span>
-              </div>
-              <Select value={filterStatus} onValueChange={setFilterStatus}>
-                <SelectTrigger className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos los estados</SelectItem>
-                  <SelectItem value="Pendiente por Aprobación">Pendientes</SelectItem>
-                  <SelectItem value="Cotización Aprobada">Aprobadas</SelectItem>
-                  <SelectItem value="Rechazada">Rechazadas</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <div className="flex items-center space-x-2">
-                <Building2 className="h-4 w-4 text-slate-600" />
-                <span className="text-sm font-semibold text-slate-700">Cliente:</span>
-              </div>
-              <Select value={filterCliente} onValueChange={setFilterCliente}>
-                <SelectTrigger className="w-44">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos los clientes</SelectItem>
-                  {clientes.map((cliente) => (
-                    <SelectItem key={cliente} value={cliente}>
-                      {cliente}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <div className="flex items-center space-x-2">
-                <Users className="h-4 w-4 text-slate-600" />
-                <span className="text-sm font-semibold text-slate-700">Comercial:</span>
-              </div>
-              <Select value={filterComercial} onValueChange={setFilterComercial}>
-                <SelectTrigger className="w-48">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos los comerciales</SelectItem>
-                  {comerciales.map((comercial) => (
-                    <SelectItem key={comercial} value={comercial}>
-                      {comercial}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <div className="flex items-center space-x-2">
-                <ArrowUpDown className="h-4 w-4 text-slate-600" />
-                <span className="text-sm font-semibold text-slate-700">Ordenar:</span>
-              </div>
-              <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-48">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="fecha_desc">Más recientes</SelectItem>
-                  <SelectItem value="fecha_asc">Más antiguos</SelectItem>
-                  <SelectItem value="total_desc">Mayor valor</SelectItem>
-                  <SelectItem value="total_asc">Menor valor</SelectItem>
-                  <SelectItem value="nombre">Por nombre</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Resultados de filtros */}
-          {(searchTerm || filterStatus !== "all" || filterCliente !== "all") && (
-            <div className="mt-4 flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-2">
-              <span className="text-sm text-muted-foreground">
-                <span className="font-mono font-medium tabular-nums text-foreground">
-                  {filteredAndSortedData.length}
-                </span>{" "}
-                cotización(es) encontrada(s)
-              </span>
+      {/* Filtros y búsqueda: una línea, sin caja */}
+      <div className="space-y-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="relative w-full lg:max-w-sm">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por nombre o cliente"
+              aria-label="Buscar cotizaciones"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="h-10 pl-9 pr-9"
+            />
+            {searchTerm && (
               <Button
+                aria-label="Quitar búsqueda"
                 variant="ghost"
                 size="sm"
-                onClick={() => {
-                  setSearchTerm("");
-                  setFilterStatus("all");
-                  setFilterCliente("all");
-                }}
-                className="h-8 text-muted-foreground hover:text-foreground"
+                onClick={() => setSearchTerm("")}
+                className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 rounded-full p-0"
               >
-                Limpiar filtros
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Grid de cotizaciones */}
-      {filteredAndSortedData.length === 0 ? (
-        <Card className="border-dashed">
-          <CardContent className="px-4 py-16 text-center">
-            <Calculator
-              className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40"
-              strokeWidth={1.25}
-            />
-            <h3 className="font-serif text-lg text-foreground">
-              {searchTerm || filterStatus !== "all" ? "Sin resultados" : "Sin cotizaciones"}
-            </h3>
-            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-              {searchTerm || filterStatus !== "all"
-                ? "No se encontraron cotizaciones que coincidan con los filtros aplicados."
-                : "Comienza creando tu primera cotización para gestionar presupuestos."}
-            </p>
-            {!searchTerm && filterStatus === "all" && puedeCrear && (
-              <Button onClick={() => nav("/cotizaciones/nueva")} className="mt-6">
-                <Plus className="mr-2 h-4 w-4" />
-                Crear primera cotización
+                <X className="h-4 w-4" />
               </Button>
             )}
-          </CardContent>
-        </Card>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <Select value={filterStatus} onValueChange={setFilterStatus}>
+              <SelectTrigger aria-label="Estado" className="h-10 sm:w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos los estados</SelectItem>
+                <SelectItem value="Pendiente por Aprobación">Pendientes</SelectItem>
+                <SelectItem value="Enviada">Enviadas</SelectItem>
+                <SelectItem value="Cotización Aprobada">Aprobadas</SelectItem>
+                <SelectItem value="Rechazada">Rechazadas</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select value={filterCliente} onValueChange={setFilterCliente}>
+              <SelectTrigger aria-label="Cliente" className="h-10 sm:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos los clientes</SelectItem>
+                {clientes.map((cliente) => (
+                  <SelectItem key={cliente} value={cliente}>
+                    {cliente}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={filterComercial} onValueChange={setFilterComercial}>
+              <SelectTrigger aria-label="Comercial" className="h-10 sm:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos los comerciales</SelectItem>
+                {comerciales.map((comercial) => (
+                  <SelectItem key={comercial} value={comercial}>
+                    {comercial}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={sortBy} onValueChange={setSortBy}>
+              <SelectTrigger aria-label="Ordenar" className="h-10 sm:w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fecha_desc">Más recientes</SelectItem>
+                <SelectItem value="fecha_asc">Más antiguas</SelectItem>
+                <SelectItem value="total_desc">Mayor valor</SelectItem>
+                <SelectItem value="total_asc">Menor valor</SelectItem>
+                <SelectItem value="nombre">Por nombre</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {hayFiltros && (
+          <div className="flex items-center gap-3 text-[13px] text-muted-foreground">
+            <span>
+              <span className="tabular-nums text-foreground">{filteredAndSortedData.length}</span>{" "}
+              {filteredAndSortedData.length === 1 ? "cotización" : "cotizaciones"}
+            </span>
+            <button type="button" onClick={limpiarFiltros} className="underline-offset-4 hover:text-foreground hover:underline">
+              Limpiar filtros
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Lista */}
+      {filteredAndSortedData.length === 0 ? (
+        <div className="border-y border-border px-4 py-16 text-center">
+          <Calculator className="mx-auto mb-3 h-8 w-8 text-muted-foreground/60" strokeWidth={1.25} />
+          <h3 className="text-[15px] font-semibold text-foreground">{hayFiltros ? "Sin resultados" : "Sin cotizaciones"}</h3>
+          <p className="mx-auto mt-1 max-w-md text-[13px] text-muted-foreground">
+            {hayFiltros ? "No hay cotizaciones que coincidan con los filtros." : "Crea la primera cotización para empezar."}
+          </p>
+          {!hayFiltros && puedeCrear && (
+            <Button onClick={() => nav("/cotizaciones/nueva")} size="sm" className="mt-5">
+              <Plus className="mr-1.5 h-4 w-4" />
+              Nueva cotización
+            </Button>
+          )}
+        </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {paginatedData.map((c) => {
-              const clienteName = c.cliente?.nombre || c.cliente_nombre || "Sin especificar";
-              const clienteTipo = c.cliente?.tipo;
-              const contactoNombre = c.contacto?.nombre;
+          <div>
+            {/* Encabezado de columnas (solo PC) */}
+            <div
+              className={cn(
+                COLUMNAS,
+                "hidden border-b border-border pb-2 text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground md:grid"
+              )}
+            >
+              <span>Cotización</span>
+              <span>Cliente</span>
+              <span>Evento</span>
+              <span className="text-right">Invitados</span>
+              <span className="text-right">Total</span>
+              <span>Estado</span>
+              <span className="sr-only">Acciones</span>
+            </div>
 
-              return (
-                <Card
-                  key={c.id}
-                  className="cursor-pointer transition-shadow hover:shadow-md"
-                  onClick={() => nav(`/cotizaciones/${c.id}`)}
-                >
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <CardTitle className="line-clamp-2 min-w-0 flex-1 font-serif text-[17px] font-medium text-foreground">
+            <ul>
+              {paginatedData.map((c) => {
+                const clienteName = c.cliente?.nombre || c.cliente_nombre || "Sin cliente";
+                const fecha = c.fecha_evento_estimada ? formatFecha(c.fecha_evento_estimada) : "Sin fecha";
+                return (
+                  <li
+                    key={c.id}
+                    className={cn(
+                      COLUMNAS,
+                      "relative grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 border-b border-border py-3 transition-colors hover:bg-muted/40 md:py-2.5"
+                    )}
+                  >
+                    {/* Nombre: el enlace cubre toda la fila */}
+                    <div className="min-w-0">
+                      <Link
+                        to={`/cotizaciones/${c.id}`}
+                        className="block truncate text-[14px] font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                        title={c.nombre_cotizacion}
+                      >
                         {c.nombre_cotizacion}
-                      </CardTitle>
-                      {getStatusBadge(c.estado)}
+                      </Link>
+                      {/* En celular: cliente · fecha · invitados en una línea gris */}
+                      <p className="truncate text-[12.5px] text-muted-foreground md:hidden">
+                        {[clienteName, fecha, `${c.numero_invitados} invitados`].join(" · ")}
+                      </p>
                     </div>
-                  </CardHeader>
-
-                  <CardContent className="space-y-4">
-                    {/* Información del cliente */}
-                    <div className="space-y-2.5">
-                      <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                        {clienteTipo === "empresa" ? (
-                          <Building2 className="h-4 w-4 text-muted-foreground/60" strokeWidth={1.5} />
-                        ) : (
-                          <User className="h-4 w-4 text-muted-foreground/60" strokeWidth={1.5} />
-                        )}
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span className="text-foreground/85">{clienteName}</span>
-                          {clienteTipo && (
-                            <Badge
-                              variant="outline"
-                              className="border-border bg-muted/40 text-xs font-normal text-muted-foreground"
-                            >
-                              {clienteTipo === "empresa" ? "Empresa" : "Persona"}
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                      {contactoNombre && (
-                        <div className="ml-7 text-xs text-muted-foreground">
-                          Contacto: <span className="text-foreground/75">{contactoNombre}</span>
-                        </div>
-                      )}
-
-                      <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                        <Layers className="h-4 w-4 text-muted-foreground/60" strokeWidth={1.5} />
-                        <span className="text-foreground/85">
-                          <span className="font-mono tabular-nums">{c.numero_invitados}</span> invitados
-                        </span>
-                      </div>
-
-                      {/* F0.2.22 · la fecha que importa es la del evento, no la de creación */}
-                      <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                        <Calendar className="h-4 w-4 text-muted-foreground/60" strokeWidth={1.5} />
-                        {c.fecha_evento_estimada ? (
-                          <span className="text-foreground/85">
-                            Evento{" "}
-                            <span className="font-mono tabular-nums">
-                              {new Date(`${c.fecha_evento_estimada}T12:00:00`).toLocaleDateString("es-CO")}
-                            </span>
-                          </span>
-                        ) : (
-                          <span>Sin fecha de evento</span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Total */}
-                    <div className="flex items-baseline justify-between border-t border-border/60 pt-3">
-                      <span className="kicker text-muted-foreground">Total cotizado</span>
-                      <span className="font-mono text-[15px] font-semibold tabular-nums text-foreground">
-                        ${c.total_cotizado.toLocaleString("es-CO")}
+                    <span className="hidden truncate text-[13px] text-muted-foreground md:block">{clienteName}</span>
+                    <span className="hidden text-[13px] tabular-nums text-muted-foreground md:block">{fecha}</span>
+                    <span className="hidden text-right text-[13px] tabular-nums text-muted-foreground md:block">
+                      {c.numero_invitados}
+                    </span>
+                    {/* En celular el total y el estado van apilados a la derecha */}
+                    <div className="text-right md:contents">
+                      <span className="block text-[13.5px] font-medium tabular-nums text-foreground md:text-right">
+                        {formatCOP(c.total_cotizado)}
+                      </span>
+                      <span className="block md:hidden">
+                        <EstadoCotizacion estado={c.estado} />
                       </span>
                     </div>
-
-                    {/* Botones de acción */}
-                    <div className="space-y-2 pt-1" onClick={(e) => e.stopPropagation()}>
-                      <Button
-                        variant="outline"
-                        onClick={() => nav(`/cotizaciones/${c.id}`)}
-                        className="w-full"
-                      >
-                        <Eye className="mr-2 h-4 w-4" />
-                        Abrir cotización
-                      </Button>
-
-                      <Button
-                        variant="ghost"
-                        onClick={() => handleOpenPDFModal(c.id)}
-                        disabled={downloadingPdf === c.id}
-                        className="w-full text-muted-foreground hover:bg-muted hover:text-foreground"
-                      >
-                        {downloadingPdf === c.id ? (
-                          <>
-                            <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" />
-                            Generando PDF…
-                          </>
-                        ) : (
-                          <>
+                    <span className="hidden md:block">
+                      <EstadoCotizacion estado={c.estado} />
+                    </span>
+                    <div className="relative z-10">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Más acciones de ${c.nombre_cotizacion}`}
+                            className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+                            disabled={downloadingPdf === c.id}
+                          >
+                            {downloadingPdf === c.id ? (
+                              <span className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" />
+                            ) : (
+                              <MoreHorizontal className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => nav(`/cotizaciones/${c.id}`)}>
+                            <Eye className="mr-2 h-4 w-4" />
+                            Abrir cotización
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => handleOpenPDFModal(c.id)}>
                             <Download className="mr-2 h-4 w-4" />
-                            Propuesta Selecta
-                          </>
-                        )}
-                      </Button>
+                            Propuesta Selecta (PDF)
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-4 pt-4">
+            <div className="flex items-center justify-center gap-4 pt-2">
               <Button variant="outline" size="sm" disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)}>
                 Anterior
               </Button>
-              <span className="text-sm text-slate-600">Página {currentPage} de {totalPages}</span>
+              <span className="text-[13px] tabular-nums text-muted-foreground">Página {currentPage} de {totalPages}</span>
               <Button variant="outline" size="sm" disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)}>
                 Siguiente
               </Button>
@@ -564,5 +473,26 @@ export default function CotizacionesListPage() {
         />
       )}
     </div>
+  );
+}
+
+/** Columnas de la lista en PC: nombre, cliente, fecha, invitados, total, estado, menú. */
+const COLUMNAS = "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.4fr)_96px_80px_128px_104px_36px] md:gap-x-4";
+
+const ESTADO_COTIZACION: Record<string, { label: string; punto: string }> = {
+  "Pendiente por Aprobación": { label: "Pendiente", punto: "bg-warning" },
+  Enviada: { label: "Enviada", punto: "bg-muted-foreground" },
+  "Cotización Aprobada": { label: "Aprobada", punto: "bg-primary" },
+  Rechazada: { label: "Rechazada", punto: "bg-destructive" },
+};
+
+/** Estado discreto: un punto de color y el texto en gris. */
+function EstadoCotizacion({ estado }: { estado: string }) {
+  const e = ESTADO_COTIZACION[estado] ?? ESTADO_COTIZACION["Pendiente por Aprobación"];
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+      <span className={cn("h-1.5 w-1.5 rounded-full", e.punto)} aria-hidden />
+      {e.label}
+    </span>
   );
 }

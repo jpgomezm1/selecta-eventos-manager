@@ -3,14 +3,15 @@
  * foto con respaldo, botón "Pedir un cambio", pedidos enviados, línea de IVA,
  * aceptación, condiciones, barra de "Conversar" y pie.
  */
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { CheckCircle2, Clock, MessageSquarePlus, PencilLine, Plus, XCircle } from "lucide-react";
 import { AceptarPropuesta } from "@/components/Cotizador/AceptarPropuesta";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatCOP, formatFecha } from "@/lib/formato";
 import { ESTADO_PEDIDO_LABEL, TIPO_PEDIDO_CORTO, type PedidoCliente } from "@/lib/pedidosCliente";
 import { nombreLegible } from "@/lib/propuestaSecciones";
-import { LOGO_URL, type VistaPropuesta } from "./tipos";
+import { AVISO_PREVIA, LOGO_URL, PreviaPropuesta, type VistaPropuesta } from "./tipos";
 
 export type Tono = "claro" | "oscuro";
 
@@ -71,14 +72,17 @@ export function BotonPedirCambio({
   /** Solo el ícono en pantallas pequeñas. */
   compacto?: boolean;
 }) {
+  const previa = useContext(PreviaPropuesta);
   const pendientes = pedidos.filter((p) => p.estado === "pendiente").length;
   return (
     <span className={cn("inline-flex flex-wrap items-center gap-2", className)}>
       <button
         type="button"
         onClick={onClick}
+        disabled={previa}
+        title={previa ? AVISO_PREVIA : undefined}
         className={cn(
-          "inline-flex min-h-[32px] items-center gap-1 rounded-sm text-xs underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2",
+          "inline-flex min-h-[32px] items-center gap-1 rounded-sm text-xs underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50",
           tono === "claro"
             ? "text-muted-foreground hover:text-foreground focus-visible:ring-ring"
             : "text-sidebar-foreground hover:text-sidebar-primary focus-visible:ring-sidebar-ring"
@@ -103,12 +107,15 @@ export function BotonPedirCambio({
 }
 
 export function BotonAgregarAlgo({ vista, tono = "claro", className }: { vista: VistaPropuesta; tono?: Tono; className?: string }) {
+  const previa = useContext(PreviaPropuesta);
   return (
     <button
       type="button"
       onClick={() => vista.pedirCambio(null)}
+      disabled={previa}
+      title={previa ? AVISO_PREVIA : undefined}
       className={cn(
-        "inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2",
+        "inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50",
         tono === "claro"
           ? "border-border bg-card text-foreground hover:bg-accent focus-visible:ring-ring"
           : "border-sidebar-border bg-sidebar-accent text-sidebar-primary hover:bg-sidebar-border focus-visible:ring-sidebar-ring",
@@ -196,7 +203,18 @@ export function LineaIva({ vista, className }: { vista: VistaPropuesta; classNam
 }
 
 export function Aceptacion({ vista }: { vista: VistaPropuesta }) {
+  const previa = useContext(PreviaPropuesta);
   if (!vista.actual) return null;
+  if (previa) {
+    return (
+      <span className="inline-flex flex-col items-center gap-1">
+        <Button size="lg" disabled title={AVISO_PREVIA}>
+          Acepto esta propuesta
+        </Button>
+        <span className="text-xs opacity-80">{AVISO_PREVIA}</span>
+      </span>
+    );
+  }
   return (
     <AceptarPropuesta
       token={vista.token}
@@ -344,6 +362,7 @@ export function BarraConversar({ vista, visible, tono = "claro" }: { vista: Vist
 /* ── Pie ────────────────────────────────────────────────────────────────── */
 
 export function PiePropuesta({ vista, tono = "claro", fuenteTitulo }: { vista: VistaPropuesta; tono?: Tono; fuenteTitulo?: string }) {
+  const previa = useContext(PreviaPropuesta);
   const oscuro = tono === "oscuro";
   return (
     <footer
@@ -358,9 +377,13 @@ export function PiePropuesta({ vista, tono = "claro", fuenteTitulo }: { vista: V
         <div className={cn("mx-auto mt-10 h-px w-16", oscuro ? "bg-sidebar-border" : "bg-primary-foreground/30")} />
         <div className="mt-8 space-y-1">
           <span className={cn("kicker block", oscuro ? "!text-sidebar-foreground" : "!text-primary-foreground/80")}>Contacto</span>
-          <a href={vista.contacto.url} target="_blank" rel="noopener noreferrer" className="font-mono text-sm underline-offset-4 hover:underline">
-            {vista.contacto.etiqueta}
-          </a>
+          {previa ? (
+            <span className="font-mono text-sm">{vista.contacto.etiqueta}</span>
+          ) : (
+            <a href={vista.contacto.url} target="_blank" rel="noopener noreferrer" className="font-mono text-sm underline-offset-4 hover:underline">
+              {vista.contacto.etiqueta}
+            </a>
+          )}
         </div>
         <div className="mt-12 flex items-center justify-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] opacity-80">
           <span>Selecta Eventos</span>
