@@ -2,13 +2,12 @@ import NovedadesPanel from "@/components/Eventos/NovedadesPanel";
 import { EncargadoSelector } from "@/components/Eventos/EncargadoSelector";
 import { CambioEventoDialog } from "@/components/Eventos/CambioEventoDialog";
 import { PlanPagosPanel } from "@/components/Eventos/PlanPagosPanel";
-import { EstadoEventoAcciones } from "@/components/Eventos/EstadoEventoAcciones";
+import { EstadoEventoAcciones, LineaEstados } from "@/components/Eventos/EstadoEventoAcciones";
 import type { EstadoEvento } from "@/lib/estadosEvento";
 import { useCan } from "@/hooks/useCan";
-import { useState } from "react";
+import { formatCOP } from "@/lib/formato";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -17,9 +16,8 @@ import { getEventoRequerimiento } from "@/integrations/supabase/apiCotizador";
 import { fetchChecklistData } from "@/integrations/supabase/apiEventoChecklist";
 import { computeChecklist } from "@/lib/eventoChecklist";
 import {
-  Calendar,
-  MapPin,
   ArrowLeft,
+  ChevronDown,
   Users,
   Truck,
   UtensilsCrossed,
@@ -126,6 +124,20 @@ export default function EventoDetallePage() {
 
   const checklist = checklistData ? computeChecklist(checklistData) : null;
 
+  // Valor actual del evento (cotizado + cambios + menaje roto − lo que no salió) y lo que falta por cobrar:
+  // el mismo cálculo del cierre (fn_reporte_facturacion_evento). Solo para quien ve dinero.
+  const { data: valor } = useQuery({
+    queryKey: ["evento-valor", id],
+    enabled: !!id && verFinanzas,
+    staleTime: 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("fn_reporte_facturacion_evento", { p_evento_id: id! });
+      if (error) throw error;
+      const r = data as { total_a_facturar?: number; prefactura?: { saldo?: number } } | null;
+      return { total: Number(r?.total_a_facturar ?? 0), porCobrar: Number(r?.prefactura?.saldo ?? 0) };
+    },
+  });
+
   const isLoading = loadingHead || loadingReq;
   const hasError = errorHead || errorReq;
 
@@ -157,11 +169,9 @@ export default function EventoDetallePage() {
   }
 
   const totalRequerimiento = req.totalCotizacion;
-  const eventStatus = getEventStatus(head.fecha_evento);
 
   return (
     <div className="space-y-7">
-      {/* Back navigation */}
       <div className="-mt-2">
         <Button
           variant="ghost"
@@ -174,51 +184,55 @@ export default function EventoDetallePage() {
         </Button>
       </div>
 
-      {/* Header editorial */}
-      <header className="animate-rise stagger-1 flex flex-col gap-6 border-b border-border/70 pb-7 md:flex-row md:items-end md:justify-between">
-        <div className="min-w-0 space-y-3">
-          <span className="kicker">Evento</span>
-          <h1 className="font-serif text-[36px] leading-[1.05] tracking-[-0.028em] text-foreground md:text-[46px]">
-            {head.nombre_evento}
-          </h1>
-
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span className="inline-block tabular-nums first-letter:uppercase">
-                {formatLocalDate(head.fecha_evento, "es-CO", {
-                  weekday: "long",
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </span>
-            </span>
-            <span className="h-3 w-px bg-border" />
-            <span className="flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span>{head.ubicacion || "Sin ubicación"}</span>
-            </span>
-            {head.comercial_encargado && (
-              <>
-                <span className="h-3 w-px bg-border" />
-                <span className="flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  <span>{head.comercial_encargado}</span>
-                </span>
-              </>
-            )}
+      {/* Encabezado: nombre y datos en una línea; etapas; una acción principal; valor a la derecha. */}
+      <header className="space-y-5 border-b border-border pb-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0 space-y-2">
+            <h1 className="font-serif text-[30px] leading-[1.1] tracking-[-0.02em] text-foreground md:text-[38px]">
+              {head.nombre_evento}
+            </h1>
+            <p className="text-[13px] text-muted-foreground">
+              {[
+                fechaLarga(head.fecha_evento),
+                horario(head),
+                head.ubicacion || "Sin ubicación",
+                head.numero_invitados ? `${head.numero_invitados} invitados` : null,
+                head.comercial_encargado,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <EstadoEventoAcciones
-              eventoId={head.id}
-              estado={(head.estado ?? "confirmado") as EstadoEvento}
-              horaInicio={head.hora_inicio}
-              horaFin={head.hora_fin}
-              horaMontaje={head.hora_montaje_inicio}
-              fechaEvento={head.fecha_evento}
-            />
+          {verFinanzas && valor && (
+            <div className="shrink-0 md:text-right">
+              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Valor del evento</p>
+              <p className="font-serif text-[28px] leading-none tracking-tight tabular-nums text-foreground md:text-[34px]">
+                {formatCOP(valor.total || totalRequerimiento)}
+              </p>
+              {valor.porCobrar > 0.5 ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("financiero")}
+                  className="mt-1 text-[12.5px] tabular-nums text-warning hover:underline"
+                >
+                  Por cobrar {formatCOP(valor.porCobrar)}
+                </button>
+              ) : (
+                <p className="mt-1 text-[12.5px] text-muted-foreground">Sin saldo por cobrar</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        <LineaEstados estado={(head.estado ?? "confirmado") as EstadoEvento} />
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <EstadoEventoAcciones
+            eventoId={head.id}
+            estado={(head.estado ?? "confirmado") as EstadoEvento}
+            fechaEvento={head.fecha_evento}
+          >
             {["tentativo", "confirmado", "congelado"].includes(head.estado ?? "") && can(["admin", "comercial"]) && (
               <CambioEventoDialog
                 eventoId={head.id}
@@ -228,38 +242,43 @@ export default function EventoDetallePage() {
                 horaFin={head.hora_fin}
               />
             )}
-            <EncargadoSelector
-              eventoId={head.id}
-              encargadoId={head.encargado_id}
-              editable={can(["admin", "comercial"]) && head.estado !== "cerrado" && head.estado !== "cancelado"}
-            />
-            <StatusPill tone={head.estado_liquidacion === "liquidado" ? "primary" : "warning"}>
-              {head.estado_liquidacion === "liquidado" ? "Liquidado" : "Pendiente de liquidar"}
-            </StatusPill>
-          </div>
-        </div>
-
-        <div className="text-right">
-          <div className="kicker mb-2">Valor cotizado</div>
-          <div className="font-serif text-[34px] leading-none tracking-[-0.025em] tabular-nums text-foreground md:text-[42px]">
-            ${totalRequerimiento.toLocaleString("es-CO")}
-          </div>
+          </EstadoEventoAcciones>
+          <span className="hidden h-5 w-px bg-border sm:block" aria-hidden />
+          <EncargadoSelector
+            eventoId={head.id}
+            encargadoId={head.encargado_id}
+            editable={can(["admin", "comercial"]) && head.estado !== "cerrado_operativo" && head.estado !== "cancelado"}
+          />
+          <span className={cn("text-[12.5px]", head.estado_liquidacion === "liquidado" ? "text-muted-foreground" : "text-warning")}>
+            {head.estado_liquidacion === "liquidado" ? "Personal liquidado" : "Personal sin liquidar"}
+          </span>
         </div>
       </header>
 
-      {/* Checklist */}
+      {/* Progreso: una línea con la barra y lo siguiente; la lista completa se abre aparte. */}
       {checklist && (
-        <section className="animate-rise stagger-2 rounded-lg border border-border bg-card p-5">
-          <div className="mb-4 flex items-baseline justify-between">
-            <span className="kicker">Progreso del evento</span>
+        <details className="group border-b border-border pb-4">
+          <summary className="flex cursor-pointer list-none items-center gap-4 [&::-webkit-details-marker]:hidden">
+            <span className="text-[13px] tabular-nums text-foreground">
+              {checklist.completedCount} de {checklist.totalCount} tareas
+            </span>
+            <span className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+              <span className="block h-full rounded-full bg-primary/80" style={{ width: `${checklist.percent}%` }} />
+            </span>
+            <span className="hidden max-w-[45%] truncate text-[12.5px] text-muted-foreground sm:inline">
+              {siguiente(checklist.items)}
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="pt-3">
+            <EventoChecklist checklist={checklist} onItemClick={(tab) => setActiveTab(tab)} sinResumen />
           </div>
-          <EventoChecklist checklist={checklist} onItemClick={(tab) => setActiveTab(tab)} />
-        </section>
+        </details>
       )}
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="animate-rise stagger-3">
-        <TabsList className="flex h-auto w-full justify-start gap-1 overflow-x-auto bg-muted/60 p-1 sm:flex-wrap">
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="flex h-auto w-full justify-start gap-0 overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
           <EditorialTab value="requerimientos" icon={FileText} label="Requerimientos" />
           <EditorialTab value="personal" icon={Users} label="Personal" />
           <EditorialTab value="menaje" icon={UtensilsCrossed} label="Menaje" />
@@ -270,15 +289,10 @@ export default function EventoDetallePage() {
         </TabsList>
 
         {/* Tab: Requerimientos */}
-        <TabsContent value="requerimientos" className="mt-5">
-          <Card className="overflow-hidden border-border shadow-soft">
-            <div className="border-b border-border px-5 py-4">
-              <span className="kicker">Requerimiento original</span>
-              <h2 className="mt-1 font-serif text-[18px] tracking-tight text-foreground">
-                Plan cotizado para este evento
-              </h2>
-            </div>
-            <div className="space-y-7 p-5">
+        <TabsContent value="requerimientos" className="mt-6">
+          <section className="space-y-8">
+            <p className="text-[13px] text-muted-foreground">Lo que se le vendió al cliente, con los cambios ya aplicados.</p>
+            <div className="space-y-8">
               <SeccionTabla
                 titulo="Menú y platos"
                 emptyHint="Este evento no tiene platos en el requerimiento original."
@@ -317,17 +331,17 @@ export default function EventoDetallePage() {
                   : []}
               />
 
-              <div className="flex items-baseline justify-between border-t border-border pt-5">
-                <span className="kicker">Total estimado</span>
-                <span className="font-serif text-[28px] leading-none tracking-tight tabular-nums text-primary">
-                  ${totalRequerimiento.toLocaleString("es-CO")}
+              <div className="flex items-baseline justify-between border-t border-border pt-4">
+                <span className="text-[13px] font-medium text-foreground">Total cotizado</span>
+                <span className="font-serif text-[24px] leading-none tracking-tight tabular-nums text-foreground">
+                  {formatCOP(totalRequerimiento)}
                 </span>
               </div>
             </div>
-          </Card>
+          </section>
         </TabsContent>
 
-        <TabsContent value="personal" className="mt-5">
+        <TabsContent value="personal" className="mt-6">
           <PersonalPanel
             eventoId={head.id}
             fechaEvento={head.fecha_evento}
@@ -338,7 +352,7 @@ export default function EventoDetallePage() {
           />
         </TabsContent>
 
-        <TabsContent value="menaje" className="mt-5">
+        <TabsContent value="menaje" className="mt-6">
           <MenajePanel
             eventoId={head.id}
             fechaEvento={head.fecha_evento}
@@ -352,66 +366,38 @@ export default function EventoDetallePage() {
           />
         </TabsContent>
 
-        <TabsContent value="compras" className="mt-5">
-          <Card className="overflow-hidden border-border shadow-soft">
-            <div className="border-b border-border px-5 py-4">
-              <span className="kicker">Compras</span>
-              <h2 className="mt-1 font-serif text-[18px] tracking-tight text-foreground">
-                Solicitudes de compra del evento
-              </h2>
-            </div>
-            <div className="p-5">
-              <SolicitudCompraPanel eventoId={head.id} estadoEvento={head.estado ?? null} onChanged={() => refetchChecklist()} />
-            </div>
-          </Card>
+        <TabsContent value="compras" className="mt-6">
+          <Seccion titulo="Solicitudes de compra">
+            <SolicitudCompraPanel eventoId={head.id} estadoEvento={head.estado ?? null} onChanged={() => refetchChecklist()} />
+          </Seccion>
         </TabsContent>
 
-        <TabsContent value="transporte" className="mt-5">
+        <TabsContent value="transporte" className="mt-6">
           <TransportePanel eventoId={head.id} onChanged={() => refetchChecklist()} />
         </TabsContent>
 
         {/* Pestaña propia y no dentro de Financiero: el comercial la abre
             durante el evento, con el celular, y no debería tener que pasar por
             la pantalla de márgenes para registrar dos botellas de vino. */}
-        <TabsContent value="consumos" className="mt-5">
-          <Card className="overflow-hidden border-border shadow-soft">
-            <div className="p-5">
-              <ConsumosPanel eventoId={head.id} encargadoId={head.encargado_id} />
-              <div className="mt-8">
-                <NovedadesPanel eventoId={head.id} encargadoId={head.encargado_id} />
-              </div>
-            </div>
-          </Card>
+        <TabsContent value="consumos" className="mt-6">
+          <div className="space-y-10">
+            <ConsumosPanel eventoId={head.id} encargadoId={head.encargado_id} />
+            <NovedadesPanel eventoId={head.id} encargadoId={head.encargado_id} />
+          </div>
         </TabsContent>
 
-        {verFinanzas && <TabsContent value="financiero" className="mt-5 space-y-5">
+        {verFinanzas && <TabsContent value="financiero" className="mt-6 space-y-12">
           <PlanPagosPanel eventoId={head.id} />
-          <Card className="overflow-hidden border-border shadow-soft">
-            <div className="border-b border-border px-5 py-4">
-              <span className="kicker">Rentabilidad</span>
-              <h2 className="mt-1 font-serif text-[18px] tracking-tight text-foreground">
-                Ingresos, costos y margen del evento
-              </h2>
-            </div>
-            <div className="p-5">
-              <RentabilidadPanel eventoId={head.id} />
-            </div>
-          </Card>
+          <Seccion titulo="Rentabilidad" descripcion="Ingresos, costos y margen del evento.">
+            <RentabilidadPanel eventoId={head.id} />
+          </Seccion>
 
-          <Card className="overflow-hidden border-border shadow-soft">
-            <div className="border-b border-border px-5 py-4">
-              <span className="kicker">Cierre</span>
-              <h2 className="mt-1 font-serif text-[18px] tracking-tight text-foreground">
-                Cierre financiero del evento
-              </h2>
-            </div>
-            <div className="p-5">
-              {/* El reporte trae todo desde fn_reporte_facturacion_evento: el
-                  total cotizado sale de cotizaciones.total_cotizado (que
-                  respeta descuentos y lugar), no de sumar los requerimientos. */}
-              <CierreEventoPanel eventoId={head.id} />
-            </div>
-          </Card>
+          <Seccion titulo="Cierre" descripcion="Lo que hay que facturar al cliente.">
+            {/* El reporte trae todo desde fn_reporte_facturacion_evento: el
+                total cotizado sale de cotizaciones.total_cotizado (que
+                respeta descuentos y lugar), no de sumar los requerimientos. */}
+            <CierreEventoPanel eventoId={head.id} />
+          </Seccion>
         </TabsContent>}
       </Tabs>
     </div>
@@ -420,31 +406,24 @@ export default function EventoDetallePage() {
 
 /* ============= helpers ============= */
 
-function getEventStatus(fechaEvento: string): { label: string; tone: PillTone } {
-  const eventDate = parseLocalDate(fechaEvento);
-  if (!eventDate) return { label: "Sin fecha", tone: "neutral" };
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  eventDate.setHours(0, 0, 0, 0);
-  if (eventDate < today) return { label: "Pasado", tone: "neutral" };
-  if (eventDate.getTime() === today.getTime()) return { label: "Hoy", tone: "warning" };
-  return { label: "Próximo", tone: "primary" };
+const hhmm = (t?: string | null) => (t ? t.slice(0, 5) : null);
+
+/** "18:00–23:00 (montaje 13:00)" o null. */
+function horario(e: { hora_inicio?: string | null; hora_fin?: string | null; hora_montaje_inicio?: string | null }): string | null {
+  if (!hhmm(e.hora_inicio) || !hhmm(e.hora_fin)) return null;
+  return `${hhmm(e.hora_inicio)}–${hhmm(e.hora_fin)}${hhmm(e.hora_montaje_inicio) ? ` (montaje ${hhmm(e.hora_montaje_inicio)})` : ""}`;
 }
 
-type PillTone = "neutral" | "primary" | "warning" | "destructive";
+/** "Sábado, 23 de enero de 2027": solo la primera letra en mayúscula. */
+function fechaLarga(fecha: string): string {
+  const t = formatLocalDate(fecha, "es-CO", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 
-function StatusPill({ tone, children }: { tone: PillTone; children: React.ReactNode }) {
-  const classes: Record<PillTone, string> = {
-    neutral: "border-border bg-muted/60 text-muted-foreground",
-    primary: "border-primary/30 bg-primary/10 text-primary",
-    warning: "border-warning/30 bg-warning/10 text-warning",
-    destructive: "border-destructive/30 bg-destructive/10 text-destructive",
-  };
-  return (
-    <span className={cn("inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em]", classes[tone])}>
-      {children}
-    </span>
-  );
+/** Lo siguiente por hacer en la lista de progreso. */
+function siguiente(items: Array<{ label: string; completed: boolean }>): string {
+  const pendiente = items.find((i) => !i.completed);
+  return pendiente ? `Sigue: ${pendiente.label}` : "Todo listo";
 }
 
 function EditorialTab({
@@ -459,7 +438,7 @@ function EditorialTab({
   return (
     <TabsTrigger
       value={value}
-      className="flex min-h-[44px] sm:min-h-0 min-w-[110px] flex-1 items-center gap-1.5 text-[12px] font-medium data-[state=active]:bg-card data-[state=active]:shadow-soft"
+      className="-mb-px flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-none border-b-2 border-transparent bg-transparent px-3 text-[13px] font-medium text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
     >
       <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
       {label}
@@ -470,6 +449,19 @@ function EditorialTab({
 /* =======================
  *   SUB-COMPONENTES
  * ======================= */
+
+/** Sección sin tarjeta: título, descripción opcional y contenido, separada por espacio. */
+function Seccion({ titulo, descripcion, children }: { titulo: string; descripcion?: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-4">
+      <div>
+        <h2 className="text-[15px] font-semibold text-foreground">{titulo}</h2>
+        {descripcion && <p className="text-[13px] text-muted-foreground">{descripcion}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
 
 function SeccionTabla({
   titulo,
@@ -487,7 +479,7 @@ function SeccionTabla({
       <div className="flex items-baseline justify-between">
         <div className="flex items-center gap-2">
           <Icon className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
-          <h3 className="font-serif text-[16px] tracking-tight text-foreground">{titulo}</h3>
+          <h3 className="text-[14px] font-semibold text-foreground">{titulo}</h3>
         </div>
         <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
           {rows.length}
@@ -497,10 +489,10 @@ function SeccionTabla({
       {rows.length === 0 ? (
         <p className="py-4 text-[12.5px] italic text-muted-foreground">{emptyHint}</p>
       ) : (
-        <div className="overflow-hidden rounded-md border border-border">
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="border-border bg-muted/40 hover:bg-muted/40">
+              <TableRow className="border-border hover:bg-transparent">
                 <TableHead className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Item
                 </TableHead>
@@ -520,13 +512,13 @@ function SeccionTabla({
                 <TableRow key={i} className="border-border">
                   <TableCell className="text-[13px] text-foreground">{r.nombre}</TableCell>
                   <TableCell className="text-right tabular-nums text-muted-foreground">
-                    ${r.precio.toLocaleString("es-CO")}
+                    {formatCOP(r.precio)}
                   </TableCell>
                   <TableCell className="text-center tabular-nums text-foreground">
                     {r.cantidad}
                   </TableCell>
                   <TableCell className="text-right font-medium tabular-nums text-foreground">
-                    ${r.subtotal.toLocaleString("es-CO")}
+                    {formatCOP(r.subtotal)}
                   </TableCell>
                 </TableRow>
               ))}
