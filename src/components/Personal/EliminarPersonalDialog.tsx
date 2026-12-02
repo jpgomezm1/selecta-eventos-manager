@@ -100,7 +100,7 @@ export function EliminarPersonalDialog({ person, onDeleted }: Props) {
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogTrigger asChild>
         <Button aria-label="Eliminar" variant="ghost" size="sm" className="h-8 w-8 p-0">
-          <Trash2 className="h-4 w-4 text-slate-500" />
+          <Trash2 className="h-4 w-4 text-muted-foreground" />
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -110,23 +110,23 @@ export function EliminarPersonalDialog({ person, onDeleted }: Props) {
             <div className="space-y-3">
               <p>
                 Se eliminará permanentemente a{" "}
-                <span className="font-medium text-slate-900">{person.nombre_completo}</span>{" "}
+                <span className="font-medium text-foreground">{person.nombre_completo}</span>{" "}
                 del sistema. Esta acción no se puede deshacer.
               </p>
 
               {loading && (
-                <p className="text-sm text-slate-500">Revisando historia del empleado…</p>
+                <p className="text-sm text-muted-foreground">Revisando historia del empleado…</p>
               )}
 
               {!loading && impact && tienePendientes && (
-                <div className="border-l-4 border-red-500 bg-red-50 p-3 rounded text-sm">
+                <div className="border-l-4 border-destructive bg-destructive/5 p-3 rounded text-sm">
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="h-4 w-4 text-red-600 mt-0.5 flex-shrink-0" />
+                    <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
                     <div className="space-y-1">
-                      <p className="font-semibold text-red-900">
+                      <p className="font-semibold text-destructive">
                         {impact.trabajosPendientes} trabajo(s) pendiente(s) de pago
                       </p>
-                      <p className="text-red-800">
+                      <p className="text-destructive">
                         Al eliminar, se perderá la información de esos trabajos pendientes.
                         Se recomienda liquidarlos antes.
                       </p>
@@ -136,8 +136,8 @@ export function EliminarPersonalDialog({ person, onDeleted }: Props) {
               )}
 
               {!loading && impact && tieneHistoria && (
-                <div className="bg-muted/40 border border-slate-200 rounded p-3 text-sm space-y-1 text-slate-700">
-                  <p className="font-medium text-slate-900">Historia que se borra:</p>
+                <div className="bg-muted/40 border border-border rounded p-3 text-sm space-y-1 text-foreground">
+                  <p className="font-medium text-foreground">Historia que se borra:</p>
                   <ul className="list-disc list-inside space-y-0.5">
                     <li>
                       {impact.trabajosTotal} trabajo(s) en eventos
@@ -151,7 +151,7 @@ export function EliminarPersonalDialog({ person, onDeleted }: Props) {
               )}
 
               {!loading && impact && !tieneHistoria && (
-                <p className="text-sm text-emerald-700">
+                <p className="text-sm text-primary">
                   Este empleado no tiene trabajos ni pagos registrados.
                 </p>
               )}
@@ -168,8 +168,8 @@ export function EliminarPersonalDialog({ person, onDeleted }: Props) {
             disabled={loading || deleting}
             className={
               tienePendientes
-                ? "bg-red-600 hover:bg-red-700"
-                : "bg-red-600 hover:bg-red-700"
+                ? "bg-destructive hover:bg-destructive/90"
+                : "bg-destructive hover:bg-destructive/90"
             }
           >
             {deleting ? "Eliminando…" : tienePendientes ? "Eliminar igualmente" : "Eliminar"}
