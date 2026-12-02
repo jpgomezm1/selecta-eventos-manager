@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { PageHeader, KPI } from "@/components/Layout/PageHeader";
+import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { PESTANAS } from "@/components/Layout/Segmentado";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EstadoError } from "@/components/EstadoError";
@@ -36,32 +36,32 @@ function Linea({ nombre, valor, fuerte, negativo, sangria }: { nombre: string; v
 function TablaGrupo({ filas, titulo }: { filas: FilaGrupo[]; titulo: string }) {
   if (filas.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">Sin eventos en el periodo.</p>;
   return (
-    <Card className="overflow-x-auto">
+    <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
-            <th className="px-4 py-2 font-medium">{titulo}</th>
-            <th className="px-4 py-2 text-right font-medium">Eventos</th>
-            <th className="px-4 py-2 text-right font-medium">Ventas</th>
-            <th className="px-4 py-2 text-right font-medium">Costo directo</th>
-            <th className="px-4 py-2 text-right font-medium">Margen</th>
-            <th className="px-4 py-2 text-right font-medium">%</th>
+          <tr className="border-b border-border text-left text-[12px] text-muted-foreground">
+            <th className="h-9 px-2 font-medium">{titulo}</th>
+            <th className="h-9 px-2 text-right font-medium">Eventos</th>
+            <th className="h-9 px-2 text-right font-medium">Ventas</th>
+            <th className="h-9 px-2 text-right font-medium">Costo directo</th>
+            <th className="h-9 px-2 text-right font-medium">Margen</th>
+            <th className="h-9 px-2 text-right font-medium">%</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-border border-b border-border">
           {filas.map((f) => (
             <tr key={f.nombre}>
-              <td className="px-4 py-2">{f.nombre}</td>
-              <td className="px-4 py-2 text-right tabular-nums">{f.eventos}</td>
-              <td className="px-4 py-2 text-right tabular-nums">{formatCOP(f.ventas)}</td>
-              <td className="px-4 py-2 text-right tabular-nums">{formatCOP(f.costo)}</td>
-              <td className={cn("px-4 py-2 text-right tabular-nums", f.margen < 0 && "text-destructive")}>{formatCOP(f.margen)}</td>
-              <td className="px-4 py-2 text-right tabular-nums">{pct(f.pct)}</td>
+              <td className="px-2 py-2.5">{f.nombre}</td>
+              <td className="px-2 py-2.5 text-right tabular-nums">{f.eventos}</td>
+              <td className="px-2 py-2.5 text-right tabular-nums">{formatCOP(f.ventas)}</td>
+              <td className="px-2 py-2.5 text-right tabular-nums">{formatCOP(f.costo)}</td>
+              <td className={cn("px-2 py-2.5 text-right tabular-nums", f.margen < 0 && "text-destructive")}>{formatCOP(f.margen)}</td>
+              <td className="px-2 py-2.5 text-right tabular-nums">{pct(f.pct)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-    </Card>
+    </div>
   );
 }
 
@@ -96,16 +96,16 @@ export default function EstadoResultadosPage() {
       <PageHeader kicker="Finanzas" title="Estado de resultados" description="Ventas, costos directos reales por evento y gastos generales: el margen de la empresa." />
       <div className="flex flex-wrap items-center gap-2">
         <Select value={periodo} onValueChange={(v) => { setPeriodo(v as Periodo); setIdx(v === "mes" ? hoy.getMonth() : v === "trimestre" ? Math.floor(hoy.getMonth() / 3) : 0); }}>
-          <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-32"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="mes">Mes</SelectItem>
             <SelectItem value="trimestre">Trimestre</SelectItem>
             <SelectItem value="año">Año</SelectItem>
           </SelectContent>
         </Select>
-        <Button variant="outline" size="icon" aria-label="Periodo anterior" onClick={() => mover(-1)}><ChevronLeft className="h-4 w-4" /></Button>
-        <span className="min-w-52 text-center text-sm font-medium">{formatFecha(desde)} – {formatFecha(hasta)}</span>
-        <Button variant="outline" size="icon" aria-label="Periodo siguiente" onClick={() => mover(1)}><ChevronRight className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Periodo anterior" onClick={() => mover(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+        <span className="text-center text-[13px] font-medium tabular-nums sm:min-w-52">{formatFecha(desde)} – {formatFecha(hasta)}</span>
+        <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Periodo siguiente" onClick={() => mover(1)}><ChevronRight className="h-4 w-4" /></Button>
       </div>
 
       {error ? (
@@ -114,7 +114,7 @@ export default function EstadoResultadosPage() {
         <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-4">
+          <KPIFila>
             <KPI kicker={`Ventas (${e.eventos} eventos)`} value={formatCOP(e.ventas)} />
             <KPI kicker={`Margen bruto · ${pct(e.margenBrutoPct)}`} value={formatCOP(e.margenBruto)} tone={e.margenBruto < 0 ? "destructive" : "neutral"} />
             <KPI kicker="Resultado operativo" value={formatCOP(e.resultado)} tone={e.resultado < 0 ? "destructive" : "neutral"} />
@@ -122,7 +122,7 @@ export default function EstadoResultadosPage() {
               kicker={e.meta ? `Meta ${formatCOP(e.meta.meta)}` : "Meta de ventas"}
               value={e.meta ? pct(e.meta.cumplimiento) : "Sin definir"}
             />
-          </div>
+          </KPIFila>
           {!e.meta && <p className="text-xs text-muted-foreground">Define la meta de ventas del mes en Parámetros → Finanzas.</p>}
           {e.eventosIncompletos.length > 0 && (
             <p className="text-xs text-warning">
@@ -130,9 +130,9 @@ export default function EstadoResultadosPage() {
             </p>
           )}
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-10 lg:grid-cols-2">
             <section>
-              <h2 className="mb-2 text-sm font-medium">Estado de resultados</h2>
+              <h2 className="mb-2 text-[15px] font-semibold">Estado de resultados</h2>
               <Linea nombre="Ventas" valor={e.ventas} fuerte />
               <Linea nombre="Alimentos" valor={e.costos.alimentos} negativo sangria />
               <Linea nombre="Personal" valor={e.costos.personal} negativo sangria />
@@ -145,16 +145,16 @@ export default function EstadoResultadosPage() {
               <Linea nombre="Resultado operativo" valor={e.resultado} fuerte />
             </section>
             <section>
-              <h2 className="mb-2 text-sm font-medium">Margen por</h2>
+              <h2 className="mb-1 text-[15px] font-semibold">Margen por</h2>
               <Tabs defaultValue="tipo">
-                <TabsList>
-                  <TabsTrigger value="tipo">Tipo de evento</TabsTrigger>
-                  <TabsTrigger value="cliente">Cliente</TabsTrigger>
-                  <TabsTrigger value="comercial">Comercial</TabsTrigger>
+                <TabsList className={PESTANAS.lista}>
+                  <TabsTrigger value="tipo" className={PESTANAS.pestana}>Tipo de evento</TabsTrigger>
+                  <TabsTrigger value="cliente" className={PESTANAS.pestana}>Cliente</TabsTrigger>
+                  <TabsTrigger value="comercial" className={PESTANAS.pestana}>Comercial</TabsTrigger>
                 </TabsList>
-                <TabsContent value="tipo" className="pt-3"><TablaGrupo filas={e.porTipo} titulo="Tipo" /></TabsContent>
-                <TabsContent value="cliente" className="pt-3"><TablaGrupo filas={e.porCliente} titulo="Cliente" /></TabsContent>
-                <TabsContent value="comercial" className="pt-3"><TablaGrupo filas={e.porComercial} titulo="Comercial" /></TabsContent>
+                <TabsContent value="tipo" className="mt-3"><TablaGrupo filas={e.porTipo} titulo="Tipo" /></TabsContent>
+                <TabsContent value="cliente" className="mt-3"><TablaGrupo filas={e.porCliente} titulo="Cliente" /></TabsContent>
+                <TabsContent value="comercial" className="mt-3"><TablaGrupo filas={e.porComercial} titulo="Comercial" /></TabsContent>
               </Tabs>
             </section>
           </div>
