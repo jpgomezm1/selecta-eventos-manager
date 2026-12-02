@@ -65,36 +65,36 @@ export function MarcasTurno({ token, entradaAt, salidaAt }: { token: string; ent
 
   return (
     <section className="space-y-3">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-6 border-y border-border py-4">
         {([["Llegada", entradaAt], ["Salida", salidaAt]] as const).map(([t, v]) => (
-          <div key={t} className={cn("rounded-3xl border p-4", v ? "border-primary/40 bg-primary/5" : "border-border bg-card")}>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{v ? hora(v) : "—"}</p>
+          <div key={t}>
+            <p className="font-serif text-[28px] leading-none tabular-nums text-foreground">{v ? hora(v) : "—"}</p>
+            <p className={cn("mt-1.5 text-[12.5px]", v ? "text-primary" : "text-muted-foreground")}>{t}</p>
           </div>
         ))}
       </div>
 
       {!tipo && (
-        <p className="flex items-center gap-2 rounded-3xl bg-primary/10 p-4 font-medium text-primary">
+        <p className="flex items-center gap-2 font-medium text-primary">
           <CheckCircle2 className="h-5 w-5" />Turno completo. ¡Gracias!
         </p>
       )}
 
       {sinGps && (
-        <div className="space-y-3 rounded-3xl bg-warning/10 p-4 text-[15px]">
+        <div className="space-y-3 border-l-2 border-warning py-1 pl-3 text-[15px]">
           <p className="flex items-start gap-2">
             <MapPinOff className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
             {sinGps.motivo} Activa la ubicación del navegador e intenta otra vez, o márcala sin ubicación.
           </p>
           <div className="grid grid-cols-2 gap-2">
-            <Button className="h-11 rounded-full" onClick={() => marcar.mutate({ tipo: sinGps.tipo })} disabled={marcar.isPending}>Intentar otra vez</Button>
-            <Button className="h-11 rounded-full" variant="outline" onClick={() => marcar.mutate({ tipo: sinGps.tipo, forzarSinGps: true })} disabled={marcar.isPending}>
+            <Button className="h-11" onClick={() => marcar.mutate({ tipo: sinGps.tipo })} disabled={marcar.isPending}>Intentar otra vez</Button>
+            <Button className="h-11" variant="outline" onClick={() => marcar.mutate({ tipo: sinGps.tipo, forzarSinGps: true })} disabled={marcar.isPending}>
               Sin ubicación
             </Button>
           </div>
         </div>
       )}
-      {avisoActual && <p className="rounded-3xl bg-warning/10 p-4 text-sm">{avisoActual}</p>}
+      {avisoActual && <p className="border-l-2 border-warning py-1 pl-3 text-sm">{avisoActual}</p>}
       {marcar.error && <p className="text-sm text-destructive">{mensajeError(marcar.error)}</p>}
 
       {tipo && !sinGps && (

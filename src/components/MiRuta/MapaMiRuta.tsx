@@ -58,8 +58,8 @@ export function MapaMiRuta({ rutas }: { rutas: RutaHoja[] }) {
   return (
     <section className="space-y-2" aria-label="Mapa de la ruta">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Recorrido</p>
-        <Button type="button" size="sm" variant="outline" className="h-8" onClick={ubicar} disabled={buscando}>
+        <h2 className="text-[15px] font-semibold text-foreground">Recorrido</h2>
+        <Button type="button" size="sm" variant="ghost" className="h-11 sm:h-9" onClick={ubicar} disabled={buscando}>
           {buscando ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="mr-1.5 h-3.5 w-3.5" />}
           {posicion ? "Actualizar mi posición" : "Dónde estoy"}
         </Button>

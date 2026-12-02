@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, PackageCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -54,30 +53,30 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
   if (bodega) {
     const filasComp = comp.data ?? [];
     return (
-      <Card className="space-y-3 p-4">
+      <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="kicker text-muted-foreground">Devolución</p>
-            <p className="text-sm">
+            <h2 className="text-[15px] font-semibold text-foreground">Devolución</h2>
+            <p className="text-[13px] text-muted-foreground">
               Contado en bodega por {bodega.contado_nombre} · {fechaHora(bodega.contado_at)}
             </p>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div>
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Ítem</TableHead>
-                <TableHead className="text-right">Salió</TableHead>
-                <TableHead className="text-right">Volvió (b/r/p)</TableHead>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="h-9 px-1 text-[12px] font-medium text-muted-foreground">Ítem</TableHead>
+                <TableHead className="h-9 px-1 text-right text-[12px] font-medium text-muted-foreground">Salió</TableHead>
+                <TableHead className="h-9 px-1 text-right text-[12px] font-medium text-muted-foreground">Volvió (b/r/p)</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filasComp.map((f) => (
-                <TableRow key={f.menaje_id}>
-                  <TableCell>{f.nombre}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatNumero(f.despachado)}</TableCell>
-                  <TableCell className={cn("text-right tabular-nums", (f.bodega_rotos ?? 0) + (f.bodega_perdidos ?? 0) > 0 && "text-warning")}>
+                <TableRow key={f.menaje_id} className="border-border">
+                  <TableCell className="px-1 py-2.5 text-[13px]">{f.nombre}</TableCell>
+                  <TableCell className="px-1 py-2.5 text-right text-[13px] tabular-nums">{formatNumero(f.despachado)}</TableCell>
+                  <TableCell className={cn("px-1 py-2.5 text-right text-[13px] tabular-nums", (f.bodega_rotos ?? 0) + (f.bodega_perdidos ?? 0) > 0 && "text-warning")}>
                     {f.bodega_buenos} / {f.bodega_rotos} / {f.bodega_perdidos}
                   </TableCell>
                 </TableRow>
@@ -85,29 +84,32 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
             </TableBody>
           </Table>
         </div>
-        <p className="text-xs text-muted-foreground">b = buenos · r = rotos · p = perdidos. Lo roto y lo perdido ya se descontó del inventario.</p>
-      </Card>
+        <p className="text-[12px] text-muted-foreground">b = buenos · r = rotos · p = perdidos. Lo roto y lo perdido ya se descontó del inventario.</p>
+      </section>
     );
   }
 
   if (!puedeContar) {
     return (
-      <Card className="p-4 text-sm text-muted-foreground">
+      <p className="text-[13px] text-muted-foreground">
         Falta el conteo al llegar a bodega.
-      </Card>
+      </p>
     );
   }
 
   if (!abierto) {
     return (
-      <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <p className="text-sm">
-          Cuando el menaje llegue a bodega, cuéntalo: es la devolución oficial del evento.
-        </p>
-        <Button onClick={() => setAbierto(true)}>
+      <section className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15px] font-semibold text-foreground">Devolución</h2>
+          <p className="text-[13px] text-muted-foreground">
+            Cuando el menaje llegue a bodega, cuéntalo: es la devolución oficial del evento.
+          </p>
+        </div>
+        <Button className="h-11 w-full sm:h-10 sm:w-auto" onClick={() => setAbierto(true)}>
           <PackageCheck className="mr-2 h-4 w-4" />Contar al llegar
         </Button>
-      </Card>
+      </section>
     );
   }
 
@@ -117,19 +119,19 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
   const listo = contados === items.length && items.length > 0 && !excede && quien.trim();
 
   return (
-    <Card className="space-y-4 p-4">
+    <section className="space-y-4">
       <div>
-        <p className="kicker text-muted-foreground">Conteo al llegar a bodega</p>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="text-[15px] font-semibold text-foreground">Conteo al llegar a bodega</h2>
+        <p className="text-[13px] text-muted-foreground">
           Cuenta lo que llegó. Esto registra la devolución y descuenta lo roto y lo perdido.
         </p>
       </div>
-      <ul className="divide-y divide-border rounded-md border border-border">
+      <ul className="divide-y divide-border border-y border-border">
         {items.map((i) => {
           const v = valor(i.menaje_id);
           const per = v.buenos === "" ? null : perdidos({ despachado: i.despachado, buenos: Number(v.buenos), rotos: Number(v.rotos || 0) });
           return (
-            <li key={i.menaje_id} className="grid grid-cols-2 items-center gap-2 px-3 py-3 text-sm sm:flex sm:flex-wrap sm:gap-3 sm:py-2">
+            <li key={i.menaje_id} className="grid grid-cols-2 items-center gap-2 px-1 py-3 text-sm sm:flex sm:flex-wrap sm:gap-3 sm:py-2">
               <span className="col-span-2 min-w-0 sm:flex-1">
                 <span className="text-[15px] font-medium sm:text-sm sm:font-normal">{i.nombre}</span>
                 <span className="block text-xs text-muted-foreground tabular-nums">
@@ -137,7 +139,7 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
                   {per ? <span className="text-warning"> · {per} perdidos</span> : null}
                 </span>
               </span>
-              <Button className="col-span-2 h-11 rounded-full sm:col-span-1 sm:h-9 sm:rounded-md" variant="outline" onClick={() => setFilas((x) => ({ ...x, [i.menaje_id]: { buenos: String(i.despachado), rotos: "" } }))}>
+              <Button className="col-span-2 h-11 sm:col-span-1 sm:h-9" variant="outline" onClick={() => setFilas((x) => ({ ...x, [i.menaje_id]: { buenos: String(i.despachado), rotos: "" } }))}>
                 <Check className="mr-1 h-3.5 w-3.5" />Todo llegó bien
               </Button>
               <Input aria-label={`Buenos de ${i.nombre}`} placeholder="Buenos" inputMode="numeric" className="h-11 text-right text-base tabular-nums sm:h-9 sm:w-20 sm:text-sm" value={v.buenos}
@@ -154,8 +156,9 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
         <Input id="cb-quien" className="h-11 text-base sm:h-10 sm:text-sm" value={quien} onChange={(e) => setQuien(e.target.value)} placeholder="Nombre completo" />
       </div>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="ghost" onClick={() => setAbierto(false)}>Cancelar</Button>
+        <Button variant="ghost" className="h-11 sm:h-10" onClick={() => setAbierto(false)}>Cancelar</Button>
         <Button
+          className="h-11 sm:h-10"
           disabled={!listo || guardar.isPending}
           onClick={async () => {
             if (await confirmar({ title: "¿Registrar la devolución con este conteo?", description: "Lo roto y lo perdido se descuenta del inventario. No se puede repetir.", confirmText: "Registrar devolución" }))
@@ -165,6 +168,6 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
           {guardar.isPending ? "Guardando…" : "Registrar devolución"}
         </Button>
       </div>
-    </Card>
+    </section>
   );
 }

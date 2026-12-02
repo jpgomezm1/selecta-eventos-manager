@@ -2,8 +2,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { useEffect, useMemo, useState } from "react";
 import { MenajeMovimiento, SalidaConEvento } from "@/types/menaje";
 import {
@@ -17,7 +15,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import {
   Plus,
   Trash2,
-  Calendar,
   FileText,
   Package,
   AlertTriangle,
@@ -198,72 +195,62 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader className="border-b border-slate-200 pb-4">
-          <DialogTitle className="flex items-center space-x-3">
-            <div className={cn(
-              "p-2 rounded-lg",
-              mov.tipo === "ingreso" ? "bg-green-100" : "bg-red-100"
-            )}>
-              {mov.tipo === "ingreso" ? (
-                <ArrowUp className="h-5 w-5 text-green-600" />
-              ) : (
-                <ArrowDown className="h-5 w-5 text-red-600" />
-              )}
-            </div>
+        <DialogHeader className="border-b border-border pb-4">
+          <DialogTitle className="flex items-center gap-3">
+            {mov.tipo === "ingreso" ? (
+              <ArrowUp className="h-4 w-4 text-muted-foreground" />
+            ) : (
+              <ArrowDown className="h-4 w-4 text-muted-foreground" />
+            )}
             <div>
-              <h2 className="text-xl font-bold text-slate-800">
+              <h2 className="font-serif text-[22px] font-normal leading-tight text-foreground">
                 {mov.id ? "Editar" : "Nuevo"} {mov.tipo === "ingreso" ? "Ingreso" : "Salida"}
               </h2>
-              <p className="text-sm text-slate-600 mt-1">
+              <p className="mt-0.5 font-sans text-[13px] font-normal text-muted-foreground">
                 {mov.tipo === "ingreso" ? "Registrar entrada de inventario" : "Registrar salida de inventario"}
               </p>
             </div>
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto space-y-6 p-1">
+        <div className="flex-1 space-y-8 overflow-y-auto p-1">
           {/* Informacion general */}
-          <Card className="border-slate-200">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center space-x-2 text-slate-800">
-                <Calendar className="h-4 w-4" />
-                <span>Información General</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
+          <section className="space-y-4">
+            <h3 className="text-[15px] font-semibold text-foreground">Información general</h3>
+            <div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-slate-700">Fecha</label>
+                  <label className="text-sm font-medium text-foreground">Fecha</label>
                   <Input
                     type="date"
                     value={mov.fecha}
                     onChange={(e) => setMov({ ...mov, fecha: e.target.value })}
-                    className="bg-white border-slate-300 focus:border-blue-500 focus:ring-blue-500/20"
+                    className=""
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-slate-700">Estado</label>
+                  <label className="text-sm font-medium text-foreground">Estado</label>
                   <Select value={mov.estado} onValueChange={(v) => setMov({ ...mov, estado: v as MenajeMovimiento["estado"] })}>
-                    <SelectTrigger className="bg-white border-slate-300 focus:border-blue-500 focus:ring-blue-500/20">
+                    <SelectTrigger className="">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="borrador">
                         <div className="flex items-center space-x-2">
-                          <div className="w-2 h-2 bg-amber-400 rounded-full" />
+                          <div className="w-2 h-2 bg-warning rounded-full" />
                           <span>Borrador</span>
                         </div>
                       </SelectItem>
                       <SelectItem value="confirmado">
                         <div className="flex items-center space-x-2">
-                          <div className="w-2 h-2 bg-green-400 rounded-full" />
+                          <div className="w-2 h-2 bg-primary rounded-full" />
                           <span>Confirmado</span>
                         </div>
                       </SelectItem>
                       <SelectItem value="cancelado">
                         <div className="flex items-center space-x-2">
-                          <div className="w-2 h-2 bg-red-400 rounded-full" />
+                          <div className="w-2 h-2 bg-destructive rounded-full" />
                           <span>Cancelado</span>
                         </div>
                       </SelectItem>
@@ -272,14 +259,11 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-slate-700">Tipo</label>
-                  <div className="p-3 bg-white rounded-lg border border-slate-300">
-                    <Badge className={cn(
-                      "flex items-center space-x-1 w-fit",
-                      mov.tipo === "ingreso" ? "bg-green-100 text-green-700 border-green-200" : "bg-red-100 text-red-700 border-red-200"
-                    )}>
+                  <label className="text-sm font-medium text-foreground">Tipo</label>
+                  <div className="flex h-10 items-center">
+                    <span className="inline-flex items-center gap-1 text-[13px] text-foreground">
                       {mov.tipo === "ingreso" ? (
-                  <div className="flex items-start gap-2 rounded-md border border-border bg-muted/40 p-3">
+                  <div className="flex items-start gap-2">
                     <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
                       Este ingreso es para menaje que entra a bodega sin venir de un evento (compra, ajuste).
@@ -291,8 +275,8 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                 ) : (
                         <ArrowDown className="h-3 w-3" />
                       )}
-                      <span className="capitalize font-medium">{mov.tipo}</span>
-                    </Badge>
+                      <span className="capitalize">{mov.tipo}</span>
+                    </span>
                   </div>
                 </div>
               </div>
@@ -301,7 +285,7 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
               <div className="mt-4 space-y-2">
                 {mov.tipo === "ingreso" ? (
                   <>
-                    <label className="text-sm font-medium text-slate-700 flex items-center space-x-2">
+                    <label className="text-sm font-medium text-foreground flex items-center space-x-2">
                       <MapPin className="h-4 w-4" />
                       <span>Orden de Salida</span>
                     </label>
@@ -309,28 +293,28 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                       value={selectedSalidaId ?? "__none__"}
                       onValueChange={handleSelectSalida}
                     >
-                      <SelectTrigger className="bg-white border-slate-300 focus:border-blue-500 focus:ring-blue-500/20">
+                      <SelectTrigger className="">
                         <SelectValue placeholder="Seleccionar orden de salida..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="__none__">
-                          <span className="text-slate-500">Sin orden de salida (ingreso manual)</span>
+                          <span className="text-muted-foreground">Sin orden de salida (ingreso manual)</span>
                         </SelectItem>
                         {(salidasConfirmadas ?? []).map((s) => (
                           <SelectItem key={s.movimiento_id} value={s.movimiento_id}>
                             <div className="flex items-center space-x-2">
                               <span className="font-medium">{s.nombre_evento}</span>
-                              <span className="text-xs text-slate-500">{s.fecha}</span>
-                              <span className="text-xs text-slate-400">({s.items.length} items)</span>
+                              <span className="text-xs text-muted-foreground">{s.fecha}</span>
+                              <span className="text-xs text-muted-foreground">({s.items.length} items)</span>
                             </div>
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                     {selectedSalida && (
-                      <div className="flex items-center space-x-2 mt-2 p-2 bg-blue-50 rounded-lg border border-blue-200">
-                        <Info className="h-4 w-4 text-blue-600" />
-                        <span className="text-sm text-blue-700">
+                      <div className="mt-2 flex items-center gap-2">
+                        <Info className="h-4 w-4 text-primary" />
+                        <span className="text-sm text-primary">
                           Evento: <strong>{selectedSalida.nombre_evento}</strong> ({selectedSalida.fecha})
                         </span>
                       </div>
@@ -338,7 +322,7 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                   </>
                 ) : (
                   <>
-                    <label className="text-sm font-medium text-slate-700 flex items-center space-x-2">
+                    <label className="text-sm font-medium text-foreground flex items-center space-x-2">
                       <MapPin className="h-4 w-4" />
                       <span>Evento (Orden de Menaje)</span>
                     </label>
@@ -357,18 +341,18 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                         }
                       }}
                     >
-                      <SelectTrigger className="bg-white border-slate-300 focus:border-blue-500 focus:ring-blue-500/20">
+                      <SelectTrigger className="">
                         <SelectValue placeholder="Seleccionar evento..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="__none__">
-                          <span className="text-slate-500">Sin evento asociado</span>
+                          <span className="text-muted-foreground">Sin evento asociado</span>
                         </SelectItem>
                         {(eventosConReserva ?? []).map((ev) => (
                           <SelectItem key={ev.evento_id} value={ev.evento_id}>
                             <div className="flex items-center space-x-2">
                               <span className="font-medium">{ev.nombre_evento}</span>
-                              <span className="text-xs text-slate-500">{ev.fecha_evento}</span>
+                              <span className="text-xs text-muted-foreground">{ev.fecha_evento}</span>
                             </div>
                           </SelectItem>
                         ))}
@@ -379,7 +363,7 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
               </div>
 
               <div className="mt-4 space-y-2">
-                <label className="text-sm font-medium text-slate-700 flex items-center space-x-2">
+                <label className="text-sm font-medium text-foreground flex items-center space-x-2">
                   <FileText className="h-4 w-4" />
                   <span>Notas</span>
                 </label>
@@ -387,18 +371,18 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                   placeholder="Descripción opcional del movimiento..."
                   value={mov.notas ?? ""}
                   onChange={(e) => setMov({ ...mov, notas: e.target.value })}
-                  className="bg-white border-slate-300 focus:border-blue-500 focus:ring-blue-500/20"
+                  className=""
                 />
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
 
           {/* Discrepancy alerts */}
           {autoPopulated && mov.tipo === "ingreso" && itemsConFaltante.length > 0 && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-              <div className="flex items-center space-x-2">
-                <AlertTriangle className="h-4 w-4 text-red-600" />
-                <span className="text-red-700 text-sm font-medium">
+            <div className="border-l-2 border-destructive py-1 pl-3">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-destructive" />
+                <span className="text-[13px] font-medium text-destructive">
                   Hay {itemsConFaltante.length} item(s) con faltante. Se requiere nota por cada diferencia.
                 </span>
               </div>
@@ -406,10 +390,10 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
           )}
 
           {autoPopulated && mov.tipo === "ingreso" && itemsConFaltante.length === 0 && itemsConMerma.length > 0 && (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
-              <div className="flex items-center space-x-2">
-                <AlertTriangle className="h-4 w-4 text-amber-600" />
-                <span className="text-amber-700 text-sm font-medium">
+            <div className="border-l-2 border-warning py-1 pl-3">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-warning" />
+                <span className="text-[13px] font-medium text-warning">
                   Se registrará merma en {itemsConMerma.length} item(s).
                 </span>
               </div>
@@ -417,10 +401,10 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
           )}
 
           {autoPopulated && mov.tipo === "salida" && itemsConDiscrepanciaSalida.length > 0 && (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
-              <div className="flex items-center space-x-2">
-                <Info className="h-4 w-4 text-amber-600" />
-                <span className="text-amber-700 text-sm font-medium">
+            <div className="border-l-2 border-warning py-1 pl-3">
+              <div className="flex items-center gap-2">
+                <Info className="h-4 w-4 text-warning" />
+                <span className="text-[13px] font-medium text-warning">
                   {itemsConDiscrepanciaSalida.length} item(s) difieren de la cantidad reservada. Se requiere nota.
                 </span>
               </div>
@@ -428,37 +412,21 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
           )}
 
           {/* Agregar elementos */}
-          <Card className="bg-white border-slate-200">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center space-x-2 text-slate-800">
-                  <Package className="h-4 w-4" />
-                  <span>Elementos del Movimiento</span>
-                </CardTitle>
-
-                <div className="flex items-center space-x-3 text-sm">
-                  <div className="flex items-center space-x-1 bg-blue-50 px-3 py-1 rounded-lg">
-                    <span className="text-blue-600 font-medium">{items.length}</span>
-                    <span className="text-blue-600">elementos</span>
-                  </div>
-                  <div className="flex items-center space-x-1 bg-emerald-50 px-3 py-1 rounded-lg">
-                    <span className="text-emerald-600 font-medium">{totalItems}</span>
-                    <span className="text-emerald-600">unidades</span>
-                  </div>
-                  {totalMerma > 0 && (
-                    <div className="flex items-center space-x-1 bg-amber-50 px-3 py-1 rounded-lg">
-                      <span className="text-amber-600 font-medium">{totalMerma}</span>
-                      <span className="text-amber-600">merma</span>
-                    </div>
-                  )}
-                </div>
+          <section className="space-y-4">
+            <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-[15px] font-semibold text-foreground">Elementos del movimiento</h3>
+                <p className="text-[13px] tabular-nums text-muted-foreground">
+                  {items.length} elementos · {totalItems} unidades
+                  {totalMerma > 0 && <span className="text-warning"> · {totalMerma} merma</span>}
+                </p>
               </div>
-            </CardHeader>
+            </div>
 
-            <CardContent>
-              <div className="flex gap-3 mb-6">
+            <div>
+              <div className="mb-4 flex gap-3">
                 <Select onValueChange={(v) => addItem(v)} disabled={catalogForSelect.length === 0}>
-                  <SelectTrigger className="flex-1 bg-muted/40 border-slate-300 focus:border-blue-500 focus:ring-blue-500/20">
+                  <SelectTrigger className="flex-1">
                     <SelectValue placeholder={
                       catalogForSelect.length === 0
                         ? "No hay más elementos disponibles"
@@ -470,10 +438,10 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                       <SelectItem key={c.id} value={c.id} className="py-3">
                         <div className="flex items-center justify-between w-full">
                           <div className="flex items-center space-x-2">
-                            <Package className="h-4 w-4 text-slate-400" />
+                            <Package className="h-4 w-4 text-muted-foreground" />
                             <span className="font-medium">{c.nombre}</span>
                           </div>
-                          <div className="text-xs text-slate-500 ml-4">
+                          <div className="text-xs text-muted-foreground ml-4">
                             Stock: {c.stock_total} {c.unidad}
                           </div>
                         </div>
@@ -484,24 +452,24 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
               </div>
 
               {/* Tabla de elementos */}
-              <div className="rounded-lg border border-slate-200 overflow-hidden">
+              <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-muted/40 border-slate-200">
-                      <TableHead className="font-semibold text-slate-700">Elemento</TableHead>
+                    <TableRow className="border-border hover:bg-transparent">
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Elemento</TableHead>
                       {autoPopulated && (
-                        <TableHead className="font-semibold text-slate-700 text-center">
+                        <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-center">
                           {mov.tipo === "salida" ? "Reservado" : "Despachado"}
                         </TableHead>
                       )}
-                      <TableHead className="font-semibold text-slate-700 text-center">Cantidad</TableHead>
-                      <TableHead className="font-semibold text-slate-700 text-center">Merma</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-center">Cantidad</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-center">Merma</TableHead>
                       {autoPopulated && mov.tipo === "ingreso" && (
-                        <TableHead className="font-semibold text-slate-700 text-center">Faltante</TableHead>
+                        <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-center">Faltante</TableHead>
                       )}
-                      <TableHead className="font-semibold text-slate-700">Nota</TableHead>
-                      <TableHead className="font-semibold text-slate-700 text-center">Stock</TableHead>
-                      <TableHead className="font-semibold text-slate-700 text-right">Acciones</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Nota</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-center">Stock</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -511,8 +479,8 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                           <div className="flex flex-col items-center space-y-3">
                             <Package className="h-8 w-8 text-muted-foreground" />
                             <div>
-                              <h3 className="font-medium text-slate-700">Sin elementos</h3>
-                              <p className="text-sm text-slate-500 mt-1">
+                              <h3 className="font-medium text-foreground">Sin elementos</h3>
+                              <p className="text-sm text-muted-foreground mt-1">
                                 {mov.tipo === "ingreso" && !selectedSalidaId
                                   ? "Selecciona una orden de salida o agrega elementos manualmente"
                                   : mov.tipo === "salida" && !mov.evento_id
@@ -540,12 +508,12 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                           <TableRow key={i.menaje_id} className="hover:bg-muted/40">
                             <TableCell>
                               <div className="flex items-center space-x-2">
-                                <Package className="h-4 w-4 text-slate-400" />
+                                <Package className="h-4 w-4 text-muted-foreground" />
                                 <div>
-                                  <div className="font-medium text-slate-800">
+                                  <div className="font-medium text-foreground">
                                     {c?.nombre ?? "Elemento desconocido"}
                                   </div>
-                                  <div className="text-xs text-slate-500">
+                                  <div className="text-xs text-muted-foreground">
                                     {c?.categoria} • {c?.unidad}
                                   </div>
                                 </div>
@@ -554,7 +522,7 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
 
                             {autoPopulated && (
                               <TableCell className="text-center">
-                                <span className="font-medium text-slate-600">
+                                <span className="font-medium text-muted-foreground">
                                   {i.cantidad_esperada ?? "—"}
                                 </span>
                               </TableCell>
@@ -584,7 +552,7 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                               <TableCell className="text-center">
                                 <span className={cn(
                                   "font-bold",
-                                  faltante > 0 ? "text-red-600" : "text-green-600"
+                                  faltante > 0 ? "text-destructive" : "text-primary"
                                 )}>
                                   {faltante}
                                 </span>
@@ -595,7 +563,7 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                               <Input
                                 className={cn(
                                   "w-32 text-sm",
-                                  needsNote && !i.nota.trim() && "border-red-400 ring-1 ring-red-300"
+                                  needsNote && !i.nota.trim() && "border-destructive ring-1 ring-destructive/40"
                                 )}
                                 placeholder={needsNote ? "Requerida..." : "Opcional"}
                                 value={i.nota}
@@ -607,12 +575,12 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                               <div className="flex items-center justify-center space-x-2">
                                 <span className={cn(
                                   "font-medium",
-                                  stockInsuficiente ? "text-red-600" : "text-slate-700"
+                                  stockInsuficiente ? "text-destructive" : "text-foreground"
                                 )}>
                                   {c?.stock_total ?? 0}
                                 </span>
                                 {stockInsuficiente && (
-                                  <AlertTriangle className="h-4 w-4 text-red-500" />
+                                  <AlertTriangle className="h-4 w-4 text-destructive" />
                                 )}
                               </div>
                             </TableCell>
@@ -622,7 +590,7 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => removeItem(i.menaje_id)}
-                                className="text-red-600 hover:bg-red-50"
+                                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
@@ -640,22 +608,22 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                 const c = catalogo?.find(x => x.id === i.menaje_id);
                 return c && (i.cantidad + (i.merma || 0)) > c.stock_total;
               }) && (
-                <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                <div className="mt-4 border-l-2 border-destructive py-1 pl-3">
                   <div className="flex items-center space-x-2">
-                    <AlertTriangle className="h-4 w-4 text-red-600" />
-                    <span className="text-red-700 text-sm font-medium">
+                    <AlertTriangle className="h-4 w-4 text-destructive" />
+                    <span className="text-[13px] font-medium text-destructive">
                       Algunos elementos exceden el stock disponible
                     </span>
                   </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
         </div>
 
         {/* Footer */}
-        <div className="border-t border-slate-200 pt-4 flex justify-between items-center">
-          <div className="text-sm text-slate-500">
+        <div className="border-t border-border pt-4 flex justify-between items-center">
+          <div className="text-sm text-muted-foreground">
             {!mov.fecha && "Ingrese una fecha"}
             {mov.fecha && items.length === 0 && "Agregue al menos un elemento"}
             {mov.fecha && items.length > 0 && hasDiscrepancyWithoutNote && "Agregue nota en los items con diferencia"}
@@ -667,7 +635,6 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
             <Button
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="border-slate-300 text-slate-700 hover:bg-muted/40"
             >
               <X className="h-4 w-4 mr-2" />
               Cancelar
@@ -676,7 +643,7 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
             <Button
               onClick={() => onSave(mov, items)}
               disabled={!isValid}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+              className=""
             >
               <Save className="h-4 w-4 mr-2" />
               Guardar Movimiento

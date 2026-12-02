@@ -4,13 +4,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { Truck, Search, Eye, ChevronLeft, ChevronRight, CalendarRange } from "lucide-react";
+import { Truck, Search, ChevronLeft, ChevronRight, CalendarRange } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { listAllTransporteOrdenes } from "@/integrations/supabase/apiTransporte";
 import { parseLocalDate } from "@/lib/dateLocal";
-import { PageHeader, KPI } from "@/components/Layout/PageHeader";
+import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
+import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
+import { PestanasLista, Pestana } from "@/components/Layout/PestanasSubrayadas";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { VehiculosPanel } from "@/components/Transporte/VehiculosPanel";
 import { PeajesPanel } from "@/components/Transporte/PeajesPanel";
@@ -18,23 +21,11 @@ import { ZonasMotoPanel } from "@/components/Transporte/ZonasMotoPanel";
 
 type Estado = "borrador" | "programado" | "finalizado" | "cancelado";
 
-const estadoConfig: Record<Estado, { label: string; class: string }> = {
-  borrador: {
-    label: "Borrador",
-    class: "border-border bg-muted/60 text-muted-foreground",
-  },
-  programado: {
-    label: "Programado",
-    class: "border-primary/30 bg-primary/10 text-primary",
-  },
-  finalizado: {
-    label: "Finalizado",
-    class: "border-border bg-card text-foreground",
-  },
-  cancelado: {
-    label: "Cancelado",
-    class: "border-destructive/30 bg-destructive/10 text-destructive",
-  },
+const estadoConfig: Record<Estado, { label: string; tono: TonoEstado }> = {
+  borrador: { label: "Borrador", tono: "warning" },
+  programado: { label: "Programado", tono: "primary" },
+  finalizado: { label: "Finalizado", tono: "muted" },
+  cancelado: { label: "Cancelado", tono: "destructive" },
 };
 
 function formatTimeRange(inicio: string | null, fin: string | null) {
@@ -99,66 +90,67 @@ export default function TransportePage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
-        kicker="Recursos"
         title="Transporte"
-        description="Flota, peajes y tarifas de moto que usa el cálculo del transporte. El plan de los camiones está en Logística de la semana."
+        description="Flota, peajes y tarifas de moto que usa el cálculo del transporte."
+        actions={
+          /* F3.1.3 · el plan de los camiones vive en Logística de la semana */
+          <Button asChild size="sm" variant="ghost" className="gap-1.5 text-primary">
+            <Link to="/logistica">
+              <CalendarRange className="h-4 w-4" strokeWidth={1.75} />
+              Logística de la semana
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        }
       />
 
-      {/* F3.1.3 · el plan de los camiones vive en Logística de la semana */}
-      <Link
-        to="/logistica"
-        className="flex items-center justify-between gap-4 rounded-2xl border border-primary/30 bg-primary/5 p-5 transition-colors hover:bg-primary/10"
-      >
-        <span className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <CalendarRange className="h-5 w-5" />
-          </span>
-          <span>
-            <span className="block font-medium text-foreground">Logística de la semana</span>
-            <span className="text-[13px] text-muted-foreground">Plan de los camiones día por día, en mapa y en línea de tiempo.</span>
-          </span>
-        </span>
-        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
-      </Link>
+      <Tabs defaultValue="flota">
+        <PestanasLista>
+          <Pestana value="flota">Flota</Pestana>
+          <Pestana value="peajes">Peajes</Pestana>
+          <Pestana value="moto">Moto</Pestana>
+          <Pestana value="ordenes" contador={stats.programadas}>Órdenes</Pestana>
+        </PestanasLista>
 
-      {/* F2.4.1 · flota */}
-      <VehiculosPanel />
+        {/* F2.4.1 · flota */}
+        <TabsContent value="flota" className="mt-6"><VehiculosPanel /></TabsContent>
 
-      {/* F2.4.5 · peajes */}
-      <PeajesPanel />
+        {/* F2.4.5 · peajes */}
+        <TabsContent value="peajes" className="mt-6"><PeajesPanel /></TabsContent>
 
-      {/* F2.4.8 · moto */}
-      <ZonasMotoPanel />
+        {/* F2.4.8 · moto */}
+        <TabsContent value="moto" className="mt-6"><ZonasMotoPanel /></TabsContent>
 
-      {/* Órdenes de transporte del sistema anterior (el cálculo nuevo va por tramos y Logística de la semana) */}
-      <section className="space-y-4 border-t border-border pt-8">
+        {/* Órdenes de transporte del sistema anterior (el cálculo nuevo va por tramos y Logística de la semana) */}
+        <TabsContent value="ordenes" className="mt-6 space-y-6">
+      <section className="space-y-5">
         <div>
-          <p className="kicker text-muted-foreground">Órdenes de transporte</p>
+          <h2 className="text-[15px] font-semibold text-foreground">Órdenes de transporte</h2>
           <p className="text-[13px] text-muted-foreground">Órdenes de traslado creadas desde el detalle de cada evento (recepción, recogida y destino).</p>
         </div>
-        <div className="grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-4">
+        <KPIFila>
           <KPI kicker="Total" value={stats.total} />
-          <KPI kicker="Programadas" value={stats.programadas} tone="primary" />
-          <KPI kicker="Borradores" value={stats.borradores} />
-          <KPI kicker="Finalizadas" value={stats.finalizadas} tone="primary" />
-        </div>
+          <KPI kicker="Programadas" value={stats.programadas} />
+          <KPI kicker="Borradores" value={stats.borradores} tone={stats.borradores > 0 ? "warning" : "neutral"} />
+          <KPI kicker="Finalizadas" value={stats.finalizadas} />
+        </KPIFila>
       </section>
 
       {/* Filtros */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
           <Input
             placeholder="Buscar por evento, destino o contacto…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-10 pl-9 text-[13px]"
+            className="h-9 pl-9 text-[13px]"
           />
         </div>
         <Select value={estadoFilter} onValueChange={setEstadoFilter}>
-          <SelectTrigger className="h-10 w-full text-[13px] sm:w-56">
+          <SelectTrigger className="h-9 w-full text-[13px] sm:w-56">
             <SelectValue placeholder="Estado" />
           </SelectTrigger>
           <SelectContent>
@@ -173,9 +165,9 @@ export default function TransportePage() {
 
       {/* Tabla / empty */}
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center rounded-lg border border-border bg-card py-16 text-center">
-          <Truck className="mb-4 h-10 w-10 text-muted-foreground/60" strokeWidth={1.5} />
-          <p className="font-serif text-[20px] tracking-tight text-foreground">
+        <div className="flex flex-col items-center border-y border-border py-10 text-center">
+          <Truck className="mb-2 h-6 w-6 text-muted-foreground/60" strokeWidth={1.5} />
+          <p className="text-[14px] font-medium text-foreground">
             {ordenes.length === 0 ? "Aún no hay órdenes de transporte" : "Sin resultados"}
           </p>
           <p className="mt-1 max-w-[40ch] text-[12.5px] text-muted-foreground">
@@ -185,11 +177,11 @@ export default function TransportePage() {
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
+        <div>
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]">
               <thead>
-                <tr className="border-b border-border bg-muted/40">
+                <tr className="border-b border-border">
                   <Th>Evento</Th>
                   <Th>Fecha</Th>
                   <Th>Estado</Th>
@@ -206,48 +198,39 @@ export default function TransportePage() {
                   return (
                     <tr
                       key={o.id}
-                      className="border-b border-border last:border-b-0 transition-colors hover:bg-muted/40"
+                      role="link"
+                      tabIndex={0}
+                      onClick={() => nav(`/eventos/${o.evento_id}`)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && e.target === e.currentTarget) nav(`/eventos/${o.evento_id}`);
+                      }}
+                      className="group cursor-pointer border-b border-border transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
                     >
-                      <td className="max-w-[220px] truncate px-4 py-3 font-serif text-[14px] tracking-tight text-foreground">
+                      <td className="max-w-[220px] truncate px-2 py-2.5 font-medium text-foreground">
                         {o.nombre_evento}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-muted-foreground">
+                      <td className="whitespace-nowrap px-2 py-2.5 tabular-nums text-muted-foreground">
                         {o.fecha_evento
                           ? format(parseLocalDate(o.fecha_evento) ?? new Date(), "d MMM yyyy", { locale: es })
                           : "—"}
                       </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            "inline-flex rounded-full border px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em]",
-                            cfg.class
-                          )}
-                        >
-                          {cfg.label}
-                        </span>
+                      <td className="px-2 py-2.5">
+                        <EstadoPunto tono={cfg.tono}>{cfg.label}</EstadoPunto>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-muted-foreground">
+                      <td className="whitespace-nowrap px-2 py-2.5 tabular-nums text-muted-foreground">
                         {formatTimeRange(o.hora_recepcion_inicio, o.hora_recepcion_fin)}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-muted-foreground">
+                      <td className="whitespace-nowrap px-2 py-2.5 tabular-nums text-muted-foreground">
                         {formatTimeRange(o.hora_recogida_inicio, o.hora_recogida_fin)}
                       </td>
-                      <td className="max-w-[200px] truncate px-4 py-3 text-muted-foreground">
+                      <td className="max-w-[200px] truncate px-2 py-2.5 text-muted-foreground">
                         {o.destino_direccion || "—"}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+                      <td className="whitespace-nowrap px-2 py-2.5 text-muted-foreground">
                         {o.contacto_nombre || "—"}
                       </td>
-                      <td className="px-4 py-3 text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => nav(`/eventos/${o.evento_id}`)}
-                          className="h-7 gap-1.5 text-[11.5px] text-muted-foreground hover:text-foreground"
-                        >
-                          <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          Ver evento
-                        </Button>
+                      <td className="px-2 py-2.5 text-right">
+                        <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
                       </td>
                     </tr>
                   );
@@ -256,13 +239,13 @@ export default function TransportePage() {
             </table>
           </div>
           {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-border px-4 py-3">
-              <p className="font-mono text-xs tabular-nums text-muted-foreground">
+            <div className="mt-4 flex items-center justify-between">
+              <p className="text-xs tabular-nums text-muted-foreground">
                 {startIndex + 1}–{Math.min(startIndex + ITEMS_PER_PAGE, filtered.length)} de {filtered.length}
               </p>
               <div className="flex items-center gap-1">
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((p) => p - 1)}
@@ -271,11 +254,11 @@ export default function TransportePage() {
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
-                <span className="px-3 font-mono text-xs tabular-nums text-muted-foreground">
+                <span className="px-3 text-xs tabular-nums text-muted-foreground">
                   {currentPage} / {totalPages}
                 </span>
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   disabled={currentPage >= totalPages}
                   onClick={() => setCurrentPage((p) => p + 1)}
@@ -289,6 +272,8 @@ export default function TransportePage() {
           )}
         </div>
       )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
@@ -297,7 +282,7 @@ function Th({ children, className }: { children?: React.ReactNode; className?: s
   return (
     <th
       className={cn(
-        "px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground",
+        "px-2 py-2 text-left text-[12px] font-medium text-muted-foreground",
         className
       )}
     >

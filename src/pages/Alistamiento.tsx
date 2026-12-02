@@ -5,8 +5,7 @@ import { toast } from "sonner";
 import { AlertTriangle, ArrowLeft, Check, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
 import { EstadoError } from "@/components/EstadoError";
 import { RemisionPanel } from "@/components/Bodega/RemisionPanel";
 import { BarraAccion } from "@/components/movil/BarraAccion";
@@ -29,6 +28,14 @@ function textoEmbalaje(i: ItemAlistamiento) {
   const nombre = i.embalaje || "embalaje";
   return `${i.embalajes} ${i.embalajes === 1 ? nombre : nombre + "s"} de ${i.unidades_por_embalaje}`;
 }
+
+const TONO_SOLICITUD: Record<string, TonoEstado> = {
+  pendiente: "warning",
+  en_alistamiento: "primary",
+  lista: "primary",
+  despachada: "muted",
+  cancelada: "muted",
+};
 
 const plural = (u: string, n: number) =>
   n === 1 ? u : u === "unidad" ? "unidades" : /[aeiou]$/.test(u) ? `${u}s` : `${u}es`;
@@ -81,7 +88,7 @@ export default function AlistamientoPage() {
   if (!sol.data)
     return (
       <div className="py-16 text-center">
-        <p className="font-serif text-lg">No se encontró la solicitud</p>
+        <p className="text-[15px] font-medium text-foreground">No se encontró la solicitud</p>
         <Button asChild variant="link"><Link to="/bodega">Volver a bodega</Link></Button>
       </div>
     );
@@ -108,48 +115,48 @@ export default function AlistamientoPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div>
-        <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
-          <Link to="/bodega"><ArrowLeft className="mr-1 h-4 w-4" />Solicitudes</Link>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="-mt-2">
+        <Button asChild variant="ghost" size="sm" className="-ml-2 h-9 gap-1.5 text-[12.5px] text-muted-foreground hover:text-foreground">
+          <Link to="/bodega"><ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />Solicitudes</Link>
         </Button>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="kicker text-muted-foreground">Alistamiento · sale el {formatFecha(s.fecha_salida)}</p>
-            <h1 className="font-serif text-3xl leading-tight text-foreground sm:text-4xl">{s.nombre_evento}</h1>
-            <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-              Evento {formatFecha(s.fecha_evento)} · {s.embalajes} embalajes · {formatNumero(s.volumen_m3)} m³ · {formatNumero(s.peso_kg)} kg
-            </p>
-          </div>
-          <Badge variant="outline" className="font-normal">{ESTADO_SOLICITUD[s.estado]}</Badge>
-        </div>
       </div>
 
-      <div className="space-y-2" role="status">
-        <div className="h-2 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${items.length ? (contados / items.length) * 100 : 0}%` }} />
+      <header className="space-y-4 border-b border-border pb-5">
+        <div className="space-y-1">
+          <h1 className="font-serif text-[26px] leading-tight tracking-[-0.015em] text-foreground md:text-[30px]">{s.nombre_evento}</h1>
+          <p className="text-[13px] tabular-nums text-muted-foreground">
+            Sale el {formatFecha(s.fecha_salida)} · evento {formatFecha(s.fecha_evento)} · {s.embalajes} embalajes · {formatNumero(s.volumen_m3)} m³ · {formatNumero(s.peso_kg)} kg
+          </p>
         </div>
-        <p className="text-sm">
-          <span className="font-medium tabular-nums">{contados} de {items.length}</span> ítems contados
-          {faltantes.length > 0 && <span className="ml-2 text-warning">· {faltantes.length} con faltante</span>}
-        </p>
-      </div>
+        <div className="flex items-center gap-4" role="status">
+          <EstadoPunto tono={TONO_SOLICITUD[s.estado] ?? "muted"}>{ESTADO_SOLICITUD[s.estado]}</EstadoPunto>
+          <span className="text-[13px] tabular-nums text-foreground">{contados} de {items.length} contados</span>
+          <span className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+            <span className="block h-full rounded-full bg-primary/80 transition-all" style={{ width: `${items.length ? (contados / items.length) * 100 : 0}%` }} />
+          </span>
+          {faltantes.length > 0 && <span className="shrink-0 text-[12.5px] text-warning">{faltantes.length} con faltante</span>}
+        </div>
+      </header>
 
       {items.length === 0 ? (
-        <Card className="py-12 text-center text-sm text-muted-foreground">La reserva de este evento no tiene ítems.</Card>
+        <p className="border-y border-border py-10 text-center text-sm text-muted-foreground">La reserva de este evento no tiene ítems.</p>
       ) : (
         <>
-          <div className="grid grid-cols-3 rounded-2xl bg-muted p-1">
+          <div className="flex border-b border-border" role="group" aria-label="Ver ítems">
             {([["por_contar", "Por contar", porContar.length], ["contados", "Contados", contados], ["faltantes", "Faltantes", faltantes.length]] as const).map(([k, t, n]) => (
               <button
                 key={k}
                 type="button"
                 aria-pressed={ver === k}
                 onClick={() => setVer(k)}
-                className={cn("flex flex-col items-center rounded-xl py-2 text-sm font-medium", ver === k ? "bg-card shadow-sm" : "text-muted-foreground")}
+                className={cn(
+                  "-mb-px flex min-h-[44px] flex-1 items-center justify-center gap-1.5 border-b-2 px-3 text-[13px] font-medium sm:flex-none",
+                  ver === k ? "border-primary text-foreground" : "border-transparent text-muted-foreground"
+                )}
               >
                 {t}
-                <span className={cn("mt-0.5 min-w-6 rounded-full px-2 text-xs", ver === k && n > 0 ? (k === "faltantes" ? "bg-warning/20 text-foreground" : "bg-primary text-primary-foreground") : "bg-background/60")}>{n}</span>
+                <span className={cn("text-[12px] tabular-nums", k === "faltantes" && n > 0 ? "text-warning" : "text-muted-foreground")}>{n}</span>
               </button>
             ))}
           </div>
@@ -159,7 +166,7 @@ export default function AlistamientoPage() {
               {ver === "por_contar" ? "Ya contaste todo. Revisa los faltantes y marca la solicitud lista." : ver === "faltantes" ? "Sin faltantes." : "Todavía no has contado nada."}
             </p>
           ) : (
-            <ul className="grid gap-3 lg:grid-cols-2">
+            <ul>
               {visibles.map((i) => {
                 const b = borrador[i.menaje_id];
                 const alistada = i.cantidad_alistada;
@@ -168,22 +175,22 @@ export default function AlistamientoPage() {
                 return (
                   <li
                     key={i.menaje_id}
-                    className={cn("rounded-3xl border bg-card p-4", corto ? "border-warning/50" : alistada != null ? "border-primary/30" : "border-border")}
+                    className={cn("border-b border-border py-4", corto && "border-l-2 border-l-warning pl-3")}
                   >
                     <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <p className="text-[17px] font-semibold leading-snug text-foreground">{i.nombre}</p>
-                        {i.ubicacion && <p className="flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{i.ubicacion}</p>}
-                        {emb && <p className="text-sm text-muted-foreground">{emb}</p>}
+                        <p className="text-[16px] font-medium leading-snug text-foreground">{i.nombre}</p>
+                        {i.ubicacion && <p className="flex items-center gap-1 text-[13px] text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{i.ubicacion}</p>}
+                        {emb && <p className="text-[13px] text-muted-foreground">{emb}</p>}
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-2xl font-semibold tabular-nums">{formatNumero(i.cantidad_pedida)}</p>
-                        <p className="text-xs text-muted-foreground">{plural(i.unidad, i.cantidad_pedida)}</p>
+                        <p className="text-[22px] font-semibold leading-none tabular-nums text-foreground">{formatNumero(i.cantidad_pedida)}</p>
+                        <p className="mt-1 text-[12px] text-muted-foreground">{plural(i.unidad, i.cantidad_pedida)}</p>
                       </div>
                     </div>
 
                     {alistada != null && !b && (
-                      <p className={cn("mt-2 inline-flex items-center gap-1 text-sm font-medium tabular-nums", corto ? "text-warning" : "text-primary")}>
+                      <p className={cn("mt-2 inline-flex items-center gap-1 text-[13px] font-medium tabular-nums", corto ? "text-warning" : "text-primary")}>
                         {corto ? <AlertTriangle className="h-4 w-4" /> : <Check className="h-4 w-4" />}
                         {formatNumero(alistada)} alistadas{corto ? ` · faltan ${formatNumero(i.cantidad_pedida - alistada)}` : ""}
                       </p>
@@ -192,7 +199,7 @@ export default function AlistamientoPage() {
                     {editable && (
                       <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
                         <Button
-                          className="h-11 rounded-full"
+                          className="h-11"
                           variant={alistada === i.cantidad_pedida ? "secondary" : "default"}
                           disabled={guardar.isPending}
                           onClick={() => guardar.mutate({ menajeId: i.menaje_id, cantidad: i.cantidad_pedida })}
@@ -202,7 +209,7 @@ export default function AlistamientoPage() {
                         <Input
                           aria-label={`Cantidad alistada de ${i.nombre}`}
                           inputMode="numeric"
-                          className="h-11 w-24 rounded-full text-right text-base tabular-nums"
+                          className="h-11 w-24 text-right text-base tabular-nums"
                           placeholder="Otra"
                           value={b?.cant ?? ""}
                           onChange={(e) =>
@@ -222,7 +229,7 @@ export default function AlistamientoPage() {
                           onChange={(e) => setBorrador((x) => ({ ...x, [i.menaje_id]: { ...b, nota: e.target.value } }))}
                         />
                         <Button
-                          className="h-11 rounded-full"
+                          className="h-11"
                           disabled={guardar.isPending || !/^\d+$/.test(b.cant.trim())}
                           onClick={() => guardar.mutate({ menajeId: i.menaje_id, cantidad: Number(b.cant), nota: b.nota })}
                         >
@@ -230,7 +237,7 @@ export default function AlistamientoPage() {
                         </Button>
                       </div>
                     )}
-                    {i.nota && !b && <p className="mt-2 text-xs text-muted-foreground">Nota: {i.nota}</p>}
+                    {i.nota && !b && <p className="mt-2 text-[12.5px] text-muted-foreground">Nota: {i.nota}</p>}
                   </li>
                 );
               })}

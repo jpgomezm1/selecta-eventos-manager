@@ -9,8 +9,8 @@ export function RendimientoReceta({ recetaId }: { recetaId: string }) {
     return <p className="text-xs text-muted-foreground">Todavía no hay producciones registradas de esta receta: el rendimiento real aparece después de la primera.</p>;
   }
   return (
-    <section className="space-y-1 rounded-lg border p-4 text-sm">
-      <h3 className="kicker">Rendimiento real</h3>
+    <section className="space-y-1 border-t border-border pt-5 text-sm">
+      <h3 className="text-[15px] font-semibold text-foreground">Rendimiento real</h3>
       <p>
         {data.producciones} {data.producciones === 1 ? "producción" : "producciones"} · última {data.ultima ? formatFecha(data.ultima) : "—"}
       </p>

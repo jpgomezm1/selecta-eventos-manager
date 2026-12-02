@@ -64,7 +64,7 @@ export function PedirEnvioUrgente({ eventoId, remisionId, nombreEvento }: { even
             ) : (items.data ?? []).length === 0 ? (
               <p className="text-sm text-muted-foreground">La remisión no tiene ítems.</p>
             ) : (
-              <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
+              <ul className="max-h-72 divide-y divide-border overflow-y-auto border-y border-border">
                 {(items.data ?? []).map((i) => (
                   <li key={i.menaje_id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                     <span className="min-w-0">

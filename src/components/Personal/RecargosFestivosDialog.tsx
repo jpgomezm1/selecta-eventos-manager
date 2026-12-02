@@ -144,7 +144,7 @@ export function RecargosFestivosDialog({ onClose, puedeEditarReglas }: { onClose
               <Button size="sm" variant="outline" onClick={() => setAnio(anio + 1)} aria-label="Año siguiente">›</Button>
               <span className="text-xs text-muted-foreground">Calculados con la Ley Emiliani (2025–2030). Se pueden agregar días a mano.</span>
             </div>
-            <div className="max-h-[45vh] divide-y divide-border overflow-y-auto rounded-md border border-border">
+            <div className="max-h-[45vh] divide-y divide-border overflow-y-auto border-y border-border">
               {(festivos.data ?? []).length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Sin festivos cargados para ese año.</p>}
               {(festivos.data ?? []).map((f) => (
                 <div key={f.fecha} className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm">

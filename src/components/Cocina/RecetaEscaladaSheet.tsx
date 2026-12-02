@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Clock, Thermometer, FileText, Package } from "lucide-react";
 import { getRecetaEscalada } from "@/integrations/supabase/apiCocina";
 
@@ -46,7 +45,7 @@ export default function RecetaEscaladaSheet({ open, onOpenChange, platoId, canti
         ) : data ? (
           <div className="mt-6 space-y-6">
             {/* Metadata grid */}
-            <section className="grid grid-cols-2 gap-3 rounded-md border border-border/70 bg-muted/30 p-4">
+            <section className="grid grid-cols-2 gap-4 border-y border-border py-4">
               <Meta icon={<Clock className="h-3.5 w-3.5" strokeWidth={1.75} />} label="Tiempo prep" value={data.tiempo_preparacion} />
               <Meta icon={<Thermometer className="h-3.5 w-3.5" strokeWidth={1.75} />} label="Temperatura" value={data.temperatura_coccion} />
               <Meta icon={<Package className="h-3.5 w-3.5" strokeWidth={1.75} />} label="Rendimiento" value={data.rendimiento} />
@@ -55,44 +54,35 @@ export default function RecetaEscaladaSheet({ open, onOpenChange, platoId, canti
 
             {/* Ingredientes escalados */}
             <section className="space-y-3">
-              <h3 className="kicker">Ingredientes para {cantidad} {unidad ?? "porciones"}</h3>
+              <h3 className="text-[15px] font-semibold text-foreground">Ingredientes para {cantidad} {unidad ?? "porciones"}</h3>
               {data.ingredientes.length === 0 && data.subrecetas.length > 0 ? (
                 <p className="text-[12.5px] text-muted-foreground">Solo lleva sub-recetas (abajo).</p>
               ) : data.ingredientes.length === 0 ? (
-                <p className="rounded-md border border-dashed border-border px-4 py-6 text-center text-[12.5px] italic text-muted-foreground">
+                <p className="border-y border-border px-4 py-6 text-center text-[12.5px] text-muted-foreground">
                   Este plato no tiene ingredientes cargados en el recetario.
                 </p>
               ) : (
-                <div className="overflow-hidden rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Ingrediente</TableHead>
-                        <TableHead className="text-right">Cantidad</TableHead>
-                        <TableHead>Unidad</TableHead>
-                        <TableHead>Marca / proveedor</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {data.ingredientes.map((ing) => (
-                        <TableRow key={ing.ingrediente_id}>
-                          <TableCell className="font-medium">{ing.nombre}</TableCell>
-                          <TableCell className="text-right tabular-nums">{ing.cantidad_total}</TableCell>
-                          <TableCell className="text-muted-foreground">{ing.unidad}</TableCell>
-                          <TableCell className="text-muted-foreground">{ing.proveedor_referencia ?? "—"}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <ul className="border-t border-border">
+                  {data.ingredientes.map((ing) => (
+                    <li key={ing.ingrediente_id} className="flex items-start justify-between gap-3 border-b border-border px-1 py-2.5 text-[13.5px]">
+                      <span className="min-w-0">
+                        <span className="font-medium text-foreground">{ing.nombre}</span>
+                        {ing.proveedor_referencia && <span className="block text-[12px] text-muted-foreground">{ing.proveedor_referencia}</span>}
+                      </span>
+                      <span className="shrink-0 tabular-nums text-foreground">
+                        {ing.cantidad_total} <span className="text-muted-foreground">{ing.unidad}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               )}
             </section>
 
             {/* F2.3.8 · procedimiento del recetario oficial */}
             {data.procedimiento && (
               <section className="space-y-3">
-                <h3 className="kicker">Procedimiento</h3>
-                <ol className="space-y-1.5 rounded-md border border-border/70 p-4 text-[13px] leading-relaxed">
+                <h3 className="text-[15px] font-semibold text-foreground">Procedimiento</h3>
+                <ol className="list-decimal space-y-1.5 pl-5 text-[13.5px] leading-relaxed">
                   {data.procedimiento.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l, i) => (
                     <li key={i}>{l}</li>
                   ))}
@@ -103,20 +93,17 @@ export default function RecetaEscaladaSheet({ open, onOpenChange, platoId, canti
             {/* F2.3.1 · sub-recetas que hay que preparar para este plato */}
             {data.subrecetas.length > 0 && (
               <section className="space-y-3">
-                <h3 className="kicker">Sub-recetas a preparar</h3>
-                <div className="overflow-hidden rounded-md border">
-                  <Table>
-                    <TableBody>
-                      {data.subrecetas.map((s) => (
-                        <TableRow key={s.subreceta_id}>
-                          <TableCell className="font-medium">{s.nombre}</TableCell>
-                          <TableCell className="text-right tabular-nums">{s.cantidad_total}</TableCell>
-                          <TableCell className="text-muted-foreground">{s.unidad}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <h3 className="text-[15px] font-semibold text-foreground">Sub-recetas a preparar</h3>
+                <ul className="border-t border-border">
+                  {data.subrecetas.map((s) => (
+                    <li key={s.subreceta_id} className="flex items-center justify-between gap-3 border-b border-border px-1 py-2.5 text-[13.5px]">
+                      <span className="font-medium text-foreground">{s.nombre}</span>
+                      <span className="shrink-0 tabular-nums text-foreground">
+                        {s.cantidad_total} <span className="text-muted-foreground">{s.unidad}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
                 <p className="text-xs text-muted-foreground">Cada sub-receta tiene su propia ficha en el recetario con sus ingredientes.</p>
               </section>
             )}
@@ -140,7 +127,7 @@ function Meta({
 }) {
   return (
     <div className={multiline ? "col-span-2 space-y-1" : "space-y-1"}>
-      <div className="flex items-center gap-1.5 text-[10.5px] uppercase tracking-wider text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
         {icon}
         {label}
       </div>

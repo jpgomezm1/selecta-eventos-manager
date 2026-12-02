@@ -5,8 +5,8 @@ import * as XLSX from "xlsx";
 import { AlertTriangle, ArrowLeft, ChevronDown, Download, FileText, Loader2, Plus, RefreshCw, Trash2, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
+import { MasAcciones } from "@/components/Layout/MasAcciones";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -91,20 +91,20 @@ function Persona({ p, editable, liquidacionId }: { p: PersonaLiquidacion; editab
   const [abierto, setAbierto] = useState(false);
   return (
     <div>
-      <button type="button" className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-muted/30" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}>
+      <button type="button" className="flex w-full flex-wrap items-center gap-3 px-2 py-2.5 text-left transition-colors hover:bg-muted/40" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}>
         <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", abierto && "rotate-180")} />
         <span className="min-w-0 flex-1">
-          <span className="font-medium">{p.nombre}</span>
-          <span className="text-xs text-muted-foreground">{p.cedula ? ` · C.C. ${p.cedula}` : ""} · {p.lineas.length} {p.lineas.length === 1 ? "turno" : "turnos"}</span>
+          <span className="text-[14px] font-medium text-foreground">{p.nombre}</span>
+          <span className="text-[12px] text-muted-foreground">{p.cedula ? ` · C.C. ${p.cedula}` : ""} · {p.lineas.length} {p.lineas.length === 1 ? "turno" : "turnos"}</span>
         </span>
         {p.avisos > 0 && (
-          <Badge variant="outline" className="gap-1 border-warning/40 font-normal"><AlertTriangle className="h-3 w-3 text-warning" />{p.avisos}</Badge>
+          <EstadoPunto tono="warning">{p.avisos} {p.avisos === 1 ? "aviso" : "avisos"}</EstadoPunto>
         )}
         {p.numero_comprobante && <span className="text-xs text-muted-foreground">{p.numero_comprobante}</span>}
-        <span className="w-32 text-right font-semibold tabular-nums">{formatCOP(p.total)}</span>
+        <span className="w-32 text-right text-[13.5px] font-medium tabular-nums text-foreground">{formatCOP(p.total)}</span>
       </button>
       {abierto && (
-        <div className="divide-y divide-border px-4 pb-2 pl-11">
+        <div className="divide-y divide-border px-2 pb-2 pl-9">
           {p.lineas.map((l) => <LineaFila key={l.linea_id} l={l} editable={editable} liquidacionId={liquidacionId} />)}
         </div>
       )}
@@ -206,49 +206,58 @@ function Detalle({ liq, onVolver }: { liq: Liquidacion; onVolver: () => void }) 
   };
 
   return (
-    <div className="space-y-4">
-      <Button variant="ghost" size="sm" className="-ml-2" onClick={onVolver}><ArrowLeft className="mr-1 h-4 w-4" />Liquidaciones</Button>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-6">
+      <div className="-mt-2">
+        <Button variant="ghost" size="sm" className="-ml-2 h-7 gap-1.5 text-[11.5px] text-muted-foreground hover:text-foreground" onClick={onVolver}>
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />Liquidaciones
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-5">
         <div>
-          <p className="kicker text-muted-foreground">Quincena</p>
-          <h2 className="font-serif text-2xl">{formatFecha(liq.desde)} – {formatFecha(liq.hasta)}</h2>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="font-serif text-[24px] leading-tight tracking-[-0.015em] text-foreground md:text-[28px]">Quincena {formatFecha(liq.desde)} – {formatFecha(liq.hasta)}</h1>
+          <p className="text-[13px] text-muted-foreground">
             {borrador ? "Borrador" : `Pagada el ${formatFecha(liq.fecha_pago)} · ${liq.metodo_pago ?? ""}`} · {personas.length} personas · {formatCOP(total)}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" disabled={personas.length === 0} onClick={exportar}><Download className="mr-2 h-4 w-4" />Excel</Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={personas.length === 0}
-            onClick={() => generarComprobantesPDF({ desde: liq.desde, hasta: liq.hasta, fechaPago: liq.fecha_pago, metodo: liq.metodo_pago, personas })}
-          >
-            <FileText className="mr-2 h-4 w-4" />{borrador ? "Previa de comprobantes" : "Comprobantes"}
-          </Button>
-          {borrador && (
-            <>
-              <Button variant="outline" size="sm" disabled={recalcular.isPending} onClick={() => recalcular.mutate()}>
-                <RefreshCw className={cn("mr-2 h-4 w-4", recalcular.isPending && "animate-spin")} />Recalcular
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={eliminar.isPending}
-                onClick={async () => {
-                  if (await confirmar({ title: "¿Eliminar este borrador?", description: "Los turnos vuelven a quedar pendientes para otra liquidación.", confirmText: "Eliminar", destructive: true })) eliminar.mutate();
-                }}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />Eliminar
-              </Button>
-              <Button size="sm" disabled={personas.length === 0} onClick={() => setPagando(true)}><Wallet className="mr-2 h-4 w-4" />Registrar pago</Button>
-            </>
+        <div className="flex flex-wrap items-center gap-2">
+          {borrador ? (
+            <Button size="sm" disabled={personas.length === 0} onClick={() => setPagando(true)}><Wallet className="mr-2 h-4 w-4" />Registrar pago</Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={personas.length === 0}
+              onClick={() => generarComprobantesPDF({ desde: liq.desde, hasta: liq.hasta, fechaPago: liq.fecha_pago, metodo: liq.metodo_pago, personas })}
+            >
+              <FileText className="mr-2 h-4 w-4" />Comprobantes
+            </Button>
           )}
+          <MasAcciones
+            acciones={[
+              { label: "Descargar Excel", icon: Download, disabled: personas.length === 0, onSelect: exportar },
+              borrador && {
+                label: "Previa de comprobantes",
+                icon: FileText,
+                disabled: personas.length === 0,
+                onSelect: () => generarComprobantesPDF({ desde: liq.desde, hasta: liq.hasta, fechaPago: liq.fecha_pago, metodo: liq.metodo_pago, personas }),
+              },
+              borrador && { label: "Recalcular", icon: RefreshCw, disabled: recalcular.isPending, onSelect: () => recalcular.mutate() },
+              borrador && {
+                label: "Eliminar borrador",
+                icon: Trash2,
+                destructive: true,
+                disabled: eliminar.isPending,
+                onSelect: async () => {
+                  if (await confirmar({ title: "¿Eliminar este borrador?", description: "Los turnos vuelven a quedar pendientes para otra liquidación.", confirmText: "Eliminar", destructive: true })) eliminar.mutate();
+                },
+              },
+            ]}
+          />
         </div>
       </div>
 
       {avisos > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/40 p-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-warning py-1 pl-3 text-sm">
           <span className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-warning" />{avisos} {avisos === 1 ? "aviso para revisar" : "avisos para revisar"} antes de pagar</span>
           <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setSoloAvisos((v) => !v)}>{soloAvisos ? "Ver todos" : "Ver solo los que tienen aviso"}</Button>
         </div>
@@ -259,15 +268,15 @@ function Detalle({ liq, onVolver }: { liq: Liquidacion; onVolver: () => void }) 
       ) : det.isLoading ? (
         <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : personas.length === 0 ? (
-        <Card className="py-10 text-center text-sm text-muted-foreground">No hay turnos pendientes de pago en esta quincena.</Card>
+        <p className="border-y border-border py-10 text-center text-sm text-muted-foreground">No hay turnos pendientes de pago en esta quincena.</p>
       ) : (
-        <Card className="divide-y divide-border">
+        <div className="divide-y divide-border border-y border-border">
           {visibles.map((p) => <Persona key={p.personal_id} p={p} editable={borrador} liquidacionId={liq.id} />)}
-          <div className="flex items-center justify-between bg-muted/40 px-4 py-3">
-            <span className="kicker text-muted-foreground">Total de la quincena</span>
-            <span className="font-serif text-lg tabular-nums">{formatCOP(total)}</span>
+          <div className="flex items-baseline justify-between px-2 py-3">
+            <span className="text-[13px] font-medium text-foreground">Total de la quincena</span>
+            <span className="font-serif text-[22px] leading-none tabular-nums text-foreground">{formatCOP(total)}</span>
           </div>
-        </Card>
+        </div>
       )}
       {pagando && <PagarDialog liq={liq} total={total} onClose={() => setPagando(false)} />}
     </div>
@@ -301,17 +310,23 @@ export default function LiquidacionPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        kicker="Personal"
         title="Liquidación quincenal"
         description="Un solo pago por persona y quincena, con comprobante. Incluye horas extra y recargos de cada turno."
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" disabled={crear.isPending} onClick={() => crear.mutate(anterior)}>
-              <Plus className="mr-1 h-4 w-4" />Quincena {formatFecha(anterior.desde)} – {formatFecha(anterior.hasta)}
-            </Button>
+          <div className="flex items-center gap-1">
             <Button size="sm" disabled={crear.isPending} onClick={() => crear.mutate(actual)}>
               <Plus className="mr-1 h-4 w-4" />Quincena actual
             </Button>
+            <MasAcciones
+              acciones={[
+                {
+                  label: `Quincena ${formatFecha(anterior.desde)} – ${formatFecha(anterior.hasta)}`,
+                  icon: Plus,
+                  disabled: crear.isPending,
+                  onSelect: () => crear.mutate(anterior),
+                },
+              ]}
+            />
           </div>
         }
       />
@@ -320,24 +335,24 @@ export default function LiquidacionPage() {
       ) : lista.isLoading ? (
         <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : (lista.data ?? []).length === 0 ? (
-        <Card className="py-12 text-center text-sm text-muted-foreground">
+        <p className="border-y border-border py-10 text-center text-sm text-muted-foreground">
           Todavía no hay liquidaciones. Crea la de la quincena para ver lo que se le debe a cada persona.
-        </Card>
+        </p>
       ) : (
-        <Card className="divide-y divide-border">
+        <div className="divide-y divide-border border-y border-border">
           {(lista.data ?? []).map((l) => (
-            <button key={l.id} type="button" className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-muted/30" onClick={() => setAbierta(l.id)}>
+            <button key={l.id} type="button" className="flex w-full flex-wrap items-center gap-3 px-2 py-2.5 text-left transition-colors hover:bg-muted/40" onClick={() => setAbierta(l.id)}>
               <span className="min-w-0 flex-1">
-                <span className="font-medium">{formatFecha(l.desde)} – {formatFecha(l.hasta)}</span>
-                <span className="text-xs text-muted-foreground"> · {l.personas} personas · {l.turnos} turnos</span>
+                <span className="text-[14px] font-medium text-foreground">{formatFecha(l.desde)} – {formatFecha(l.hasta)}</span>
+                <span className="text-[12px] text-muted-foreground"> · {l.personas} personas · {l.turnos} turnos</span>
               </span>
-              <Badge variant="outline" className={cn("font-normal", l.estado === "pagada" ? "border-primary/40 text-primary" : "border-warning/40")}>
+              <EstadoPunto tono={l.estado === "pagada" ? "primary" : "warning"}>
                 {l.estado === "pagada" ? `Pagada ${formatFecha(l.fecha_pago)}` : "Borrador"}
-              </Badge>
-              <span className="w-32 text-right font-semibold tabular-nums">{formatCOP(l.total)}</span>
+              </EstadoPunto>
+              <span className="w-32 text-right text-[13.5px] font-medium tabular-nums text-foreground">{formatCOP(l.total)}</span>
             </button>
           ))}
-        </Card>
+        </div>
       )}
     </div>
   );

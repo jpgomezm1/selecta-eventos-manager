@@ -6,8 +6,8 @@ import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Link2, Loader2, MapPi
 import { LinksTurnoDialog } from "@/components/Personal/LinksTurnoDialog";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
+import { MasAcciones } from "@/components/Layout/MasAcciones";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -99,7 +99,7 @@ function AsignarDialog({ cupo, sugeridos, onClose }: { cupo: CupoBandeja; sugeri
             </div>
           )}
         </div>
-        <div className="max-h-[50vh] divide-y divide-border overflow-y-auto rounded-md border border-border">
+        <div className="max-h-[50vh] divide-y divide-border overflow-y-auto border-y border-border">
           {personal.isLoading || turnos.isLoading ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Cargando…</p>
           ) : lista.length === 0 ? (
@@ -248,23 +248,23 @@ export default function AsignacionPersonal() {
 
   return (
     <div className="space-y-6">
-      <PageHeader kicker="Personal" title="Asignación de turnos" description="Quién trabaja en cada evento, según lo cotizado." />
+      <PageHeader title="Asignación de turnos" description="Quién trabaja en cada evento, según lo cotizado." />
 
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="space-y-1">
-          <Label htmlFor="asig-desde" className="text-xs">Desde</Label>
-          <Input id="asig-desde" type="date" className="w-40" value={desde} onChange={(e) => setDesde(e.target.value || enDias(0))} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex items-center gap-2">
+          <Label htmlFor="asig-desde" className="text-[12.5px] text-muted-foreground">Desde</Label>
+          <Input id="asig-desde" type="date" className="h-9 w-40" value={desde} onChange={(e) => setDesde(e.target.value || enDias(0))} />
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="asig-hasta" className="text-xs">Hasta</Label>
-          <Input id="asig-hasta" type="date" className="w-40" value={hasta} onChange={(e) => setHasta(e.target.value || enDias(14))} />
+        <div className="flex items-center gap-2">
+          <Label htmlFor="asig-hasta" className="text-[12.5px] text-muted-foreground">Hasta</Label>
+          <Input id="asig-hasta" type="date" className="h-9 w-40" value={hasta} onChange={(e) => setHasta(e.target.value || enDias(14))} />
         </div>
-        <div className="flex items-center gap-2 pb-2 text-sm">
+        <div className="flex items-center gap-2 text-sm">
           <Switch id="solo-libres" checked={soloLibres} onCheckedChange={setSoloLibres} />
-          <Label htmlFor="solo-libres">Solo eventos con cupos sin llenar</Label>
+          <Label htmlFor="solo-libres" className="text-[13px]">Solo eventos con cupos sin llenar</Label>
         </div>
         {!bandeja.isLoading && (
-          <p className="pb-2 text-sm text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {totalLibres} {totalLibres === 1 ? "cupo sin llenar" : "cupos sin llenar"} en {eventos.length} {eventos.length === 1 ? "evento" : "eventos"}
           </p>
         )}
@@ -275,58 +275,56 @@ export default function AsignacionPersonal() {
       ) : bandeja.isLoading ? (
         <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : eventos.length === 0 ? (
-        <Card className="py-12 text-center text-sm text-muted-foreground">
+        <p className="border-y border-border py-10 text-center text-sm text-muted-foreground">
           {soloLibres ? "Todos los cupos de esas fechas están llenos." : "No hay eventos con personal cotizado en esas fechas."}
-        </Card>
+        </p>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-10">
           {eventos.map((e) => (
-            <Card key={e.id} className="overflow-hidden">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border bg-muted/30 px-4 py-3">
-                <Link to={`/eventos/${e.id}`} className="font-medium hover:underline">{e.nombre}</Link>
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <section key={e.id} className="space-y-2">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <Link to={`/eventos/${e.id}`} className="text-[15px] font-semibold text-foreground hover:underline">{e.nombre}</Link>
+                <span className="flex items-center gap-1 text-[12.5px] text-muted-foreground">
                   <CalendarDays className="h-3.5 w-3.5" />{formatFechaLarga(fechaLocal(e.fecha))}
                 </span>
                 {e.ubicacion && (
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{e.ubicacion}</span>
+                  <span className="flex items-center gap-1 text-[12.5px] text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{e.ubicacion}</span>
                 )}
                 <span className="flex-1" />
-                <Button variant="ghost" size="sm" onClick={() => setLinks({ id: e.id, nombre: e.nombre, fecha: e.fecha })}>
+                <Button variant="ghost" size="sm" className="text-primary" onClick={() => setLinks({ id: e.id, nombre: e.nombre, fecha: e.fecha })}>
                   <Link2 className="mr-1 h-4 w-4" />Links y WhatsApp
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setNuevoCupo({ id: e.id, nombre: e.nombre })}>
-                  <Plus className="mr-1 h-4 w-4" />Cupo adicional
-                </Button>
+                <MasAcciones acciones={[{ label: "Cupo adicional", icon: Plus, onSelect: () => setNuevoCupo({ id: e.id, nombre: e.nombre }) }]} />
               </div>
               {(() => {
                 const sg = sugerencias.data?.get(e.id);
                 if (!sg || sg.cupos >= sg.sugeridos) return null;
                 return (
-                  <div className="flex flex-wrap items-center gap-2 border-b border-border bg-warning/5 px-4 py-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 border-l-2 border-warning py-1 pl-3 text-[12.5px]">
                     <span className="flex-1">
                       Lleva platos que se terminan en el lugar ({formatNumero(sg.porciones)} porciones): se sugieren {sg.sugeridos} de cocina en sitio
                       {sg.cupos > 0 ? ` (hay ${sg.cupos})` : ""}.
                     </span>
-                    <Button size="sm" variant="outline" className="h-7" disabled={crearCocina.isPending}
+                    <Button size="sm" variant="ghost" className="h-7 text-primary" disabled={crearCocina.isPending}
                       onClick={() => crearCocina.mutate({ eventoId: e.id, cantidad: sg.sugeridos - sg.cupos })}>
                       Crear cupo de {sg.sugeridos - sg.cupos}
                     </Button>
                   </div>
                 );
               })()}
-              <div className="divide-y divide-border">
+              <div className="divide-y divide-border border-y border-border">
                 {e.cupos.map((c) => {
                   const libres = c.cantidad - c.asignados.length;
                   return (
-                    <div key={c.cupo_id} className="flex flex-wrap items-start gap-3 px-4 py-3">
+                    <div key={c.cupo_id} className="flex flex-wrap items-start gap-3 px-1 py-3">
                       <div className="min-w-[14rem] flex-1">
-                        <p className="text-sm font-medium">{c.cargo}</p>
-                        <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <p className="text-[14px] font-medium text-foreground">{c.cargo}</p>
+                        <p className="flex items-center gap-1 text-[12px] text-muted-foreground">
                           <Clock className="h-3 w-3" />{hhmm(c.hora_inicio)}–{hhmm(c.hora_fin)}
                         </p>
-                        <div className="mt-2 flex flex-wrap gap-1.5">
+                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
                           {c.asignados.map((a) => (
-                            <Badge key={a.evento_personal_id} variant="outline" className={cn("gap-1 font-normal", a.confirmado && "border-primary/40")}>
+                            <span key={a.evento_personal_id} className="inline-flex items-center gap-1 text-[13px] text-foreground">
                               {a.confirmado && <CheckCircle2 className="h-3 w-3 text-primary" aria-label="Confirmó" />}
                               {a.nombre}
                               {a.estado_pago !== "pagado" && (
@@ -341,21 +339,21 @@ export default function AsignacionPersonal() {
                                   <X className="h-3 w-3" />
                                 </button>
                               )}
-                            </Badge>
+                            </span>
                           ))}
                         </div>
                       </div>
-                      <Badge variant="outline" className={cn("font-normal tabular-nums", libres > 0 ? "border-warning/40" : "border-primary/40 text-primary")}>
+                      <EstadoPunto tono={libres > 0 ? "warning" : "primary"} className="mt-1.5 tabular-nums">
                         {c.asignados.length}/{c.cantidad}
-                      </Badge>
-                      <Button size="sm" variant={libres > 0 ? "default" : "outline"} disabled={libres <= 0} onClick={() => setAsignando(c)}>
+                      </EstadoPunto>
+                      <Button size="sm" variant={libres > 0 ? "default" : "ghost"} disabled={libres <= 0} onClick={() => setAsignando(c)}>
                         <UserPlus className="mr-1 h-4 w-4" />Asignar
                       </Button>
                     </div>
                   );
                 })}
               </div>
-            </Card>
+            </section>
           ))}
         </div>
       )}

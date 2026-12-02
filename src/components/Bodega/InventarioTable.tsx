@@ -10,8 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
+import { formatCOP, formatNumero } from "@/lib/formato";
 import {
   Dialog,
   DialogContent,
@@ -28,15 +28,13 @@ import {
   Search,
   Package,
   Trash2,
-  AlertTriangle,
-  CheckCircle2,
   Filter,
   Edit3,
   Save,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { KPI } from "@/components/Layout/PageHeader";
+import { KPI, KPIFila } from "@/components/Layout/PageHeader";
 import { useCan } from "@/hooks/useCan";
 
 export default function InventarioTable() {
@@ -143,43 +141,43 @@ export default function InventarioTable() {
   });
 
   const getStockStatus = (stock: number) => {
-    if (stock === 0) return { color: "red", label: "Agotado", icon: X };
-    if (stock < 10) return { color: "amber", label: "Stock bajo", icon: AlertTriangle };
-    return { color: "green", label: "Disponible", icon: CheckCircle2 };
+    if (stock === 0) return { color: "red", label: "Agotado", tono: "destructive" as const };
+    if (stock < 10) return { color: "amber", label: "Stock bajo", tono: "warning" as const };
+    return { color: "green", label: "Disponible", tono: "muted" as const };
   };
 
   return (
     <div className="space-y-6">
       {/* KPIs */}
-      <div className="grid grid-cols-1 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-3">
+      <KPIFila>
         <KPI kicker="Total de elementos" value={totalItems} />
         <KPI
           kicker="Stock bajo"
           value={lowStockItems}
           tone={lowStockItems > 0 ? "warning" : "neutral"}
         />
-        <KPI kicker="Unidades totales" value={totalValue.toLocaleString("es-CO")} tone="primary" />
-      </div>
+        <KPI kicker="Unidades totales" value={formatNumero(totalValue)} />
+      </KPIFila>
 
       {/* Toolbar: búsqueda + filtro + acción */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-center">
-        <div className="relative flex-1">
+      <div className="flex flex-col gap-2 md:flex-row md:items-center">
+        <div className="relative flex-1 md:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Buscar por nombre o categoría…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="h-10 pl-10"
+            className="h-10 pl-10 md:h-9"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
+        <div className="flex flex-1 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <Filter className="h-4 w-4 shrink-0 text-muted-foreground" />
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
-              className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-0"
+              className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm md:h-9 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-0"
             >
               <option value="">Todas las categorías</option>
               {categories.map((cat) => (
@@ -190,7 +188,7 @@ export default function InventarioTable() {
             </select>
           </div>
 
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">
+          <span className="mr-auto text-[12.5px] tabular-nums text-muted-foreground">
             {filteredData.length} elementos
           </span>
 
@@ -198,7 +196,7 @@ export default function InventarioTable() {
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             {puedeGestionar && (
               <DialogTrigger asChild>
-                <Button className="gap-2">
+                <Button size="sm" className="h-10 gap-1.5 md:h-9">
                   <Plus className="h-4 w-4" />
                   Nuevo elemento
                 </Button>
@@ -310,54 +308,43 @@ export default function InventarioTable() {
         </div>
       </div>
 
-      {/* Celular: tarjetas (la tabla es para computador) */}
-      <div className="space-y-3 md:hidden">
+      {/* Celular: filas apiladas (la tabla es para computador) */}
+      <div className="border-t border-border md:hidden">
         {isLoading ? (
           <p className="py-10 text-center text-sm text-muted-foreground">Cargando inventario…</p>
         ) : filteredData.length === 0 ? (
-          <p className="rounded-3xl border border-border bg-card py-10 text-center text-sm text-muted-foreground">
+          <p className="border-b border-border py-10 text-center text-sm text-muted-foreground">
             {searchTerm || filterCategory ? "No se encontraron resultados con los filtros aplicados." : "Comienza agregando elementos al catálogo."}
           </p>
         ) : (
           filteredData.map((item) => {
             const status = getStockStatus(item.stock_total);
-            const StatusIcon = status.icon;
             return (
-              <div key={item.id} className="rounded-3xl border border-border bg-card p-4">
+              <div key={item.id} className="border-b border-border px-1 py-3">
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-[16px] font-semibold leading-snug text-foreground">{item.nombre}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-[15px] font-medium leading-snug text-foreground">{item.nombre}</p>
+                    <p className="text-[12px] text-muted-foreground">
                       {item.categoria}
                       {item.ubicacion_bodega ? ` · ${item.ubicacion_bodega}` : ""}
                       {item.unidades_por_embalaje ? ` · ${item.unidades_por_embalaje} por ${item.embalaje_nombre || "embalaje"}` : ""}
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="text-2xl font-semibold tabular-nums">{item.stock_total.toLocaleString("es-CO")}</p>
-                    <p className="text-xs text-muted-foreground">{item.unidad}</p>
+                    <p className="text-[18px] font-semibold tabular-nums text-foreground">{formatNumero(item.stock_total)}</p>
+                    <p className="text-[12px] text-muted-foreground">{item.unidad}</p>
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      "inline-flex items-center gap-1 font-normal",
-                      status.color === "red" && "border-destructive/30 bg-destructive/10 text-destructive",
-                      status.color === "amber" && "border-warning/30 bg-warning/10 text-warning",
-                      status.color === "green" && "border-primary/25 bg-primary/10 text-primary"
-                    )}
-                  >
-                    <StatusIcon className="h-3 w-3" strokeWidth={2} />{status.label}
-                  </Badge>
-                  <span className="tabular-nums text-muted-foreground">Alquiler ${(item.precio_alquiler ?? 0).toLocaleString("es-CO")}</span>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
+                  <EstadoPunto tono={status.tono}>{status.label}</EstadoPunto>
+                  <span className="tabular-nums text-muted-foreground">Alquiler {formatCOP(item.precio_alquiler ?? 0)}</span>
                   {item.costo_reposicion > 0 ? (
-                    <span className="tabular-nums text-muted-foreground">Reposición ${item.costo_reposicion.toLocaleString("es-CO")}</span>
+                    <span className="tabular-nums text-muted-foreground">Reposición {formatCOP(item.costo_reposicion)}</span>
                   ) : (
                     <span className="text-warning">Reposición sin cargar</span>
                   )}
                 </div>
-                <div className="mt-3 flex items-center justify-end gap-1 border-t border-border pt-2">
+                <div className="mt-1 flex items-center justify-end gap-1">
                   <FichaBodegaDialog item={item} puedeEditar={puedeGestionar} />
                   <Button
                     variant="ghost"
@@ -380,19 +367,19 @@ export default function InventarioTable() {
       </div>
 
       {/* Computador: tabla */}
-      <Card className="hidden overflow-hidden md:block">
-        <div className="overflow-x-auto">
+      <div className="hidden md:block">
+        <div>
           <Table>
             <TableHeader>
               <TableRow className="border-border hover:bg-transparent">
-                <TableHead className="kicker text-muted-foreground">Elemento</TableHead>
-                <TableHead className="kicker text-muted-foreground">Categoría</TableHead>
-                <TableHead className="kicker text-muted-foreground">Unidad</TableHead>
-                <TableHead className="kicker text-center text-muted-foreground">Stock</TableHead>
-                <TableHead className="kicker text-right text-muted-foreground">Precio alquiler</TableHead>
-                <TableHead className="kicker text-right text-muted-foreground">Reposición</TableHead>
-                <TableHead className="kicker text-center text-muted-foreground">Estado</TableHead>
-                <TableHead className="kicker text-right text-muted-foreground">Acciones</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Elemento</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Categoría</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Unidad</TableHead>
+                <TableHead className="h-9 text-center text-[12px] font-medium text-muted-foreground">Stock</TableHead>
+                <TableHead className="h-9 text-right text-[12px] font-medium text-muted-foreground">Precio alquiler</TableHead>
+                <TableHead className="h-9 text-right text-[12px] font-medium text-muted-foreground">Reposición</TableHead>
+                <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Estado</TableHead>
+                <TableHead className="h-9 w-0"><span className="sr-only">Acciones</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -424,12 +411,11 @@ export default function InventarioTable() {
               ) : (
                 filteredData.map((item) => {
                   const status = getStockStatus(item.stock_total);
-                  const StatusIcon = status.icon;
                   const isEditing = editingId === item.id;
 
                   return (
-                    <TableRow key={item.id} className="border-border transition-colors hover:bg-muted/30">
-                      <TableCell className="font-medium">
+                    <TableRow key={item.id} className="border-border transition-colors hover:bg-muted/40">
+                      <TableCell className="py-2.5 font-medium">
                         {isEditing ? (
                           <Input
                             value={editValues.nombre ?? ""}
@@ -439,10 +425,9 @@ export default function InventarioTable() {
                           />
                         ) : (
                           <div className="flex items-center gap-2.5">
-                            <Package className="h-4 w-4 text-muted-foreground/60" strokeWidth={1.5} />
                             <div className="flex flex-col">
-                              <span className="text-foreground">{item.nombre}</span>
-                              <span className="text-xs text-muted-foreground">
+                              <span className="text-[13.5px] text-foreground">{item.nombre}</span>
+                              <span className="text-[12px] font-normal text-muted-foreground">
                                 {TIPOS_BODEGA.find((t) => t.value === item.tipo_bodega)?.label ?? "Menaje"}
                                 {item.ubicacion_bodega ? ` · ${item.ubicacion_bodega}` : ""}
                                 {item.unidades_por_embalaje
@@ -461,12 +446,7 @@ export default function InventarioTable() {
                             onChange={(e) => setEditValues((v) => ({ ...v, categoria: e.target.value }))}
                           />
                         ) : (
-                          <Badge
-                            variant="outline"
-                            className="whitespace-nowrap border-border bg-muted/40 font-normal text-muted-foreground"
-                          >
-                            {item.categoria}
-                          </Badge>
+                          <span className="whitespace-nowrap text-[13px] text-muted-foreground">{item.categoria}</span>
                         )}
                       </TableCell>
 
@@ -494,7 +474,7 @@ export default function InventarioTable() {
                         ) : (
                           <span
                             className={cn(
-                              "font-mono text-sm font-semibold tabular-nums",
+                              "text-[13px] font-semibold tabular-nums",
                               status.color === "red" && "text-destructive",
                               status.color === "amber" && "text-warning",
                               status.color === "green" && "text-foreground"
@@ -517,8 +497,8 @@ export default function InventarioTable() {
                             className="w-24 text-right"
                           />
                         ) : (
-                          <span className="font-mono text-sm tabular-nums text-foreground/80">
-                            ${item.precio_alquiler.toLocaleString("es-CO")}
+                          <span className="text-[13px] tabular-nums text-foreground">
+                            {formatCOP(item.precio_alquiler)}
                           </span>
                         )}
                       </TableCell>
@@ -537,28 +517,16 @@ export default function InventarioTable() {
                             className="w-24 text-right"
                           />
                         ) : item.costo_reposicion > 0 ? (
-                          <span className="font-mono text-sm tabular-nums text-foreground/80">
-                            ${item.costo_reposicion.toLocaleString("es-CO")}
+                          <span className="text-[13px] tabular-nums text-foreground">
+                            {formatCOP(item.costo_reposicion)}
                           </span>
                         ) : (
                           <span className="text-xs text-warning">sin cargar</span>
                         )}
                       </TableCell>
 
-                      <TableCell className="text-center">
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "mx-auto inline-flex w-fit items-center gap-1 font-normal",
-                            status.color === "red" && "border-destructive/30 bg-destructive/10 text-destructive",
-                            status.color === "amber" &&
-                              "border-warning/30 bg-warning/10 text-warning",
-                            status.color === "green" && "border-primary/25 bg-primary/10 text-primary"
-                          )}
-                        >
-                          <StatusIcon className="h-3 w-3" strokeWidth={2} />
-                          <span>{status.label}</span>
-                        </Badge>
+                      <TableCell>
+                        <EstadoPunto tono={status.tono}>{status.label}</EstadoPunto>
                       </TableCell>
 
                       <TableCell className="text-right">
@@ -620,7 +588,7 @@ export default function InventarioTable() {
             </TableBody>
           </Table>
         </div>
-      </Card>
+      </div>
    </div>
  );
 }

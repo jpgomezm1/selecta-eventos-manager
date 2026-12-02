@@ -2,9 +2,11 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, addWeeks, endOfWeek, format, isSameDay, startOfWeek } from "date-fns";
 import { es } from "date-fns/locale";
-import { CalendarRange, ChevronLeft, ChevronRight, LayoutList, ListChecks } from "lucide-react";
+import { CalendarRange, ChefHat, ChevronLeft, ChevronRight, LayoutList, ListChecks } from "lucide-react";
 import PlanProduccion from "@/components/Cocina/PlanProduccion";
-import { PageHeader } from "@/components/Layout/PageHeader";
+import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
+import { VacioPlano } from "@/components/Layout/SeccionPlana";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { getProduccionPorRango } from "@/integrations/supabase/apiCocina";
@@ -67,59 +69,58 @@ export default function CocinaProduccionPage() {
   const closeSheet = (open: boolean) => setSheet((s) => ({ ...s, open }));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
-        kicker="Cocina"
         title="Producción"
-        description="Platos a preparar para los próximos eventos. Vista por día o por semana de lo que hay que cocinar."
-        actions={
-          <ToggleGroup
-            type="single"
-            value={vista}
-            onValueChange={(v) => v && setVista(v as Vista)}
-            variant="outline"
-            size="sm"
-          >
-            <ToggleGroupItem value="por_evento" aria-label="Vista por evento">
-              <LayoutList className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.75} />
-              Por evento
-            </ToggleGroupItem>
-            <ToggleGroupItem value="consolidado" aria-label="Vista consolidada">
-              <ListChecks className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.75} />
-              Consolidado
-            </ToggleGroupItem>
-            <ToggleGroupItem value="plan" aria-label="Plan de producción">
-              <CalendarRange className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.75} />
-              Plan de producción
-            </ToggleGroupItem>
-          </ToggleGroup>
-        }
+        description="Platos a preparar para los próximos eventos, por día o por semana."
       />
 
-      {/* Toolbar: rango + navegación */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      {/* Vista: pestañas subrayadas */}
+      <div className="flex overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Vista">
+        {([
+          ["por_evento", "Por evento", LayoutList],
+          ["consolidado", "Consolidado", ListChecks],
+          ["plan", "Plan de producción", CalendarRange],
+        ] as const).map(([k, t, Icono]) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={vista === k}
+            onClick={() => setVista(k)}
+            className={cn(
+              "-mb-px flex min-h-[44px] shrink-0 items-center gap-1.5 border-b-2 px-3 text-[13px] font-medium",
+              vista === k ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Icono className="h-3.5 w-3.5" strokeWidth={1.75} />
+            {t}
+          </button>
+        ))}
+      </div>
+
+      {/* Rango + navegación */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <ToggleGroup
           type="single"
           value={rango}
           onValueChange={(v) => v && setRango(v as Rango)}
-          variant="outline"
           size="sm"
         >
-          <ToggleGroupItem value="dia">Día</ToggleGroupItem>
-          <ToggleGroupItem value="semana">Semana</ToggleGroupItem>
+          <ToggleGroupItem value="dia" className="h-11 px-4 sm:h-9">Día</ToggleGroupItem>
+          <ToggleGroupItem value="semana" className="h-11 px-4 sm:h-9">Semana</ToggleGroupItem>
         </ToggleGroup>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={handlePrev} aria-label="Anterior">
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="sm" className="h-11 w-11 p-0 sm:h-9 sm:w-9" onClick={handlePrev} aria-label="Anterior">
             <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
           </Button>
-          <div className="min-w-[220px] text-center text-[13px] font-medium text-foreground first-letter:uppercase">
+          <div className="min-w-[10rem] text-center text-[13px] font-medium text-foreground first-letter:uppercase sm:min-w-[220px]">
             {label}
           </div>
-          <Button variant="ghost" size="sm" onClick={handleNext} aria-label="Siguiente">
+          <Button variant="ghost" size="sm" className="h-11 w-11 p-0 sm:h-9 sm:w-9" onClick={handleNext} aria-label="Siguiente">
             <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
           </Button>
-          <Button variant="outline" size="sm" onClick={handleHoy}>
+          <Button variant="ghost" size="sm" className="h-11 text-muted-foreground sm:h-9" onClick={handleHoy}>
             Hoy
           </Button>
         </div>
@@ -127,16 +128,10 @@ export default function CocinaProduccionPage() {
 
       {/* Resumen */}
       {vista !== "plan" && !isLoading && !error && totalEventos > 0 && (
-        <div className="flex gap-8 border-y border-border/70 py-4">
-          <div>
-            <div className="kicker">Eventos</div>
-            <div className="font-serif text-[24px] tabular-nums">{totalEventos}</div>
-          </div>
-          <div>
-            <div className="kicker">Platos a preparar</div>
-            <div className="font-serif text-[24px] tabular-nums">{totalPlatos}</div>
-          </div>
-        </div>
+        <KPIFila>
+          <KPI kicker="Eventos" value={totalEventos} />
+          <KPI kicker="Platos a preparar" value={totalPlatos} />
+        </KPIFila>
       )}
 
       {/* Cuerpo */}
@@ -152,20 +147,17 @@ export default function CocinaProduccionPage() {
           <p className="text-sm italic text-muted-foreground">Cargando producción…</p>
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-6 py-8 text-center">
-          <p className="text-[13px] text-destructive">
-            No se pudo cargar la producción: {(error as Error).message}
-          </p>
-        </div>
+        <p className="border-l-2 border-destructive py-1 pl-3 text-[13px] text-destructive">
+          No se pudo cargar la producción: {(error as Error).message}
+        </p>
       ) : !eventos || eventos.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
-          <p className="font-serif text-[20px] text-foreground">Sin eventos en este rango</p>
-          <p className="mt-2 text-[13px] italic text-muted-foreground">
-            {rango === "dia" ? "No hay eventos para esta fecha." : "No hay eventos en esta semana."}
-          </p>
-        </div>
+        <VacioPlano
+          icono={ChefHat}
+          titulo="Sin eventos en este rango"
+          texto={rango === "dia" ? "No hay eventos para esta fecha." : "No hay eventos en esta semana."}
+        />
       ) : vista === "por_evento" ? (
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
           {eventos.map((ev) => (
             <EventoProduccionCard key={ev.id} evento={ev} onOpenPlato={openPlato} />
           ))}

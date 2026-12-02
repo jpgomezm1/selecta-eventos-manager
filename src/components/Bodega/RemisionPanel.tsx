@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Camera, FileDown, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -169,27 +168,26 @@ export function RemisionPanel({
       (i) => i.cantidad < i.cantidad_pedida,
     ).length;
     return (
-      <div className="space-y-4">
-        <Card className="space-y-3 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="space-y-8 border-t border-border pt-6">
+        <section className="space-y-2">
+          <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="kicker text-muted-foreground">Remisión de salida</p>
-              <p className="font-serif text-xl">{remision.numero}</p>
+              <h2 className="text-[15px] font-semibold text-foreground">Remisión de salida {remision.numero}</h2>
             </div>
             <div className="flex gap-2">
               {remision.foto_path && (
-                <Button variant="outline" size="sm" onClick={verFoto}>
+                <Button variant="ghost" size="sm" className="h-11 sm:h-9" onClick={verFoto}>
                   <Camera className="mr-2 h-4 w-4" />
                   Ver foto
                 </Button>
               )}
-              <Button size="sm" onClick={descargar}>
+              <Button size="sm" variant="outline" className="h-11 sm:h-9" onClick={descargar}>
                 <FileDown className="mr-2 h-4 w-4" />
                 Descargar PDF
               </Button>
             </div>
           </div>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {new Date(remision.created_at).toLocaleString("es-CO", {
               dateStyle: "medium",
               timeStyle: "short",
@@ -201,7 +199,7 @@ export function RemisionPanel({
               ? ` · ${incompletos} ${incompletos === 1 ? "ítem salió incompleto" : "ítems salieron incompletos"}`
               : ""}
           </p>
-        </Card>
+        </section>
         <ConteoBodegaPanel remisionId={remision.id} puedeContar={puedeEmitir} />
       </div>
     );
@@ -211,35 +209,38 @@ export function RemisionPanel({
 
   if (!abierto)
     return (
-      <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <p className="text-sm">
-          La solicitud está lista. Al cargar el vehículo, emite la remisión con
-          las firmas.
-        </p>
-        <Button onClick={() => setAbierto(true)}>
+      <section className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15px] font-semibold text-foreground">Remisión de salida</h2>
+          <p className="text-[13px] text-muted-foreground">
+            La solicitud está lista. Al cargar el vehículo, emite la remisión con
+            las firmas.
+          </p>
+        </div>
+        <Button className="h-11 w-full sm:h-10 sm:w-auto" onClick={() => setAbierto(true)}>
           <Truck className="mr-2 h-4 w-4" />
           Emitir remisión
         </Button>
-      </Card>
+      </section>
     );
 
   return (
-    <Card className="space-y-5 p-4">
+    <section className="space-y-5 border-t border-border pt-6">
       <div>
-        <p className="kicker text-muted-foreground">
+        <h2 className="text-[15px] font-semibold text-foreground">
           Remisión de salida · {formatFecha(solicitud.fecha_salida)}
-        </p>
-        <p className="text-sm text-muted-foreground">
+        </h2>
+        <p className="text-[13px] text-muted-foreground">
           Ajusta lo que efectivamente sale. Lo incompleto necesita nota.
         </p>
       </div>
 
-      <ul className="divide-y divide-border rounded-md border border-border">
+      <ul className="divide-y divide-border border-y border-border">
         {items.map((i) => {
           const c = cantidad(i);
           const corto = c < i.cantidad_pedida;
           return (
-            <li key={i.menaje_id} className="space-y-2 px-3 py-2">
+            <li key={i.menaje_id} className="space-y-2 px-1 py-2.5">
               <div className="flex items-center gap-3 text-sm">
                 <span className="flex-1">{i.nombre}</span>
                 <span className="text-xs text-muted-foreground tabular-nums">
@@ -248,7 +249,7 @@ export function RemisionPanel({
                 <Input
                   aria-label={`Sale de ${i.nombre}`}
                   inputMode="numeric"
-                  className="h-8 w-20 text-right tabular-nums"
+                  className="h-11 w-20 text-right text-base tabular-nums sm:h-9 sm:text-sm"
                   value={cant[i.menaje_id] ?? String(c)}
                   onChange={(e) =>
                     setCant((x) => ({
@@ -261,7 +262,7 @@ export function RemisionPanel({
               {corto && (
                 <Input
                   aria-label={`Nota de salida de ${i.nombre}`}
-                  className="h-8"
+                  className="h-11 sm:h-9"
                   placeholder="Nota: por qué sale incompleto"
                   value={nota(i)}
                   onChange={(e) =>
@@ -348,16 +349,17 @@ export function RemisionPanel({
       )}
 
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={() => setAbierto(false)}>
+        <Button variant="ghost" className="h-11 sm:h-10" onClick={() => setAbierto(false)}>
           Cancelar
         </Button>
         <Button
+          className="h-11 sm:h-10"
           disabled={!listo || emitir.isPending}
           onClick={() => emitir.mutate()}
         >
           {emitir.isPending ? "Emitiendo…" : "Emitir remisión y despachar"}
         </Button>
       </div>
-    </Card>
+    </section>
   );
 }

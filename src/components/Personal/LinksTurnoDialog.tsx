@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Copy, Eye, LogIn, LogOut, MessageCircle } from "lucide-react";
+import { AlertTriangle, Copy, LogIn, LogOut, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EstadoError } from "@/components/EstadoError";
 import { linksEvento, urlTurno, type LinkTurno } from "@/integrations/supabase/apiTurno";
@@ -63,7 +63,7 @@ export function LinksTurnoDialog({ evento, onClose }: { evento: { id: string; no
           <p className="py-8 text-center text-sm text-muted-foreground">Todavía no hay personas asignadas a este evento.</p>
         ) : (
           <>
-            <div className="max-h-[55vh] divide-y divide-border overflow-y-auto rounded-md border border-border">
+            <div className="max-h-[55vh] divide-y divide-border overflow-y-auto border-y border-border">
               {lista.map((l) => (
                 <div key={l.evento_personal_id} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
                   <span className="min-w-0 flex-1">
@@ -80,13 +80,9 @@ export function LinksTurnoDialog({ evento, onClose }: { evento: { id: string; no
                     )}
                   </span>
                   {l.confirmado_at ? (
-                    <Badge variant="outline" className="gap-1 border-primary/40 font-normal text-primary">
-                      <CheckCircle2 className="h-3 w-3" />Confirmó
-                    </Badge>
+                    <EstadoPunto tono="primary">Confirmó</EstadoPunto>
                   ) : l.visto_at ? (
-                    <Badge variant="outline" className="gap-1 font-normal">
-                      <Eye className="h-3 w-3" />Lo abrió
-                    </Badge>
+                    <EstadoPunto tono="muted">Lo abrió</EstadoPunto>
                   ) : null}
                   <Button variant="ghost" size="icon" aria-label={`Copiar el mensaje de ${l.nombre}`} onClick={() => copiar(texto(l), "Mensaje copiado")}>
                     <Copy className="h-4 w-4" />

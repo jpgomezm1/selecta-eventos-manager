@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
@@ -94,13 +94,13 @@ export function VehiculosPanel() {
     <section className="space-y-4">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 className="kicker">Flota</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">Flota</h2>
           <p className="text-[13px] text-muted-foreground">
             Capacidad y costos que usa el cálculo del transporte. Los valores iniciales son supuestos: confirmar placa, pico y placa y capacidad real.
           </p>
         </div>
         {puedeEditar && (
-          <Button size="sm" variant="outline" onClick={() => abrir()}>
+          <Button size="sm" onClick={() => abrir()}>
             <Plus className="mr-1.5 h-3.5 w-3.5" /> Vehículo
           </Button>
         )}
@@ -109,20 +109,20 @@ export function VehiculosPanel() {
       {isLoading ? (
         <p className="text-sm italic text-muted-foreground">Cargando flota…</p>
       ) : vehiculos.length === 0 ? (
-        <p className="rounded-md border border-dashed border-border px-4 py-6 text-center text-[13px] text-muted-foreground">No hay vehículos registrados.</p>
+        <p className="border-y border-border px-4 py-8 text-center text-[13px] text-muted-foreground">No hay vehículos registrados.</p>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-x-10 border-t border-border md:grid-cols-2">
           {vehiculos.map((v) => (
-            <div key={v.id} className={`rounded-md border border-border p-4 ${v.activo ? "" : "opacity-60"}`}>
+            <div key={v.id} className={`border-b border-border py-4 ${v.activo ? "" : "opacity-60"}`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Truck className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
-                  <span className="font-medium">{v.nombre}</span>
-                  <span className="font-mono text-xs text-muted-foreground">{v.placa ?? "sin placa"}</span>
+                  <span className="text-[14px] font-medium text-foreground">{v.nombre}</span>
+                  <span className="text-[12.5px] tabular-nums text-muted-foreground">{v.placa ?? "sin placa"}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  {v.tipo === "apoyo" && <Badge variant="outline">Apoyo</Badge>}
-                  {!v.activo && <Badge variant="outline">Inactivo</Badge>}
+                  {v.tipo === "apoyo" && <EstadoPunto tono="warning">Apoyo</EstadoPunto>}
+                  {!v.activo && <EstadoPunto tono="muted">Inactivo</EstadoPunto>}
                   {puedeEditar && (
                     <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => abrir(v)} aria-label={`Editar ${v.nombre}`}>
                       <Pencil className="h-3.5 w-3.5" />

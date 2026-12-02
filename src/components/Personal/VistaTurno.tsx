@@ -39,12 +39,12 @@ export function VistaTurno({ data, marcas, onConfirmar, confirmando, errorConfir
         </div>
       </header>
 
-      <main className="relative mx-auto -mt-5 max-w-md space-y-4 rounded-t-3xl bg-background px-4 pt-5">
+      <main className="relative mx-auto -mt-5 max-w-md space-y-5 rounded-t-3xl bg-background px-4 pt-5">
         {cancelado && (
-          <p className="rounded-3xl border border-destructive/40 bg-destructive/5 p-4 font-medium text-destructive">Este evento fue cancelado. No tienes que ir.</p>
+          <p className="border-l-2 border-destructive py-1 pl-3 font-medium text-destructive">Este evento fue cancelado. No tienes que ir.</p>
         )}
 
-        <section className="rounded-3xl border border-border bg-card p-5">
+        <section className="border-b border-border pb-5">
           <p className="text-sm text-muted-foreground first-letter:uppercase">{formatFechaLarga(data.fecha)}</p>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-2xl font-semibold tabular-nums">
             <Clock className="h-5 w-5 self-center text-muted-foreground" />
@@ -57,11 +57,11 @@ export function VistaTurno({ data, marcas, onConfirmar, confirmando, errorConfir
           </p>
         </section>
 
-        <section className="overflow-hidden rounded-3xl border border-border bg-card">
+        <section className="space-y-3 border-b border-border pb-4">
           {embebido && (
-            <iframe title="Mapa del lugar" src={embebido} className="h-44 w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+            <iframe title="Mapa del lugar" src={embebido} className="h-44 w-full rounded-lg border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
           )}
-          <div className="space-y-2 p-5">
+          <div className="space-y-2">
             {(l?.nombre || direccion) && (
               <p className="flex items-start gap-2">
                 <MapPin className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
@@ -71,18 +71,18 @@ export function VistaTurno({ data, marcas, onConfirmar, confirmando, errorConfir
                 </span>
               </p>
             )}
-            {l?.notas_logistica && <p className="rounded-2xl bg-warning/10 px-3 py-2 text-sm">{l.notas_logistica}</p>}
+            {l?.notas_logistica && <p className="border-l-2 border-warning py-0.5 pl-3 text-sm">{l.notas_logistica}</p>}
             {data.encargado?.nombre && <p className="text-sm text-muted-foreground">Encargado: <span className="font-medium text-foreground">{data.encargado.nombre}</span></p>}
           </div>
           {(mapa || tel) && (
-            <div className="grid grid-cols-2 divide-x divide-border border-t border-border text-sm font-medium">
-              {mapa ? (
-                <a href={mapa} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 py-4 active:bg-muted"><Navigation className="h-4 w-4" />Cómo llegar</a>
-              ) : <span />}
+            <div className="-ml-3 flex flex-wrap gap-1 text-sm font-medium">
+              {mapa && (
+                <a href={mapa} target="_blank" rel="noreferrer" className="flex min-h-[44px] items-center gap-2 rounded-md px-3 text-primary active:bg-muted"><Navigation className="h-4 w-4" />Cómo llegar</a>
+              )}
               {tel ? (
-                <a href={tel} className="flex items-center justify-center gap-2 py-4 active:bg-muted"><Phone className="h-4 w-4" />Llamar al encargado</a>
+                <a href={tel} className="flex min-h-[44px] items-center gap-2 rounded-md px-3 text-primary active:bg-muted"><Phone className="h-4 w-4" />Llamar al encargado</a>
               ) : (
-                <span className="flex items-center justify-center gap-2 py-4 text-muted-foreground"><Phone className="h-4 w-4" />Sin teléfono</span>
+                <span className="flex min-h-[44px] items-center gap-2 px-3 text-muted-foreground"><Phone className="h-4 w-4" />Sin teléfono</span>
               )}
             </div>
           )}
@@ -91,7 +91,7 @@ export function VistaTurno({ data, marcas, onConfirmar, confirmando, errorConfir
         {data.puede_marcar && !cancelado ? (
           marcas
         ) : data.confirmado_at ? (
-          <p className="flex items-center gap-2 rounded-3xl bg-primary/10 p-4 font-medium text-primary">
+          <p className="flex items-center gap-2 font-medium text-primary">
             <CheckCircle2 className="h-5 w-5" />Confirmaste. ¡Te esperamos!
           </p>
         ) : data.vencido ? (

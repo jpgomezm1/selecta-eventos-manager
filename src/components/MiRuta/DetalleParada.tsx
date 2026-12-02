@@ -99,26 +99,26 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
   };
 
   return (
-    <div className="space-y-4">
-      <button type="button" onClick={onVolver} className="-ml-1 flex items-center gap-1 text-sm font-medium text-muted-foreground active:text-foreground">
+    <div className="space-y-6">
+      <button type="button" onClick={onVolver} className="-ml-1 flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium text-muted-foreground active:text-foreground">
         <ArrowLeft className="h-4 w-4" />Volver a la ruta
       </button>
 
-      <header className="space-y-1">
-        <p className="font-mono text-xs text-muted-foreground">
+      <header className="space-y-1 border-b border-border pb-4">
+        <p className="text-[12.5px] text-muted-foreground">
           Parada {p.orden} · {nombreTipo} · {ESTADO_PARADA[p.estado]}
         </p>
-        <h1 className="font-serif text-3xl leading-tight tracking-tight">{p.evento ?? p.lugar}</h1>
-        {p.evento && <p className="flex items-start gap-1 text-[15px] text-muted-foreground"><MapPin className="mt-1 h-4 w-4 shrink-0" />{destino}</p>}
-        <p className="text-sm">
+        <h1 className="font-serif text-[26px] leading-tight tracking-[-0.015em] text-foreground">{p.evento ?? p.lugar}</h1>
+        {p.evento && <p className="flex items-start gap-1 text-[14px] text-muted-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0" />{destino}</p>}
+        <p className="text-[14px] tabular-nums text-foreground">
           Llegar {hora(p.llegada_estimada)} · salir {hora(p.salida_estimada)}
           {p.llegada_real && <span className="text-muted-foreground"> · llegaste {hora(p.llegada_real)}</span>}
         </p>
       </header>
 
       {r && (r.horario_cargue?.desde || r.horario_cargue?.hasta || r.acceso_camion || r.notas || (r.tiene_cocina === false && p.tipo === "entrega_cocina")) && (
-        <section className="space-y-1 rounded-3xl bg-warning/10 p-4 text-[15px]">
-          <p className="flex items-center gap-2 font-medium"><TriangleAlert className="h-4 w-4 text-warning" />Ten en cuenta</p>
+        <section className="space-y-1 border-l-2 border-warning py-1 pl-3 text-[14px]">
+          <p className="flex items-center gap-2 font-medium text-foreground"><TriangleAlert className="h-4 w-4 text-warning" />Ten en cuenta</p>
           {(r.horario_cargue?.desde || r.horario_cargue?.hasta) && <p>Cargue y descargue de {r.horario_cargue?.desde ?? "—"} a {r.horario_cargue?.hasta ?? "—"}</p>}
           {r.acceso_camion && <p>Acceso del camión: {r.acceso_camion}</p>}
           {r.tiene_cocina === false && p.tipo === "entrega_cocina" && <p>El lugar no tiene cocina.</p>}
@@ -128,19 +128,19 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
 
       {(recogeAqui || (p.tipo !== "cargue" && p.tipo !== "regreso")) && !cerrada && (
         <section className="grid grid-cols-2 gap-2">
-          <Button asChild variant="outline" className="h-12 rounded-2xl">
+          <Button asChild variant="outline" className="h-12">
             <a href={enlaceGoogleMaps(p.lat, p.lng, destino)} target="_blank" rel="noopener noreferrer"><Navigation className="mr-2 h-4 w-4" />Google Maps</a>
           </Button>
-          <Button asChild variant="outline" className="h-12 rounded-2xl">
+          <Button asChild variant="outline" className="h-12">
             <a href={enlaceWaze(p.lat, p.lng, destino)} target="_blank" rel="noopener noreferrer"><Navigation className="mr-2 h-4 w-4" />Waze</a>
           </Button>
           {telCliente && (
-            <Button asChild variant="outline" className="h-12 rounded-2xl">
+            <Button asChild variant="outline" className="h-12">
               <a href={telCliente}><Phone className="mr-2 h-4 w-4" /><span className="truncate">{p.contacto?.cliente ?? "Cliente"}</span></a>
             </Button>
           )}
           {telEncargado && (
-            <Button asChild variant="outline" className="h-12 rounded-2xl">
+            <Button asChild variant="outline" className="h-12">
               <a href={telEncargado}><Phone className="mr-2 h-4 w-4" /><span className="truncate">{p.contacto?.encargado ?? "Encargado"}</span></a>
             </Button>
           )}
@@ -148,20 +148,20 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
       )}
 
       {p.alimentos && (
-        <section className="rounded-3xl border border-border bg-card p-4">
-          <p className="font-medium">Llevas comida</p>
-          <p className="text-2xl font-semibold tabular-nums">{formatNumero(p.alimentos.porciones)} porciones</p>
-          <p className="text-sm text-muted-foreground">{p.alimentos.cavas} cavas</p>
+        <section className="space-y-0.5">
+          <h2 className="text-[15px] font-semibold text-foreground">Llevas comida</h2>
+          <p className="text-[22px] font-semibold tabular-nums text-foreground">{formatNumero(p.alimentos.porciones)} porciones</p>
+          <p className="text-[13px] text-muted-foreground">{p.alimentos.cavas} cavas</p>
         </section>
       )}
 
       {items.length > 0 && (
-        <section className="overflow-hidden rounded-3xl border border-border bg-card">
-          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <p className="font-medium">{recogeAqui ? "Revisa lo que recoges" : p.tipo === "recogida" ? "Lo que traes a bodega" : "Revisa lo que llevas"}</p>
-            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">{revisados.size}/{items.length}</span>
+        <section className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[15px] font-semibold text-foreground">{recogeAqui ? "Revisa lo que recoges" : p.tipo === "recogida" ? "Lo que traes a bodega" : "Revisa lo que llevas"}</h2>
+            <span className="text-[13px] tabular-nums text-muted-foreground">{revisados.size} de {items.length}</span>
           </div>
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border border-y border-border">
             {items.map((i) => {
               const ok = revisados.has(i.nombre);
               return (
@@ -174,7 +174,7 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
                       if (ok) s.delete(i.nombre); else s.add(i.nombre);
                       cambiar({ revisados: [...s] });
                     }}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted/60"
+                    className="flex min-h-[52px] w-full items-center gap-3 px-1 py-3 text-left active:bg-muted/60"
                   >
                     <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2", ok ? "border-primary bg-primary text-primary-foreground" : "border-input")}>
                       {ok && <Check className="h-4 w-4" />}
@@ -192,34 +192,34 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
               );
             })}
           </ul>
-          {(p.viajes ?? 1) > 1 && <p className="border-t border-border px-4 py-2 text-xs text-warning">Este evento va en {p.viajes} viajes: lleva la parte que te asignó bodega.</p>}
+          {(p.viajes ?? 1) > 1 && <p className="text-[12.5px] text-warning">Este evento va en {p.viajes} viajes: lleva la parte que te asignó bodega.</p>}
         </section>
       )}
 
       {p.remision && p.tipo !== "cargue" && onRemision && (
-        <button type="button" onClick={onRemision} className="flex w-full items-center gap-3 rounded-3xl border border-border bg-card px-4 py-3 text-left active:bg-muted/60">
+        <button type="button" onClick={onRemision} className="flex min-h-[52px] w-full items-center gap-3 border-y border-border px-1 py-3 text-left hover:bg-muted/40 active:bg-muted/60">
           <FileText className="h-5 w-5 text-muted-foreground" />
-          <span className="flex-1"><span className="block font-medium">Remisión {p.remision.numero}</span><span className="text-xs text-muted-foreground">Ver el PDF que firmó bodega</span></span>
+          <span className="flex-1"><span className="block text-[14px] font-medium text-foreground">Remisión {p.remision.numero}</span><span className="text-[12.5px] text-muted-foreground">Ver el PDF que firmó bodega</span></span>
         </button>
       )}
       {(recogeAqui || p.tipo === "recogida") && <p className="text-sm text-muted-foreground">El conteo del menaje se hace al llegar a bodega.</p>}
 
       {cierre && puedeOperar && listo && (
-        <section className="space-y-4 rounded-3xl border border-border bg-card p-4">
+        <section className="space-y-4 border-t border-border pt-5">
           <div>
-            <h2 className="font-serif text-2xl leading-none">{recogeAqui ? "recogida." : "entrega."}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Una foto o la firma de quien recibe (al menos una).</p>
+            <h2 className="text-[15px] font-semibold text-foreground">{recogeAqui ? "Recogida" : "Entrega"}</h2>
+            <p className="text-[13px] text-muted-foreground">Una foto o la firma de quien recibe (al menos una).</p>
           </div>
           {fotoUrl ? (
-            <div className="relative overflow-hidden rounded-2xl">
+            <div className="relative overflow-hidden rounded-lg">
               <img src={fotoUrl} alt="Foto de la entrega" className="max-h-72 w-full object-cover" />
-              <button type="button" onClick={() => cambiar({ foto: null })} className="absolute right-2 top-2 rounded-full bg-black/60 p-2 text-white" aria-label="Quitar foto"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => cambiar({ foto: null })} className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full bg-foreground/70 text-background" aria-label="Quitar foto"><X className="h-4 w-4" /></button>
             </div>
           ) : (
-            <label className="flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 px-4 py-8 text-center active:bg-primary/10">
-              <span className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md"><Camera className="h-7 w-7" /></span>
-              <span className="font-semibold text-primary">Tomar foto</span>
-              <span className="mt-1 text-sm text-muted-foreground">Que se vea lo entregado en el sitio.</span>
+            <label className="flex cursor-pointer flex-col items-center rounded-lg border border-dashed border-border px-4 py-8 text-center hover:bg-muted/40 active:bg-muted/60">
+              <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground"><Camera className="h-6 w-6" /></span>
+              <span className="font-medium text-primary">Tomar foto</span>
+              <span className="mt-1 text-[13px] text-muted-foreground">Que se vea lo entregado en el sitio.</span>
               <input
                 type="file" accept="image/*" capture="environment" className="sr-only"
                 onChange={async (e) => {
@@ -234,14 +234,14 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
             <Input id="recibe" className="h-12 text-base" value={b.recibe ?? ""} onChange={(e) => cambiar({ recibe: e.target.value })} placeholder="Nombre" autoComplete="off" />
           </div>
           {b.firma && !verFirma && !firmando ? (
-            <div className="flex items-center justify-between rounded-2xl border border-border px-4 py-3 text-sm">
+            <div className="flex items-center justify-between border-y border-border py-1 text-sm">
               <span className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" />Firma guardada</span>
-              <button type="button" className="font-medium text-primary" onClick={() => { cambiar({ firma: null }); setVerFirma(true); }}>Volver a firmar</button>
+              <button type="button" className="min-h-[44px] px-2 font-medium text-primary" onClick={() => { cambiar({ firma: null }); setVerFirma(true); }}>Volver a firmar</button>
             </div>
           ) : verFirma || !b.foto ? (
             <FirmaPad etiqueta="Firma de quien recibe" onChange={(f) => { cambiar({ firma: f }); setFirmando(true); }} />
           ) : (
-            <button type="button" className="text-sm font-medium text-primary" onClick={() => setVerFirma(true)}>Agregar también la firma</button>
+            <button type="button" className="min-h-[44px] text-sm font-medium text-primary" onClick={() => setVerFirma(true)}>Agregar también la firma</button>
           )}
           <Textarea rows={2} className="text-base" placeholder="Novedades (opcional): faltó algo, llegó dañado…" value={b.nota ?? ""} onChange={(e) => cambiar({ nota: e.target.value })} />
         </section>
@@ -254,7 +254,7 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
         </p>
       )}
       {puedeSaltar && !cerrada && (
-        <button type="button" onClick={onSaltar} className="text-sm font-medium text-muted-foreground underline">Saltar esta parada</button>
+        <button type="button" onClick={onSaltar} className="min-h-[44px] text-sm font-medium text-muted-foreground underline">Saltar esta parada</button>
       )}
 
       {puedeOperar && accion && !cerrada && (

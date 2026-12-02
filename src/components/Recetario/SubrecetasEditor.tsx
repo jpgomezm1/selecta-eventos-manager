@@ -57,7 +57,7 @@ export function SubrecetasEditor({ platoId, onCosto }: { platoId: string; onCost
 
   return (
     <section className="space-y-3">
-      <h3 className="kicker flex items-center gap-2"><Layers className="h-4 w-4" />Sub-recetas</h3>
+      <h3 className="flex items-center gap-2 text-[15px] font-semibold text-foreground"><Layers className="h-4 w-4" />Sub-recetas</h3>
       {filas.length === 0 && <p className="text-xs text-muted-foreground">Si este plato usa otra receta (una salsa, un fondo), agrégala aquí: su costo sube solo cuando sube un insumo de ella.</p>}
       {filas.map((f) => {
         const p = porId.get(f.subreceta_id);

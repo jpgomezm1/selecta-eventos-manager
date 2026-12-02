@@ -6,12 +6,13 @@ import { AlertTriangle, CalendarClock, Copy, FileDown, FileText, Mail, MessageCi
 import { RecepcionDialog } from "@/components/Compras/RecepcionDialog";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
+import { MasAcciones } from "@/components/Layout/MasAcciones";
+import { PestanasLista, Pestana } from "@/components/Layout/PestanasSubrayadas";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EstadoError } from "@/components/EstadoError";
 import {
@@ -118,14 +119,14 @@ function Bandeja({ puedeGestionar }: { puedeGestionar: boolean }) {
 
   if (error) return <EstadoError titulo="No se pudo cargar la bandeja" error={error} onRetry={() => refetch()} />;
   if (isLoading) return <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>;
-  if (data.length === 0) return <Card className="py-12 text-center text-sm text-muted-foreground">Nada por pedir: todas las solicitudes de los eventos ya están en pedidos.</Card>;
+  if (data.length === 0) return <p className="border-y border-border py-10 text-center text-sm text-muted-foreground">Nada por pedir: todas las solicitudes de los eventos ya están en pedidos.</p>;
 
   const conProveedor = grupos.filter((g) => g.id);
   const hoy = new Date().toISOString().slice(0, 10);
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           Lo que piden las solicitudes de todos los eventos, con la merma del insumo y redondeado al empaque del proveedor.
         </p>
         {puedeGestionar && conProveedor.length > 1 && (
@@ -139,60 +140,68 @@ function Bandeja({ puedeGestionar }: { puedeGestionar: boolean }) {
         const fecha = g.lineas.reduce((m, l) => (l.fecha_requerida < m ? l.fecha_requerida : m), g.lineas[0].fecha_requerida);
         const pedirHoy = g.dias != null && g.id ? new Date(new Date(fecha).getTime() - g.dias * 86400000).toISOString().slice(0, 10) <= hoy : false;
         return (
-          <Card key={g.id ?? "sin"} className={cn("overflow-hidden", !g.id && "border-warning/40")}>
-            <div className="flex flex-wrap items-center gap-3 border-b border-border bg-muted/30 px-4 py-3">
-              <span className="font-medium">{g.nombre}</span>
-              {!g.id && <span className="flex items-center gap-1 text-xs text-warning"><AlertTriangle className="h-3 w-3" />Asigna un proveedor para poder pedirlos</span>}
+          <section key={g.id ?? "sin"} className="space-y-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h2 className="text-[15px] font-semibold text-foreground">{g.nombre}</h2>
+              {!g.id && <span className="flex items-center gap-1 text-[12.5px] text-warning"><AlertTriangle className="h-3 w-3" />Asigna un proveedor para poder pedirlos</span>}
               {g.id && (
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1 text-[12.5px] text-muted-foreground">
                   <CalendarClock className="h-3.5 w-3.5" />Se necesita el {formatFecha(fecha)}{g.dias != null ? ` · entrega en ${g.dias} ${g.dias === 1 ? "día" : "días"}` : ""}
                 </span>
               )}
-              {pedirHoy && <Badge variant="outline" className="border-destructive/40 font-normal text-destructive">Pedir hoy</Badge>}
+              {pedirHoy && <EstadoPunto tono="destructive">Pedir hoy</EstadoPunto>}
               <span className="flex-1" />
-              <span className="text-sm tabular-nums">{formatCOP(total)}</span>
+              <span className="text-[13.5px] tabular-nums text-foreground">{formatCOP(total)}</span>
               {puedeGestionar && g.id && (
-                <Button size="sm" variant="outline" disabled={generar.isPending} onClick={() => generar.mutate([g.id!])}>
+                <Button size="sm" variant="ghost" className="text-primary" disabled={generar.isPending} onClick={() => generar.mutate([g.id!])}>
                   <PackagePlus className="mr-1 h-4 w-4" />Generar pedido
                 </Button>
               )}
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-[13px]">
                 <thead>
-                  <tr className="text-left text-xs text-muted-foreground">
-                    <th className="px-4 py-2 font-medium">Insumo</th>
-                    <th className="px-4 py-2 text-right font-medium">Necesidad</th>
-                    <th className="px-4 py-2 text-right font-medium">Merma</th>
-                    <th className="px-4 py-2 font-medium">A pedir</th>
-                    <th className="px-4 py-2 text-right font-medium">Estimado</th>
+                  <tr className="border-y border-border text-left text-[12px] text-muted-foreground">
+                    <th className="px-2 py-2 font-medium">Insumo</th>
+                    <th className="px-2 py-2 text-right font-medium">Necesidad</th>
+                    <th className="px-2 py-2 text-right font-medium">Merma</th>
+                    <th className="px-2 py-2 font-medium">A pedir</th>
+                    <th className="px-2 py-2 text-right font-medium">Estimado</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-border border-b border-border">
                   {g.lineas.map((l) => (
                     <tr key={`${l.ingrediente_id}-${l.proveedor_id}`}>
-                      <td className="px-4 py-2">
+                      <td className="px-2 py-2.5">
                         {l.insumo}
                         <span className="block text-xs text-muted-foreground">{l.eventos.map((e) => e.evento).join(" · ")}</span>
                       </td>
-                      <td className="px-4 py-2 text-right tabular-nums">{formatNumero(l.necesidad)} {l.unidad}</td>
-                      <td className="px-4 py-2 text-right"><Merma l={l} editable={puedeGestionar} /></td>
-                      <td className="px-4 py-2">
+                      <td className="px-2 py-2.5 text-right tabular-nums">{formatNumero(l.necesidad)} {l.unidad}</td>
+                      <td className="px-2 py-2.5 text-right"><Merma l={l} editable={puedeGestionar} /></td>
+                      <td className="px-2 py-2.5">
                         {g.id ? cantidadTxt(l) : puedeGestionar ? <SinProveedor l={l} /> : `${formatNumero(l.cantidad)} ${l.unidad ?? ""}`}
                         {g.id && l.presentacion_cantidad == null && <span className="block text-xs text-muted-foreground">sin empaque cargado: a granel</span>}
                       </td>
-                      <td className="px-4 py-2 text-right tabular-nums">{formatCOP(l.costo_estimado)}</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums">{formatCOP(l.costo_estimado)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </Card>
+          </section>
         );
       })}
     </div>
   );
 }
+
+const TONO_PEDIDO: Record<PedidoCompra["estado"], TonoEstado> = {
+  borrador: "warning",
+  enviado: "primary",
+  recibido_parcial: "warning",
+  recibido: "muted",
+  cancelado: "muted",
+};
 
 const ESTADO_PEDIDO: Record<PedidoCompra["estado"], string> = {
   borrador: "Borrador",
@@ -213,8 +222,8 @@ function Recepciones({ pedidoId }: { pedidoId: string }) {
     }
   };
   return (
-    <div className="space-y-1 rounded-md border border-border p-3 text-xs">
-      <p className="font-medium">Recepciones</p>
+    <div className="space-y-1 text-[12.5px]">
+      <p className="font-medium text-foreground">Recepciones</p>
       {data.map((r) => (
         <div key={r.id} className="flex flex-wrap items-center gap-2 text-muted-foreground">
           <span>{formatFecha(r.fecha)}{r.numero_factura ? ` · factura ${r.numero_factura}` : ""} · {r.items.length} insumos · {formatCOP(r.total)}</span>
@@ -272,21 +281,21 @@ function Pedido({ p, puedeGestionar }: { p: PedidoCompra; puedeGestionar: boolea
   };
 
   return (
-    <Card className={cn("space-y-3 p-4", p.estado === "cancelado" && "opacity-60")}>
+    <section className={cn("space-y-3 border-b border-border py-5", p.estado === "cancelado" && "opacity-60")}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-medium">{p.numero} · {p.proveedor}</p>
-          <p className="text-xs text-muted-foreground">
+          <h2 className="text-[15px] font-semibold text-foreground">{p.numero} · {p.proveedor}</h2>
+          <p className="text-[12.5px] text-muted-foreground">
             {p.fecha_requerida ? `Para el ${formatFecha(p.fecha_requerida)}` : "Sin fecha"} · {p.items.length} insumos · {formatCOP(p.total)} estimado
             {p.enviado_at && ` · enviado ${formatFecha(p.enviado_at)}`}
             {p.recibido > 0 && ` · recibido ${formatCOP(p.recibido)}`}
           </p>
         </div>
-        <Badge variant="outline" className={cn("font-normal", borrador && "border-warning/40", p.estado === "enviado" && "border-primary/40 text-primary")}>{ESTADO_PEDIDO[p.estado]}</Badge>
+        <EstadoPunto tono={TONO_PEDIDO[p.estado]}>{ESTADO_PEDIDO[p.estado]}</EstadoPunto>
       </div>
-      <div className="divide-y divide-border text-sm">
+      <div className="divide-y divide-border border-y border-border text-sm">
         {p.items.map((i) => (
-          <div key={i.id} className="flex flex-wrap items-center gap-2 py-1.5">
+          <div key={i.id} className="flex flex-wrap items-center gap-2 py-2">
             <span className="min-w-0 flex-1">
               {lineaPedido(i)}
               {i.cantidad_recibida != null && (
@@ -317,59 +326,66 @@ function Pedido({ p, puedeGestionar }: { p: PedidoCompra; puedeGestionar: boolea
       </div>
       <Recepciones pedidoId={p.id} />
       {(borrador || p.estado === "enviado") && (
-        <details className="rounded-md bg-muted/40 p-3 text-sm">
-          <summary className="cursor-pointer text-xs text-muted-foreground">Ver el mensaje del pedido</summary>
-          <pre className="mt-2 whitespace-pre-wrap font-sans text-sm">{texto}</pre>
+        <details className="text-sm">
+          <summary className="cursor-pointer text-[12.5px] text-muted-foreground hover:text-foreground">Ver el mensaje del pedido</summary>
+          <pre className="mt-2 whitespace-pre-wrap border-l-2 border-border pl-3 font-sans text-[13px] text-foreground">{texto}</pre>
         </details>
       )}
-      {puedeGestionar && (borrador || p.estado === "enviado") && (
-        <div className="flex flex-wrap justify-end gap-2">
-          {borrador && (
-            <Button size="sm" variant="ghost" disabled={estado.isPending}
-              onClick={async () => { if (await confirmar({ title: `¿Cancelar el pedido ${p.numero}?`, description: "Sus insumos vuelven a la bandeja.", confirmText: "Cancelar pedido", destructive: true })) estado.mutate("cancelado"); }}>
-              <Trash2 className="mr-1 h-4 w-4" />Cancelar
-            </Button>
-          )}
-          <Button size="sm" variant="outline"
-            onClick={() => generarPedidoCompraPDF(p).catch((e) => toast.error("No se pudo generar el PDF", { description: mensajeError(e) }))}>
-            <FileDown className="mr-1 h-4 w-4" />PDF
-          </Button>
-          <Button size="sm" variant="outline" onClick={copiar}><Copy className="mr-1 h-4 w-4" />Copiar</Button>
-          {p.correo && (
-            <Button asChild size="sm" variant="outline"><a href={enlaceCorreo(p.correo, datosTexto)}><Mail className="mr-1 h-4 w-4" />Correo</a></Button>
-          )}
-          <Button asChild size="sm" variant="outline">
-            <a href={enlaceWhatsApp(p.telefono, texto)} target="_blank" rel="noreferrer"><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</a>
-          </Button>
-          {borrador && <Button size="sm" disabled={estado.isPending} onClick={marcarEnviado}><Send className="mr-1 h-4 w-4" />Marcar enviado</Button>}
-          {p.estado === "enviado" && (
-            <Button size="sm" variant="ghost" disabled={estado.isPending}
-              onClick={async () => { if (await confirmar({ title: `¿Cancelar el pedido ${p.numero}?`, description: "Avísale al proveedor. Sus insumos vuelven a la bandeja.", confirmText: "Cancelar pedido", destructive: true })) estado.mutate("cancelado"); }}>
-              Cancelar
-            </Button>
-          )}
-        </div>
-      )}
       {puedeGestionar && ["enviado", "recibido_parcial", "borrador"].includes(p.estado) && (
-        <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
-          {p.estado === "recibido_parcial" && (
-            <Button size="sm" variant="ghost" disabled={cerrar.isPending}
-              onClick={async () => { if (await confirmar({ title: `¿Cerrar ${p.numero} con lo que llegó?`, description: "Lo que falta no se volverá a esperar de este pedido.", confirmText: "Cerrar pedido" })) cerrar.mutate(); }}>
-              Cerrar con faltantes
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {borrador && (
+            <Button asChild size="sm" variant="ghost" className="text-primary">
+              <a href={enlaceWhatsApp(p.telefono, texto)} target="_blank" rel="noreferrer"><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</a>
             </Button>
           )}
-          <Button size="sm" variant={p.estado === "borrador" ? "outline" : "default"} onClick={() => setRecibiendo(true)}>
-            <PackageCheck className="mr-1 h-4 w-4" />{p.estado === "borrador" ? "Recibir sin enviar (compra directa)" : "Registrar recepción"}
-          </Button>
+          {borrador ? (
+            <Button size="sm" disabled={estado.isPending} onClick={marcarEnviado}><Send className="mr-1 h-4 w-4" />Marcar enviado</Button>
+          ) : (
+            <Button size="sm" onClick={() => setRecibiendo(true)}>
+              <PackageCheck className="mr-1 h-4 w-4" />Registrar recepción
+            </Button>
+          )}
+          <MasAcciones
+            acciones={[
+              p.estado === "enviado" && { label: "WhatsApp", icon: MessageCircle, onSelect: () => window.open(enlaceWhatsApp(p.telefono, texto), "_blank", "noreferrer") },
+              (borrador || p.estado === "enviado") && !!p.correo && { label: "Correo", icon: Mail, onSelect: () => { window.location.href = enlaceCorreo(p.correo!, datosTexto); } },
+              (borrador || p.estado === "enviado") && { label: "Copiar el mensaje", icon: Copy, onSelect: copiar },
+              (borrador || p.estado === "enviado") && {
+                label: "Descargar PDF",
+                icon: FileDown,
+                onSelect: () => generarPedidoCompraPDF(p).catch((e) => toast.error("No se pudo generar el PDF", { description: mensajeError(e) })),
+              },
+              borrador && { label: "Recibir sin enviar (compra directa)", icon: PackageCheck, onSelect: () => setRecibiendo(true) },
+              p.estado === "recibido_parcial" && {
+                label: "Cerrar con faltantes",
+                disabled: cerrar.isPending,
+                onSelect: async () => { if (await confirmar({ title: `¿Cerrar ${p.numero} con lo que llegó?`, description: "Lo que falta no se volverá a esperar de este pedido.", confirmText: "Cerrar pedido" })) cerrar.mutate(); },
+              },
+              borrador && {
+                label: "Cancelar pedido",
+                icon: Trash2,
+                destructive: true,
+                disabled: estado.isPending,
+                onSelect: async () => { if (await confirmar({ title: `¿Cancelar el pedido ${p.numero}?`, description: "Sus insumos vuelven a la bandeja.", confirmText: "Cancelar pedido", destructive: true })) estado.mutate("cancelado"); },
+              },
+              p.estado === "enviado" && {
+                label: "Cancelar pedido",
+                icon: Trash2,
+                destructive: true,
+                disabled: estado.isPending,
+                onSelect: async () => { if (await confirmar({ title: `¿Cancelar el pedido ${p.numero}?`, description: "Avísale al proveedor. Sus insumos vuelven a la bandeja.", confirmText: "Cancelar pedido", destructive: true })) estado.mutate("cancelado"); },
+              },
+            ]}
+          />
         </div>
       )}
       {recibiendo && <RecepcionDialog pedido={p} onClose={() => setRecibiendo(false)} />}
       {puedeGestionar && borrador && !p.telefono && !p.correo && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[12.5px] text-muted-foreground">
           {p.proveedor} no tiene teléfono ni correo: complétalos en <Link to="/proveedores" className="underline">Proveedores</Link>.
         </p>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -378,15 +394,15 @@ function Pedidos({ puedeGestionar }: { puedeGestionar: boolean }) {
   const { data = [], isLoading, error, refetch } = useQuery({ queryKey: ["pedidos-compra", cerrados], queryFn: () => pedidosCompra(cerrados) });
   if (error) return <EstadoError titulo="No se pudieron cargar los pedidos" error={error} onRetry={() => refetch()} />;
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2">
+    <div>
+      <div className="flex items-center gap-2 pb-2">
         <Switch id="ped-cerrados" checked={cerrados} onCheckedChange={setCerrados} />
         <Label htmlFor="ped-cerrados" className="text-sm">Ver también recibidos y cancelados</Label>
       </div>
       {isLoading ? (
         <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : data.length === 0 ? (
-        <Card className="py-12 text-center text-sm text-muted-foreground">No hay pedidos abiertos. Se generan desde la bandeja.</Card>
+        <p className="border-y border-border py-10 text-center text-sm text-muted-foreground">No hay pedidos abiertos. Se generan desde la bandeja.</p>
       ) : (
         data.map((p) => <Pedido key={p.id} p={p} puedeGestionar={puedeGestionar} />)
       )}
@@ -403,14 +419,14 @@ export default function ComprasPage() {
   const puedeGestionar = can(["admin", "compras"]);
   return (
     <div className="space-y-6">
-      <PageHeader kicker="Compras" title="Compras" description="Lo que hay que comprar para los eventos, agrupado por proveedor." />
+      <PageHeader title="Compras" description="Lo que hay que comprar para los eventos, agrupado por proveedor." />
       <Tabs defaultValue="bandeja">
-        <TabsList>
-          <TabsTrigger value="bandeja">Por pedir</TabsTrigger>
-          <TabsTrigger value="pedidos">Pedidos</TabsTrigger>
-        </TabsList>
-        <TabsContent value="bandeja" className="mt-5"><Bandeja puedeGestionar={puedeGestionar} /></TabsContent>
-        <TabsContent value="pedidos" className="mt-5"><Pedidos puedeGestionar={puedeGestionar} /></TabsContent>
+        <PestanasLista>
+          <Pestana value="bandeja">Por pedir</Pestana>
+          <Pestana value="pedidos">Pedidos</Pestana>
+        </PestanasLista>
+        <TabsContent value="bandeja" className="mt-6"><Bandeja puedeGestionar={puedeGestionar} /></TabsContent>
+        <TabsContent value="pedidos" className="mt-6"><Pedidos puedeGestionar={puedeGestionar} /></TabsContent>
       </Tabs>
     </div>
   );

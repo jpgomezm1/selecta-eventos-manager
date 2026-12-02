@@ -112,14 +112,13 @@ export default function MiRutaPage() {
 
   const esHoy = fecha === hoyJornada();
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <header className="space-y-2">
-        <p className="kicker text-muted-foreground">Mi ruta</p>
-        <h1 className="font-serif text-4xl leading-none tracking-tight sm:text-5xl">{esHoy ? "tu ruta de hoy." : "tu ruta."}</h1>
-        <div className="flex flex-wrap items-center gap-2 text-[15px] text-muted-foreground">
+    <div className="mx-auto max-w-3xl space-y-6">
+      <header className="space-y-2 border-b border-border pb-4">
+        <h1 className="font-serif text-[26px] leading-tight tracking-[-0.015em] text-foreground md:text-[30px]">{esHoy ? "Tu ruta de hoy" : "Tu ruta"}</h1>
+        <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
           <span className="first-letter:uppercase">{formatFechaLarga(fecha)}</span>
-          <Input type="date" aria-label="Cambiar día" className="h-9 w-auto text-sm" value={fecha} onChange={(e) => ir({ fecha: e.target.value || null })} />
-          {!esHoy && <Button size="sm" variant="ghost" onClick={() => ir({ fecha: null })}>Hoy</Button>}
+          <Input type="date" aria-label="Cambiar día" className="h-11 w-auto text-base sm:h-9 sm:text-sm" value={fecha} onChange={(e) => ir({ fecha: e.target.value || null })} />
+          {!esHoy && <Button size="sm" variant="ghost" className="h-11 sm:h-9" onClick={() => ir({ fecha: null })}>Hoy</Button>}
         </div>
       </header>
       {data.length > 0 && <MapaMiRuta rutas={data} />}

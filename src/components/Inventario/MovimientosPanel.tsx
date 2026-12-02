@@ -10,7 +10,9 @@ import {
   inventarioMovimientoDeleteConReversa,
 } from "@/integrations/supabase/apiInventario";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { formatCOP } from "@/lib/formato";
+import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
+import { MasAcciones } from "@/components/Layout/MasAcciones";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -39,10 +41,10 @@ const tipoBadge: Record<string, { label: string; variant: "default" | "secondary
   devolucion: { label: "Devolución", variant: "destructive" },
 };
 
-const estadoBadge: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  borrador: { label: "Borrador", variant: "outline" },
-  confirmado: { label: "Confirmado", variant: "default" },
-  cancelado: { label: "Cancelado", variant: "destructive" },
+const estadoBadge: Record<string, { label: string; tono: TonoEstado }> = {
+  borrador: { label: "Borrador", tono: "warning" },
+  confirmado: { label: "Confirmado", tono: "primary" },
+  cancelado: { label: "Cancelado", tono: "muted" },
 };
 
 export default function MovimientosPanel() {
@@ -115,32 +117,30 @@ export default function MovimientosPanel() {
     <div className="space-y-6">
       {puedeGestionar && (
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setFacturaDialogOpen(true)}>
-            <Camera className="h-4 w-4 mr-2" strokeWidth={1.75} /> Registrar ingreso
+          <Button size="sm" onClick={() => setFacturaDialogOpen(true)}>
+            <Camera className="mr-1.5 h-4 w-4" strokeWidth={1.75} /> Registrar ingreso
           </Button>
-          <Button onClick={() => setDialogOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" strokeWidth={1.75} /> Nuevo movimiento
-          </Button>
+          <MasAcciones acciones={[{ label: "Nuevo movimiento", icon: Plus, onSelect: () => setDialogOpen(true) }]} />
         </div>
       )}
 
-      <div className="rounded-md border overflow-x-auto">
+      <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead className="w-10" />
-              <TableHead>Fecha</TableHead>
-              <TableHead>Tipo</TableHead>
-              <TableHead>Proveedor / Evento</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead className="text-right"># Items</TableHead>
-              <TableHead className="text-right">Acciones</TableHead>
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="h-9 w-10" />
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Fecha</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Tipo</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Proveedor / Evento</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Estado</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right"># Items</TableHead>
+              <TableHead className="h-9 w-0"><span className="sr-only">Acciones</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {paginated.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-8 text-slate-400">
+                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                   No hay movimientos registrados
                 </TableCell>
               </TableRow>
@@ -154,12 +154,12 @@ export default function MovimientosPanel() {
                   <Collapsible key={mov.id} open={isExpanded} onOpenChange={(o) => setExpanded(o ? mov.id : null)} asChild>
                     <>
                       <CollapsibleTrigger asChild>
-                        <TableRow className="cursor-pointer hover:bg-muted/40">
+                        <TableRow className="cursor-pointer border-border hover:bg-muted/40">
                           <TableCell>
                             <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
                           </TableCell>
                           <TableCell>{mov.fecha}</TableCell>
-                          <TableCell><Badge variant={tb.variant}>{tb.label}</Badge></TableCell>
+                          <TableCell className="text-[13px] text-muted-foreground">{tb.label}</TableCell>
                           <TableCell>
                             <span className="inline-flex items-center gap-1.5">
                               {mov.proveedor || (mov.evento_id ? "Evento vinculado" : "—")}
@@ -177,7 +177,7 @@ export default function MovimientosPanel() {
                               )}
                             </span>
                           </TableCell>
-                          <TableCell><Badge variant={eb.variant}>{eb.label}</Badge></TableCell>
+                          <TableCell><EstadoPunto tono={eb.tono}>{eb.label}</EstadoPunto></TableCell>
                           <TableCell className="text-right">{mov.items.length}</TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
@@ -268,8 +268,8 @@ export default function MovimientosPanel() {
                       </CollapsibleTrigger>
                       <CollapsibleContent asChild>
                         <TableRow>
-                          <TableCell colSpan={7} className="bg-muted/40 p-4">
-                            {mov.notas && <p className="text-sm text-slate-500 mb-3">{mov.notas}</p>}
+                          <TableCell colSpan={7} className="bg-muted/30 px-4 py-3">
+                            {mov.notas && <p className="text-sm text-muted-foreground mb-3">{mov.notas}</p>}
                             <Table>
                               <TableHeader>
                                 <TableRow>
@@ -284,7 +284,7 @@ export default function MovimientosPanel() {
                                     <TableCell>{item.ingrediente?.nombre ?? item.ingrediente_id}</TableCell>
                                     <TableCell className="text-right">{item.cantidad}</TableCell>
                                     <TableCell className="text-right">
-                                      $ {Number(item.costo_unitario).toLocaleString("es-CO")}
+                                      {formatCOP(item.costo_unitario)}
                                     </TableCell>
                                   </TableRow>
                                 ))}
@@ -305,14 +305,14 @@ export default function MovimientosPanel() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Mostrando {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, movimientos.length)} de {movimientos.length}
           </p>
           <div className="flex gap-2">
-            <Button aria-label="Anterior" variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
+            <Button aria-label="Anterior" variant="ghost" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button aria-label="Siguiente" variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>
+            <Button aria-label="Siguiente" variant="ghost" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>

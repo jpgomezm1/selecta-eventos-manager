@@ -40,16 +40,14 @@ export default function PlatosConsolidadosTable({ eventos, onOpenPlato }: Props)
 
   if (consolidados.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border bg-card px-6 py-12 text-center">
-        <p className="text-[13px] italic text-muted-foreground">
-          No hay platos en el rango seleccionado.
-        </p>
-      </div>
+      <p className="border-y border-border px-6 py-10 text-center text-[13px] text-muted-foreground">
+        No hay platos en el rango seleccionado.
+      </p>
     );
   }
 
   return (
-    <div className="space-y-1.5 rounded-lg border border-border bg-card p-3 shadow-soft">
+    <div className="border-t border-border">
       {consolidados.map((p) => (
         <PlatoExpandibleRow
           key={p.plato_id}

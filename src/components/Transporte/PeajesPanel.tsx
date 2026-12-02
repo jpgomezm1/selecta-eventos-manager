@@ -45,7 +45,7 @@ export function PeajesPanel() {
     <section className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="kicker">Peajes</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">Peajes</h2>
           <p className="text-[13px] text-muted-foreground">
             Se detectan sobre la ruta de cada tramo y se cobran con la categoría del vehículo.
             {sinPrecio > 0 && <span className="text-warning"> {sinPrecio} sin precio para la categoría {categoria}.</span>}
@@ -61,14 +61,14 @@ export function PeajesPanel() {
       {isLoading ? (
         <p className="text-sm italic text-muted-foreground">Cargando peajes…</p>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-border">
+        <div className="overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>
-              <tr className="border-b border-border text-left text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                <th className="px-3 py-2">Peaje</th>
-                <th className="px-3 py-2">Corredor</th>
-                <th className="px-3 py-2 text-right">Categoría {categoria}</th>
-                <th className="px-3 py-2">Fuente</th>
+              <tr className="border-b border-border text-left text-[12px] text-muted-foreground">
+                <th className="px-2 py-2 font-medium">Peaje</th>
+                <th className="px-2 py-2 font-medium">Corredor</th>
+                <th className="px-2 py-2 font-medium text-right">Categoría {categoria}</th>
+                <th className="px-2 py-2 font-medium">Fuente</th>
               </tr>
             </thead>
             <tbody>
@@ -76,16 +76,16 @@ export function PeajesPanel() {
                 const valor = p.tarifas[categoria];
                 const editando = edicion[p.id] !== undefined;
                 return (
-                  <tr key={p.id} className="border-b border-border last:border-0">
-                    <td className="px-3 py-2">
+                  <tr key={p.id} className="border-b border-border">
+                    <td className="px-2 py-2.5">
                       {p.nombre}
                       {p.restringe_carga_desde != null && (
                         <span className="block text-xs text-warning">Carga desde categoría {p.restringe_carga_desde}: restringida</span>
                       )}
                       {p.lat == null && <span className="block text-xs text-muted-foreground">Sin ubicación: no se detecta</span>}
                     </td>
-                    <td className="px-3 py-2 text-muted-foreground">{p.corredor}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="px-2 py-2.5 text-muted-foreground">{p.corredor}</td>
+                    <td className="px-2 py-2.5 text-right tabular-nums">
                       {editando ? (
                         <div className="flex justify-end gap-1">
                           <Input
@@ -117,7 +117,7 @@ export function PeajesPanel() {
                         <span className={valor == null ? "text-warning" : ""}>{valor == null ? "Por confirmar" : formatCOP(valor)}</span>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-xs text-muted-foreground">{p.fuente ?? "—"}</td>
+                    <td className="px-2 py-2.5 text-xs text-muted-foreground">{p.fuente ?? "—"}</td>
                   </tr>
                 );
               })}

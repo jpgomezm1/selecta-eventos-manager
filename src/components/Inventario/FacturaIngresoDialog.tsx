@@ -27,7 +27,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -47,11 +47,11 @@ type Step = "upload" | "processing" | "review";
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
-const confianzaConfig: Record<string, { label: string; color: string }> = {
-  alta: { label: "Alta", color: "bg-primary/10 text-primary border-primary/30" },
-  media: { label: "Media", color: "bg-warning/10 text-warning border-warning-soft" },
-  baja: { label: "Baja", color: "bg-warning/15 text-warning border-warning-soft" },
-  sin_match: { label: "Sin match", color: "bg-destructive/10 text-destructive border-destructive/30" },
+const confianzaConfig: Record<string, { label: string; tono: TonoEstado }> = {
+  alta: { label: "Alta", tono: "primary" },
+  media: { label: "Media", tono: "warning" },
+  baja: { label: "Baja", tono: "warning" },
+  sin_match: { label: "Sin match", tono: "destructive" },
 };
 
 interface ReviewItem extends InvoiceExtractedItem {
@@ -422,17 +422,17 @@ export default function FacturaIngresoDialog({ open, onOpenChange }: Props) {
 
             {/* Items table */}
             {items.length > 0 ? (
-              <div className="rounded-md border overflow-x-auto">
+              <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
-                    <TableRow>
-                      <TableHead className="min-w-[140px]">Item Factura</TableHead>
-                      <TableHead className="min-w-[180px]">Match Catálogo</TableHead>
-                      <TableHead className="w-[90px]">Confianza</TableHead>
-                      <TableHead className="w-[90px]">Cantidad</TableHead>
-                      <TableHead className="w-[70px]">Unidad</TableHead>
-                      <TableHead className="w-[110px]">Costo Unit.</TableHead>
-                      <TableHead className="w-[100px] text-right">Subtotal</TableHead>
+                    <TableRow className="border-border hover:bg-transparent">
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground min-w-[140px]">Item Factura</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground min-w-[180px]">Match Catálogo</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground w-[90px]">Confianza</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground w-[90px]">Cantidad</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground w-[70px]">Unidad</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground w-[110px]">Costo Unit.</TableHead>
+                      <TableHead className="h-9 text-[12px] font-medium text-muted-foreground w-[100px] text-right">Subtotal</TableHead>
                       <TableHead className="w-10" />
                     </TableRow>
                   </TableHeader>
@@ -465,9 +465,7 @@ export default function FacturaIngresoDialog({ open, onOpenChange }: Props) {
                             </Select>
                           </TableCell>
                           <TableCell>
-                            <Badge variant="outline" className={`text-xs ${conf.color}`}>
-                              {conf.label}
-                            </Badge>
+                            <EstadoPunto tono={conf.tono}>{conf.label}</EstadoPunto>
                           </TableCell>
                           <TableCell>
                             <Input

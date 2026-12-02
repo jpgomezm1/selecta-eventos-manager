@@ -19,9 +19,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Card, CardContent } from "@/components/ui/card";
 import { Search, Eye, Plus, ChevronLeft, ChevronRight } from "lucide-react";
-import { KPI } from "@/components/Layout/PageHeader";
+import { KPI, KPIFila } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useCan } from "@/hooks/useCan";
 import PlatoDetailSheet from "./PlatoDetailSheet";
@@ -117,57 +116,55 @@ export default function PlatosTable() {
   return (
     <div className="space-y-6">
       {/* KPIs */}
-      <div className="grid grid-cols-1 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-4">
+      <KPIFila>
         <KPI kicker="Total platos" value={platos.length} />
-        <KPI kicker="Con precio definido" value={conPrecio} tone="primary" />
+        <KPI kicker="Con precio definido" value={conPrecio} />
         <KPI kicker="Costo promedio" value={fmt(costoPromedio)} />
         <KPI kicker={`Debajo del ${margenPct}%`} value={debajoDelMargen} tone={debajoDelMargen ? "destructive" : "neutral"} />
-      </div>
+      </KPIFila>
 
-      {/* Search + Filter + New */}
-      {puedeCrear && (
-        <div className="flex flex-wrap gap-3 items-end">
-          <Button onClick={() => openDetail(null)} size="sm">
-            <Plus className="h-4 w-4 mr-1" /> Nuevo Plato
-          </Button>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-[200px] max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input placeholder="Buscar plato..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} className="pl-10" />
+      {/* Búsqueda + filtro + nuevo, en una sola barra */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input placeholder="Buscar plato..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} className="h-9 pl-10" />
         </div>
         <Select value={catFilter} onValueChange={(v) => { setCatFilter(v); setPage(0); }}>
-          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-40"><SelectValue /></SelectTrigger>
           <SelectContent>
             {CATEGORIAS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
           </SelectContent>
         </Select>
+        {puedeCrear && (
+          <Button onClick={() => openDetail(null)} size="sm" className="ml-auto">
+            <Plus className="mr-1 h-4 w-4" /> Nuevo plato
+          </Button>
+        )}
       </div>
 
       {/* Tabla */}
-      <div className="rounded-md border overflow-auto">
+      <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead>Nombre</TableHead>
-              <TableHead>Categoría</TableHead>
-              <TableHead className="text-right">Precio</TableHead>
-              <TableHead className="text-right">Costo ingredientes</TableHead>
-              <TableHead className="text-right">Precio sugerido</TableHead>
-              <TableHead className="text-right">Porciones</TableHead>
-              <TableHead className="w-12"></TableHead>
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Nombre</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Categoría</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Precio</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Costo ingredientes</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Precio sugerido</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Porciones</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground w-12"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {paged.map((p) => {
               const costo = costByPlato.get(p.id) ?? 0;
               return (
-                <TableRow key={p.id} className="cursor-pointer hover:bg-muted/40" onClick={() => openDetail(p.id)}>
-                  <TableCell className="font-medium">{p.nombre}</TableCell>
+                <TableRow key={p.id} className="cursor-pointer border-border tabular-nums hover:bg-muted/40" onClick={() => openDetail(p.id)}>
+                  <TableCell className="py-2.5 font-medium">{p.nombre}</TableCell>
                   <TableCell>
                     {p.categoria ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground">{p.categoria}</span>
+                      <span className="text-[13px] text-muted-foreground">{p.categoria}</span>
                     ) : <span className="text-muted-foreground">—</span>}
                   </TableCell>
                   <TableCell className="text-right">{p.precio > 0 ? fmt(p.precio) : <span className="text-muted-foreground">—</span>}</TableCell>
@@ -194,21 +191,21 @@ export default function PlatosTable() {
               );
             })}
             {filtered.length === 0 && (
-              <TableRow><TableCell colSpan={7} className="text-center text-slate-400 py-8">No se encontraron platos</TableCell></TableRow>
+              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">No se encontraron platos</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
       </div>
 
       <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-400">{filtered.length} platos</p>
+        <p className="text-sm text-muted-foreground">{filtered.length} platos</p>
         {totalPages > 1 && (
           <div className="flex items-center gap-2">
-            <Button aria-label="Anterior" size="icon" variant="outline" className="h-10 w-10 sm:h-8 sm:w-8" disabled={page === 0} onClick={() => setPage(page - 1)}>
+            <Button aria-label="Anterior" size="icon" variant="ghost" className="h-10 w-10 sm:h-8 sm:w-8" disabled={page === 0} onClick={() => setPage(page - 1)}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <span className="text-sm text-slate-600">{page + 1} / {totalPages}</span>
-            <Button aria-label="Siguiente" size="icon" variant="outline" className="h-10 w-10 sm:h-8 sm:w-8" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>
+            <span className="text-sm text-muted-foreground">{page + 1} / {totalPages}</span>
+            <Button aria-label="Siguiente" size="icon" variant="ghost" className="h-10 w-10 sm:h-8 sm:w-8" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>

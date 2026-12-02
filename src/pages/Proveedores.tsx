@@ -4,8 +4,7 @@ import { toast } from "sonner";
 import { GitMerge, Pencil, Plus, Search } from "lucide-react";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto } from "@/components/Layout/EstadoPunto";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -181,70 +180,95 @@ export default function ProveedoresPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        kicker="Compras"
         title="Proveedores"
         description="A quién se le compra, cómo se le pide, cómo se le paga y cuánto tarda."
         actions={puedeEditar ? <Button size="sm" onClick={() => setEditando({ id: null, inicial: VACIO })}><Plus className="mr-1 h-4 w-4" />Nuevo proveedor</Button> : undefined}
       />
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="relative w-full max-w-xs">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Buscar por nombre o NIT" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <Input className="h-9 pl-9" aria-label="Buscar proveedor" placeholder="Buscar por nombre o NIT" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
-        {incompletos > 0 && <p className="text-sm text-muted-foreground">{incompletos} sin teléfono o sin forma de pedido: complétalos para generar pedidos.</p>}
+        {incompletos > 0 && <p className="text-[13px] text-warning">{incompletos} sin teléfono o sin forma de pedido: complétalos para generar pedidos.</p>}
       </div>
       {error ? (
         <EstadoError titulo="No se pudieron cargar los proveedores" error={error} onRetry={() => refetch()} />
       ) : isLoading ? (
         <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : (
-        <Card className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
-                <th className="px-4 py-2 font-medium">Proveedor</th>
-                <th className="px-4 py-2 font-medium">Pedido</th>
-                <th className="px-4 py-2 font-medium">Pago</th>
-                <th className="px-4 py-2 font-medium">Entrega</th>
-                <th className="px-4 py-2 text-right font-medium">Insumos</th>
-                <th className="px-4 py-2" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {lista.map((p) => (
-                <tr key={p.id} className={cn(!p.activo && "opacity-60")}>
-                  <td className="px-4 py-2">
-                    <span className="font-medium">{p.nombre}</span>
-                    {!p.activo && <Badge variant="outline" className="ml-2 font-normal">Inactivo</Badge>}
-                    <span className="block text-xs text-muted-foreground">{[p.nit && `NIT ${p.nit}`, p.contacto, p.telefono].filter(Boolean).join(" · ") || "Sin datos de contacto"}</span>
-                  </td>
-                  <td className="px-4 py-2">{canal(p.canal_pedido)}</td>
-                  <td className="px-4 py-2">{p.condicion_pago === "credito" ? `Crédito ${p.dias_credito} días` : "Contado"}</td>
-                  <td className="px-4 py-2">{p.dias_entrega} {p.dias_entrega === 1 ? "día" : "días"}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">
+        <div>
+          {/* Encabezado de columnas (solo PC) */}
+          <div className="hidden grid-cols-[minmax(0,1fr)_120px_140px_90px_90px_80px] items-center gap-4 border-b border-border px-2 pb-2 text-[12px] text-muted-foreground md:grid">
+            <span>Proveedor</span>
+            <span>Pedido</span>
+            <span>Pago</span>
+            <span>Entrega</span>
+            <span className="text-right">Insumos</span>
+            <span />
+          </div>
+          <ul>
+            {lista.map((p) => {
+              const abrir = () => puedeEditar && setEditando({ id: p.id, inicial: { ...p } });
+              return (
+                <li
+                  key={p.id}
+                  role={puedeEditar ? "button" : undefined}
+                  tabIndex={puedeEditar ? 0 : undefined}
+                  onClick={abrir}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && e.target === e.currentTarget) abrir();
+                  }}
+                  className={cn(
+                    "group flex items-center gap-3 border-b border-border px-2 py-2.5 transition-colors md:grid md:grid-cols-[minmax(0,1fr)_120px_140px_90px_90px_80px] md:gap-4",
+                    puedeEditar && "cursor-pointer hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none",
+                    !p.activo && "opacity-60"
+                  )}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 truncate text-[14px] font-medium text-foreground">
+                      {p.nombre}
+                      {!p.activo && <EstadoPunto tono="muted">Inactivo</EstadoPunto>}
+                    </p>
+                    <p className="truncate text-[12px] text-muted-foreground">
+                      {[p.nit && `NIT ${p.nit}`, p.contacto, p.telefono].filter(Boolean).join(" · ") || "Sin datos de contacto"}
+                    </p>
+                    {/* Celular: pedido, pago y entrega debajo */}
+                    <p className="truncate text-[12px] text-muted-foreground md:hidden">
+                      {canal(p.canal_pedido)} · {p.condicion_pago === "credito" ? `crédito ${p.dias_credito} días` : "contado"} · entrega {p.dias_entrega} {p.dias_entrega === 1 ? "día" : "días"} · {p.insumos} insumos
+                    </p>
+                  </div>
+                  <span className="hidden text-[13px] text-muted-foreground md:block">{canal(p.canal_pedido)}</span>
+                  <span className="hidden text-[13px] text-muted-foreground md:block">{p.condicion_pago === "credito" ? `Crédito ${p.dias_credito} días` : "Contado"}</span>
+                  <span className="hidden text-[13px] text-muted-foreground md:block">{p.dias_entrega} {p.dias_entrega === 1 ? "día" : "días"}</span>
+                  <span className="hidden text-right text-[13px] tabular-nums text-foreground md:block">
                     {p.insumos}
-                    {p.principal_de > 0 && <span className="block text-xs text-muted-foreground">principal de {p.principal_de}</span>}
-                  </td>
-                  <td className="px-4 py-2 text-right">
+                    {p.principal_de > 0 && <span className="block text-[11.5px] text-muted-foreground">principal de {p.principal_de}</span>}
+                  </span>
+                  {/* Las acciones no abren la edición: se corta la propagación. */}
+                  <div
+                    className="flex shrink-0 items-center justify-end gap-0.5 transition-opacity md:opacity-0 md:focus-within:opacity-100 md:group-hover:opacity-100"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
                     {puedeEditar && (
-                      <div className="flex justify-end gap-1">
+                      <>
                         <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Editar ${p.nombre}`} onClick={() => setEditando({ id: p.id, inicial: { ...p } })}>
-                          <Pencil className="h-4 w-4" />
+                          <Pencil className="h-4 w-4 text-muted-foreground" />
                         </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Fusionar ${p.nombre}`} onClick={() => setFusionando(p)}>
-                          <GitMerge className="h-4 w-4" />
+                          <GitMerge className="h-4 w-4 text-muted-foreground" />
                         </Button>
-                      </div>
+                      </>
                     )}
-                  </td>
-                </tr>
-              ))}
-              {lista.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">Ningún proveedor coincide.</td></tr>
-              )}
-            </tbody>
-          </table>
-        </Card>
+                  </div>
+                </li>
+              );
+            })}
+            {lista.length === 0 && (
+              <li className="border-b border-border px-4 py-10 text-center text-sm text-muted-foreground">Ningún proveedor coincide.</li>
+            )}
+          </ul>
+        </div>
       )}
       {editando && <FormProveedor id={editando.id} inicial={editando.inicial} onClose={() => setEditando(null)} />}
       {fusionando && <FusionarDialog origen={fusionando} todos={data} onClose={() => setFusionando(null)} />}
