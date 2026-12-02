@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Package } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { formatNumero } from "@/lib/formato";
 import { viajesNecesarios } from "@/lib/vehiculos";
 import { getVolumenEvento, listarVehiculos } from "@/integrations/supabase/apiVehiculos";
@@ -30,14 +30,13 @@ export function VolumenEventoCard({ eventoId }: { eventoId: string }) {
   const categorias = Object.entries(vol.bodega.por_categoria).sort((a, b) => b[1] - a[1]);
 
   return (
-    <div className="space-y-3 rounded-md border border-border p-4">
-      <div className="flex items-center gap-1.5">
-        <Package className="h-4 w-4 text-primary" strokeWidth={1.75} />
-        <h3 className="font-medium text-foreground">Volumen a transportar</h3>
-        <span className="text-xs text-muted-foreground">· según lo {vol.origen === "reserva" ? "reservado en bodega" : "cotizado (aún sin reserva)"}</span>
+    <section className="space-y-4">
+      <div>
+        <h2 className="text-[15px] font-semibold text-foreground">Volumen a transportar</h2>
+        <p className="text-[13px] text-muted-foreground">Según lo {vol.origen === "reserva" ? "reservado en bodega" : "cotizado (aún sin reserva)"}.</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-4">
         <Dato label="Volumen" valor={`${formatNumero(vol.total_m3)} m³`} />
         <Dato label="Peso" valor={`${formatNumero(vol.total_kg)} kg`} />
         <Dato
@@ -47,15 +46,15 @@ export function VolumenEventoCard({ eventoId }: { eventoId: string }) {
         />
       </div>
 
-      <ul className="space-y-0.5 text-[12.5px]">
+      <ul className="divide-y divide-border border-y border-border text-[13px]">
         {categorias.map(([cat, m3]) => (
-          <li key={cat} className="flex justify-between">
+          <li key={cat} className="flex justify-between py-1.5">
             <span className="text-muted-foreground">{CATEGORIA[cat] ?? cat}</span>
             <span className="tabular-nums">{formatNumero(m3)} m³</span>
           </li>
         ))}
         {vol.alimentos.cavas > 0 && (
-          <li className="flex justify-between">
+          <li className="flex justify-between py-1.5">
             <span className="text-muted-foreground">
               Comida: {vol.alimentos.cavas} cavas para {formatNumero(vol.alimentos.porciones)} porciones
             </span>
@@ -65,10 +64,10 @@ export function VolumenEventoCard({ eventoId }: { eventoId: string }) {
       </ul>
 
       {vol.bodega.sin_datos.length > 0 && (
-        <div className="flex gap-2 rounded-md border border-warning/40 bg-warning/5 p-3 text-[12.5px]">
+        <div className="flex gap-2 text-[13px]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
           <div>
-            <p className="font-medium">
+            <p className="font-medium text-foreground">
               {vol.bodega.sin_datos.length} {vol.bodega.sin_datos.length === 1 ? "ítem no tiene" : "ítems no tienen"} ficha de embalaje y no entran en el volumen:
             </p>
             <p className="text-muted-foreground">
@@ -77,15 +76,15 @@ export function VolumenEventoCard({ eventoId }: { eventoId: string }) {
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
 function Dato({ label, valor, nota }: { label: string; valor: string; nota?: string }) {
   return (
     <div>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{label}</p>
-      <p className="text-lg font-medium tabular-nums">{valor}</p>
+      <p className="text-[12px] text-muted-foreground">{label}</p>
+      <p className="text-[17px] font-semibold tabular-nums text-foreground">{valor}</p>
       {nota && <p className="text-[11px] text-muted-foreground">{nota}</p>}
     </div>
   );

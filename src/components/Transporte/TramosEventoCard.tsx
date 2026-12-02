@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Clock, MapPinned, Pencil, RefreshCw, Route } from "lucide-react";
+import { ArrowRight, Clock, MapPinned, Pencil, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -79,15 +78,14 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
   const sinCosto = activos.filter((t) => !["urgente", "montaje"].includes(t.tipo) && t.tarifa == null).length;
 
   return (
-    <div className="space-y-3 rounded-md border border-border p-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <Route className="h-4 w-4 text-primary" strokeWidth={1.75} />
-          <h3 className="font-medium text-foreground">Tramos</h3>
-          <span className="text-xs text-muted-foreground">· los genera el sistema según lo que lleva el evento</span>
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="text-[15px] font-semibold text-foreground">Tramos</h2>
+          <p className="text-[13px] text-muted-foreground">Los genera el sistema según lo que lleva el evento.</p>
         </div>
         {puedeGenerar && (
-          <div className="flex gap-1">
+          <div className="-mr-2 flex gap-1">
             <Button size="sm" variant="ghost" disabled={generar.isPending} onClick={() => generar.mutate(undefined, { onSuccess: () => toast.success("Tramos recalculados") })}>
               <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${generar.isPending ? "animate-spin" : ""}`} /> Recalcular
             </Button>
@@ -99,12 +97,12 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
       </div>
 
       {isLoading || (generar.isPending && tramos.length === 0) ? (
-        <p className="text-sm italic text-muted-foreground">Generando tramos…</p>
+        <p className="text-[13px] text-muted-foreground">Generando tramos…</p>
       ) : null}
       {activos.length > 0 && tarifaTotal > 0 && (
-        <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-md bg-muted/40 px-3 py-2 text-[13px]">
-          <span>
-            Transporte calculado: <span className="font-medium">{formatCOP(tarifaTotal)}</span>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
+          <span className="tabular-nums">
+            Transporte calculado: <span className="font-semibold text-foreground">{formatCOP(tarifaTotal)}</span>
             <span className="text-muted-foreground"> · costo {formatCOP(costoTotal)}</span>
           </span>
           {sinCosto > 0 && <span className="text-warning">{sinCosto} {sinCosto === 1 ? "tramo" : "tramos"} sin costo (falta la ruta)</span>}
@@ -112,15 +110,21 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
       )}
       {activos.length > 0 && <MapaTramosEvento eventoId={eventoId} tramos={tramos} calculando={rutear.isPending || generar.isPending} />}
       {isLoading || (generar.isPending && tramos.length === 0) ? null : activos.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Este evento no lleva nada de bodega ni comida: no hay tramos.</p>
+        <p className="text-[13px] text-muted-foreground">Este evento no lleva nada de bodega ni comida: no hay tramos.</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-border border-y border-border">
           {tramos.map((t) => (
-            <li key={t.id} className={`rounded-md border border-border px-3 py-2 text-[13px] ${t.estado === "cancelado" ? "opacity-50" : ""}`}>
+            <li key={t.id} className={`py-3 text-[13px] ${t.estado === "cancelado" ? "opacity-50" : ""}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-medium">{TIPO_TRAMO[t.tipo]}</span>
+                <span className="text-[13.5px] font-medium text-foreground">{TIPO_TRAMO[t.tipo]}</span>
                 <div className="flex items-center gap-1.5">
-                  <Badge variant="outline">{ESTADO[t.estado]}</Badge>
+                  <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${t.estado === "realizado" || t.estado === "programado" ? "bg-primary" : "bg-muted-foreground/50"}`}
+                      aria-hidden
+                    />
+                    {ESTADO[t.estado]}
+                  </span>
                   {puedeAjustar && t.estado !== "cancelado" && (
                     <Button
                       size="icon"
@@ -244,6 +248,6 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </section>
   );
 }

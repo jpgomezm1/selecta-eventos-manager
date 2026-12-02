@@ -10,17 +10,16 @@ import {
   updateEventoPersonal,
   removeEventoPersonal,
 } from "@/integrations/supabase/apiPersonal";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { DollarSign, Plus, Trash2, Users, AlertTriangle, CheckCircle, Save, Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { calcularPagoPersonal, getModalidadCobroLabel, requiereRegistroHoras } from "@/lib/calcularPagoPersonal";
 import { horasEntre } from "@/lib/horasTurno";
-import { PanelHeader } from "@/components/Layout/PageHeader";
+import { formatCOP } from "@/lib/formato";
+import { cn } from "@/lib/utils";
 import type { Personal, PersonalAsignado } from "@/types/database";
 
 type Props = {
@@ -205,244 +204,219 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
   };
 
   return (
-    <Card>
-      <div className="p-5 border-b border-border">
-        <PanelHeader
-          kicker="Operación"
-          title="Personal asignado"
-          description="Empleados, horas trabajadas y pagos por evento."
-          actions={
-            <Badge variant="outline" className="font-normal">
-              {asignados.length} asignados
-            </Badge>
-          }
-        />
+    <section className="space-y-6">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-[15px] font-semibold text-foreground">Personal asignado</h2>
+          <p className="text-[13px] text-muted-foreground">Empleados, horas trabajadas y pagos por evento.</p>
+        </div>
+        <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">{asignados.length} asignados</span>
       </div>
 
-      <div className="p-4 space-y-4">
-        {/* Add personnel */}
-        <div className="flex gap-3">
-          <Select value={selectToAdd} onValueChange={setSelectToAdd}>
-            <SelectTrigger className="flex-1 h-10">
-              <SelectValue placeholder="Selecciona personal para asignar al evento" />
-            </SelectTrigger>
-            <SelectContent>
-              {noAsignadosCatalog.length === 0 ? (
-                <div className="px-4 py-3 text-sm text-muted-foreground text-center">Sin candidatos disponibles</div>
-              ) : (
-                noAsignadosCatalog.map(p => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.nombre_completo} — {p.rol} · ${(Number(p.tarifa) || 0).toLocaleString("es-CO")} ({getModalidadCobroLabel(p.modalidad_cobro)})
-                  </SelectItem>
-                ))
-              )}
-            </SelectContent>
-          </Select>
-          <Button onClick={handleAdd} disabled={!selectToAdd} size="sm" className="h-10">
-            <Plus className="h-4 w-4 mr-2" />
-            Asignar
-          </Button>
-        </div>
+      {/* Add personnel */}
+      <div className="flex gap-2">
+        <Select value={selectToAdd} onValueChange={setSelectToAdd}>
+          <SelectTrigger className="h-10 flex-1">
+            <SelectValue placeholder="Selecciona personal para asignar al evento" />
+          </SelectTrigger>
+          <SelectContent>
+            {noAsignadosCatalog.length === 0 ? (
+              <div className="px-4 py-3 text-center text-sm text-muted-foreground">Sin candidatos disponibles</div>
+            ) : (
+              noAsignadosCatalog.map(p => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.nombre_completo} — {p.rol} · {formatCOP(p.tarifa)} ({getModalidadCobroLabel(p.modalidad_cobro)})
+                </SelectItem>
+              ))
+            )}
+          </SelectContent>
+        </Select>
+        <Button onClick={handleAdd} disabled={!selectToAdd} size="sm" className="h-10">
+          <Plus className="mr-1.5 h-4 w-4" />
+          Asignar
+        </Button>
+      </div>
 
-        {/* Table */}
-        <div className="border border-border rounded-lg overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="kicker text-muted-foreground">Empleado</TableHead>
-                <TableHead className="kicker text-muted-foreground">Rol</TableHead>
-                <TableHead className="text-center kicker text-muted-foreground">Inicio</TableHead>
-                <TableHead className="text-center kicker text-muted-foreground">Fin</TableHead>
-                <TableHead className="text-center kicker text-muted-foreground">Horas</TableHead>
-                <TableHead className="text-right kicker text-muted-foreground">Pago</TableHead>
-                <TableHead className="text-center kicker text-muted-foreground">Estado</TableHead>
-                <TableHead className="text-right kicker text-muted-foreground">Acciones</TableHead>
+      {/* Table */}
+      <Table>
+        <TableHeader>
+          <TableRow className="border-border hover:bg-transparent">
+            <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Empleado</TableHead>
+            <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Rol</TableHead>
+            <TableHead className="h-9 text-center text-[12px] font-medium text-muted-foreground">Inicio</TableHead>
+            <TableHead className="h-9 text-center text-[12px] font-medium text-muted-foreground">Fin</TableHead>
+            <TableHead className="h-9 text-center text-[12px] font-medium text-muted-foreground">Horas</TableHead>
+            <TableHead className="h-9 text-right text-[12px] font-medium text-muted-foreground">Pago</TableHead>
+            <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Estado</TableHead>
+            <TableHead className="h-9 w-0"><span className="sr-only">Acciones</span></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading ? (
+            <TableRow className="border-border hover:bg-transparent">
+              <TableCell colSpan={8} className="py-8 text-center text-[13px] text-muted-foreground">
+                Cargando personal…
+              </TableCell>
+            </TableRow>
+          ) : asignados.length === 0 ? (
+            <TableRow className="border-border hover:bg-transparent">
+              <TableCell colSpan={8} className="py-10 text-center">
+                <Users className="mx-auto mb-2 h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
+                <p className="text-[14px] font-medium text-foreground">Sin personal asignado</p>
+                <p className="mt-0.5 text-[13px] text-muted-foreground">Comienza asignando empleados a este evento.</p>
+              </TableCell>
+            </TableRow>
+          ) : (
+            asignados.map((p) => (
+              <TableRow key={p.evento_personal_id} data-modalidad={p.modalidad_cobro} className="border-border">
+                <TableCell className="py-2.5">
+                  <div className="text-[13.5px] font-medium text-foreground">{p.nombre_completo}</div>
+                  <div className="mt-0.5 flex items-center gap-1.5">
+                    <span className="text-[12px] tabular-nums text-muted-foreground">
+                      {getModalidadCobroLabel(p.modalidad_cobro)} · {formatCOP(p.tarifa)}{p.modalidad_cobro === 'por_hora' ? '/h' : ''}
+                    </span>
+                    {p.modalidad_cobro === 'jornada_hasta_10h' && Number(p.tarifa_hora_extra) > 0 && (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Info className="h-3 w-3 cursor-help text-muted-foreground" />
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Hora extra: {formatCOP(p.tarifa_hora_extra)}</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
+                  </div>
+                </TableCell>
+                <TableCell className="py-2.5 text-[13px] text-muted-foreground">{p.rol}</TableCell>
+                <TableCell className="py-2.5 text-center">
+                  <Input
+                    type="time"
+                    className="h-8 w-28 text-center"
+                    value={p.hora_inicio ?? ""}
+                    disabled={p.estado_pago === 'pagado'}
+                    onChange={(e) => handleHoraRangoChange(p, "hora_inicio", e.target.value)}
+                  />
+                </TableCell>
+                <TableCell className="py-2.5 text-center">
+                  <Input
+                    type="time"
+                    className="h-8 w-28 text-center"
+                    value={p.hora_fin ?? ""}
+                    disabled={p.estado_pago === 'pagado'}
+                    onChange={(e) => handleHoraRangoChange(p, "hora_fin", e.target.value)}
+                  />
+                </TableCell>
+                <TableCell className="py-2.5 text-center">
+                  <Input
+                    type="number"
+                    min={0}
+                    step={0.5}
+                    className={`h-8 w-20 text-center tabular-nums ${!requiereRegistroHoras(p.modalidad_cobro) ? 'opacity-60' : ''}`}
+                    value={p.horas_trabajadas ?? (requiereRegistroHoras(p.modalidad_cobro) ? '' : 0)}
+                    placeholder={requiereRegistroHoras(p.modalidad_cobro) ? 'Req.' : 'Opc.'}
+                    disabled={p.estado_pago === 'pagado'}
+                    onChange={(e) => handleHorasChange(p.evento_personal_id!, Number(e.target.value), p)}
+                  />
+                </TableCell>
+                <TableCell className="py-2.5 text-right">
+                  <Input
+                    type="number"
+                    min={0}
+                    step={1000}
+                    className="ml-auto h-8 w-28 text-right tabular-nums"
+                    value={p.pago_calculado ?? 0}
+                    disabled={p.estado_pago === 'pagado'}
+                    onChange={(e) => handleUpdateRow(p.evento_personal_id!, { pago_calculado: Number(e.target.value) })}
+                  />
+                  {!requiereRegistroHoras(p.modalidad_cobro) && (
+                    <div className="mr-1 mt-0.5 text-right text-[11px] text-muted-foreground">Tarifa fija</div>
+                  )}
+                </TableCell>
+                <TableCell className="py-2.5">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-muted-foreground">
+                    <span className={cn("h-1.5 w-1.5 rounded-full", p.estado_pago === "pagado" ? "bg-primary" : "bg-muted-foreground/50")} aria-hidden />
+                    {p.estado_pago === "pagado" ? "Pagado" : "Pendiente"}
+                  </span>
+                </TableCell>
+                <TableCell className="py-2.5 text-right">
+                  <div className="flex justify-end gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => handleSaveRow(p)} disabled={p.estado_pago === 'pagado'} className="h-8">
+                      <Save className="mr-1 h-3.5 w-3.5" />
+                      Guardar
+                    </Button>
+                    <Button aria-label="Eliminar" variant="ghost" size="sm" onClick={() => handleRemove(p.evento_personal_id!)} disabled={p.estado_pago === 'pagado'} className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                    <div className="flex items-center justify-center gap-3">
-                      <div className="h-5 w-5 animate-pulse rounded-full bg-muted/70" />
-                      <span className="italic text-muted-foreground">Cargando personal…</span>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : asignados.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="text-center py-12">
-                    <Users className="h-8 w-8 mx-auto text-muted-foreground/60 mb-3" strokeWidth={1.5} />
-                    <p className="font-serif text-[18px] text-foreground">Sin personal asignado</p>
-                    <p className="mt-1 text-sm text-muted-foreground">Comienza asignando empleados a este evento.</p>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                asignados.map((p) => (
-                  <TableRow key={p.evento_personal_id} data-modalidad={p.modalidad_cobro}>
-                    <TableCell>
-                      <div>
-                        <div className="font-medium text-foreground">{p.nombre_completo}</div>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="text-xs text-muted-foreground">
-                            {getModalidadCobroLabel(p.modalidad_cobro)} · ${(Number(p.tarifa) || 0).toLocaleString("es-CO")}{p.modalidad_cobro === 'por_hora' ? '/h' : ''}
-                          </span>
-                          {p.modalidad_cobro === 'jornada_hasta_10h' && Number(p.tarifa_hora_extra) > 0 && (
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Info className="h-3 w-3 text-muted-foreground/70 cursor-help" />
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <p>Hora extra: ${Number(p.tarifa_hora_extra).toLocaleString("es-CO")}</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          )}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="font-normal">{p.rol}</Badge>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Input
-                        type="time"
-                        className="w-28 text-center h-8"
-                        value={p.hora_inicio ?? ""}
-                        disabled={p.estado_pago === 'pagado'}
-                        onChange={(e) => handleHoraRangoChange(p, "hora_inicio", e.target.value)}
-                      />
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Input
-                        type="time"
-                        className="w-28 text-center h-8"
-                        value={p.hora_fin ?? ""}
-                        disabled={p.estado_pago === 'pagado'}
-                        onChange={(e) => handleHoraRangoChange(p, "hora_fin", e.target.value)}
-                      />
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Input
-                        type="number"
-                        min={0}
-                        step={0.5}
-                        className={`w-20 text-center h-8 ${!requiereRegistroHoras(p.modalidad_cobro) ? 'opacity-60' : ''}`}
-                        value={p.horas_trabajadas ?? (requiereRegistroHoras(p.modalidad_cobro) ? '' : 0)}
-                        placeholder={requiereRegistroHoras(p.modalidad_cobro) ? 'Req.' : 'Opc.'}
-                        disabled={p.estado_pago === 'pagado'}
-                        onChange={(e) => handleHorasChange(p.evento_personal_id!, Number(e.target.value), p)}
-                      />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div>
-                        <Input
-                          type="number"
-                          min={0}
-                          step={1000}
-                          className="w-28 text-right h-8 ml-auto"
-                          value={p.pago_calculado ?? 0}
-                          disabled={p.estado_pago === 'pagado'}
-                          onChange={(e) => handleUpdateRow(p.evento_personal_id!, { pago_calculado: Number(e.target.value) })}
-                        />
-                        {!requiereRegistroHoras(p.modalidad_cobro) && (
-                          <div className="text-[10px] text-muted-foreground text-right mt-0.5 mr-1 uppercase tracking-wide">Tarifa fija</div>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <span className={p.estado_pago === "pagado" ? "text-sm text-primary" : "text-sm text-muted-foreground"}>
-                        {p.estado_pago === "pagado" ? "Pagado" : "Pendiente"}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="outline" size="sm" onClick={() => handleSaveRow(p)} disabled={p.estado_pago === 'pagado'} className="h-8">
-                          <Save className="h-3 w-3 mr-1" />
-                          Guardar
-                        </Button>
-                        <Button aria-label="Eliminar" variant="ghost" size="sm" onClick={() => handleRemove(p.evento_personal_id!)} disabled={p.estado_pago === 'pagado'} className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
+            ))
+          )}
+        </TableBody>
+      </Table>
 
-        {/* Summary & liquidation */}
-        <div className="bg-muted/40 rounded-lg p-4">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-6">
-              <div className="text-center">
-                <div className="text-xl font-semibold text-foreground">{asignados.length}</div>
-                <div className="text-xs text-muted-foreground">Empleados</div>
-              </div>
-              <div className="w-px h-10 bg-slate-200" />
-              {(() => {
+      {/* Summary & liquidation */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span className="text-[13px] text-muted-foreground">
+            {[
+              `${asignados.length} empleados`,
+              ...(() => {
                 const porHora = asignados.filter(p => p.modalidad_cobro === 'por_hora').length;
                 const porJornada = asignados.filter(p => ['jornada_9h', 'jornada_10h', 'jornada_hasta_10h', 'jornada_nocturna'].includes(p.modalidad_cobro)).length;
                 const porEvento = asignados.filter(p => p.modalidad_cobro === 'por_evento').length;
-                return (
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    {porHora > 0 && <span>{porHora} por hora</span>}
-                    {porJornada > 0 && <span>{porJornada} por jornada</span>}
-                    {porEvento > 0 && <span>{porEvento} por evento</span>}
-                  </div>
-                );
-              })()}
-              <div className="w-px h-10 bg-slate-200" />
-              <div className="text-center">
-                <div className="kicker text-muted-foreground">Total calculado</div>
-                <div className="text-xl font-semibold text-primary tabular-nums">${totalCalculado.toLocaleString("es-CO")}</div>
-              </div>
-            </div>
-
-            {estadoLiquidacion === "liquidado" ? (
-              <span className="inline-flex items-center text-sm text-primary">
-                <CheckCircle className="h-4 w-4 mr-2" />
-                Personal pagado
-              </span>
-            ) : (
-              <Button asChild size="sm" variant="outline" disabled={asignados.length === 0}>
-                <Link to="/personal/liquidacion">
-                  <DollarSign className="h-4 w-4 mr-2" />
-                  Pagar en la liquidación quincenal
-                </Link>
-              </Button>
-            )}
-          </div>
-
-          {sinHoras.length > 0 && (
-            <div className="mt-3 p-3 bg-muted/40 rounded-md border border-border flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-warning flex-shrink-0 mt-0.5" strokeWidth={1.75} />
-              <div>
-                <p className="text-sm font-medium text-foreground">Horas requeridas</p>
-                <p className="text-xs text-muted-foreground">
-                  {sinHoras.map(p => p.nombre_completo).join(', ')} — cobran por hora y necesitan horas definidas.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {sinPagoExclusivo.length > 0 && (
-            <div className="mt-3 p-3 bg-destructive/5 rounded-md border border-destructive/20 flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-destructive flex-shrink-0 mt-0.5" strokeWidth={1.75} />
-              <div>
-                <p className="text-sm font-medium text-destructive">Sin pago calculado</p>
-                <p className="text-xs text-destructive/80">
-                  {sinPagoExclusivo.map(p => p.nombre_completo).join(', ')} — no tienen pago asignado.
-                </p>
-              </div>
-            </div>
-          )}
+                return [
+                  porHora > 0 ? `${porHora} por hora` : null,
+                  porJornada > 0 ? `${porJornada} por jornada` : null,
+                  porEvento > 0 ? `${porEvento} por evento` : null,
+                ].filter(Boolean);
+              })(),
+            ].join(" · ")}
+          </span>
+          <span className="text-[13px] text-muted-foreground">
+            Total calculado <span className="ml-1 text-[15px] font-semibold tabular-nums text-foreground">{formatCOP(totalCalculado)}</span>
+          </span>
         </div>
 
+        {estadoLiquidacion === "liquidado" ? (
+          <span className="inline-flex items-center text-[13px] text-primary">
+            <CheckCircle className="mr-1.5 h-4 w-4" />
+            Personal pagado
+          </span>
+        ) : (
+          <Button asChild size="sm" variant="outline" disabled={asignados.length === 0}>
+            <Link to="/personal/liquidacion">
+              <DollarSign className="mr-1.5 h-4 w-4" />
+              Pagar en la liquidación quincenal
+            </Link>
+          </Button>
+        )}
       </div>
-    </Card>
+
+      {(sinHoras.length > 0 || sinPagoExclusivo.length > 0) && (
+        <div className="space-y-2 border-t border-border pt-4">
+          {sinHoras.length > 0 && (
+            <p className="flex items-start gap-2 text-[13px] text-muted-foreground">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
+              <span>
+                <span className="font-medium text-foreground">Horas requeridas.</span>{" "}
+                {sinHoras.map(p => p.nombre_completo).join(', ')} — cobran por hora y necesitan horas definidas.
+              </span>
+            </p>
+          )}
+          {sinPagoExclusivo.length > 0 && (
+            <p className="flex items-start gap-2 text-[13px] text-destructive">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <span>
+                <span className="font-medium">Sin pago calculado.</span>{" "}
+                {sinPagoExclusivo.map(p => p.nombre_completo).join(', ')} — no tienen pago asignado.
+              </span>
+            </p>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

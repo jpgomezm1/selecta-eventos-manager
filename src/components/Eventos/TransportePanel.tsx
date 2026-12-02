@@ -1,15 +1,19 @@
 import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useEffect, useState } from "react";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
-import { Truck, MapPin, Clock, User, Phone, FileText, Save, CheckCircle, AlertTriangle } from "lucide-react";
+import { Clock, FileText, Save, CheckCircle, AlertTriangle, MoreHorizontal } from "lucide-react";
 import { getOrCreateTransporteOrden, saveTransporteOrden, setTransporteOrdenEstado } from "@/integrations/supabase/apiTransporte";
-import { PanelHeader } from "@/components/Layout/PageHeader";
 import type { TransporteOrden } from "@/types/transporte";
 import { VolumenEventoCard } from "@/components/Transporte/VolumenEventoCard";
 import { TramosEventoCard } from "@/components/Transporte/TramosEventoCard";
@@ -135,58 +139,108 @@ export default function TransportePanel({ eventoId, onChanged }: Props) {
   };
 
   const estadoBadge = (estado: string) => {
-    const variantMap: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
-      borrador: "outline",
-      programado: "secondary",
-      finalizado: "default",
-      cancelado: "destructive",
+    const tono: Record<string, string> = {
+      borrador: "bg-muted-foreground/50",
+      programado: "bg-primary",
+      finalizado: "bg-primary",
+      cancelado: "bg-destructive",
     };
     return (
-      <Badge variant={variantMap[estado] ?? "outline"} className="font-normal">
+      <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+        <span className={`h-1.5 w-1.5 rounded-full ${tono[estado] ?? tono.borrador}`} aria-hidden />
         {estado.charAt(0).toUpperCase() + estado.slice(1)}
-      </Badge>
+      </span>
     );
   };
 
   if (loading) {
-    return (
-      <Card>
-        <div className="flex flex-col items-center justify-center gap-3 py-12">
-          <div className="h-8 w-8 animate-pulse rounded-full bg-muted/70" />
-          <p className="text-sm italic text-muted-foreground">Cargando transporte…</p>
-        </div>
-      </Card>
-    );
+    return <p className="py-10 text-center text-[13px] text-muted-foreground">Cargando transporte…</p>;
   }
 
   if (!orden) return null;
 
-  return (
-    <Card>
-      <div className="p-5 border-b border-border">
-        <PanelHeader
-          kicker="Operación"
-          title="Logística y transporte"
-          description="Recepción, recogida, destino y datos del vehículo."
-          actions={estadoBadge(orden.estado)}
-        />
-      </div>
+  const labelCls = "mb-1 block text-[13px] text-muted-foreground";
+  const incompleta = !orden.pickup_nombre || !orden.destino_direccion || !orden.contacto_nombre;
 
-      <div className="p-4 space-y-6">
-        {/* F2.4.2 · volumen del evento */}
-        <VolumenEventoCard eventoId={eventoId} />
-        {/* F2.4.3 · tramos automáticos */}
-        <TramosEventoCard eventoId={eventoId} />
+  return (
+    <div className="space-y-12">
+      {/* F2.4.2 · volumen del evento */}
+      <VolumenEventoCard eventoId={eventoId} />
+      {/* F2.4.3 · tramos automáticos */}
+      <TramosEventoCard eventoId={eventoId} />
+
+      <section className="space-y-8">
+        <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="flex items-center gap-3">
+              <h2 className="text-[15px] font-semibold text-foreground">Logística y transporte</h2>
+              {estadoBadge(orden.estado)}
+            </div>
+            <p className="text-[13px] text-muted-foreground">Recepción, recogida, destino y datos del vehículo.</p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {orden.estado === "borrador" && (
+              <Button variant="outline" size="sm" onClick={() => onEstado("programado")}>
+                <Clock className="mr-1.5 h-3.5 w-3.5" /> Programar
+              </Button>
+            )}
+            {orden.estado === "programado" && (
+              <Button variant="outline" size="sm" onClick={() => onEstado("finalizado")}>
+                <CheckCircle className="mr-1.5 h-3.5 w-3.5" /> Finalizar
+              </Button>
+            )}
+            <Button onClick={onSave} disabled={saving} size="sm">
+              {saving ? "Guardando..." : (
+                <>
+                  <Save className="mr-1.5 h-3.5 w-3.5" /> Guardar Orden
+                </>
+              )}
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-9 w-9 p-0" aria-label="Más acciones">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => onEstado("borrador")} disabled={orden.estado === "borrador"}>
+                  <FileText className="mr-2 h-3.5 w-3.5" /> Borrador
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onEstado("programado")} disabled={orden.estado === "programado"}>
+                  <Clock className="mr-2 h-3.5 w-3.5" /> Programar
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onEstado("finalizado")} disabled={orden.estado === "finalizado"}>
+                  <CheckCircle className="mr-2 h-3.5 w-3.5" /> Finalizar
+                </DropdownMenuItem>
+                {(orden.estado === "borrador" || orden.estado === "programado") && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleCancelarClick} className="text-destructive focus:text-destructive">
+                      Cancelar
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+
+        {incompleta && (
+          <p className="flex items-start gap-2 text-[13px] text-muted-foreground">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
+            <span>
+              <span className="font-medium text-foreground">Información incompleta.</span> Complete los campos para una mejor coordinación.
+            </span>
+          </p>
+        )}
 
         {/* Pickup */}
         <div className="space-y-3">
-          <div className="flex items-center gap-1.5">
-            <MapPin className="h-4 w-4 text-primary" strokeWidth={1.75} />
-            <h3 className="font-medium text-foreground">Punto de recogida</h3>
-          </div>
-          <div className="grid grid-cols-1 gap-3">
+          <h3 className="text-[14px] font-semibold text-foreground">Punto de recogida</h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="text-sm text-muted-foreground mb-1 block">Nombre del lugar</label>
+              <label className={labelCls}>Nombre del lugar</label>
               <Input
                 placeholder="Ej: Bodega principal"
                 value={orden.pickup_nombre ?? ""}
@@ -194,15 +248,15 @@ export default function TransportePanel({ eventoId, onChanged }: Props) {
               />
             </div>
             <div>
-              <label className="text-sm text-muted-foreground mb-1 block">Dirección</label>
+              <label className={labelCls}>Dirección</label>
               <Input
                 placeholder="Dirección completa"
                 value={orden.pickup_direccion ?? ""}
                 onChange={(e) => onChange({ pickup_direccion: e.target.value })}
               />
             </div>
-            <div>
-              <label className="text-sm text-muted-foreground mb-1 block">Descripción de la carga</label>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Descripción de la carga</label>
               <Textarea
                 placeholder="Ej: menaje, decoración, equipos"
                 value={orden.descripcion_carga ?? ""}
@@ -215,13 +269,10 @@ export default function TransportePanel({ eventoId, onChanged }: Props) {
 
         {/* Destination + Time ranges */}
         <div className="space-y-3">
-          <div className="flex items-center gap-1.5">
-            <MapPin className="h-4 w-4 text-primary" strokeWidth={1.75} />
-            <h3 className="font-medium text-foreground">Destino y horarios</h3>
-          </div>
-          <div className="grid grid-cols-1 gap-3">
-            <div>
-              <label className="text-sm text-muted-foreground mb-1 block">Dirección del evento</label>
+          <h3 className="text-[14px] font-semibold text-foreground">Destino y horarios</h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Dirección del evento</label>
               <Input
                 placeholder="Dirección completa del evento"
                 value={orden.destino_direccion ?? ""}
@@ -231,53 +282,41 @@ export default function TransportePanel({ eventoId, onChanged }: Props) {
 
             {/* Ventana de recepción */}
             <div>
-              <label className="text-sm text-muted-foreground mb-1 block flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5" /> Ventana de recepción
-              </label>
+              <label className={labelCls}>Ventana de recepción</label>
               <div className="flex items-center gap-2">
-                <div className="flex-1">
-                  <span className="text-xs text-muted-foreground/70">Desde</span>
-                  <Input
-                    type="time"
-                    value={orden.hora_recepcion_inicio ?? ""}
-                    onChange={(e) => onChange({ hora_recepcion_inicio: e.target.value })}
-                  />
-                </div>
-                <span className="text-muted-foreground/70 mt-4">—</span>
-                <div className="flex-1">
-                  <span className="text-xs text-muted-foreground/70">Hasta</span>
-                  <Input
-                    type="time"
-                    value={orden.hora_recepcion_fin ?? ""}
-                    onChange={(e) => onChange({ hora_recepcion_fin: e.target.value })}
-                  />
-                </div>
+                <Input
+                  type="time"
+                  aria-label="Recepción desde"
+                  value={orden.hora_recepcion_inicio ?? ""}
+                  onChange={(e) => onChange({ hora_recepcion_inicio: e.target.value })}
+                />
+                <span className="text-muted-foreground">—</span>
+                <Input
+                  type="time"
+                  aria-label="Recepción hasta"
+                  value={orden.hora_recepcion_fin ?? ""}
+                  onChange={(e) => onChange({ hora_recepcion_fin: e.target.value })}
+                />
               </div>
             </div>
 
             {/* Ventana de recogida */}
             <div>
-              <label className="text-sm text-muted-foreground mb-1 block flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5" /> Ventana de recogida
-              </label>
+              <label className={labelCls}>Ventana de recogida</label>
               <div className="flex items-center gap-2">
-                <div className="flex-1">
-                  <span className="text-xs text-muted-foreground/70">Desde</span>
-                  <Input
-                    type="time"
-                    value={orden.hora_recogida_inicio ?? ""}
-                    onChange={(e) => onChange({ hora_recogida_inicio: e.target.value })}
-                  />
-                </div>
-                <span className="text-muted-foreground/70 mt-4">—</span>
-                <div className="flex-1">
-                  <span className="text-xs text-muted-foreground/70">Hasta</span>
-                  <Input
-                    type="time"
-                    value={orden.hora_recogida_fin ?? ""}
-                    onChange={(e) => onChange({ hora_recogida_fin: e.target.value })}
-                  />
-                </div>
+                <Input
+                  type="time"
+                  aria-label="Recogida desde"
+                  value={orden.hora_recogida_inicio ?? ""}
+                  onChange={(e) => onChange({ hora_recogida_inicio: e.target.value })}
+                />
+                <span className="text-muted-foreground">—</span>
+                <Input
+                  type="time"
+                  aria-label="Recogida hasta"
+                  value={orden.hora_recogida_fin ?? ""}
+                  onChange={(e) => onChange({ hora_recogida_fin: e.target.value })}
+                />
               </div>
             </div>
           </div>
@@ -285,13 +324,10 @@ export default function TransportePanel({ eventoId, onChanged }: Props) {
 
         {/* Contact */}
         <div className="space-y-3">
-          <div className="flex items-center gap-1.5">
-            <User className="h-4 w-4 text-primary" strokeWidth={1.75} />
-            <h3 className="font-medium text-foreground">Contacto y vehículo</h3>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <h3 className="text-[14px] font-semibold text-foreground">Contacto y vehículo</h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="text-sm text-muted-foreground mb-1 block">Nombre contacto</label>
+              <label className={labelCls}>Nombre contacto</label>
               <Input
                 placeholder="Responsable del transporte"
                 value={orden.contacto_nombre ?? ""}
@@ -299,82 +335,33 @@ export default function TransportePanel({ eventoId, onChanged }: Props) {
               />
             </div>
             <div>
-              <label className="text-sm text-muted-foreground mb-1 block">Teléfono</label>
+              <label className={labelCls}>Teléfono</label>
               <Input
                 placeholder="Número de contacto"
                 value={orden.contacto_telefono ?? ""}
                 onChange={(e) => onChange({ contacto_telefono: e.target.value })}
               />
             </div>
-          </div>
-          <div>
-            <label className="text-sm text-muted-foreground mb-1 block">Vehículo</label>
-            <Input
-              placeholder="Tipo, placa, características"
-              value={orden.vehiculo ?? ""}
-              onChange={(e) => onChange({ vehiculo: e.target.value })}
-            />
-          </div>
-          <div>
-            <label className="text-sm text-muted-foreground mb-1 block">Notas</label>
-            <Textarea
-              placeholder="Instrucciones especiales"
-              value={orden.notas ?? ""}
-              onChange={(e) => onChange({ notas: e.target.value })}
-              rows={2}
-            />
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Vehículo</label>
+              <Input
+                placeholder="Tipo, placa, características"
+                value={orden.vehiculo ?? ""}
+                onChange={(e) => onChange({ vehiculo: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Notas</label>
+              <Textarea
+                placeholder="Instrucciones especiales"
+                value={orden.notas ?? ""}
+                onChange={(e) => onChange({ notas: e.target.value })}
+                rows={2}
+              />
+            </div>
           </div>
         </div>
-
-        {/* Actions */}
-        <div className="bg-muted/40 rounded-lg p-4">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Estado:</span>
-              {estadoBadge(orden.estado)}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => onEstado("borrador")} disabled={orden.estado === "borrador"}>
-                <FileText className="h-3.5 w-3.5 mr-1" /> Borrador
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => onEstado("programado")} disabled={orden.estado === "programado"}>
-                <Clock className="h-3.5 w-3.5 mr-1" /> Programar
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => onEstado("finalizado")} disabled={orden.estado === "finalizado"}>
-                <CheckCircle className="h-3.5 w-3.5 mr-1" /> Finalizar
-              </Button>
-              <Button onClick={onSave} disabled={saving} size="sm">
-                {saving ? "Guardando..." : (
-                  <>
-                    <Save className="h-3.5 w-3.5 mr-1" /> Guardar Orden
-                  </>
-                )}
-              </Button>
-              {(orden.estado === "borrador" || orden.estado === "programado") && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleCancelarClick}
-                  className="text-muted-foreground hover:text-destructive"
-                >
-                  Cancelar
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {(!orden.pickup_nombre || !orden.destino_direccion || !orden.contacto_nombre) && (
-            <div className="mt-3 p-3 bg-muted/40 rounded-md border border-border flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-warning flex-shrink-0 mt-0.5" strokeWidth={1.75} />
-              <div>
-                <p className="text-sm font-medium text-foreground">Información incompleta</p>
-                <p className="text-xs text-muted-foreground">Complete los campos para una mejor coordinación.</p>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </Card>
+      </section>
+    </div>
   );
 }
