@@ -52,6 +52,13 @@ Deno.serve(async (req) => {
   if ((count ?? 0) >= LIMIT) return json({ error: "Rate limit exceeded", retry_after_seconds: WINDOW_SECONDS }, 429);
   admin.from("edge_function_calls").insert({ user_id: user.id, function_name: "maps-proxy" }).then(() => {}, () => {});
 
+  // T.2.3 · tope diario de llamadas a Google (parámetro tope_diario_google_maps; 0 = sin tope). Fail open.
+  const { data: uso, error: usoError } = await admin.rpc("fn_registrar_uso_api", { p_api: "google_maps" });
+  if (usoError) console.error("[tope-diario] fallo:", usoError.message);
+  else if (uso && uso.permitido === false) {
+    return json({ error: "tope_diario", message: `Se alcanzó el tope diario de Google Maps (${uso.tope} llamadas).` }, 429);
+  }
+
   let body: Record<string, unknown>;
   try {
     body = await req.json();

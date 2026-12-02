@@ -92,6 +92,8 @@ export const ACCESO = {
   parametros: ["admin", "finanzas"],
   listasPrecio: ["admin", "comercial", "finanzas"],
   usuarios: ["admin"],
+  /** T.2 · salud del sistema. */
+  salud: ["admin"],
 } satisfies Record<string, UserRole[]>;
 
 /** Pantalla de inicio de cada rol (F0.3.7); la primera que aplique gana. */

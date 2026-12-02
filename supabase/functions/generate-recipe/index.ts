@@ -160,6 +160,20 @@ Deno.serve(async (req) => {
       (err: unknown) => console.error("[rate-limit] insert failed:", err)
     );
 
+  // 4b) T.2.3 · tope diario de llamadas a Anthropic (parámetro tope_diario_anthropic; 0 = sin tope).
+  //     Si el contador falla, no bloqueamos (fail open, igual que el rate-limit).
+  const { data: uso, error: usoError } = await admin.rpc("fn_registrar_uso_api", { p_api: "anthropic" });
+  if (usoError) console.error("[tope-diario] fallo:", usoError.message);
+  else if (uso && uso.permitido === false) {
+    return new Response(
+      JSON.stringify({
+        error: "Daily limit reached",
+        message: `Se alcanzó el tope diario de uso de IA (${uso.tope} llamadas). Se habilita de nuevo mañana o al subir el tope en Parámetros.`,
+      }),
+      { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
   // 5) Proxy a Anthropic.
   try {
     const response = await fetch("https://api.anthropic.com/v1/messages", {

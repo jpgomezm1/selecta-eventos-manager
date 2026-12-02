@@ -1,4 +1,5 @@
 import {
+  Activity,
   CalendarRange,
   Gauge,
   Landmark,
@@ -97,6 +98,7 @@ export const navSections: NavSection[] = [
       { title: "Parámetros", url: "/parametros", icon: Settings2, match: /^\/parametros/, roles: ACCESO.parametros },
       { title: "Catálogos", url: "/catalogos", icon: SlidersHorizontal, match: /^\/catalogos/, roles: ACCESO.catalogos },
       { title: "Usuarios", url: "/usuarios", icon: ShieldCheck, match: /^\/usuarios/, roles: ACCESO.usuarios },
+      { title: "Salud del sistema", url: "/salud", icon: Activity, match: /^\/salud/, roles: ACCESO.salud },
     ],
   },
 ];
