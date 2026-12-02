@@ -29,6 +29,8 @@ describe("PDF del acta de cierre (F1.4.7)", () => {
       cliente_documento: "43123456",
       encargado_nombre: "Jhonatan",
       observaciones: "Faltaron 5 copas",
+      resultado: null,
+      comentario_cliente: null,
       firma_cliente: PNG,
       resumen: {
         evento: { nombre: "Boda Restrepo", fecha: "2026-11-30", invitados: 120, ubicacion: "Fizebad", cliente: "Familia Restrepo" },
@@ -45,5 +47,34 @@ describe("PDF del acta de cierre (F1.4.7)", () => {
       expect(texto).toContain(t);
     }
     expect(texto).toContain("/Subtype /Image");
+  });
+
+  it("reporte del encargado: sin firma del cliente, con resultado y comentario", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("sin red")));
+    await generarActaPDF({
+      id: "a2",
+      created_at: "2026-12-02T23:00:00Z",
+      cliente_nombre: null,
+      cliente_documento: null,
+      firma_cliente: null,
+      encargado_nombre: "Jhonatan",
+      resultado: "con_novedades",
+      observaciones: "El postre llego tarde",
+      comentario_cliente: "Muy contentos con el servicio",
+      resumen: {
+        evento: { nombre: "Fiesta Gomez", fecha: "2026-12-02", invitados: 50, ubicacion: null, cliente: null },
+        consumos: [],
+        total_consumos: 0,
+        faltantes: [],
+        menaje_contado: false,
+        incidentes: [],
+      },
+    });
+    const { texto, nombre } = capturado;
+    expect(nombre).toBe("Reporte-Fiesta-Gomez.pdf");
+    for (const t of ["Reporte del encargado", "novedades", "El postre llego tarde", "Muy contentos", "Jhonatan"]) {
+      expect(texto).toContain(t);
+    }
+    expect(texto).not.toContain("Por el cliente");
   });
 });

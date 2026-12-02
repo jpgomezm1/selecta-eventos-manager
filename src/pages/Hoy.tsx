@@ -102,7 +102,7 @@ function TarjetaEvento({ e }: { e: EventoDelDia }) {
         </Button>
         {actaActiva && (
           <Button asChild variant="outline" className="h-11">
-            <Link to={`/acta/${e.id}`}>Acta de cierre</Link>
+            <Link to={`/acta/${e.id}`}>Reporte del encargado</Link>
           </Button>
         )}
         <Button asChild variant="ghost" className="h-11">

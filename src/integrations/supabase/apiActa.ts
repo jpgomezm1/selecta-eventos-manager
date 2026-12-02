@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { rpc } from "./rpc";
 
 /** F1.4.7 · acta digital de cierre. */
 export interface ResumenActa {
@@ -10,13 +11,24 @@ export interface ResumenActa {
   incidentes: Array<{ descripcion: string; gravedad: string }>;
 }
 
+export type ResultadoEvento = "bien" | "con_novedades" | "con_problemas";
+
+export const RESULTADO_LABEL: Record<ResultadoEvento, string> = {
+  bien: "Salió bien",
+  con_novedades: "Con novedades",
+  con_problemas: "Con problemas",
+};
+
+/** Reporte del encargado (antes "acta de cierre"). Las actas viejas traen firma del cliente; las nuevas no. */
 export interface Acta {
   id: string;
   resumen: ResumenActa;
   observaciones: string | null;
-  cliente_nombre: string;
+  resultado: ResultadoEvento | null;
+  comentario_cliente: string | null;
+  cliente_nombre: string | null;
   cliente_documento: string | null;
-  firma_cliente: string;
+  firma_cliente: string | null;
   encargado_nombre: string;
   created_at: string;
 }
@@ -42,7 +54,8 @@ export async function resumenActa(eventoId: string): Promise<ResumenActa | null>
 export async function actaDeEvento(eventoId: string): Promise<Acta | null> {
   const { data, error } = await supabase
     .from("evento_actas")
-    .select("id, resumen, observaciones, cliente_nombre, cliente_documento, firma_cliente, encargado_nombre, created_at")
+    // resultado y comentario_cliente no están en types.ts (columnas posteriores).
+    .select("id, resumen, observaciones, resultado, comentario_cliente, cliente_nombre, cliente_documento, firma_cliente, encargado_nombre, created_at" as "id, resumen, observaciones, cliente_nombre, cliente_documento, firma_cliente, encargado_nombre, created_at")
     .eq("evento_id", eventoId)
     .maybeSingle();
   if (error) throw error;
@@ -51,6 +64,22 @@ export async function actaDeEvento(eventoId: string): Promise<Acta | null> {
   return { ...a, resumen: normalizar(a.resumen) };
 }
 
+/** Reporte del encargado: cómo salió el evento, novedades y el comentario del cliente, sin firma. */
+export async function enviarReporte(p: {
+  eventoId: string;
+  resultado: ResultadoEvento;
+  observaciones: string;
+  comentarioCliente: string;
+}) {
+  await rpc("fn_reporte_encargado", {
+    p_evento_id: p.eventoId,
+    p_resultado: p.resultado,
+    p_observaciones: p.observaciones || null,
+    p_comentario_cliente: p.comentarioCliente || null,
+  });
+}
+
+/** Acta firmada por el cliente (flujo anterior). Se deja por compatibilidad. */
 export async function firmarActa(p: {
   eventoId: string;
   clienteNombre: string;
