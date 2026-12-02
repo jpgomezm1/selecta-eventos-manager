@@ -183,7 +183,8 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
     }
   };
 
-  const handleSaveRow = async (row: PersonalAsignado) => {
+  // silencioso = guardado automático al salir de un campo (sin aviso en cada campo).
+  const handleSaveRow = async (row: PersonalAsignado, silencioso = false) => {
     if (!row.evento_personal_id) return;
     try {
       await updateEventoPersonal(row.evento_personal_id, {
@@ -196,7 +197,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
         metodo_pago: row.metodo_pago || null,
         notas_pago: row.notas_pago || null,
       });
-      toast({ title: "Guardado", description: `${row.nombre_completo}: cambios aplicados.` });
+      if (!silencioso) toast({ title: "Guardado", description: `${row.nombre_completo}: cambios aplicados.` });
     } catch (err) {
       toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
       await fetchData();
@@ -268,12 +269,14 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                   <label className="space-y-1 text-[12px] text-muted-foreground">
                     Inicio
                     <Input type="time" className="h-11" value={p.hora_inicio ?? ""} disabled={bloqueado}
-                      onChange={(e) => handleHoraRangoChange(p, "hora_inicio", e.target.value)} />
+                      onChange={(e) => handleHoraRangoChange(p, "hora_inicio", e.target.value)}
+                    onBlur={() => handleSaveRow(p, true)} />
                   </label>
                   <label className="space-y-1 text-[12px] text-muted-foreground">
                     Fin
                     <Input type="time" className="h-11" value={p.hora_fin ?? ""} disabled={bloqueado}
-                      onChange={(e) => handleHoraRangoChange(p, "hora_fin", e.target.value)} />
+                      onChange={(e) => handleHoraRangoChange(p, "hora_fin", e.target.value)}
+                    onBlur={() => handleSaveRow(p, true)} />
                   </label>
                   <label className="space-y-1 text-[12px] text-muted-foreground">
                     Horas
@@ -281,13 +284,15 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                       value={p.horas_trabajadas ?? (requiereRegistroHoras(p.modalidad_cobro) ? "" : 0)}
                       placeholder={requiereRegistroHoras(p.modalidad_cobro) ? "Requeridas" : "Opcional"}
                       disabled={bloqueado}
-                      onChange={(e) => handleHorasChange(p.evento_personal_id!, Number(e.target.value), p)} />
+                      onChange={(e) => handleHorasChange(p.evento_personal_id!, Number(e.target.value), p)}
+                    onBlur={() => handleSaveRow(p, true)} />
                   </label>
                   <label className="space-y-1 text-[12px] text-muted-foreground">
                     Pago{!requiereRegistroHoras(p.modalidad_cobro) ? " (tarifa fija)" : ""}
                     <Input type="number" min={0} step={1000} inputMode="numeric" className="h-11 tabular-nums"
                       value={p.pago_calculado ?? 0} disabled={bloqueado}
-                      onChange={(e) => handleUpdateRow(p.evento_personal_id!, { pago_calculado: Number(e.target.value) })} />
+                      onChange={(e) => handleUpdateRow(p.evento_personal_id!, { pago_calculado: Number(e.target.value) })}
+                    onBlur={() => handleSaveRow(p, true)} />
                   </label>
                 </div>
                 <div className="flex justify-end gap-2">
@@ -367,6 +372,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                     value={p.hora_inicio ?? ""}
                     disabled={p.estado_pago === 'pagado'}
                     onChange={(e) => handleHoraRangoChange(p, "hora_inicio", e.target.value)}
+                    onBlur={() => handleSaveRow(p, true)}
                   />
                 </TableCell>
                 <TableCell className="py-2.5 text-center">
@@ -376,6 +382,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                     value={p.hora_fin ?? ""}
                     disabled={p.estado_pago === 'pagado'}
                     onChange={(e) => handleHoraRangoChange(p, "hora_fin", e.target.value)}
+                    onBlur={() => handleSaveRow(p, true)}
                   />
                 </TableCell>
                 <TableCell className="py-2.5 text-center">
@@ -388,6 +395,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                     placeholder={requiereRegistroHoras(p.modalidad_cobro) ? 'Req.' : 'Opc.'}
                     disabled={p.estado_pago === 'pagado'}
                     onChange={(e) => handleHorasChange(p.evento_personal_id!, Number(e.target.value), p)}
+                    onBlur={() => handleSaveRow(p, true)}
                   />
                 </TableCell>
                 <TableCell className="py-2.5 text-right">
@@ -399,6 +407,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                     value={p.pago_calculado ?? 0}
                     disabled={p.estado_pago === 'pagado'}
                     onChange={(e) => handleUpdateRow(p.evento_personal_id!, { pago_calculado: Number(e.target.value) })}
+                    onBlur={() => handleSaveRow(p, true)}
                   />
                   {!requiereRegistroHoras(p.modalidad_cobro) && (
                     <div className="mr-1 mt-0.5 text-right text-[11px] text-muted-foreground">Tarifa fija</div>
