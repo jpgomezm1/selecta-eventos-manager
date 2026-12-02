@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Clock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { aplicarHorasExtra, previaHorasExtra } from "@/integrations/supabase/apiAsistencia";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
@@ -41,10 +40,10 @@ export function HorasExtraCard({ eventoId }: { eventoId: string }) {
   const sinSalida = (previa.data ?? []).filter((p) => !p.salida).length;
 
   return (
-    <Card className="space-y-3 p-4">
+    <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-2 font-medium"><Clock className="h-4 w-4 text-muted-foreground" />Horas extra</p>
-        {!ver && <Button size="sm" variant="outline" onClick={() => setVer(true)}>Calcular</Button>}
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold text-foreground"><Clock className="h-4 w-4 text-muted-foreground" />Horas extra</h2>
+        {!ver && <Button size="sm" variant="outline" className="h-11 sm:h-9" onClick={() => setVer(true)}>Calcular</Button>}
       </div>
       {ver &&
         (previa.error ? (
@@ -53,16 +52,16 @@ export function HorasExtraCard({ eventoId }: { eventoId: string }) {
           <p className="text-sm text-muted-foreground">Calculando…</p>
         ) : (
           <>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[12.5px] text-muted-foreground">
               Cuenta desde la hora cotizada; los primeros {tolerancia} min no cuentan y se redondea en bloques de {fraccion} min.
               {sinSalida > 0 && ` ${sinSalida} sin salida registrada (no suman).`}
             </p>
             {con.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nadie se pasó de la hora cotizada.</p>
             ) : (
-              <div className="divide-y divide-border text-sm">
+              <div className="divide-y divide-border border-y border-border text-sm">
                 {con.map((p) => (
-                  <div key={p.evento_personal_id} className="flex items-center justify-between gap-2 py-1.5">
+                  <div key={p.evento_personal_id} className="flex items-center justify-between gap-2 py-2.5">
                     <span className="min-w-0">
                       {p.nombre}
                       <span className="block text-xs text-muted-foreground">{p.cargo}{!p.cupo_id && " · sin cargo cotizado: no se cobra"}</span>
@@ -91,6 +90,6 @@ export function HorasExtraCard({ eventoId }: { eventoId: string }) {
             </Button>
           </>
         ))}
-    </Card>
+    </section>
   );
 }
