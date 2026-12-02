@@ -6,7 +6,7 @@ import { setPlantillaPropuesta, getEventoIdDeVersion, getPlatosVendibles } from 
 import { PedidosClientePanel } from "@/components/Cotizador/PedidosClientePanel";
 import { ReunionesCliente } from "@/components/Clientes/ReunionesCliente";
 import { VistaPreviaPropuesta } from "@/components/Cotizador/VistaPreviaPropuesta";
-import { SolicitarPrecioEspecial } from "@/components/Aprobaciones/SolicitarPrecioEspecial";
+import { SolicitarPrecioEspecial, SolicitarPrecioEspecialItem } from "@/components/Aprobaciones/SolicitarPrecioEspecial";
 import { ACCESO } from "@/types/roles";
 import { useCan } from "@/hooks/useCan";
 import { mensajeError } from "@/lib/errores";
@@ -587,7 +587,7 @@ export default function CotizacionEditorPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         {/* F0.4.7 · sin ser admin, el precio especial se pide */}
                         {!esAdmin && puedeEditar && (
-                          <SolicitarPrecioEspecial versionId={v.id} nombreOpcion={v.nombre_opcion} totalActual={totalDe(v)} />
+                          <SolicitarPrecioEspecial variante="estado" versionId={v.id} nombreOpcion={v.nombre_opcion} totalActual={totalDe(v)} />
                         )}
                         {aceptadaPorCliente && !isAprobada && (
                           <Button size="sm" onClick={() => pedirAprobar(v.id)}>
@@ -624,6 +624,7 @@ export default function CotizacionEditorPage() {
                               <Copy className="mr-2 h-4 w-4" />
                               {duplicandoVersion ? "Duplicando…" : "Duplicar"}
                             </DropdownMenuItem>
+                            {!esAdmin && puedeEditar && <SolicitarPrecioEspecialItem versionId={v.id} />}
                             {versiones.length > 1 && (
                               <>
                                 <DropdownMenuSeparator />
