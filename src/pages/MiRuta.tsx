@@ -116,7 +116,7 @@ export default function MiRutaPage() {
         <p className="kicker text-muted-foreground">Mi ruta</p>
         <h1 className="font-serif text-4xl leading-none tracking-tight sm:text-5xl">{esHoy ? "tu ruta de hoy." : "tu ruta."}</h1>
         <div className="flex flex-wrap items-center gap-2 text-[15px] text-muted-foreground">
-          <span className="capitalize">{formatFechaLarga(fecha)}</span>
+          <span className="first-letter:uppercase">{formatFechaLarga(fecha)}</span>
           <Input type="date" aria-label="Cambiar día" className="h-9 w-auto text-sm" value={fecha} onChange={(e) => ir({ fecha: e.target.value || null })} />
           {!esHoy && <Button size="sm" variant="ghost" onClick={() => ir({ fecha: null })}>Hoy</Button>}
         </div>

@@ -6,7 +6,7 @@ import { hasAnyRole, rolesEfectivos, type UserRole } from "@/types/roles";
  * El primer rol de la lista que la persona tenga decide (mismo orden que la pantalla de inicio).
  */
 const TABS_POR_ROL: Array<[UserRole, string[]]> = [
-  ["conductor", ["/mi-ruta", "/hoy"]],
+  ["conductor", ["/mi-ruta"]],
   ["logistica", ["/logistica", "/mi-ruta", "/bodega"]],
   ["bodega", ["/bodega", "/hoy", "/logistica"]],
   ["personal", ["/hoy", "/personal/asignacion", "/personal"]],

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, Loader2, LogIn, LogOut, Pencil, Phone, UserX } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Loader2, LogIn, LogOut, Pencil, Phone, Users, UserX } from "lucide-react";
+import { EsqueletoTarjetas, Vacio } from "@/components/movil/Estados";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -60,17 +61,17 @@ function Fila({ p, eventoId }: { p: PersonaEvento; eventoId: string }) {
   const ocupado = marcar.isPending || ausente.isPending || guardarCorreccion.isPending;
 
   return (
-    <Card className={cn("space-y-2 p-3", p.ausente && "opacity-70")}>
+    <Card className={cn("space-y-3 rounded-3xl p-4", p.ausente && "opacity-70")}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-medium leading-tight">{p.nombre}</p>
+          <p className="text-[17px] font-semibold leading-tight">{p.nombre}</p>
           <p className="text-xs text-muted-foreground">
             {p.cargo}
             {hhmm(p.hora_inicio) && ` · ${hhmm(p.hora_inicio)}–${hhmm(p.hora_fin) ?? ""}`}
           </p>
         </div>
         {p.telefono && (
-          <Button asChild size="icon" variant="ghost" className="h-9 w-9 shrink-0">
+          <Button asChild size="icon" variant="outline" className="h-11 w-11 shrink-0 rounded-full">
             <a href={`tel:${p.telefono.replace(/\s/g, "")}`} aria-label={`Llamar a ${p.nombre}`}><Phone className="h-4 w-4" /></a>
           </Button>
         )}
@@ -108,26 +109,26 @@ function Fila({ p, eventoId }: { p: PersonaEvento; eventoId: string }) {
           </div>
           <div className="flex flex-wrap gap-2">
             {!p.entrada && (
-              <Button className="h-10 flex-1" disabled={ocupado} onClick={() => marcar.mutate({ tipo: "entrada", hora: null })}>
+              <Button className="h-11 flex-1 rounded-full" disabled={ocupado} onClick={() => marcar.mutate({ tipo: "entrada", hora: null })}>
                 {marcar.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />}Llegó
               </Button>
             )}
             {p.entrada && !p.salida && (
-              <Button className="h-10 flex-1" variant="outline" disabled={ocupado} onClick={() => marcar.mutate({ tipo: "salida", hora: null })}>
+              <Button className="h-11 flex-1 rounded-full" variant="outline" disabled={ocupado} onClick={() => marcar.mutate({ tipo: "salida", hora: null })}>
                 {marcar.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogOut className="mr-2 h-4 w-4" />}Salió
               </Button>
             )}
             {p.entrada && !p.capitan_entrada && (
-              <Button className="h-10" variant="outline" disabled={ocupado} onClick={() => marcar.mutate({ tipo: "entrada", hora: horaCO(p.entrada) })}>
+              <Button className="h-11 rounded-full" variant="outline" disabled={ocupado} onClick={() => marcar.mutate({ tipo: "entrada", hora: horaCO(p.entrada) })}>
                 Confirmar llegada
               </Button>
             )}
-            <Button className="h-10" variant="ghost" disabled={ocupado} onClick={() => { setHEntrada(horaCO(p.entrada) ?? ""); setHSalida(horaCO(p.salida) ?? ""); setCorrigiendo(true); }}>
+            <Button className="h-11 rounded-full" variant="ghost" disabled={ocupado} onClick={() => { setHEntrada(horaCO(p.entrada) ?? ""); setHSalida(horaCO(p.salida) ?? ""); setCorrigiendo(true); }}>
               <Pencil className="mr-1 h-4 w-4" />Corregir
             </Button>
             {!p.entrada && (
               <Button
-                className="h-10"
+                className="h-11 rounded-full"
                 variant="ghost"
                 disabled={ocupado}
                 onClick={async () => {
@@ -150,6 +151,7 @@ function Fila({ p, eventoId }: { p: PersonaEvento; eventoId: string }) {
 /** F2.1.6 · el capitán registra la entrada y salida de su personal (prima sobre el link). */
 export default function PersonalEventoPage() {
   const { eventoId = "" } = useParams();
+  const [ver, setVer] = useState<"faltan" | "llegaron" | "ausentes">("faltan");
   const { data = [], isLoading, error, refetch } = useQuery({
     queryKey: ["personal-evento", eventoId],
     queryFn: () => personalDelEvento(eventoId),
@@ -166,7 +168,7 @@ export default function PersonalEventoPage() {
       </Button>
       <div>
         <p className="kicker text-muted-foreground">Encargado del evento</p>
-        <h1 className="font-serif text-2xl">Personal</h1>
+        <h1 className="font-serif text-4xl leading-none tracking-tight">tu personal.</h1>
         {data.length > 0 && (
           <p className="text-sm text-muted-foreground">
             {llegaron} llegaron · {faltan} por llegar{noVinieron ? ` · ${noVinieron} no vinieron` : ""}
@@ -176,14 +178,30 @@ export default function PersonalEventoPage() {
       {error ? (
         <EstadoError titulo="No se pudo cargar el personal" error={error} onRetry={() => refetch()} />
       ) : isLoading ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
+        <EsqueletoTarjetas n={4} />
       ) : data.length === 0 ? (
-        <Card className="py-10 text-center text-sm text-muted-foreground">Todavía no hay personal asignado a este evento.</Card>
+        <Vacio icono={Users} titulo="Todavía no hay personal asignado" texto="Cuando Personal asigne los turnos, aparecen aquí para marcar llegada y salida." />
       ) : (
-        <div className="space-y-2">
-          {data.map((p) => (
-            <Fila key={p.evento_personal_id} p={p} eventoId={eventoId} />
-          ))}
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 rounded-2xl bg-muted p-1">
+            {([["faltan", "Por llegar", faltan], ["llegaron", "Llegaron", llegaron], ["ausentes", "No vinieron", noVinieron]] as const).map(([k, t, n]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={ver === k}
+                onClick={() => setVer(k)}
+                className={cn("flex flex-col items-center rounded-xl py-2 text-sm font-medium", ver === k ? "bg-card shadow-sm" : "text-muted-foreground")}
+              >
+                {t}
+                <span className={cn("mt-0.5 min-w-6 rounded-full px-2 text-xs", ver === k && n > 0 ? "bg-primary text-primary-foreground" : "bg-background/60")}>{n}</span>
+              </button>
+            ))}
+          </div>
+          {data
+            .filter((p) => (ver === "ausentes" ? p.ausente : ver === "llegaron" ? !!p.entrada && !p.ausente : !p.entrada && !p.ausente))
+            .map((p) => (
+              <Fila key={p.evento_personal_id} p={p} eventoId={eventoId} />
+            ))}
           <HorasExtraCard eventoId={eventoId} />
         </div>
       )}
