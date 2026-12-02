@@ -1,5 +1,7 @@
 import {
   CalendarRange,
+  Landmark,
+  LineChart,
   Navigation,
   Users,
   Store,
@@ -69,6 +71,8 @@ export const navSections: NavSection[] = [
     items: [
       { title: "Cartera", url: "/cartera", icon: Wallet, match: /^\/cartera/, roles: ACCESO.cartera },
       { title: "Cuentas por pagar", url: "/cuentas-por-pagar", icon: Receipt, match: /^\/cuentas-por-pagar/, roles: ACCESO.cuentasPorPagar },
+      { title: "Flujo de caja", url: "/flujo-caja", icon: Landmark, match: /^\/flujo-caja/, roles: ACCESO.gerenciaFinanciera },
+      { title: "Estado de resultados", url: "/resultados", icon: LineChart, match: /^\/resultados/, roles: ACCESO.gerenciaFinanciera },
     ],
   },
   {
