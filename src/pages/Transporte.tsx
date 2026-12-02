@@ -103,21 +103,24 @@ export default function TransportePage() {
       <PageHeader
         kicker="Recursos"
         title="Transporte"
-        description="Órdenes de traslado de todos los eventos — recepción, recogida y destino."
+        description="Flota, peajes y tarifas de moto que usa el cálculo del transporte. El plan de los camiones está en Logística de la semana."
       />
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-4">
-        <KPI kicker="Total" value={stats.total} />
-        <KPI kicker="Programadas" value={stats.programadas} tone="primary" />
-        <KPI kicker="Borradores" value={stats.borradores} />
-        <KPI kicker="Finalizadas" value={stats.finalizadas} tone="primary" />
-      </div>
-
       {/* F3.1.3 · el plan de los camiones vive en Logística de la semana */}
-      <Link to="/logistica" className="flex items-center gap-2 rounded-md border border-border p-4 text-[13px] hover:bg-muted/40">
-        <CalendarRange className="h-4 w-4 text-primary" />
-        <span><span className="font-medium">Logística de la semana</span> · plan de los camiones día por día, en mapa y en línea de tiempo</span>
+      <Link
+        to="/logistica"
+        className="flex items-center justify-between gap-4 rounded-2xl border border-primary/30 bg-primary/5 p-5 transition-colors hover:bg-primary/10"
+      >
+        <span className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <CalendarRange className="h-5 w-5" />
+          </span>
+          <span>
+            <span className="block font-medium text-foreground">Logística de la semana</span>
+            <span className="text-[13px] text-muted-foreground">Plan de los camiones día por día, en mapa y en línea de tiempo.</span>
+          </span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
       </Link>
 
       {/* F2.4.1 · flota */}
@@ -128,6 +131,20 @@ export default function TransportePage() {
 
       {/* F2.4.8 · moto */}
       <ZonasMotoPanel />
+
+      {/* Órdenes de transporte del sistema anterior (el cálculo nuevo va por tramos y Logística de la semana) */}
+      <section className="space-y-4 border-t border-border pt-8">
+        <div>
+          <p className="kicker text-muted-foreground">Órdenes de transporte</p>
+          <p className="text-[13px] text-muted-foreground">Órdenes de traslado creadas desde el detalle de cada evento (recepción, recogida y destino).</p>
+        </div>
+        <div className="grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-4">
+          <KPI kicker="Total" value={stats.total} />
+          <KPI kicker="Programadas" value={stats.programadas} tone="primary" />
+          <KPI kicker="Borradores" value={stats.borradores} />
+          <KPI kicker="Finalizadas" value={stats.finalizadas} tone="primary" />
+        </div>
+      </section>
 
       {/* Filtros */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

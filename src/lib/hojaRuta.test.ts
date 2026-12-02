@@ -3,6 +3,7 @@ import {
   enlaceGoogleMaps,
   enlaceTelefono,
   enlaceWaze,
+  etiquetaParada,
   hoyJornada,
   minutosDeRetraso,
   paradaActual,
@@ -12,18 +13,27 @@ import {
 } from "./hojaRuta";
 
 describe("hoja de ruta del conductor (F3.2)", () => {
-  it("la entrega pasa por salí, llegué y entregado; la recogida termina en recogido", () => {
+  it("la entrega pasa por salí, llegué y entregado", () => {
     expect(siguienteAccion("entrega_bodega", "pendiente")?.estado).toBe("en_ruta");
     expect(siguienteAccion("entrega_bodega", "en_ruta")?.estado).toBe("llego");
     expect(siguienteAccion("entrega_cocina", "llego")).toEqual({ estado: "hecha", etiqueta: "Entregado" });
-    expect(siguienteAccion("recogida", "llego")?.etiqueta).toBe("Recogido");
+  });
+
+  it("la recogida se hace en el evento (con evidencia) y en bodega solo se descarga", () => {
+    expect(etiquetaParada("cargue", "recogida")).toBe("Recoger en el evento");
+    expect(siguienteAccion("cargue", "pendiente", "recogida")?.etiqueta).toBe("Salí para allá");
+    expect(siguienteAccion("cargue", "llego", "recogida")).toEqual({ estado: "hecha", etiqueta: "Recogido" });
+    expect(pideEvidencia("cargue", "recogida")).toBe(true);
+    expect(etiquetaParada("recogida", "recogida")).toBe("Descargar en bodega");
+    expect(siguienteAccion("recogida", "llego")?.etiqueta).toBe("Descargado");
+    expect(pideEvidencia("recogida", "recogida")).toBe(false);
     expect(siguienteAccion("recogida", "hecha")).toBeNull();
   });
 
-  it("el cargue es llegué a cargar y cargado; solo entregas y recogidas piden evidencia", () => {
-    expect(siguienteAccion("cargue", "pendiente")?.etiqueta).toBe("Llegué a cargar");
+  it("el cargue en bodega o cocina es llegué a cargar y cargado, sin evidencia", () => {
+    expect(siguienteAccion("cargue", "pendiente", "entrega_bodega")?.etiqueta).toBe("Llegué a cargar");
     expect(siguienteAccion("cargue", "llego")?.estado).toBe("hecha");
-    expect(pideEvidencia("cargue")).toBe(false);
+    expect(pideEvidencia("cargue", "entrega_bodega")).toBe(false);
     expect(pideEvidencia("regreso")).toBe(false);
     expect(pideEvidencia("urgente")).toBe(true);
   });

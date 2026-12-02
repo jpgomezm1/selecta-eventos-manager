@@ -66,7 +66,7 @@ export default function ReservasCalendar() {
   const events: CalEvent[] = useMemo(() => {
     return (reservas ?? []).map((r) => ({
       id: r.reserva_id,
-      title: `${r.nombre_evento} • ${r.items.length} items`,
+      title: `${r.nombre_evento} • ${r.items.length} ${r.items.length === 1 ? "ítem" : "ítems"}`,
       start: parseLocalDate(r.fecha_inicio) ?? new Date(),
       end: parseLocalDate(r.fecha_fin) ?? new Date(),
       resource: r,

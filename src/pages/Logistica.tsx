@@ -12,7 +12,7 @@ import { LLAVE_MAPA_NAVEGADOR } from "@/lib/mapaNavegador";
 import { LineaTiempo } from "@/components/Logistica/LineaTiempo";
 import { ApoyoContratacion } from "@/components/Logistica/ApoyoContratacion";
 import { TiemposReales } from "@/components/Logistica/TiemposReales";
-import { formatCOP, formatFechaLarga, formatNumero } from "@/lib/formato";
+import { formatCOP, formatFecha, formatFechaLarga, formatNumero } from "@/lib/formato";
 import { mensajeError } from "@/lib/errores";
 import { horaColombia, hoyColombia, lunesDe, sumarDias } from "@/lib/semana";
 import { aprobarPlanDia, firmaPlanDia, planearSemana, replanear, rutasAprobadas, tableroTramos, tramoDeTrabajo } from "@/integrations/supabase/apiOptimizador";
@@ -28,7 +28,7 @@ const ETIQUETA_PARADA: Record<string, string> = {
   cargue: "Carga en",
   entrega_bodega: "Entrega en",
   entrega_cocina: "Entrega comida en",
-  recogida: "Recoge en",
+  recogida: "Descarga en",
   urgente: "Envío urgente a",
   regreso: "Regresa a",
 };
@@ -142,7 +142,7 @@ export default function LogisticaPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="icon" aria-label="Semana anterior" onClick={() => setLunes(sumarDias(lunes, -7))}><ChevronLeft className="h-4 w-4" /></Button>
-        <span className="min-w-56 text-center text-sm font-medium">{formatFechaLarga(lunes)} – {formatFechaLarga(domingo)}</span>
+        <span className="min-w-56 text-center text-sm font-medium">{formatFecha(lunes)} – {formatFecha(domingo)}</span>
         <Button variant="outline" size="icon" aria-label="Semana siguiente" onClick={() => setLunes(sumarDias(lunes, 7))}><ChevronRight className="h-4 w-4" /></Button>
         <Button variant="ghost" size="sm" onClick={() => setLunes(lunesDe(hoyColombia()))}>Esta semana</Button>
         <Button size="sm" className="ml-auto" disabled={plan.isPending} onClick={() => { setForzados({}); plan.mutate(); }}>
@@ -287,7 +287,7 @@ export default function LogisticaPage() {
                       <li key={i} className="flex gap-2">
                         <span className="w-12 shrink-0 tabular-nums text-muted-foreground">{horaColombia(s.llegada)}</span>
                         <span className="flex-1">
-                          {ETIQUETA_PARADA[s.tipo] ?? s.tipo} {s.lugar}
+                          {s.tipo === "cargue" && r.paradas.some((x) => x.trabajoId === s.trabajoId && x.tipo === "recogida") ? "Recoge en" : ETIQUETA_PARADA[s.tipo] ?? s.tipo} {s.lugar}
                           {s.evento && s.tipo !== "cargue" ? <span className="text-muted-foreground"> · {s.evento}</span> : null}
                         </span>
                         {s.tipo !== "cargue" && s.tipo !== "regreso" && selectorCamion(s.trabajoId)}

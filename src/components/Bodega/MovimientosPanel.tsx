@@ -253,7 +253,7 @@ export default function MovimientosPanel() {
           </Button>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Filter className="h-4 w-4 text-muted-foreground" />
           <select
             value={filterTipo}
@@ -281,7 +281,74 @@ export default function MovimientosPanel() {
       </div>
 
       {/* Tabla de movimientos */}
-      <Card className="overflow-hidden">
+      {/* Celular: tarjetas (la tabla es para computador) */}
+      <div className="space-y-3 md:hidden">
+        {isLoading ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">Cargando movimientos…</p>
+        ) : filteredData.length === 0 ? (
+          <p className="rounded-3xl border border-border bg-card py-10 text-center text-sm text-muted-foreground">No hay movimientos.</p>
+        ) : (
+          filteredData.map((m) => {
+            const estadoBadge = getEstadoBadge(m.estado);
+            const tipoBadge = getTipoBadge(m.tipo);
+            const disc = discrepancyMap.get(m.id);
+            return (
+              <div key={m.id} className="space-y-2 rounded-3xl border border-border bg-card p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-sm tabular-nums">{formatLocalDate(m.fecha)}</span>
+                  <Badge variant="outline" className="font-normal capitalize">{tipoBadge.label}</Badge>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "font-normal capitalize",
+                      estadoBadge.color === "green" && "border-primary/25 bg-primary/10 text-primary",
+                      estadoBadge.color === "amber" && "border-warning/30 bg-warning/10 text-warning",
+                      estadoBadge.color === "red" && "border-destructive/30 bg-destructive/10 text-destructive"
+                    )}
+                  >
+                    {estadoBadge.label}
+                  </Badge>
+                </div>
+                {m.nombre_evento && <p className="font-semibold">{m.nombre_evento}</p>}
+                {m.items.length > 0 && (
+                  <ul className="space-y-0.5 text-sm text-foreground/80">
+                    {m.items.slice(0, 3).map((item, idx) => (
+                      <li key={idx}>{item.menaje?.nombre ?? "Elemento"} <span className="font-mono text-muted-foreground">×{item.cantidad}</span></li>
+                    ))}
+                    {m.items.length > 3 && <li className="text-xs text-muted-foreground">+{m.items.length - 3} más…</li>}
+                  </ul>
+                )}
+                {m.tipo === "ingreso" && disc && (disc.hasFaltante || disc.totalMerma > 0) && (
+                  <p className="text-sm text-destructive">
+                    {[disc.hasFaltante && `Faltante: ${disc.totalFaltante}`, disc.totalMerma > 0 && `Merma: ${disc.totalMerma}`].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+                {m.notas && <p className="text-sm text-muted-foreground">{m.notas}</p>}
+                <div className="flex items-center justify-end gap-2 border-t border-border pt-2">
+                  <Button size="sm" variant="outline" className="h-10 rounded-full" onClick={() => handleEdit(m)}>
+                    <Edit3 className="mr-1 h-4 w-4" />Editar
+                  </Button>
+                  {m.estado !== "confirmado" && (
+                    <Button
+                      size="sm"
+                      className="h-10 rounded-full"
+                      disabled={confirmMut.isPending}
+                      onClick={async () => {
+                        if (await confirmar({ title: `¿Confirmar este movimiento de ${m.tipo}?`, description: "Aplica el cambio de stock y no se puede revertir fácilmente.", confirmText: "Confirmar movimiento" })) confirmMut.mutate(m.id);
+                      }}
+                    >
+                      <Check className="mr-1 h-4 w-4" />Confirmar
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Computador: tabla */}
+      <Card className="hidden overflow-hidden md:block">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -382,7 +449,7 @@ export default function MovimientosPanel() {
                       </TableCell>
 
                       <TableCell>
-                        <div className="max-w-xs">
+                        <div className="min-w-[13rem] max-w-xs">
                           {m.items.length > 0 ? (
                             <div className="space-y-0.5">
                               {m.items.slice(0, 2).map((item, idx) => (

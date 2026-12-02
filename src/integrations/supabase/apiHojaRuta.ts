@@ -22,6 +22,8 @@ export interface ParadaHoja {
   tiene_firma: boolean;
   recibe_nombre: string | null;
   nota: string | null;
+  /** Tipo del tramo (en una recogida, la parada "cargue" es la del evento). */
+  tramo_tipo?: string | null;
   viajes: number | null;
   embalajes: number | null;
   volumen_m3: number | null;
