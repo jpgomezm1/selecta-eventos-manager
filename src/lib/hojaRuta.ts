@@ -80,3 +80,12 @@ export function hoyJornada(ahora = new Date()): string {
   const d = new Date(ahora.getTime() - 5 * 3600_000 - 5 * 3600_000);
   return d.toISOString().slice(0, 10);
 }
+
+/** "7 cajas", "1 caja", "6 canastas", "2 bolsones": plural simple en español para los embalajes. */
+export function cantidadEmbalaje(n: number, nombre: string): string {
+  const palabra = nombre.trim().toLowerCase();
+  if (n === 1 || !palabra) return `${n} ${palabra}`.trim();
+  const sinTildeFinal = palabra.replace(/([áéíóú])([ns])$/, (_, v: string, c: string) => "aeiou"["áéíóú".indexOf(v)] + c);
+  const plural = /[aeiouáéó]$/.test(palabra) ? `${palabra}s` : /z$/.test(palabra) ? `${palabra.slice(0, -1)}ces` : `${sinTildeFinal}es`;
+  return `${n} ${plural}`;
+}

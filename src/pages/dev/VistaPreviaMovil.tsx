@@ -9,6 +9,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { UserRole } from "@/types/roles";
+import { VistaRuta } from "@/components/MiRuta/VistaRuta";
+import { DetalleParada } from "@/components/MiRuta/DetalleParada";
+import { rutaEjemplo } from "./rutaEjemplo";
 
 /**
  * Solo en desarrollo (no existe en producción): vista previa de los componentes móviles con datos de
@@ -18,6 +21,29 @@ export default function VistaPreviaMovil() {
   const [params] = useSearchParams();
   const rol = (params.get("rol") ?? "conductor") as UserRole;
   const [dialogo, setDialogo] = useState(params.get("dialogo") === "1");
+  const vista = params.get("vista");
+  const paradaId = params.get("parada");
+  if (vista === "ruta") {
+    const p = rutaEjemplo.paradas.find((x) => x.id === paradaId);
+    return (
+      <AppLayout rolesVista={[rol]}>
+        <div className="mx-auto max-w-3xl space-y-5">
+          {p ? (
+            <DetalleParada p={p} puedeOperar puedeSaltar={false} onVolver={() => history.back()} onAvanzar={async () => {}} onSaltar={() => {}} onRemision={() => {}} />
+          ) : (
+            <>
+              <header className="space-y-2">
+                <p className="kicker text-muted-foreground">Mi ruta</p>
+                <h1 className="font-serif text-4xl leading-none tracking-tight">tu ruta de hoy.</h1>
+                <p className="text-[15px] text-muted-foreground">sábado, 19 de diciembre de 2026</p>
+              </header>
+              <VistaRuta rutas={[rutaEjemplo]} fecha="2026-12-19" esLogistica={false} onAbrir={(id) => { location.search = `?vista=ruta&rol=${rol}&parada=${id}`; }} />
+            </>
+          )}
+        </div>
+      </AppLayout>
+    );
+  }
   return (
     <AppLayout rolesVista={[rol]}>
       <div className="space-y-5">

@@ -74,3 +74,13 @@ describe("hoja de ruta del conductor (F3.2)", () => {
     expect(hoyJornada(new Date("2026-12-20T15:00:00Z"))).toBe("2026-12-20");
   });
 });
+
+describe("plural de embalajes", () => {
+  it("dice 7 cajas, 1 caja, 2 bolsones y 3 cruces", async () => {
+    const { cantidadEmbalaje } = await import("./hojaRuta");
+    expect(cantidadEmbalaje(7, "caja")).toBe("7 cajas");
+    expect(cantidadEmbalaje(1, "Caja")).toBe("1 caja");
+    expect(cantidadEmbalaje(2, "bolsón")).toBe("2 bolsones");
+    expect(cantidadEmbalaje(3, "cruz")).toBe("3 cruces");
+  });
+});
