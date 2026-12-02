@@ -11,7 +11,10 @@ interface KPIProps {
   hint?: ReactNode;
 }
 
-/** Métrica editorial — Fraunces grande + kicker uppercase. Sin icon-box coloreado. */
+/**
+ * Métrica sin caja: número grande y una etiqueta pequeña debajo. Va en una fila
+ * separada solo por espacio (ver `KPIFila`).
+ */
 export function KPI({ kicker, value, suffix, tone = "neutral", hint }: KPIProps) {
   const toneClass =
     tone === "primary"
@@ -23,15 +26,20 @@ export function KPI({ kicker, value, suffix, tone = "neutral", hint }: KPIProps)
       : "text-foreground";
 
   return (
-    <div>
-      <div className="kicker mb-1.5">{kicker}</div>
-      <div className={cn("font-serif text-[26px] leading-none tracking-[-0.02em] tabular-nums md:text-[30px]", toneClass)}>
+    <div className="min-w-0">
+      <div className={cn("font-serif text-[24px] leading-none tracking-[-0.02em] tabular-nums md:text-[28px]", toneClass)}>
         {value}
-        {suffix && <span className="ml-1 text-[15px] md:text-[17px] text-muted-foreground">{suffix}</span>}
+        {suffix && <span className="ml-1 text-[14px] md:text-[16px] text-muted-foreground">{suffix}</span>}
       </div>
-      {hint && <div className="mt-1.5 text-[11.5px] text-muted-foreground">{hint}</div>}
+      <div className="mt-1.5 text-[12.5px] text-muted-foreground">{kicker}</div>
+      {hint && <div className="mt-0.5 text-[11.5px] text-muted-foreground/80">{hint}</div>}
     </div>
   );
+}
+
+/** Fila de KPIs sin cajas ni bordes: solo espacio entre números. */
+export function KPIFila({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("flex flex-wrap gap-x-10 gap-y-5 md:gap-x-14", className)}>{children}</div>;
 }
 
 interface PageHeaderProps {
@@ -62,15 +70,12 @@ export function PageHeader({
   size = "compact",
 }: PageHeaderProps) {
   if (size === "compact") {
+    // Título + una línea gris + la acción principal a la derecha. El kicker se acepta
+    // por compatibilidad pero ya no se pinta: los encabezados quedan livianos.
+    void kicker;
     return (
-      <header
-        className={cn(
-          "flex flex-col gap-3 border-b border-border/70 pb-4 sm:flex-row sm:items-center sm:justify-between",
-          className
-        )}
-      >
-        <div className="min-w-0">
-          {kicker && <span className="kicker text-muted-foreground">{kicker}</span>}
+      <header className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-3", className)}>
+        <div className="min-w-[12rem] flex-1">
           <h1 className="font-serif text-[24px] leading-tight tracking-[-0.015em] text-foreground md:text-[28px]">
             {title}
             {accent && (
@@ -81,11 +86,11 @@ export function PageHeader({
             )}
           </h1>
           {description && (
-            <p className="hidden max-w-3xl truncate text-[13px] text-muted-foreground sm:block">{description}</p>
+            <p className="mt-0.5 line-clamp-2 max-w-3xl text-[13px] text-muted-foreground sm:truncate">{description}</p>
           )}
         </div>
         {(meta || actions) && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {meta}
             {actions}
           </div>

@@ -13,9 +13,9 @@ import {
   CookingPot,
   type LucideIcon,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { PanelHeader } from "@/components/Layout/PageHeader";
+import { KPI, KPIFila } from "@/components/Layout/PageHeader";
+import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
 import { useAuth } from "@/hooks/useAuth";
 import type { UserRole } from "@/types/roles";
 import { CronogramaDialog } from "./CronogramaDialog";
@@ -131,14 +131,6 @@ export function AccionesRapidas() {
     };
   }, [canSeeOpsStats, stats, navigate]);
 
-  const smartStyles = !smart
-    ? ""
-    : smart.tone === "urgent"
-    ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-    : smart.tone === "warning"
-    ? "bg-warning text-white hover:bg-warning"
-    : "bg-primary text-primary-foreground hover:bg-primary/90";
-
   const allActions: QuickAction[] = useMemo(
     () => [
       {
@@ -186,70 +178,61 @@ export function AccionesRapidas() {
   );
 
   return (
-    <div className="p-6">
-      <PanelHeader kicker="Atajos" title="Acciones rápidas" description="Herramientas del día" />
+    <div>
+      <h2 className="text-[16px] font-medium tracking-tight text-foreground">Atajos</h2>
+      <p className="mt-0.5 text-[12.5px] text-muted-foreground">Herramientas del día</p>
 
-      <div className="mt-6 space-y-6">
-        {smart && (
-          <button
-            onClick={smart.onClick}
-            className={`group flex w-full items-center gap-4 rounded-md px-4 py-3.5 text-left transition-colors ${smartStyles}`}
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white/15">
-              <smart.icon className="h-4.5 w-4.5" strokeWidth={1.75} />
-            </span>
-            <span className="flex-1">
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] opacity-75">
-                {smart.tone === "urgent" ? "Urgente" : smart.tone === "warning" ? "Revisar" : "Estado"}
-              </span>
-              <span className="block font-serif text-[17px] leading-tight tracking-tight">
-                {smart.label}
-              </span>
-              <span className="block text-[12px] opacity-80">{smart.description}</span>
-            </span>
-            <ArrowUpRight className="h-4 w-4 opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </button>
-        )}
-
-        {quickActions.length > 0 ? (
-          <div className="space-y-px overflow-hidden rounded-md border border-border">
-            {quickActions.map((action, idx) => {
-              const Icon = action.icon;
-              return (
-                <button
-                  key={action.label}
-                  onClick={action.onClick}
-                  className={`group flex w-full items-center gap-4 bg-card px-4 py-3.5 text-left transition-colors hover:bg-accent ${
-                    idx > 0 ? "border-t border-border" : ""
-                  }`}
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                    <Icon className="h-4 w-4" strokeWidth={1.75} />
-                  </span>
-                  <span className="flex-1">
-                    <span className="block text-[13px] font-medium text-foreground">{action.label}</span>
-                    <span className="block text-[11.5px] text-muted-foreground">{action.description}</span>
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/50 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="text-[12px] text-muted-foreground">
-            Sin atajos disponibles para este rol.
-          </p>
-        )}
-
+      <div className="mt-4 space-y-6">
         {canSeeOpsStats && (
-          <div className="grid grid-cols-2 gap-4 border-t border-border pt-5">
-            <StatItem label="Eventos próximos" value={stats.totalEventosProximos} tone="neutral" />
-            <StatItem
-              label="Sin personal"
+          <KPIFila>
+            <KPI kicker="Eventos próximos" value={stats.totalEventosProximos} />
+            <KPI
+              kicker="Sin personal (7 días)"
               value={stats.eventosSinPersonal}
               tone={stats.eventosSinPersonal > 0 ? "destructive" : "neutral"}
             />
-          </div>
+          </KPIFila>
+        )}
+
+        <ul className="border-t border-border">
+          {smart && (
+            <li>
+              <button
+                onClick={smart.onClick}
+                className="group flex w-full items-center gap-3 border-b border-border px-1 py-3 text-left transition-colors hover:bg-muted/40"
+              >
+                <span className="min-w-0 flex-1">
+                  <EstadoPunto tono={SMART_TONO[smart.tone]} className="text-[13px] font-medium">
+                    {smart.label}
+                  </EstadoPunto>
+                  <span className="block pl-3 text-[12px] text-muted-foreground">{smart.description}</span>
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/60 transition-colors group-hover:text-foreground" />
+              </button>
+            </li>
+          )}
+          {quickActions.map((action) => {
+            const Icon = action.icon;
+            return (
+              <li key={action.label}>
+                <button
+                  onClick={action.onClick}
+                  className="group flex w-full items-center gap-3 border-b border-border px-1 py-3 text-left transition-colors hover:bg-muted/40"
+                >
+                  <Icon className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-medium text-foreground">{action.label}</span>
+                    <span className="block truncate text-[12px] text-muted-foreground">{action.description}</span>
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/60 transition-colors group-hover:text-foreground" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        {quickActions.length === 0 && (
+          <p className="text-[12px] text-muted-foreground">Sin atajos disponibles para este rol.</p>
         )}
       </div>
 
@@ -258,19 +241,8 @@ export function AccionesRapidas() {
   );
 }
 
-function StatItem({ label, value, tone }: { label: string; value: number; tone: "neutral" | "destructive" }) {
-  return (
-    <div>
-      <div
-        className={`font-serif text-3xl tracking-tight tabular-nums ${
-          tone === "destructive" && value > 0 ? "text-destructive" : "text-foreground"
-        }`}
-      >
-        {value}
-      </div>
-      <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-        {label}
-      </div>
-    </div>
-  );
-}
+const SMART_TONO: Record<SmartAction["tone"], TonoEstado> = {
+  urgent: "destructive",
+  warning: "warning",
+  ok: "primary",
+};

@@ -6,8 +6,7 @@ import { es } from "date-fns/locale";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { EstadoError } from "@/components/EstadoError";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -21,11 +20,11 @@ import { listPerfiles } from "@/integrations/supabase/apiUsuarios";
 import { mensajeError } from "@/lib/errores";
 import { formatCOP } from "@/lib/formato";
 
-const ESTADO: Record<Aprobacion["estado"], { label: string; clase: string }> = {
-  pendiente: { label: "Pendiente", clase: "border-warning/40 text-warning" },
-  aprobada: { label: "Aprobada", clase: "border-primary/40 text-primary" },
-  rechazada: { label: "Rechazada", clase: "border-destructive/40 text-destructive" },
-  vencida: { label: "Vencida", clase: "text-muted-foreground" },
+const ESTADO: Record<Aprobacion["estado"], { label: string; tono: TonoEstado }> = {
+  pendiente: { label: "Pendiente", tono: "warning" },
+  aprobada: { label: "Aprobada", tono: "primary" },
+  rechazada: { label: "Rechazada", tono: "destructive" },
+  vencida: { label: "Vencida", tono: "muted" },
 };
 
 /** Muestra el impacto de forma legible: los montos como pesos. */
@@ -87,7 +86,7 @@ export default function AprobacionesPage() {
   // Se llama como función (no como <Tarjeta/>): un componente definido aquí adentro se volvía a montar
   // en cada tecla y el comentario perdía el foco después de la primera letra.
   const tarjeta = (a: Aprobacion) => (
-    <Card className="space-y-3 p-4">
+    <article className="space-y-3 border-b border-border px-1 py-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-medium text-foreground">{TIPO_APROBACION_LABEL[a.tipo] ?? a.tipo}</p>
@@ -95,9 +94,7 @@ export default function AprobacionesPage() {
             {nombre(a.solicitado_por)} · hace {formatDistanceToNow(new Date(a.solicitado_at), { locale: es })}
           </p>
         </div>
-        <Badge variant="outline" className={ESTADO[a.estado].clase}>
-          {ESTADO[a.estado].label}
-        </Badge>
+        <EstadoPunto tono={ESTADO[a.estado].tono}>{ESTADO[a.estado].label}</EstadoPunto>
       </div>
       <p className="text-sm text-foreground">{a.motivo}</p>
       {a.tipo === "cambio_tardio" ? (
@@ -139,13 +136,12 @@ export default function AprobacionesPage() {
           </div>
         </div>
       )}
-    </Card>
+    </article>
   );
 
   return (
     <div className="space-y-8">
       <PageHeader
-        kicker="Equipo"
         title="Aprobaciones"
         description={
           aprobador
@@ -157,18 +153,22 @@ export default function AprobacionesPage() {
         <p className="text-sm text-muted-foreground">Cargando…</p>
       ) : (
         <>
-          <section className="space-y-3">
-            <h2 className="kicker text-muted-foreground">Pendientes · {pendientes.length}</h2>
+          <section className="max-w-3xl">
+            <h2 className="border-b border-border pb-2 text-[13px] font-medium text-foreground">
+              Pendientes <span className="font-normal tabular-nums text-muted-foreground">{pendientes.length}</span>
+            </h2>
             {pendientes.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No hay solicitudes pendientes.</p>
+              <p className="border-b border-border px-1 py-4 text-sm text-muted-foreground">No hay solicitudes pendientes.</p>
             ) : (
-              <div className="grid gap-3 md:grid-cols-2">{pendientes.map((a) => <Fragment key={a.id}>{tarjeta(a)}</Fragment>)}</div>
+              pendientes.map((a) => <Fragment key={a.id}>{tarjeta(a)}</Fragment>)
             )}
           </section>
           {resueltas.length > 0 && (
-            <section className="space-y-3">
-              <h2 className="kicker text-muted-foreground">Resueltas</h2>
-              <div className="grid gap-3 md:grid-cols-2">{resueltas.map((a) => <Fragment key={a.id}>{tarjeta(a)}</Fragment>)}</div>
+            <section className="max-w-3xl">
+              <h2 className="border-b border-border pb-2 text-[13px] font-medium text-foreground">
+                Resueltas <span className="font-normal tabular-nums text-muted-foreground">{resueltas.length}</span>
+              </h2>
+              {resueltas.map((a) => <Fragment key={a.id}>{tarjeta(a)}</Fragment>)}
             </section>
           )}
         </>

@@ -1,15 +1,13 @@
-import { ESTADO_EVENTO_TONO } from "@/lib/estadosEvento";
+import { ESTADO_EVENTO_LABEL } from "@/lib/estadosEvento";
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { Calendar, MapPin, Users, DollarSign, Grid3X3, CalendarDays, Search, Eye, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar, DollarSign, List, CalendarDays, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { format, parse, startOfWeek, getDay } from "date-fns";
 import { es } from "date-fns/locale";
 import { Calendar as BigCalendar, dateFnsLocalizer, Views } from 'react-big-calendar';
 import { listEventosConPersonal } from "@/integrations/supabase/apiPersonal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { EventoConPersonal } from "@/types/database";
 import { fetchChecklistDataBatch } from "@/integrations/supabase/apiEventoChecklist";
@@ -20,6 +18,9 @@ import { useNavigate } from "react-router-dom";
 import { parseLocalDate } from "@/lib/dateLocal";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { PageSkeleton } from "@/components/ui/skeletons";
+import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
+import { formatCOP } from "@/lib/formato";
+import { cn } from "@/lib/utils";
 
 const localizer = dateFnsLocalizer({
   format,
@@ -31,7 +32,7 @@ const localizer = dateFnsLocalizer({
   locales: { es },
 });
 
-const ITEMS_PER_PAGE = 9;
+const ITEMS_PER_PAGE = 25;
 
 interface CalendarEvent {
   id: string;
@@ -214,6 +215,20 @@ export default function EventosPage() {
     return cl.items.filter((i) => !i.completed).map((i) => i.label).slice(0, 2);
   };
 
+  const estadoDe = (evento: EventoConPersonal): { label: string; tono: TonoEstado } => {
+    if (evento.estado === "cancelado") return { label: ESTADO_EVENTO_LABEL.cancelado, tono: "destructive" };
+    if (evento.estado === "tentativo") return { label: ESTADO_EVENTO_LABEL.tentativo, tono: "warning" };
+    const { status } = getEventStatus(evento.fecha_evento);
+    return { label: status, tono: status === "Hoy" || status === "Próximo" ? "primary" : "muted" };
+  };
+
+  const fechaCorta = (fecha: string) => {
+    const d = parseLocalDate(fecha);
+    return d ? format(d, "EEE d MMM yyyy", { locale: es }) : "Sin fecha";
+  };
+
+  const abrir = (id: string) => nav(`/eventos/${id}`);
+
   if (loading) {
     return (
       <PageSkeleton label="Cargando eventos..." />
@@ -223,391 +238,331 @@ export default function EventosPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        kicker="Operación"
         title="Eventos"
-        description={`${eventos.length} ${eventos.length === 1 ? "evento registrado" : "eventos registrados"} · agenda operativa del catering`}
+        description={`${eventos.length} ${eventos.length === 1 ? "evento registrado" : "eventos registrados"} · se crean al aprobar una cotización`}
       />
 
-      {/* Filters & View Toggle */}
-      <Card>
-        <div className="p-4">
-          <div className="flex flex-col lg:flex-row lg:items-center gap-4">
-            <div className="flex flex-col sm:flex-row gap-3 flex-1">
-              <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <Input
-                  placeholder="Buscar evento..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 h-9"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-slate-600 whitespace-nowrap">Estado:</span>
-                <Select value={estadoFilter} onValueChange={(v) => setEstadoFilter(v as typeof estadoFilter)}>
-                  <SelectTrigger className="w-full sm:w-56 h-9">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todos los estados</SelectItem>
-                    <SelectItem value="proximo">Próximos</SelectItem>
-                    <SelectItem value="hoy">Hoy</SelectItem>
-                    <SelectItem value="pasado_pendiente">Pasados · pendientes de liquidar</SelectItem>
-                    <SelectItem value="pasado_liquidado">Pasados · liquidados</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1 bg-muted p-1 rounded-lg">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setViewMode('grid')}
-                className={`h-10 sm:h-8 ${viewMode === 'grid' ? 'bg-card text-foreground shadow-sm hover:bg-card' : 'text-muted-foreground hover:bg-muted'}`}
-              >
-                <Grid3X3 className="h-4 w-4 mr-2" />
-                Tarjetas
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setViewMode('calendar')}
-                className={`h-10 sm:h-8 ${viewMode === 'calendar' ? 'bg-card text-foreground shadow-sm hover:bg-card' : 'text-muted-foreground hover:bg-muted'}`}
-              >
-                <CalendarDays className="h-4 w-4 mr-2" />
-                Calendario
-              </Button>
-            </div>
-          </div>
+      {/* Filtros: una sola barra compacta */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[180px] flex-1 sm:max-w-xs">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Buscar evento o lugar…"
+            aria-label="Buscar evento"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="h-9 pl-9"
+          />
         </div>
-      </Card>
+        <Select value={estadoFilter} onValueChange={(v) => setEstadoFilter(v as typeof estadoFilter)}>
+          <SelectTrigger className="h-9 w-auto min-w-[150px] sm:w-56" aria-label="Estado">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos los estados</SelectItem>
+            <SelectItem value="proximo">Próximos</SelectItem>
+            <SelectItem value="hoy">Hoy</SelectItem>
+            <SelectItem value="pasado_pendiente">Pasados · pendientes de liquidar</SelectItem>
+            <SelectItem value="pasado_liquidado">Pasados · liquidados</SelectItem>
+          </SelectContent>
+        </Select>
+        <div className="ml-auto flex items-center rounded-md border border-border p-0.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setViewMode('grid')}
+            aria-pressed={viewMode === 'grid'}
+            className={cn("h-8 px-2.5", viewMode === 'grid' ? "bg-muted text-foreground hover:bg-muted" : "text-muted-foreground")}
+          >
+            <List className="h-4 w-4 sm:mr-1.5" />
+            <span className="hidden sm:inline">Lista</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setViewMode('calendar')}
+            aria-pressed={viewMode === 'calendar'}
+            className={cn("h-8 px-2.5", viewMode === 'calendar' ? "bg-muted text-foreground hover:bg-muted" : "text-muted-foreground")}
+          >
+            <CalendarDays className="h-4 w-4 sm:mr-1.5" />
+            <span className="hidden sm:inline">Calendario</span>
+          </Button>
+        </div>
+      </div>
 
       {/* Content */}
       {viewMode === 'calendar' ? (
-        <Card className="overflow-hidden">
-          <div className="h-[620px] overflow-hidden bg-background">
-            <style>{`
-              .rbc-calendar {
-                font-family: inherit;
-              }
-              .rbc-header {
-                background: hsl(var(--muted) / 0.4);
-                border-bottom: 1px solid hsl(var(--border));
-                color: hsl(var(--muted-foreground));
-                font-weight: 600;
-                font-size: 11px;
-                letter-spacing: 0.12em;
-                text-transform: uppercase;
-                padding: 12px 8px;
-              }
-              .rbc-month-view, .rbc-time-view {
-                border-color: hsl(var(--border));
-              }
-              .rbc-day-bg + .rbc-day-bg,
-              .rbc-month-row + .rbc-month-row,
-              .rbc-time-header-content,
-              .rbc-time-content > * + * > * {
-                border-color: hsl(var(--border));
-              }
-              .rbc-today {
-                background-color: hsl(var(--primary) / 0.06);
-              }
-              .rbc-off-range-bg {
-                background-color: hsl(var(--muted) / 0.3);
-              }
-              .rbc-off-range {
-                color: hsl(var(--muted-foreground) / 0.5);
-              }
-              .rbc-event {
-                font-size: 12px;
-                font-weight: 500;
-              }
-              .rbc-event:hover {
-                opacity: 0.85;
-                cursor: pointer;
-              }
-              .rbc-date-cell {
-                padding: 8px;
-                color: hsl(var(--foreground));
-              }
-              .rbc-button-link {
-                color: hsl(var(--foreground));
-              }
-              .rbc-show-more {
-                color: hsl(var(--primary));
-                font-weight: 500;
-              }
-              .rbc-toolbar button {
-                color: hsl(var(--foreground));
-                border-color: hsl(var(--border));
-                border-radius: 6px;
-              }
-              .rbc-toolbar button:hover,
-              .rbc-toolbar button:focus {
-                background-color: hsl(var(--muted) / 0.5);
-                border-color: hsl(var(--border));
-              }
-              .rbc-toolbar button.rbc-active,
-              .rbc-toolbar button.rbc-active:hover {
-                background-color: hsl(var(--primary));
-                border-color: hsl(var(--primary));
-                color: hsl(var(--primary-foreground));
-              }
-              .rbc-toolbar-label {
-                font-family: var(--font-serif, serif);
-                font-size: 17px;
-                color: hsl(var(--foreground));
-              }
-            `}</style>
-            <BigCalendar
-              localizer={localizer}
-              culture="es"
-              events={calendarEvents}
-              startAccessor="start"
-              endAccessor="end"
-              views={[Views.MONTH, Views.WEEK, Views.AGENDA]}
-              defaultView={Views.MONTH}
-              messages={{
-                next: "Siguiente",
-                previous: "Anterior",
-                today: "Hoy",
-                month: "Mes",
-                week: "Semana",
-                agenda: "Agenda",
-                date: "Fecha",
-                time: "Hora",
-                event: "Evento",
-                noEventsInRange: "No hay eventos en este rango",
-                showMore: (total) => `+ ${total} más`,
-              }}
-              eventPropGetter={eventStyleGetter}
-              onSelectEvent={(event) => nav(`/eventos/${event.resource.id}`)}
-              popup
-            />
-          </div>
-        </Card>
+        <div className="h-[620px] overflow-hidden">
+          <style>{`
+            .rbc-calendar {
+              font-family: inherit;
+            }
+            .rbc-toolbar {
+              margin-bottom: 16px;
+            }
+            .rbc-header {
+              background: hsl(var(--muted) / 0.4);
+              border-bottom: 1px solid hsl(var(--border));
+              color: hsl(var(--muted-foreground));
+              font-weight: 500;
+              font-size: 12px;
+              padding: 10px 8px;
+            }
+            .rbc-month-view, .rbc-time-view {
+              border-color: hsl(var(--border));
+              border-radius: 6px;
+            }
+            .rbc-day-bg + .rbc-day-bg,
+            .rbc-month-row + .rbc-month-row,
+            .rbc-time-header-content,
+            .rbc-time-content > * + * > * {
+              border-color: hsl(var(--border));
+            }
+            .rbc-today {
+              background-color: hsl(var(--primary) / 0.06);
+            }
+            .rbc-off-range-bg {
+              background-color: hsl(var(--muted) / 0.3);
+            }
+            .rbc-off-range {
+              color: hsl(var(--muted-foreground) / 0.5);
+            }
+            .rbc-event {
+              font-size: 12px;
+              font-weight: 500;
+            }
+            .rbc-event:hover {
+              opacity: 0.85;
+              cursor: pointer;
+            }
+            .rbc-date-cell {
+              padding: 8px;
+              color: hsl(var(--foreground));
+            }
+            .rbc-button-link {
+              color: hsl(var(--foreground));
+            }
+            .rbc-show-more {
+              color: hsl(var(--primary));
+              font-weight: 500;
+            }
+            .rbc-toolbar button {
+              color: hsl(var(--foreground));
+              border-color: hsl(var(--border));
+              border-radius: 6px;
+              font-size: 13px;
+            }
+            .rbc-toolbar button:hover,
+            .rbc-toolbar button:focus {
+              background-color: hsl(var(--muted) / 0.5);
+              border-color: hsl(var(--border));
+            }
+            .rbc-toolbar button.rbc-active,
+            .rbc-toolbar button.rbc-active:hover {
+              background-color: hsl(var(--primary));
+              border-color: hsl(var(--primary));
+              color: hsl(var(--primary-foreground));
+            }
+            .rbc-toolbar-label {
+              font-family: var(--font-serif, serif);
+              font-size: 17px;
+              color: hsl(var(--foreground));
+            }
+          `}</style>
+          <BigCalendar
+            localizer={localizer}
+            culture="es"
+            events={calendarEvents}
+            startAccessor="start"
+            endAccessor="end"
+            views={[Views.MONTH, Views.WEEK, Views.AGENDA]}
+            defaultView={Views.MONTH}
+            messages={{
+              next: "Siguiente",
+              previous: "Anterior",
+              today: "Hoy",
+              month: "Mes",
+              week: "Semana",
+              agenda: "Agenda",
+              date: "Fecha",
+              time: "Hora",
+              event: "Evento",
+              noEventsInRange: "No hay eventos en este rango",
+              showMore: (total) => `+ ${total} más`,
+            }}
+            eventPropGetter={eventStyleGetter}
+            onSelectEvent={(event) => nav(`/eventos/${event.resource.id}`)}
+            popup
+          />
+        </div>
+      ) : filteredEventos.length === 0 ? (
+        <div className="flex flex-col items-center justify-center border-y border-border px-4 py-16 text-center">
+          <Calendar className="mb-3 h-8 w-8 text-muted-foreground/40" strokeWidth={1.25} />
+          <h3 className="text-[15px] font-medium text-foreground">
+            {eventos.length === 0 ? "No hay eventos registrados" : "Sin resultados"}
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {eventos.length === 0
+              ? "Los eventos se crean al aprobar una cotización."
+              : "Intenta con otros criterios de búsqueda."}
+          </p>
+        </div>
       ) : (
         <div>
-          {filteredEventos.length === 0 ? (
-            <Card className="border-dashed">
-              <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
-                <Calendar
-                  className="mb-3 h-10 w-10 text-muted-foreground/40"
-                  strokeWidth={1.25}
-                />
-                <h3 className="font-serif text-lg text-foreground">
-                  {eventos.length === 0 ? "No hay eventos registrados" : "Sin resultados"}
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {eventos.length === 0
-                    ? "Los eventos se crean al aprobar una cotización."
-                    : "Intenta con otros criterios de búsqueda."}
-                </p>
-              </div>
-            </Card>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {paginatedEventos.map((evento) => {
-                  const { status, variant } = getEventStatus(evento.fecha_evento);
-                  const cl = checklistMap[evento.id];
-                  const hints = getIncompleteHints(evento.id);
+          {/* Encabezado de columnas (solo PC) */}
+          <div className="hidden grid-cols-[minmax(0,1fr)_150px_130px_150px_130px_32px] items-center gap-4 border-b border-border px-2 pb-2 text-[12px] text-muted-foreground md:grid">
+            <span>Evento</span>
+            <span>Fecha</span>
+            <span>Estado</span>
+            <span>Progreso</span>
+            <span className="text-right">Cotizado</span>
+            <span />
+          </div>
 
-                  return (
-                    <Card
-                      key={evento.id}
-                      className="hover:shadow-md transition-shadow cursor-pointer group"
-                      onClick={() => nav(`/eventos/${evento.id}`)}
-                    >
-                      <div className="p-4">
-                        {/* Header */}
-                        <div className="mb-3 flex items-start justify-between">
-                          <div className="min-w-0 flex-1">
-                            <h3 className="line-clamp-2 break-words font-serif text-[17px] font-medium text-foreground transition-colors group-hover:text-primary">
-                              {evento.nombre_evento}
-                            </h3>
-                            <p className="mt-0.5 text-sm text-muted-foreground">
-                              {(() => {
-                                const d = parseLocalDate(evento.fecha_evento);
-                                return d ? format(d, "EEE, d MMM yyyy", { locale: es }) : "Sin fecha";
-                              })()}
-                            </p>
-                          </div>
-                          <div className="ml-2 flex gap-1.5">
-                            {evento.estado === "cancelado" ? (
-                              <Badge variant="outline" className={`font-normal ${ESTADO_EVENTO_TONO.cancelado}`}>
-                                Cancelado
-                              </Badge>
-                            ) : evento.estado === "tentativo" ? (
-                              <Badge variant="outline" className={`font-normal ${ESTADO_EVENTO_TONO.tentativo}`}>
-                                Tentativo
-                              </Badge>
-                            ) : (
-                              <Badge variant="outline" className={`font-normal ${variant}`}>
-                                {status}
-                              </Badge>
-                            )}
-                            {evento.estado_liquidacion === "liquidado" && (
-                              <Badge
-                                variant="outline"
-                                className="border-border bg-muted/40 font-normal text-muted-foreground"
-                              >
-                                Liquidado
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
+          <ul>
+            {paginatedEventos.map((evento) => {
+              const estado = estadoDe(evento);
+              const cl = checklistMap[evento.id];
+              const hints = getIncompleteHints(evento.id);
+              const liquidado = evento.estado_liquidacion === "liquidado";
+              const pagarPersonal = !liquidado && evento.personal.length > 0;
 
-                        {/* Info */}
-                        <div className="mb-3 space-y-2">
-                          <div className="flex items-center text-sm text-muted-foreground">
-                            <MapPin className="mr-2 h-4 w-4 text-muted-foreground/60" strokeWidth={1.5} />
-                            <span className="truncate">{evento.ubicacion || "Sin ubicación"}</span>
-                          </div>
-                          <div className="flex items-center justify-between text-sm">
-                            <div className="flex items-center text-muted-foreground">
-                              <Users className="mr-2 h-4 w-4 text-muted-foreground/60" strokeWidth={1.5} />
-                              <span>{evento.personal?.length || 0} empleados</span>
-                            </div>
-                            <div className="text-right">
-                              <div className="kicker text-muted-foreground">Cotizado</div>
-                              <div className="font-mono text-sm font-medium tabular-nums text-foreground">
-                                ${(evento.costo_total || 0).toLocaleString("es-CO")}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Progress bar */}
-                        {cl && (
-                          <div className="mb-3">
-                            <div className="mb-1 flex items-center justify-between text-[11px]">
-                              <span className="text-muted-foreground">
-                                {cl.completedCount}/{cl.totalCount} tareas
-                              </span>
-                              <span className="font-mono font-semibold tabular-nums text-foreground/80">
-                                {cl.percent}%
-                              </span>
-                            </div>
-                            <div className="h-[3px] w-full overflow-hidden rounded-full bg-muted/70">
-                              <div
-                                className="h-full rounded-full bg-primary/80 transition-all"
-                                style={{ width: `${cl.percent}%` }}
-                              />
-                            </div>
-                            {hints.length > 0 && (
-                              <p className="mt-1.5 truncate text-[11px] text-muted-foreground/70">
-                                Falta: {hints.join(", ")}
-                              </p>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Actions */}
-                        <div
-                          className="flex items-center justify-between border-t border-border/60 pt-3"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => nav(`/eventos/${evento.id}`)}
-                            className="h-8 text-muted-foreground hover:text-foreground"
-                          >
-                            <Eye className="mr-1 h-4 w-4" />
-                            Ver
-                          </Button>
-
-                          <div className="flex items-center gap-1">
-                            {evento.estado_liquidacion !== "liquidado" && evento.personal.length > 0 && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => nav("/personal/liquidacion")}
-                                className="h-8 w-8 p-0 text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                                aria-label="Pagar al personal en la liquidación quincenal"
-                                title="El personal se paga en la liquidación quincenal"
-                              >
-                                <DollarSign className="h-4 w-4" />
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </Card>
-                  );
-                })}
-              </div>
-
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="mt-4 flex items-center justify-between">
-                  <p className="font-mono text-xs tabular-nums text-muted-foreground">
-                    {startIndex + 1}–{Math.min(startIndex + ITEMS_PER_PAGE, filteredEventos.length)} de{" "}
-                    {filteredEventos.length}
-                  </p>
-                  <div className="flex items-center gap-1">
-                    <Button aria-label="Anterior"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      disabled={currentPage === 1}
-                      className="h-8 w-8 p-0"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                    {Array.from({ length: totalPages }, (_, i) => i + 1)
-                      .filter((page) => {
-                        if (totalPages <= 5) return true;
-                        if (page === 1 || page === totalPages) return true;
-                        if (page >= currentPage - 1 && page <= currentPage + 1) return true;
-                        return false;
-                      })
-                      .map((page, index, array) => (
-                        <span key={page} className="flex items-center">
-                          {index > 0 && array[index - 1] !== page - 1 && (
-                            <span className="px-1 text-muted-foreground/60">…</span>
-                          )}
-                          <Button
-                            variant={currentPage === page ? "default" : "ghost"}
-                            size="sm"
-                            onClick={() => setCurrentPage(page)}
-                            className="h-8 w-8 p-0 font-mono tabular-nums"
-                          >
-                            {page}
-                          </Button>
+              return (
+                <li
+                  key={evento.id}
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => abrir(evento.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") abrir(evento.id);
+                  }}
+                  className="group cursor-pointer border-b border-border px-2 py-3 transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none md:grid md:grid-cols-[minmax(0,1fr)_150px_130px_150px_130px_32px] md:items-center md:gap-4"
+                >
+                  {/* Nombre + lugar (en celular, también fecha y estado) */}
+                  <div className="min-w-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="truncate text-[14px] font-medium text-foreground">{evento.nombre_evento}</p>
+                      <EstadoPunto tono={estado.tono} className="md:hidden">{estado.label}</EstadoPunto>
+                    </div>
+                    <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground">
+                      <span className="first-letter:uppercase md:hidden">{fechaCorta(evento.fecha_evento)} · </span>
+                      {evento.ubicacion || "Sin ubicación"}
+                      {" · "}
+                      {evento.personal?.length || 0} empleados
+                    </p>
+                    {/* Celular: progreso y valor en una línea */}
+                    <div className="mt-1.5 flex items-center gap-3 text-[12px] text-muted-foreground md:hidden">
+                      {cl && (
+                        <span className="tabular-nums">
+                          {cl.completedCount}/{cl.totalCount} tareas
                         </span>
-                      ))}
-                    <Button aria-label="Siguiente"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                      disabled={currentPage === totalPages}
-                      className="h-8 w-8 p-0"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
+                      )}
+                      {liquidado && <span>Liquidado</span>}
+                      <span className="ml-auto tabular-nums text-foreground">{formatCOP(evento.costo_total || 0)}</span>
+                    </div>
                   </div>
-                </div>
-              )}
-            </>
+
+                  <span className="hidden text-[13px] tabular-nums text-muted-foreground first-letter:uppercase md:block">
+                    {fechaCorta(evento.fecha_evento)}
+                  </span>
+
+                  <div className="hidden flex-col gap-0.5 md:flex">
+                    <EstadoPunto tono={estado.tono}>{estado.label}</EstadoPunto>
+                    {liquidado && <span className="pl-3 text-[11.5px] text-muted-foreground">Liquidado</span>}
+                  </div>
+
+                  <div className="hidden min-w-0 md:block" title={hints.length ? `Falta: ${hints.join(", ")}` : undefined}>
+                    {cl ? (
+                      <div className="flex items-center gap-2">
+                        <span className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+                          <span className="block h-full rounded-full bg-primary/80" style={{ width: `${cl.percent}%` }} />
+                        </span>
+                        <span className="w-9 text-right text-[12px] tabular-nums text-muted-foreground">{cl.percent}%</span>
+                      </div>
+                    ) : (
+                      <span className="text-[12px] text-muted-foreground">—</span>
+                    )}
+                  </div>
+
+                  <span className="hidden text-right text-[13px] tabular-nums text-foreground md:block">
+                    {formatCOP(evento.costo_total || 0)}
+                  </span>
+
+                  <div className="hidden justify-end md:flex">
+                    {pagarPersonal && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          nav("/personal/liquidacion");
+                        }}
+                        className="h-7 w-7 p-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                        aria-label="Pagar al personal en la liquidación quincenal"
+                        title="El personal se paga en la liquidación quincenal"
+                      >
+                        <DollarSign className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="mt-4 flex items-center justify-between">
+              <p className="text-xs tabular-nums text-muted-foreground">
+                {startIndex + 1}–{Math.min(startIndex + ITEMS_PER_PAGE, filteredEventos.length)} de{" "}
+                {filteredEventos.length}
+              </p>
+              <div className="flex items-center gap-1">
+                <Button aria-label="Anterior"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="h-8 w-8 p-0"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter((page) => {
+                    if (totalPages <= 5) return true;
+                    if (page === 1 || page === totalPages) return true;
+                    if (page >= currentPage - 1 && page <= currentPage + 1) return true;
+                    return false;
+                  })
+                  .map((page, index, array) => (
+                    <span key={page} className="flex items-center">
+                      {index > 0 && array[index - 1] !== page - 1 && (
+                        <span className="px-1 text-muted-foreground/60">…</span>
+                      )}
+                      <Button
+                        variant={currentPage === page ? "secondary" : "ghost"}
+                        size="sm"
+                        onClick={() => setCurrentPage(page)}
+                        className="h-8 w-8 p-0 tabular-nums"
+                      >
+                        {page}
+                      </Button>
+                    </span>
+                  ))}
+                <Button aria-label="Siguiente"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="h-8 w-8 p-0"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
           )}
         </div>
       )}
-
-      {/* Calendar Styles */}
-      <style>{`
-        .rbc-calendar { font-family: inherit; }
-        .rbc-header { padding: 8px; font-weight: 500; color: #64748b; font-size: 13px; }
-        .rbc-toolbar { margin-bottom: 16px; }
-        .rbc-toolbar button { color: #475569; border: 1px solid #e2e8f0; padding: 6px 12px; border-radius: 6px; font-size: 13px; }
-        .rbc-toolbar button:hover { background: #f1f5f9; }
-        .rbc-toolbar button.rbc-active { background: #10b981; border-color: #10b981; color: white; }
-        .rbc-today { background: #f0fdf4 !important; }
-        .rbc-event { cursor: pointer; }
-        .rbc-toolbar-label { font-weight: 600; font-size: 16px; color: #1e293b; }
-      `}</style>
     </div>
   );
 }

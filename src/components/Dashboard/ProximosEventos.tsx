@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import {
   MapPin,
   Search,
-  UserPlus,
   Eye,
   Mail,
   MessageSquare,
@@ -25,7 +24,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { EventoConPersonal, Personal } from "@/types/database";
 import { parseLocalDate, formatLocalDate } from "@/lib/dateLocal";
-import { PanelHeader } from "@/components/Layout/PageHeader";
+import { KPI, KPIFila } from "@/components/Layout/PageHeader";
+import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
 import { cn } from "@/lib/utils";
 
 type EstadoEvento = "sin-personal" | "sin-horarios" | "completo";
@@ -230,11 +230,11 @@ export function ProximosEventos() {
 
   if (loading) {
     return (
-      <div className="p-6">
-        <PanelHeader kicker="Agenda" title="Próximos eventos" description="Cargando…" />
-        <div className="mt-6 space-y-2">
+      <div>
+        <SeccionTitulo titulo="Próximos eventos" detalle="Cargando…" />
+        <div className="mt-5 space-y-2">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-16 animate-pulse rounded-md bg-muted/70" />
+            <div key={i} className="h-12 animate-pulse rounded-md bg-muted/70" />
           ))}
         </div>
       </div>
@@ -242,73 +242,69 @@ export function ProximosEventos() {
   }
 
   return (
-    <div className="p-6">
-      <PanelHeader
-        kicker="Agenda"
-        title="Próximos eventos"
-        description="Seguimiento de los servicios programados"
-      />
+    <div>
+      <SeccionTitulo titulo="Próximos eventos" detalle="Servicios programados y su cobertura de personal" />
 
-      {/* Filtros */}
-      <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-12">
-        <div className="relative md:col-span-5">
+      {/* KPIs: números sin cajas */}
+      <KPIFila className="mt-5">
+        <KPI kicker="Eventos" value={stats.total} />
+        <KPI kicker="Sin personal" value={stats.sinPersonal} tone={stats.sinPersonal > 0 ? "destructive" : "neutral"} />
+        <KPI kicker="Sin horarios" value={stats.sinHorarios} tone={stats.sinHorarios > 0 ? "warning" : "neutral"} />
+        <KPI kicker="Listos" value={stats.completos} />
+      </KPIFila>
+
+      {/* Filtros: una sola barra compacta */}
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[180px] flex-1">
           <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
           <Input
-            placeholder="Buscar evento, ubicación o empleado…"
+            placeholder="Buscar evento, lugar o empleado…"
+            aria-label="Buscar"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            className="h-10 pl-9 text-[13px]"
+            className="h-9 pl-9 text-[13px]"
           />
         </div>
-        <div className="md:col-span-3">
-          <Select value={filtroTiempo} onValueChange={setFiltroTiempo}>
-            <SelectTrigger className="h-10 text-[13px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="proximos-3">Próximos 3 días</SelectItem>
-              <SelectItem value="proximos-7">Próximos 7 días</SelectItem>
-              <SelectItem value="proximos-30">Próximos 30 días</SelectItem>
-              <SelectItem value="todos">Todos</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="md:col-span-2">
-          <Select value={filtroEstado} onValueChange={setFiltroEstado}>
-            <SelectTrigger className="h-10 text-[13px]">
-              <SelectValue placeholder="Estado" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos</SelectItem>
-              <SelectItem value="sin-personal">Sin personal</SelectItem>
-              <SelectItem value="sin-horarios">Sin horarios</SelectItem>
-              <SelectItem value="completo">Listos</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="md:col-span-2">
-          <Select value={filtroEmpleado} onValueChange={setFiltroEmpleado}>
-            <SelectTrigger className="h-10 text-[13px]">
-              <SelectValue placeholder="Empleado" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos</SelectItem>
-              {personal.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.nombre_completo}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {filtroEmpleado !== "todos" && (
-        <div className="mt-3 flex justify-end">
+        <Select value={filtroTiempo} onValueChange={setFiltroTiempo}>
+          <SelectTrigger className="h-9 w-auto min-w-[140px] text-[13px]" aria-label="Periodo">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="proximos-3">Próximos 3 días</SelectItem>
+            <SelectItem value="proximos-7">Próximos 7 días</SelectItem>
+            <SelectItem value="proximos-30">Próximos 30 días</SelectItem>
+            <SelectItem value="todos">Todos</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filtroEstado} onValueChange={setFiltroEstado}>
+          <SelectTrigger className="h-9 w-auto min-w-[120px] text-[13px]" aria-label="Estado">
+            <SelectValue placeholder="Estado" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos los estados</SelectItem>
+            <SelectItem value="sin-personal">Sin personal</SelectItem>
+            <SelectItem value="sin-horarios">Sin horarios</SelectItem>
+            <SelectItem value="completo">Listos</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filtroEmpleado} onValueChange={setFiltroEmpleado}>
+          <SelectTrigger className="h-9 w-auto min-w-[130px] max-w-[200px] text-[13px]" aria-label="Empleado">
+            <SelectValue placeholder="Empleado" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todo el personal</SelectItem>
+            {personal.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.nombre_completo}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {filtroEmpleado !== "todos" && (
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 gap-1.5 text-[12px] text-primary hover:bg-accent"
+            className="h-9 gap-1.5 px-2.5 text-[12.5px] text-muted-foreground hover:text-foreground"
             onClick={() => {
               const empleado = personal.find((p) => p.id === filtroEmpleado);
               if (empleado) {
@@ -318,48 +314,35 @@ export function ProximosEventos() {
             }}
           >
             <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Ver cronograma completo del empleado
+            Cronograma del empleado
           </Button>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Eventos */}
       {eventosFiltrados.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center py-12 text-center">
-          <CalendarOff className="mb-4 h-10 w-10 text-muted-foreground/60" strokeWidth={1.5} />
-          <p className="font-serif text-[20px] tracking-tight text-foreground">
+        <div className="mt-4 flex flex-col items-center border-y border-border py-12 text-center">
+          <CalendarOff className="mb-3 h-8 w-8 text-muted-foreground/60" strokeWidth={1.5} />
+          <p className="text-[15px] font-medium text-foreground">
             {eventos.length === 0 ? "Aún no hay eventos" : "Sin resultados"}
           </p>
           <p className="mt-1 max-w-[40ch] text-[12.5px] text-muted-foreground">
             {eventos.length === 0
               ? "Cuando se programen eventos, aparecerán aquí con su estado y personal asignado."
-              : "Ajustar los filtros para encontrar los eventos buscados."}
+              : "Ajusta los filtros para encontrar los eventos buscados."}
           </p>
         </div>
       ) : (
-        <div className="mt-6 overflow-hidden rounded-md border border-border">
-          <ul className="divide-y divide-border">
-            {eventosFiltrados.map((evento) => (
-              <EventoRow
-                key={evento.id}
-                evento={evento}
-                estado={getEstadoEvento(evento)}
-                onVer={() => navigate(`/eventos/${evento.id}`)}
-                onAsignar={() => navigate(`/eventos/${evento.id}`)}
-              />
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Footer stats */}
-      {eventosFiltrados.length > 0 && (
-        <div className="mt-6 grid grid-cols-4 gap-6 border-t border-border pt-5">
-          <FooterStat label="Total" value={stats.total} />
-          <FooterStat label="Sin personal" value={stats.sinPersonal} tone={stats.sinPersonal > 0 ? "destructive" : "neutral"} />
-          <FooterStat label="Sin horarios" value={stats.sinHorarios} />
-          <FooterStat label="Listos" value={stats.completos} tone="primary" />
-        </div>
+        <ul className="mt-4 border-t border-border">
+          {eventosFiltrados.map((evento) => (
+            <EventoRow
+              key={evento.id}
+              evento={evento}
+              estado={getEstadoEvento(evento)}
+              onAbrir={() => navigate(`/eventos/${evento.id}`)}
+            />
+          ))}
+        </ul>
       )}
 
       {/* Modal cronograma empleado */}
@@ -415,7 +398,7 @@ export function ProximosEventos() {
                           </div>
                         </div>
                         <div className="shrink-0 text-right">
-                          <div className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] tabular-nums text-foreground">
+                          <div className="inline-flex items-center gap-1 text-[12px] tabular-nums text-foreground">
                             <Clock className="h-3 w-3" strokeWidth={1.75} />
                             {horario}
                           </div>
@@ -491,100 +474,75 @@ export function ProximosEventos() {
   );
 }
 
+const ESTADO_TONO: Record<EstadoEvento, TonoEstado> = {
+  "sin-personal": "destructive",
+  "sin-horarios": "warning",
+  completo: "primary",
+};
+
+function SeccionTitulo({ titulo, detalle }: { titulo: string; detalle?: string }) {
+  return (
+    <div>
+      <h2 className="text-[16px] font-medium tracking-tight text-foreground">{titulo}</h2>
+      {detalle && <p className="mt-0.5 text-[12.5px] text-muted-foreground">{detalle}</p>}
+    </div>
+  );
+}
+
 function EventoRow({
   evento,
   estado,
-  onVer,
-  onAsignar,
+  onAbrir,
 }: {
   evento: EventoConPersonal;
   estado: EstadoEvento;
-  onVer: () => void;
-  onAsignar: () => void;
+  onAbrir: () => void;
 }) {
   const personalAsignado = evento.personal?.length || 0;
-  const dia = formatLocalDate(evento.fecha_evento, "es-CO", {
-    day: "2-digit",
-    month: "2-digit",
-  });
-  const weekday = formatLocalDate(evento.fecha_evento, "es-CO", { weekday: "short" });
-
-  const estadoStyles =
-    estado === "completo"
-      ? "border-primary/30 bg-primary/10 text-primary"
-      : estado === "sin-personal"
-      ? "border-destructive/30 bg-destructive/10 text-destructive"
-      : "border-warning/30 bg-warning/10 text-warning";
+  const dia = formatLocalDate(evento.fecha_evento, "es-CO", { day: "numeric", month: "short" }).replace(".", "");
+  const weekday = formatLocalDate(evento.fecha_evento, "es-CO", { weekday: "short" }).replace(".", "");
 
   return (
-    <li className="group flex items-start gap-5 px-4 py-4 transition-colors hover:bg-muted/40">
-      {/* Date cell */}
-      <div className="w-14 shrink-0 border-r border-border pr-4 text-right">
-        <div className="font-serif text-[22px] leading-none tracking-tight tabular-nums text-foreground">
-          {dia}
-        </div>
-        <div className="mt-1 text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground">
-          {weekday.replace(".", "")}
-        </div>
+    <li
+      role="link"
+      tabIndex={0}
+      onClick={onAbrir}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") onAbrir();
+      }}
+      className="flex cursor-pointer items-center gap-4 border-b border-border px-2 py-3 transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
+    >
+      {/* Fecha */}
+      <div className="w-14 shrink-0">
+        <div className="text-[13px] font-medium tabular-nums text-foreground">{dia}</div>
+        <div className="text-[11.5px] capitalize text-muted-foreground">{weekday}</div>
       </div>
 
-      {/* Event info */}
+      {/* Evento */}
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="truncate font-serif text-[17px] tracking-tight text-foreground">
-              {evento.nombre_evento}
-            </div>
-            <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted-foreground">
-              <MapPin className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">{evento.ubicacion}</span>
-            </div>
-          </div>
-          <span
-            className={cn(
-              "shrink-0 rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em]",
-              estadoStyles
-            )}
-          >
-            {ESTADO_LABEL[estado]}
-          </span>
-        </div>
-
-        <div className="mt-2.5 flex items-center justify-between gap-3">
-          <div className="text-[12px] text-muted-foreground">
-            {personalAsignado === 0 ? (
-              <span className="text-destructive">Sin personal asignado</span>
-            ) : (
-              <span>
-                <span className="tabular-nums font-medium text-foreground">{personalAsignado}</span>{" "}
-                {personalAsignado === 1 ? "empleado" : "empleados"}
-                {evento.personal?.slice(0, 2).map((p, i) => (
-                  <span key={p.id} className="text-muted-foreground">
-                    {i === 0 ? " · " : ", "}
-                    {p.nombre_completo?.split(" ")[0]}
-                  </span>
-                ))}
-                {personalAsignado > 2 && (
-                  <span className="text-muted-foreground"> +{personalAsignado - 2}</span>
-                )}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-            {estado === "sin-personal" && (
-              <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-[11.5px]" onClick={onAsignar}>
-                <UserPlus className="h-3 w-3" strokeWidth={1.75} />
-                Asignar
-              </Button>
-            )}
-            <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-[11.5px]" onClick={onVer}>
-              <Eye className="h-3 w-3" strokeWidth={1.75} />
-              Ver
-            </Button>
-          </div>
-        </div>
+        <p className="truncate text-[14px] font-medium text-foreground">{evento.nombre_evento}</p>
+        <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground">
+          {evento.ubicacion}
+          {" · "}
+          {personalAsignado === 0 ? (
+            "sin personal"
+          ) : (
+            <>
+              {personalAsignado} {personalAsignado === 1 ? "empleado" : "empleados"}
+              {evento.personal
+                ?.slice(0, 2)
+                .map((p, i) => `${i === 0 ? " (" : ", "}${p.nombre_completo?.split(" ")[0] ?? ""}`)
+                .join("")}
+              {personalAsignado > 2 ? ` +${personalAsignado - 2}` : ""}
+              {personalAsignado > 0 ? ")" : ""}
+            </>
+          )}
+        </p>
       </div>
+
+      <EstadoPunto tono={ESTADO_TONO[estado]} className="shrink-0">
+        {ESTADO_LABEL[estado]}
+      </EstadoPunto>
     </li>
   );
 }
@@ -613,9 +571,7 @@ function FooterStat({
         {value}
         {suffix && <span className="text-lg text-muted-foreground">{suffix}</span>}
       </div>
-      <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-        {label}
-      </div>
+      <div className="mt-0.5 text-[12px] text-muted-foreground">{label}</div>
     </div>
   );
 }

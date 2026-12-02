@@ -1,7 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 
-import { Card, CardContent } from "@/components/ui/card";
-import { KPI } from "@/components/Layout/PageHeader";
+import { KPI, KPIFila } from "@/components/Layout/PageHeader";
 import { TRAMOS, TRAMO_LABEL, type ResumenCartera } from "@/types/cartera";
 import { money, pct } from "./formato";
 
@@ -23,8 +22,8 @@ export default function ResumenEjecutivo({ resumen }: Props) {
   const maximo = Math.max(1, ...resumen.composicion.map((c) => c.valor));
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-2 gap-x-8 gap-y-6 border-y border-border py-6 lg:grid-cols-4">
+    <div className="space-y-10">
+      <KPIFila>
         <KPI kicker="Cartera total" value={money(t.cartera_total)} hint={`${t.facturas} facturas · ${t.clientes} clientes`} />
         <KPI kicker="Corriente / por vencer" value={money(t.corriente)} hint={pct(t.pct_corriente)} />
         <KPI
@@ -39,17 +38,16 @@ export default function ResumenEjecutivo({ resumen }: Props) {
           hint={`${pct(t.pct_critica)} · ${t.clientes_criticos} clientes en riesgo`}
           tone={t.critica > 0 ? "destructive" : undefined}
         />
-      </div>
+      </KPIFila>
 
-      <Card>
-        <CardContent className="pt-6">
-          <h3 className="kicker mb-5">Composición por tramo de edad</h3>
+      <section className="max-w-4xl">
+          <h3 className="mb-4 text-[13px] font-medium text-foreground">Composición por tramo de edad</h3>
           <div className="space-y-3">
             {TRAMOS.map((tramo) => {
               const valor = porTramo.get(tramo) ?? 0;
               const share = t.cartera_total > 0 ? valor / t.cartera_total : 0;
               return (
-                <div key={tramo} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-4">
+                <div key={tramo} className="grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-3 sm:grid-cols-[minmax(0,10rem)_1fr_auto] sm:gap-4">
                   <span className="text-sm text-muted-foreground">{TRAMO_LABEL[tramo]}</span>
                   <div className="h-2 overflow-hidden rounded-full bg-muted">
                     <div
@@ -57,7 +55,7 @@ export default function ResumenEjecutivo({ resumen }: Props) {
                       style={{ width: `${(valor / maximo) * 100}%` }}
                     />
                   </div>
-                  <span className="w-44 text-right text-sm tabular-nums">
+                  <span className="text-right text-sm tabular-nums sm:w-44">
                     {money(valor)}
                     <span className="ml-2 text-xs text-muted-foreground">{pct(share)}</span>
                   </span>
@@ -65,11 +63,10 @@ export default function ResumenEjecutivo({ resumen }: Props) {
               );
             })}
           </div>
-        </CardContent>
-      </Card>
+      </section>
 
       {t.critica > 0 && (
-        <div className="flex gap-3 rounded-r-sm border-l-[3px] border-destructive bg-destructive/5 px-5 py-4">
+        <div className="flex max-w-4xl gap-3 border-l-2 border-destructive py-1 pl-4">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" strokeWidth={1.75} />
           <p className="text-[15px] leading-relaxed">
             <strong className="font-semibold">{money(t.critica)}</strong> lleva más de 60 días
