@@ -67,11 +67,18 @@ export interface IngresosEvento {
    * esconderse: si no, las columnas no suman y nadie sabe por qué.
    */
   ajuste: number;
-  /** Consumos adicionales cobrados durante el evento (evento_cargos_adicionales). */
+  /** Consumos adicionales cobrados durante el evento (evento_cargos_adicionales), incluidos los cambios. */
   consumos: number;
+  /**
+   * Parte de `consumos` que viene de cambios del evento (invitados, platos, menaje). Esos cambios ya
+   * están dentro de las líneas de requerimiento, así que no son un "descuento" sobre la cotización.
+   */
+  cambios: number;
+  /** Menaje roto o perdido que se le cobra al cliente (neto de exoneraciones), como en el cierre. */
+  menajePerdido: number;
   /** Alquiler del menaje cotizado que no salió de bodega (se resta, como en el cierre). */
   menajeNoDespachado: number;
-  /** Lo que realmente se le cobra al cliente: total cotizado + consumos adicionales. */
+  /** Lo que realmente se le cobra al cliente: cotizado − menaje que no salió + consumos + menaje perdido. */
   total: number;
 }
 
@@ -116,8 +123,12 @@ export interface Rentabilidad {
   semaforo: "verde" | "amarillo" | "rojo" | "parcial" | "sin-datos";
 }
 
+/** Tipos de cargo que salen de "Cambiar el evento" (ya reflejados en los requerimientos). */
+export const TIPOS_CARGO_CAMBIO = ["cambio_tardio", "cambio_evento"];
+
 export interface ConsumoAdicional {
   plato_id: string | null;
+  tipo?: string | null;
   cantidad: number;
   subtotal: number;
 }
@@ -219,6 +230,8 @@ export function calcularRentabilidad(input: {
   personalSinLiquidar?: number;
   /** Del reporte de facturación: menaje cotizado que no se despachó. */
   menajeNoDespachado?: number;
+  /** Del reporte de facturación: menaje roto o perdido que se cobra (neto de exoneraciones). */
+  menajePerdido?: number;
   /** F2.2.8 · costo de alimentos con las compras reales del evento (fn_costo_alimentos_evento). */
   costoAlimentosCompras?: { teorico: number; real: number; insumosConCompra: number; insumos: number } | null;
   /** F3.1.6 · costo de transporte de las rutas aprobadas (repartido) o estimado de los tramos. */
@@ -243,15 +256,20 @@ export function calcularRentabilidad(input: {
   const usaCotizado = Number(input.totalCotizado) > 0;
   const totalCotizado = usaCotizado ? Number(input.totalCotizado) : sumaLineas;
   const consumos = sumarSubtotales(consumosAdicionales);
+  const cambios = sumarSubtotales(consumosAdicionales.filter((c) => TIPOS_CARGO_CAMBIO.includes(c.tipo ?? "")));
   const menajeNoDespachado = Number(input.menajeNoDespachado) || 0;
+  const menajePerdido = Number(input.menajePerdido) || 0;
 
   const ingresos: IngresosEvento = {
     ...lineas,
-    ajuste: totalCotizado - sumaLineas,
+    // Las líneas ya traen los cambios del evento; el ajuste es solo el descuento real de la cotización.
+    ajuste: totalCotizado - (sumaLineas - cambios),
     consumos,
+    cambios,
+    menajePerdido,
     menajeNoDespachado,
-    // Mismo total que el cierre: cotizado − menaje que no salió + consumos.
-    total: totalCotizado - menajeNoDespachado + consumos,
+    // Mismo total que el cierre (fn_reporte_facturacion_evento.total_a_facturar).
+    total: totalCotizado - menajeNoDespachado + consumos + menajePerdido,
   };
 
   const costoPlatos = (items: Array<{ plato_id: string | null; cantidad: number }>) =>

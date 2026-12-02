@@ -2,6 +2,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { rpc } from "@/integrations/supabase/rpc";
 import type { ChecklistData } from "@/lib/eventoChecklist";
 
+type FilaTramo = { evento_id: string; estado: string };
+// evento_tramos no está en types.ts (convención: tablas nuevas sin tipar).
+const sinTipar = supabase as unknown as {
+  from: (t: string) => { select: (c: string) => { in: (k: string, v: string[]) => PromiseLike<{ data: FilaTramo[] | null }> } };
+};
+const tramosDe = (ids: string[]) => sinTipar.from("evento_tramos").select("evento_id, estado").in("evento_id", ids);
+const resumenTramos = (filas: FilaTramo[] | null, eid: string) => {
+  const t = (filas ?? []).filter((f) => f.evento_id === eid && f.estado !== "cancelado");
+  return { total: t.length, programados: t.filter((f) => f.estado === "programado" || f.estado === "realizado").length };
+};
+
 export async function fetchChecklistData(eventoId: string): Promise<ChecklistData> {
   const [
     { count: personalAsignadoCount },
@@ -11,6 +22,7 @@ export async function fetchChecklistData(eventoId: string): Promise<ChecklistDat
     { data: transporteOrden },
     { data: evento },
     { data: movSalida },
+    { data: tramos },
   ] = await Promise.all([
     supabase
       .from("evento_personal")
@@ -37,7 +49,7 @@ export async function fetchChecklistData(eventoId: string): Promise<ChecklistDat
       .maybeSingle(),
     supabase
       .from("eventos")
-      .select("fecha_evento, estado_liquidacion")
+      .select("fecha_evento, estado_liquidacion, estado")
       .eq("id", eventoId)
       .single(),
     supabase
@@ -47,6 +59,7 @@ export async function fetchChecklistData(eventoId: string): Promise<ChecklistDat
       .eq("tipo", "salida")
       .limit(1)
       .maybeSingle(),
+    tramosDe([eventoId]),
   ]);
 
   const personalRequeridoCount = (reqPersonal ?? []).reduce(
@@ -62,6 +75,8 @@ export async function fetchChecklistData(eventoId: string): Promise<ChecklistDat
     transporteOrden: transporteOrden as { estado: string } | null,
     fechaEvento: (evento as { fecha_evento?: string } | null)?.fecha_evento ?? "",
     estadoLiquidacion: (evento as { estado_liquidacion?: string } | null)?.estado_liquidacion ?? "pendiente",
+    estadoEvento: (evento as { estado?: string } | null)?.estado ?? "",
+    tramos: resumenTramos(tramos, eventoId),
     menajeDespachado: !!movSalida,
   };
 }
@@ -80,6 +95,7 @@ export async function fetchChecklistDataBatch(
     { data: transportes },
     { data: eventos },
     { data: movsSalida },
+    { data: tramos },
   ] = await Promise.all([
     supabase
       .from("evento_personal")
@@ -100,13 +116,14 @@ export async function fetchChecklistDataBatch(
       .in("evento_id", eventoIds),
     supabase
       .from("eventos")
-      .select("id, fecha_evento, estado_liquidacion")
+      .select("id, fecha_evento, estado_liquidacion, estado")
       .in("id", eventoIds),
     supabase
       .from("menaje_movimientos")
       .select("evento_id")
       .in("evento_id", eventoIds)
       .eq("tipo", "salida"),
+    tramosDe(eventoIds),
   ]);
 
   const result: Record<string, ChecklistData> = {};
@@ -129,6 +146,8 @@ export async function fetchChecklistDataBatch(
       transporteOrden: transporte ? { estado: transporte.estado } : null,
       fechaEvento: ev?.fecha_evento ?? "",
       estadoLiquidacion: ev?.estado_liquidacion ?? "pendiente",
+      estadoEvento: ev?.estado ?? "",
+      tramos: resumenTramos(tramos, eid),
       menajeDespachado: (movsSalida ?? []).some((m) => m.evento_id === eid),
     };
   }

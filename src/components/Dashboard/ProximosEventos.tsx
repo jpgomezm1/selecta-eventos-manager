@@ -406,7 +406,7 @@ export function ProximosEventos() {
                             <MapPin className="h-3 w-3" strokeWidth={1.75} />
                             <span className="truncate">{evento.ubicacion}</span>
                           </div>
-                          <div className="mt-0.5 text-[11.5px] capitalize text-muted-foreground">
+                          <div className="mt-0.5 text-[11.5px] text-muted-foreground first-letter:uppercase">
                             {formatLocalDate(evento.fecha_evento, "es-CO", {
                               weekday: "long",
                               day: "numeric",

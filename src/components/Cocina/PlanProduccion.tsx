@@ -65,7 +65,7 @@ export default function PlanProduccion({
           return (
             <Card key={fecha} className="overflow-hidden">
               <div className="flex flex-wrap items-center gap-3 border-b border-border bg-muted/30 px-4 py-3">
-                <span className="font-medium capitalize">{format(parseISO(fecha), "EEEE d 'de' MMMM", { locale: es })}</span>
+                <span className="inline-block font-medium first-letter:uppercase">{format(parseISO(fecha), "EEEE d 'de' MMMM", { locale: es })}</span>
                 <span className="text-xs text-muted-foreground">
                   para {[...eventos.values()].map((e) => `${e.evento} (${format(parseISO(e.fecha), "d MMM", { locale: es })})`).join(" · ")}
                 </span>

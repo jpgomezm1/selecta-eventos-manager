@@ -113,7 +113,7 @@ export default function CocinaProduccionPage() {
           <Button variant="ghost" size="sm" onClick={handlePrev} aria-label="Anterior">
             <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
           </Button>
-          <div className="min-w-[220px] text-center text-[13px] font-medium capitalize text-foreground">
+          <div className="min-w-[220px] text-center text-[13px] font-medium text-foreground first-letter:uppercase">
             {label}
           </div>
           <Button variant="ghost" size="sm" onClick={handleNext} aria-label="Siguiente">

@@ -18,8 +18,10 @@ export interface DatosRentabilidad {
   totalCotizado: number;
   /** Precio del lugar, que no se copia a las tablas de requerimiento. */
   precioLugar: number;
-  consumosAdicionales: Array<{ plato_id: string | null; cantidad: number; subtotal: number }>;
+  consumosAdicionales: Array<{ plato_id: string | null; tipo: string | null; cantidad: number; subtotal: number }>;
   menajeNoDespachado: number;
+  /** Menaje roto o perdido que se cobra, neto de exoneraciones (mismo número del cierre). */
+  menajePerdido: number;
   /** F2.2.8 · costo de alimentos con las compras reales del evento. */
   costoAlimentosCompras: { teorico: number; real: number; insumosConCompra: number; insumos: number } | null;
   /** F3.1.6 · costo de transporte (rutas aprobadas repartidas, o estimado de los tramos). */
@@ -58,7 +60,8 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
       .single(),
     supabase
       .from("evento_cargos_adicionales")
-      .select("plato_id,cantidad,subtotal")
+      // `tipo` no está en types.ts (columna posterior); se pide igual y se lee sin tipar abajo.
+      .select("plato_id,tipo,cantidad,subtotal" as "plato_id,cantidad,subtotal")
       .eq("evento_id", eventoId),
     // El cierre ya calcula el menaje que no salió: la rentabilidad usa el mismo número.
     supabase.rpc("fn_reporte_facturacion_evento", { p_evento_id: eventoId }),
@@ -128,11 +131,13 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
       estado_pago: c.estado_pago as EstadoPagoCosto,
     })),
     imprevistoPct: Number(evento.data?.imprevisto_pct ?? 0),
+    menajePerdido: Number(((reporte.data ?? {}) as { menaje_perdido?: number }).menaje_perdido ?? 0),
     menajeNoDespachado: Number(
       ((reporte.data ?? {}) as { menaje_no_despachado?: number }).menaje_no_despachado ?? 0
     ),
     consumosAdicionales: (cargos.data ?? []).map((c) => ({
       plato_id: c.plato_id ?? null,
+      tipo: (c as { tipo?: string | null }).tipo ?? null,
       cantidad: Number(c.cantidad),
       subtotal: Number(c.subtotal),
     })),
