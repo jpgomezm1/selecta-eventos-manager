@@ -16,10 +16,10 @@ export default function EventoProduccionCard({ evento, onOpenPlato }: Props) {
   const totalPlatos = evento.platos.reduce((sum, p) => sum + p.cantidad, 0);
 
   return (
-    <article className="rounded-lg border border-border bg-card shadow-soft">
-      <header className="flex flex-col gap-2 border-b border-border/70 px-5 py-4 md:flex-row md:items-start md:justify-between">
-        <div className="min-w-0 space-y-1">
-          <h3 className="font-serif text-[20px] leading-tight text-foreground">{evento.nombre_evento}</h3>
+    <article className="space-y-2">
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-0.5">
+          <h3 className="text-[15px] font-semibold leading-snug text-foreground">{evento.nombre_evento}</h3>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <CalendarDays className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -33,15 +33,15 @@ export default function EventoProduccionCard({ evento, onOpenPlato }: Props) {
             )}
           </div>
         </div>
-        <div className="text-right">
-          <div className="kicker">A preparar</div>
-          <div className="font-serif text-[22px] tabular-nums text-foreground">{totalPlatos}</div>
+        <div className="shrink-0 text-right">
+          <div className="text-[18px] font-semibold leading-none tabular-nums text-foreground">{totalPlatos}</div>
+          <div className="mt-1 text-[12px] text-muted-foreground">a preparar</div>
         </div>
       </header>
 
-      <div className="space-y-1.5 p-3">
+      <div className="border-t border-border">
         {evento.platos.length === 0 ? (
-          <p className="px-2 py-3 text-center text-[12.5px] italic text-muted-foreground">
+          <p className="border-b border-border px-2 py-3 text-center text-[12.5px] italic text-muted-foreground">
             Sin platos asignados a este evento.
           </p>
         ) : (

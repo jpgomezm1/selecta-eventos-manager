@@ -107,7 +107,7 @@ export function RegistroProduccionDialog({ linea, onClose }: { linea: LineaPlan;
                 <span className="min-w-0 flex-1">{i.nombre}</span>
                 <span className="w-20 text-right text-xs text-muted-foreground">{formatNumero(i.cantidad_total)}</span>
                 <Input
-                  className="h-8 w-24 text-right"
+                  className="h-11 w-24 text-right sm:h-8"
                   inputMode="decimal"
                   aria-label={`Usado de ${i.nombre}`}
                   value={usados[i.ingrediente_id] ?? ""}
