@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { hasAnyRole } from "@/types/roles";
 import { formatCOP, formatNumero } from "@/lib/formato";
 import { listPersonal } from "@/integrations/supabase/apiPersonal";
+import { UsuarioConductor } from "@/components/Transporte/UsuarioConductor";
 import {
   DIAS_PICO_PLACA,
   capacidadUtil,
@@ -148,6 +149,7 @@ export function VehiculosPanel() {
                 <dd>{v.apto_alimentos ? "Sí" : "No"}</dd>
               </dl>
               {v.notas && <p className="mt-2 text-xs text-muted-foreground">{v.notas}</p>}
+              {v.tipo === "propio" && <UsuarioConductor vehiculoId={v.id} editable={puedeEditar} />}
             </div>
           ))}
         </div>

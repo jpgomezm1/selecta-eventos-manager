@@ -75,6 +75,8 @@ export const ACCESO = {
   transporte: ["admin", "logistica", "bodega", "conductor"],
   /** F3.1.3 · tablero semanal de logística. */
   logistica: ["admin", "logistica", "bodega"],
+  /** F3.2 · hoja de ruta del conductor. */
+  miRuta: ["admin", "logistica", "conductor"],
   bodega: ["admin", "bodega", "logistica"],
   menajeCatalogo: ["admin", "bodega"],
   inventario: ["admin", "compras", "produccion"],
@@ -100,7 +102,7 @@ export const INICIO_POR_ROL: Array<[UserRole, string]> = [
   ["bodega", "/bodega"],
   ["logistica", "/transporte"],
   ["personal", "/personal"],
-  ["conductor", "/transporte"],
+  ["conductor", "/mi-ruta"],
 ];
 
 export function inicioDeRoles(roles: UserRole[]): string {

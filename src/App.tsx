@@ -47,6 +47,7 @@ const CatalogosPage = lazy(() => import("./pages/Catalogos"));
 const PipelinePage = lazy(() => import("./pages/Pipeline"));
 const TransportePage = lazy(() => import("./pages/Transporte"));
 const LogisticaPage = lazy(() => import("./pages/Logistica"));
+const MiRutaPage = lazy(() => import("./pages/MiRuta"));
 const UsuariosPage = lazy(() => import("./pages/Usuarios"));
 const AprobacionesPage = lazy(() => import("./pages/Aprobaciones"));
 const ParametrosPage = lazy(() => import("./pages/Parametros"));
@@ -368,6 +369,14 @@ const App = () => (
               element={
                 <ProtectedRoute allowedRoles={ACCESO.logistica}>
                   <LogisticaPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/mi-ruta"
+              element={
+                <ProtectedRoute allowedRoles={ACCESO.miRuta}>
+                  <MiRutaPage />
                 </ProtectedRoute>
               }
             />

@@ -24,6 +24,6 @@ describe("roles por área (F0.3)", () => {
     expect(inicioDeRoles(["comercial"])).toBe("/pipeline");
     expect(inicioDeRoles(["finanzas"])).toBe("/cartera");
     expect(inicioDeRoles(["cocina"])).toBe("/compras"); // cocina incluye compras (F2.2.4)
-    expect(inicioDeRoles(["conductor"])).toBe("/transporte");
+    expect(inicioDeRoles(["conductor"])).toBe("/mi-ruta"); // F3.2 · el conductor entra a su hoja de ruta
   });
 });
