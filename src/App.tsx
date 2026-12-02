@@ -51,6 +51,8 @@ const MiRutaPage = lazy(() => import("./pages/MiRuta"));
 const FlujoCajaPage = lazy(() => import("./pages/FlujoCaja"));
 const TableroGerenciaPage = lazy(() => import("./pages/TableroGerencia"));
 const SaludSistemaPage = lazy(() => import("./pages/SaludSistema"));
+// Solo en desarrollo: vista previa de componentes móviles con datos de ejemplo (no existe en producción).
+const VistaPreviaMovil = import.meta.env.DEV ? lazy(() => import("./pages/dev/VistaPreviaMovil")) : null;
 const EstadoResultadosPage = lazy(() => import("./pages/EstadoResultados"));
 const UsuariosPage = lazy(() => import("./pages/Usuarios"));
 const AprobacionesPage = lazy(() => import("./pages/Aprobaciones"));
@@ -170,6 +172,7 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/compartido/:token" element={<CotizacionPublica />} />
             <Route path="/turno/:token" element={<TurnoPublico />} />
+            {VistaPreviaMovil && <Route path="/dev/movil" element={<VistaPreviaMovil />} />}
             {/* Públicas a propósito: se le mandan al cliente para que complete
                 su catálogo, y no tiene usuario en la app.
                   /carga         → las plantillas .xlsx para descargar

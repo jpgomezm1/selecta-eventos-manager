@@ -1,0 +1,62 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Inbox, MapPin, Navigation, Phone } from "lucide-react";
+import { AppLayout } from "@/components/Layout/AppLayout";
+import { BarraAccion } from "@/components/movil/BarraAccion";
+import { EsqueletoTarjetas, Vacio } from "@/components/movil/Estados";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { UserRole } from "@/types/roles";
+
+/**
+ * Solo en desarrollo (no existe en producción): vista previa de los componentes móviles con datos de
+ * ejemplo y un rol escogido por la URL (?rol=conductor), para revisar con capturas sin iniciar sesión.
+ */
+export default function VistaPreviaMovil() {
+  const [params] = useSearchParams();
+  const rol = (params.get("rol") ?? "conductor") as UserRole;
+  const [dialogo, setDialogo] = useState(params.get("dialogo") === "1");
+  return (
+    <AppLayout rolesVista={[rol]}>
+      <div className="space-y-5">
+        <div>
+          <p className="kicker text-muted-foreground">Vista previa · {rol}</p>
+          <h1 className="font-serif text-4xl leading-none tracking-tight">tu ruta de hoy.</h1>
+          <p className="mt-2 text-[15px] text-muted-foreground">Componentes base del celular con datos de ejemplo.</p>
+        </div>
+        <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+          <div className="space-y-1 p-4">
+            <p className="font-mono text-xs text-muted-foreground">Parada 2 · 9:00 a. m.</p>
+            <p className="text-lg font-semibold">Boda [E2E] · Hacienda Forest</p>
+            <p className="flex items-center gap-1 text-[15px] text-muted-foreground"><MapPin className="h-4 w-4" />Km 5 vía Llanogrande</p>
+          </div>
+          <div className="grid grid-cols-2 divide-x divide-border border-t border-border text-sm font-medium">
+            <a className="flex items-center justify-center gap-2 py-3 active:bg-muted" href="#"><Navigation className="h-4 w-4" />Cómo llegar</a>
+            <a className="flex items-center justify-center gap-2 py-3 active:bg-muted" href="#"><Phone className="h-4 w-4" />Llamar</a>
+          </div>
+        </div>
+        <EsqueletoTarjetas n={1} />
+        <Vacio icono={Inbox} titulo="No tienes más paradas hoy" texto="Cuando logística apruebe el plan aparecerán aquí." />
+        <Button variant="outline" onClick={() => setDialogo(true)}>Abrir hoja de abajo</Button>
+        <Dialog open={dialogo} onOpenChange={setDialogo}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Entregado · Boda [E2E]</DialogTitle>
+              <DialogDescription>Toma una foto o pide la firma de quien recibe.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-1">
+              <Label htmlFor="r">Quién recibe</Label>
+              <Input id="r" placeholder="Nombre" />
+            </div>
+            <DialogFooter><Button onClick={() => setDialogo(false)}>Entregado</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
+        <BarraAccion estado="Falta" detalle="foto o firma de quien recibe">
+          <Button className="rounded-full bg-primary-foreground text-primary hover:bg-primary-foreground/90">Entregado</Button>
+        </BarraAccion>
+      </div>
+    </AppLayout>
+  );
+}
