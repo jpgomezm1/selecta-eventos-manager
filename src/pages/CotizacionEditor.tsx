@@ -4,6 +4,7 @@ import { esPlantilla, PLANTILLA_INFO, PLANTILLAS, plantillaPorTipoEvento, type P
 import { propuestaDesdeBorrador, type CotizacionPropuesta } from "@/lib/vistaPreviaPropuesta";
 import { setPlantillaPropuesta, getEventoIdDeVersion, getPlatosVendibles } from "@/integrations/supabase/apiCotizador";
 import { PedidosClientePanel } from "@/components/Cotizador/PedidosClientePanel";
+import { ReunionesCliente } from "@/components/Clientes/ReunionesCliente";
 import { VistaPreviaPropuesta } from "@/components/Cotizador/VistaPreviaPropuesta";
 import { SolicitarPrecioEspecial } from "@/components/Aprobaciones/SolicitarPrecioEspecial";
 import { ACCESO } from "@/types/roles";
@@ -708,6 +709,13 @@ export default function CotizacionEditorPage() {
                 </div>
               )}
             </Bloque>
+          )}
+
+          {/* Reuniones con el cliente (transcripts + resumen de la IA); viven en el cliente */}
+          {puedeEditar && (cotizacion as { cliente_id?: string | null }).cliente_id && (
+            <div className="border-t border-border pt-6 first:border-t-0 first:pt-0">
+              <ReunionesCliente clienteId={(cotizacion as { cliente_id?: string | null }).cliente_id!} cotizacionId={cotizacion.id} compacto />
+            </div>
           )}
 
           {/* Pedidos de cambio que mandó el cliente desde el enlace */}
