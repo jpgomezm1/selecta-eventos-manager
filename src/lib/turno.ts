@@ -48,3 +48,12 @@ export function textoDistancia(m: number | null | undefined): string {
   if (m == null) return "distancia desconocida";
   return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
 }
+
+/** "16:00:00" → "4:00 p. m." */
+export function horaTurno(t: string | null): string | null {
+  if (!t) return null;
+  const [h, m] = t.split(":").map(Number);
+  if (Number.isNaN(h)) return t;
+  const d = new Date(Date.UTC(2000, 0, 1, h, m || 0));
+  return d.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+}

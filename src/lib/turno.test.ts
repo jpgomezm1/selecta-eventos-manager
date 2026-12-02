@@ -45,3 +45,12 @@ describe("textoDistancia", () => {
     expect(textoDistancia(null)).toBe("distancia desconocida");
   });
 });
+
+describe("hora del turno en el link", () => {
+  it("muestra la hora como la lee la gente: 4:00 p. m.", async () => {
+    const { horaTurno } = await import("./turno");
+    expect(horaTurno("16:00:00")?.replace(/\s/g, " ")).toMatch(/^4:00 p\. ?m\.$/);
+    expect(horaTurno("08:30")?.replace(/\s/g, " ")).toMatch(/^8:30 a\. ?m\.$/);
+    expect(horaTurno(null)).toBeNull();
+  });
+});

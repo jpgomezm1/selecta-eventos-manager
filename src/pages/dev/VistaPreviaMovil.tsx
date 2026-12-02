@@ -12,6 +12,9 @@ import type { UserRole } from "@/types/roles";
 import { VistaRuta } from "@/components/MiRuta/VistaRuta";
 import { DetalleParada } from "@/components/MiRuta/DetalleParada";
 import { rutaEjemplo } from "./rutaEjemplo";
+import { VistaTurno } from "@/components/Personal/VistaTurno";
+import { MarcasTurno } from "@/components/Personal/MarcasTurno";
+import type { TurnoPublico } from "@/integrations/supabase/apiTurno";
 
 /**
  * Solo en desarrollo (no existe en producción): vista previa de los componentes móviles con datos de
@@ -23,6 +26,19 @@ export default function VistaPreviaMovil() {
   const [dialogo, setDialogo] = useState(params.get("dialogo") === "1");
   const vista = params.get("vista");
   const paradaId = params.get("parada");
+  if (vista === "turno") {
+    const marcar = params.get("estado") === "marcar";
+    const turno: TurnoPublico = {
+      nombre: "Andrés Pérez", cargo: "Mesero", evento: "Boda [E2E] Valentina & Andrés", fecha: "2026-12-19", estado_evento: "confirmado",
+      hora_inicio: "16:00:00", hora_fin: "23:30:00", ubicacion: "Llanogrande",
+      lugar: { nombre: "Hacienda Forest", direccion: "Km 5 vía Llanogrande", ciudad: "Rionegro", lat: null, lng: null, notas_logistica: "Entrada del personal por la portería de servicio. Uniforme negro completo." },
+      encargado: { nombre: "Catalina", telefono: "3017654321" }, confirmado_at: null, vencido: false, puede_marcar: marcar,
+      entrada_at: params.get("entrada") === "1" ? "2026-12-19T20:55:00Z" : null, salida_at: null,
+    };
+    return (
+      <VistaTurno data={turno} marcas={<MarcasTurno token="vista-previa" entradaAt={turno.entrada_at} salidaAt={null} />} onConfirmar={() => {}} confirmando={false} />
+    );
+  }
   if (vista === "ruta") {
     const p = rutaEjemplo.paradas.find((x) => x.id === paradaId);
     return (
