@@ -120,14 +120,9 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
 
   return (
     <div className="space-y-6">
-      <div className="text-center pb-4 border-b border-slate-200">
-        <div className="w-12 h-12 bg-muted rounded-xl flex items-center justify-center mx-auto mb-3">
-          <User className="h-6 w-6 text-slate-600" />
-        </div>
-        <p className="text-slate-500 text-sm">
-          {personal ? "Modifica la información del empleado" : "Ingresa los datos del nuevo empleado"}
-        </p>
-      </div>
+      <p className="text-[13px] text-muted-foreground">
+        {personal ? "Modifica la información del empleado" : "Ingresa los datos del nuevo empleado"}
+      </p>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
@@ -138,8 +133,8 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
             rules={{ required: "El nombre completo es requerido" }}
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-slate-700 font-medium flex items-center gap-2">
-                  <User className="h-4 w-4 text-slate-400" />
+                <FormLabel className="flex items-center gap-2 text-[13px] font-medium text-foreground">
+                  <User className="h-4 w-4 text-muted-foreground" />
                   Nombre Completo
                 </FormLabel>
                 <FormControl>
@@ -167,8 +162,8 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
             }}
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-slate-700 font-medium flex items-center gap-2">
-                  <IdCard className="h-4 w-4 text-slate-400" />
+                <FormLabel className="flex items-center gap-2 text-[13px] font-medium text-foreground">
+                  <IdCard className="h-4 w-4 text-muted-foreground" />
                   Número de Cédula
                 </FormLabel>
                 <FormControl>
@@ -190,8 +185,8 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
             rules={{ pattern: { value: /^[\d\s+()-]*$/, message: "Solo números" } }}
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-slate-700 font-medium flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-slate-400" />
+                <FormLabel className="flex items-center gap-2 text-[13px] font-medium text-foreground">
+                  <Phone className="h-4 w-4 text-muted-foreground" />
                   Celular
                 </FormLabel>
                 <FormControl>
@@ -209,8 +204,8 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
             rules={{ required: "El rol es requerido" }}
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-slate-700 font-medium flex items-center gap-2">
-                  <Briefcase className="h-4 w-4 text-slate-400" />
+                <FormLabel className="flex items-center gap-2 text-[13px] font-medium text-foreground">
+                  <Briefcase className="h-4 w-4 text-muted-foreground" />
                   Rol o Cargo
                 </FormLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
@@ -239,8 +234,8 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
             rules={{ required: "La modalidad de cobro es requerida" }}
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-slate-700 font-medium flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-slate-400" />
+                <FormLabel className="flex items-center gap-2 text-[13px] font-medium text-foreground">
+                  <Clock className="h-4 w-4 text-muted-foreground" />
                   Modalidad de Cobro
                 </FormLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
@@ -254,7 +249,7 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
                       <SelectItem key={modalidad.value} value={modalidad.value}>
                         <div>
                           <div className="font-medium">{modalidad.label}</div>
-                          <div className="text-xs text-slate-500">{modalidad.descripcion}</div>
+                          <div className="text-xs text-muted-foreground">{modalidad.descripcion}</div>
                         </div>
                       </SelectItem>
                     ))}
@@ -278,13 +273,13 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
             }}
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-slate-700 font-medium flex items-center gap-2">
-                  <DollarSign className="h-4 w-4 text-slate-400" />
+                <FormLabel className="flex items-center gap-2 text-[13px] font-medium text-foreground">
+                  <DollarSign className="h-4 w-4 text-muted-foreground" />
                   Tarifa (COP)
                 </FormLabel>
                 <FormControl>
                   <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       type="number"
                       placeholder="Ej: 25000"
@@ -295,7 +290,7 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
                   </div>
                 </FormControl>
                 <FormMessage />
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   {getTarifaHelpText(modalidadCobro)}
                 </p>
               </FormItem>
@@ -315,13 +310,13 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
               }}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-slate-700 font-medium flex items-center gap-2">
-                    <DollarSign className="h-4 w-4 text-slate-400" />
+                  <FormLabel className="flex items-center gap-2 text-[13px] font-medium text-foreground">
+                    <DollarSign className="h-4 w-4 text-muted-foreground" />
                     Tarifa Hora Extra (COP)
                   </FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
                         type="number"
                         placeholder="Ej: 30000"
@@ -333,7 +328,7 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
                     </div>
                   </FormControl>
                   <FormMessage />
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Tarifa por hora cuando se exceden las 10 horas de jornada
                   </p>
                 </FormItem>
@@ -342,10 +337,10 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
           )}
 
           {/* Botones de acción */}
-          <div className="flex justify-end gap-3 pt-6 border-t border-slate-200">
+          <div className="flex justify-end gap-2 border-t border-border pt-4">
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               onClick={onCancel}
             >
               <X className="h-4 w-4 mr-2" />
@@ -355,11 +350,10 @@ export function PersonalForm({ personal, onSubmit, onCancel }: PersonalFormProps
             <Button
               type="submit"
               disabled={loading}
-              className="bg-emerald-600 hover:bg-emerald-700"
             >
               {loading ? (
                 <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
                   <span>Guardando...</span>
                 </div>
               ) : (

@@ -650,11 +650,11 @@ export default function ClientesPage() {
 
             {/* Contactos section for empresas in edit mode */}
             {selectedCliente && form.tipo === 'empresa' && (
-              <div className="border-t border-slate-200 pt-4 mt-4">
+              <div className="border-t border-border pt-4 mt-4">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold text-slate-700">Contactos</h3>
+                  <h3 className="text-[15px] font-semibold text-foreground">Contactos</h3>
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     onClick={() => {
                       setEditingContacto(null);
@@ -668,21 +668,21 @@ export default function ClientesPage() {
                 </div>
 
                 {loadingContactos ? (
-                  <p className="text-sm text-slate-500">Cargando contactos...</p>
+                  <p className="text-sm text-muted-foreground">Cargando contactos...</p>
                 ) : contactos.length === 0 && !showContactoForm ? (
-                  <p className="text-sm text-slate-500">No hay contactos registrados</p>
+                  <p className="text-sm text-muted-foreground">No hay contactos registrados</p>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="divide-y divide-border border-y border-border">
                     {contactos.map((c) => (
-                      <div key={c.id} className="flex items-center justify-between p-3 bg-muted/40 rounded-lg border border-slate-200">
+                      <div key={c.id} className="flex items-center justify-between px-1 py-2.5">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="font-medium text-sm text-slate-800">{c.nombre}</span>
+                            <span className="font-medium text-sm text-foreground">{c.nombre}</span>
                             {c.es_principal && (
                               <span className="text-[11.5px] text-warning">Principal</span>
                             )}
                           </div>
-                          <div className="text-xs text-slate-500 flex flex-wrap gap-2 mt-0.5">
+                          <div className="text-xs text-muted-foreground flex flex-wrap gap-2 mt-0.5">
                             {c.cargo && <span>{c.cargo}</span>}
                             {c.telefono && <span>{c.telefono}</span>}
                             {c.correo && <span>{c.correo}</span>}
@@ -713,7 +713,7 @@ export default function ClientesPage() {
                               setShowContactoForm(true);
                             }}
                           >
-                            <Edit className="h-3.5 w-3.5 text-slate-500" />
+                            <Edit className="h-3.5 w-3.5 text-muted-foreground" />
                           </Button>
                           <Button aria-label="Eliminar"
                             variant="ghost"
@@ -721,7 +721,7 @@ export default function ClientesPage() {
                             className="h-7 w-7 p-0"
                             onClick={() => handleDeleteContacto(c)}
                           >
-                            <Trash2 className="h-3.5 w-3.5 text-slate-500" />
+                            <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
                           </Button>
                         </div>
                       </div>
@@ -731,7 +731,7 @@ export default function ClientesPage() {
 
                 {/* Inline contacto form */}
                 {showContactoForm && (
-                  <div className="mt-3 p-3 bg-muted/40 rounded-md border border-border space-y-3">
+                  <div className="mt-3 space-y-3 border-l-2 border-primary py-1 pl-4">
                     <div className="space-y-2">
                       <Input
                         placeholder="Nombre del contacto *"
