@@ -1,79 +1,46 @@
 # Estado del proyecto — Selecta Eventos Manager
 
-> Actualizado: 2026-08-24. Documento interno de seguimiento. Complementa `README.md` y el dossier de presentación.
+> Actualizado: 2026-12-01. Documento interno de seguimiento. El detalle técnico vive en `CLAUDE.md`.
+> Este repositorio es **público**: aquí no van credenciales, correos de cuentas de prueba ni datos de clientes.
 
 ## Dónde estamos
 
-La app está **funcional y verificada de punta a punta en producción** (`https://selecta-eventos.netlify.app`). Los tres pasos de la auditoría original están cerrados, el sistema de usuarios y roles opera con signup cerrado, y el flujo completo cotización → aprobación → evento → cocina fue probado contra prod con datos reales, incluyendo el fix de override de total sincronizado a cabecera.
+El backlog técnico (fases 0 a 3) está **construido y desplegado** en `https://selecta-eventos.netlify.app`:
 
-**Lo que funciona y está probado:**
+- **Comercial**: cotizador con versiones y opciones, transporte calculado con la fórmula del cliente (rutas reales, peajes, moto y mensajería), aprobaciones, link público, pipeline.
+- **Evento**: cupos y turnos del personal con link y GPS, consumos, cierre, acta, reporte de facturación, rentabilidad (compras reales, transporte real repartido por ruta).
+- **Bodega**: reservas con disponibilidad por fechas (salida, regreso y lavado), alistamiento, remisión firmada, conteo solo en bodega, envíos urgentes.
+- **Cocina y compras**: recetario oficial con sub-recetas, producción escalada, pedidos a proveedor, recepción y cuentas por pagar.
+- **Logística**: tramos automáticos, optimizador semanal propio (dos camiones + apoyo), plan aprobado, replanificación, costo real por evento, hoja de ruta del conductor en el celular.
+- **Finanzas y gerencia**: cartera y cobranza por correo, gastos generales, programación de pagos, flujo de caja, estado de resultados, tablero de gerencia con correo del lunes.
+- **Sistema**: salud del sistema (procesos automáticos, funciones, errores del navegador), topes diarios de Anthropic y Google Maps, CI en GitHub.
 
-- **Cotizador**: wizard completo (evento, menú, personal, transporte, menaje), múltiples opciones por versión, override de total por admin con audit log (email + timestamp), link público compartible sin sesión, PDF con paleta editorial.
-- **Eventos y pipeline**: aprobación crea evento, visible en /eventos, /pipeline y /cocina con recetas escaladas a porciones del evento.
-- **Cocina**: vista de producción por día/semana, responsive a 375px.
-- **Inventario + factura AI**: escáner de facturas (imagen/PDF) contra Anthropic vía edge function — extracción y matching contra catálogo verificados, conversiones de presentación (bolsas×kg, botellas×L) correctas.
-- **Rate-limit del edge function**: 20/min texto (la llamada 21 devuelve 429 con Retry-After), 5/min con adjuntos. Gating por rol.
-- **Seguridad de app**: rutas gateadas por rol (`/sin-acceso` para cuentas sin rol), RPCs atómicos, creación de usuarios solo por admin vía edge function.
-- **Catálogo**: 393 platos con precio de portafolio 2026, modelo precio = manual / costo = derivado.
-
-### Carga pública del catálogo — `/carga/:token` (2026-08-23)
-
-Reemplaza el ida y vuelta de plantillas de Excel: el cliente completa insumos, recetas y menaje en el navegador y se guarda al momento. Escritura anónima por token vía RPC `security definer` (mismo patrón que `/compartido/:token`).
-
-Cubre lo que el Excel no podía: varios proveedores por insumo con uno principal, precio directo sin proveedor, recetas que no llevan insumos (una botella de agua), asociar ingredientes ya creados, filtros por estado y búsqueda por pestaña.
-
-Regresión: `scripts-plantillas/probar_carga_publica.py` — 56 chequeos contra prod, revierte todo lo que escribe.
-
-### Los cuatro módulos que pidió el cliente (2026-08-23 / 24)
-
-| Módulo | Estado |
-|---|---|
-| **Cartera** (`/cartera`) | Operativo. 128 facturas de los dos libros (Selecta + Isabela) importadas, $350.056.023. |
-| **Bodega — reporte para facturar** | Operativo. Valoriza lo roto y lo perdido a costo de reposición. |
-| **Consumos durante el evento** | Operativo. Panel mobile-first, hora editable para que el registro tardío no se castigue. |
-| **Soportes de pago por correo** | Operativo. Buzón `selecta@agentmail.to`, cron cada 10 min, verificado de punta a punta. Ver `AGENTMAIL.md`. |
-
-Notas de diseño que conviene no perder:
-
-- **Los tramos de mora se dedujeron de los datos del cliente**, no se inventaron: bandas sobre la EDAD de la factura, corte 2026-08-07, frontera estricta. Isabela cuadra exacto en los cuatro totales; Selecta cuadra en total, en crítica >60d y en los 22 clientes críticos, con una diferencia de $227.484 (0,08%) trazable a 4 facturas (NUVANT FECP4836, EL COLOMBIANO FECP4587 y FECP4658, MICROPLAST FECP4580) — **pendiente confirmar con el cliente si esos tienen plazo distinto a 30 días**.
-- **La IA propone, no concilia.** El lector de comprobantes sugiere monto, fecha y referencia; el abono solo nace cuando una persona confirma. Un comprobante mal leído que se aplicara solo movería el saldo de una factura sin que nadie lo note.
-- **El ingreso de un evento es `cotizaciones.total_cotizado`**, nunca la suma de los `evento_requerimiento_*`: esa suma ignora el precio del lugar y el `total_override`. Todo módulo nuevo debe leer de ahí.
-
-**Datos de demo en prod (NO borrar):**
-
-| Cotización | Cliente | Total |
-|---|---|---|
-| Boda Valentina & Andrés — Llanogrande (120 inv., 22/08/2026) | Valentina Restrepo (persona) | $26.681.000 |
-| Cóctel Corporativo Altavista — Lanzamiento Q3 (80 inv., 10/09/2026) | Constructora Altavista S.A.S. (empresa) | $7.502.000 |
-
-Ambas en estado **Pendiente** a propósito: permiten demostrar en vivo el compartir link público y el flujo de aprobación.
+La bitácora tarea por tarea está fuera del repo (diagnóstico privado del proyecto).
 
 ## Qué falta
 
-### Lo que bloquea
-1. **Nadie ha revisado visualmente** `/cartera`, el panel de Cierre del evento ni el de Consumos. Solo `/carga/:token` se abrió y se miró.
-2. **Los tres clientes con plazo dudoso** de la cartera (arriba). Es un campo, no un rediseño.
-3. **Rotar la API key de AgentMail**: se compartió por chat el 2026-08-24. Se rota con `vault.update_secret` (ver `AGENTMAIL.md`), sin tocar código.
+### Decisiones y datos del cliente
+- **Exportación a ContaPyme (F3.3.5)**: falta el formato que usa contabilidad.
+- **Llave del mapa del navegador** (`VITE_GOOGLE_MAPS_BROWSER_KEY` en Netlify): sin ella el tablero de Logística usa el mapa abierto.
+- **Destinatarios del reporte de gerencia** (Parámetros → Finanzas): vacío = no se envía.
+- **Meta de ventas mensual** (Parámetros → Finanzas): en 0 = sin meta.
+- Datos operativos pendientes: costos de insumos y de reposición del menaje, recetas faltantes, placas y pico y placa de los camiones, peajes sin valor, usuarios conductores asignados a cada camión.
 
 ### El riesgo real: adopción
-4. **Hay 0 eventos en el sistema.** Los cuatro módulos cuelgan del evento — bodega, consumos y el reporte de facturación nacen vacíos hasta que uno real recorra el ciclo completo. Sigue siendo cierto lo que decía este documento en julio: *la adopción es el riesgo principal del proyecto, no la técnica*.
+**Hay 0 eventos reales en el sistema.** Todo lo de evento, bodega, logística y gerencia nace vacío hasta que una cotización real se apruebe y recorra el ciclo. La adopción sigue siendo el riesgo principal, no la técnica.
 
-### Datos (bloquean valor, no funcionalidad)
-5. **Costos de insumos**: 55 de 325 tienen `costo_por_unidad`. Sin esto el costo derivado de los platos y el margen no significan nada — el panel de rentabilidad lo advierte en pantalla en vez de mostrar un margen falso.
-6. **Recetas**: 184 de 393 platos resueltos (con insumos o marcados como "sin insumos").
-7. **Costo de reposición del menaje**: 0 de 9. Mientras esté en cero, el reporte de bodega valoriza en cero lo roto y lo perdido. Ya se pide en `/carga/:token` → Menaje.
-8. **17 platos huérfanos sin código** desde la carga del catálogo (F2).
-9. **Gaseosa BEB-003 con 2 precios distintos** en el archivo fuente — decisión pendiente.
+### Pendiente técnico
+- **Regresión de punta a punta en navegador (T.1.3)**: no se ha corrido; la verificación se hace con SQL en transacciones revertidas (`supabase/tests/`) y pruebas de la lógica.
+- **Rotar llaves compartidas por chat** (AgentMail, entre otras): se rotan en el Vault de Supabase sin tocar código. Lo hace el responsable del proyecto.
 
-### Descartado / pospuesto (decisión de Tomás)
-- Acciones de dashboard Supabase (rotar service role key, Postgres upgrade, OTP 30 min, leaked password protection, límite de gasto Anthropic) — **descartadas el 2026-07-15**. Riesgo residual asumido.
-- Telegram clock-in/out — pospuesto.
-- Backlog de producto (reportes, notificaciones, onboarding) — requiere conversación con el cliente.
+### Descartado / pospuesto
+- Acciones del dashboard de Supabase (rotar service role key, upgrade de Postgres, OTP, leaked password protection) — descartadas el 2026-07-15. Riesgo residual asumido.
+- Tope de gasto de Anthropic: se descartó en julio; existe el contador diario y el parámetro `tope_diario_anthropic` está en 0 (sin tope).
 
 ## Convenciones operativas (recordatorio)
 
-- Nunca commitear directo a `main`: rama + merge tras validación. Cada push a `main` dispara deploy en Netlify.
-- Typecheck (`npx tsc --noEmit -p tsconfig.app.json`) + `npm run lint` obligatorios tras cambios. Hay 6 errores preexistentes de `jspdf` (`getNumberOfPages`) — no deben crecer. No introducir `any` nuevos.
-- UI en español neutro (sin voseo). Migraciones se corren a mano en el SQL Editor de Supabase y se registran en `supabase/migrations/`.
-- **Toda función nueva del esquema `public` nace con `execute` concedido a `anon` y `authenticated`**, y `revoke ... from public` NO se los quita: hay que nombrar a `anon` explícitamente. Ya se coló dos veces.
-- Credenciales QA: `admin@selecta.testing` (en el gestor de contraseñas del equipo).
+- Nunca commitear directo a `main`: rama + merge tras validar. Cada push a `main` despliega en Netlify y corre la CI.
+- Antes de subir: `npx tsc --noEmit -p tsconfig.app.json` (0 errores), `npm run lint` (0 errores) y `npm test`.
+- Migraciones: se aplican a mano (SQL Editor o MCP) y se registran en `supabase/migrations/`. Toda función nueva de `public` nace con `execute` para `anon`: revocarlo nombrando a `anon`.
+- Datos de prueba con prefijo `[E2E]`, siempre en transacciones revertidas. No borrar las dos cotizaciones de demo ("Boda Valentina & Andrés — Llanogrande" y "Cóctel Corporativo Altavista").
+- Las cuentas de prueba por rol están en el gestor de contraseñas del equipo.

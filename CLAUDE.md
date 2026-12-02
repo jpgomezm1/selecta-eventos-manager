@@ -21,7 +21,11 @@ npm run lint        # eslint .
 npm run preview     # preview built bundle
 ```
 
-Tests: `npm test` (Vitest). No typecheck script — use `npx tsc --noEmit -p tsconfig.app.json` if needed.
+Tests: `npm test` (Vitest, lógica en `src/lib/*.test.ts`). Typecheck: `npx tsc --noEmit -p tsconfig.app.json` (0 errores). La CI de GitHub (`.github/workflows/ci.yml`) corre typecheck, lint y pruebas en cada PR y push a `main`, sin secretos.
+
+Pruebas de base de datos: `supabase/tests/regresion_bd.sql` (RLS por rol, abonos, reservas, aprobaciones, estados del evento). Se pega entero en el SQL Editor: termina siempre con un error a propósito para deshacer los datos (`RESULTADO OK …` o `FALLA …`).
+
+`npm ci` funciona también en Windows (el binario de rollup para Linux está en `optionalDependencies`).
 
 Deployment target is **Netlify** (`netlify.toml` — publish `dist/`), prod URL `https://selecta-eventos.netlify.app`. SPA redirects are handled by `public/_redirects` (the netlify.toml block stays commented on purpose) — direct URL navigation and refresh work in prod.
 
@@ -68,7 +72,7 @@ Supporting: **Catálogos** (platos/personal/transporte master data), **Clientes*
 
 ### Cotizador wizard
 
-The quote builder is the most complex flow. State lives in [src/hooks/useCotizadorWizard.ts](src/hooks/useCotizadorWizard.ts) — a single hook holding steps, cliente, lugares, and an array of `OpcionState` (each one an independent `CotizacionItemsState`). Step components in [src/components/Cotizador/](src/components/Cotizador/) are pure UI reading/writing this hook's state. New selectors should follow the existing `*Selector.tsx` pattern.
+The quote builder is the most complex flow. Its state lives in [src/pages/Cotizador.tsx](src/pages/Cotizador.tsx) (and [VersionEditorWizard.tsx](src/pages/VersionEditorWizard.tsx) for new versions), with the local draft in `src/lib/borradorCotizador.ts`. Step components in [src/components/Cotizador/](src/components/Cotizador/) are pure UI. New selectors should follow the existing `*Selector.tsx` pattern. Transport is calculated (`TransporteCalculado.tsx`, `lib/transporteCotizacion.ts`) with the same SQL cores the event uses (`fn_costeo_transporte`, `fn_plan_transporte`).
 
 ### Modalidad de cobro for personal
 
@@ -81,6 +85,18 @@ cotizado (`evento_requerimiento_personal`) → **cupos** (`evento_cupos_personal
 
 **Un turno solo pasa a "pagado" desde la liquidación** (trigger `trg_pago_solo_por_liquidacion`): no agregar otros caminos de pago. El bot de Telegram (`personal_rotativo`) está archivado; la asistencia vive aquí.
 
+### Roles y acceso
+
+Roles: `admin`, `comercial`, `finanzas`, `compras`, `produccion`, `bodega`, `logistica`, `personal`, `conductor` (y los heredados `operaciones`, `cocina`). Quién entra a cada área se define en un solo lugar: `ACCESO` en [src/types/roles.ts](src/types/roles.ts) (rutas, menú y botones); la pantalla de inicio por rol en `INICIO_POR_ROL` (el conductor entra a `/mi-ruta`). En la base, cada RPC repite el chequeo con `has_any_role(...)`.
+
+### Dominios agregados en las fases 2 y 3
+
+- **Logística** (`/logistica`, `/mi-ruta`): tramos por evento (`evento_tramos`), optimizador propio en `src/lib/optimizador.ts`, plan aprobado en `rutas` / `ruta_paradas`, costo repartido por evento (`ruta_costo_eventos`), hoja de ruta del conductor con estados, foto o firma y GPS (`fn_marcar_parada`).
+- **Finanzas y gerencia** (`/cuentas-por-pagar`, `/flujo-caja`, `/resultados`, `/gerencia`): gastos generales y programación de pagos sobre `cuentas_por_pagar`; flujo de caja (`fn_flujo_caja`); estado de resultados (los datos vienen de `fn_datos_resultados` y el cálculo es `calcularRentabilidad`, el mismo del panel del evento); indicadores precalculados en `indicadores_semana` (cron cada hora) y correo del lunes (edge function `reporte-gerencia`).
+- **Sistema** (`/salud`, solo admin): corridas de `pg_cron`, respuestas de las funciones disparadas por `pg_net`, errores del navegador (`errores_cliente`, capturados en `src/lib/registroErrores.ts`) y uso diario de APIs (`uso_apis_diario`, topes `tope_diario_anthropic` y `tope_diario_google_maps`).
+
+**Margen en dos lugares**: `calcularRentabilidad` (TS) y `_fn_rentabilidad_evento` (SQL, para el tablero y el correo) deben dar lo mismo; hay una prueba con el mismo caso en `rentabilidadEvento.test.ts`. Si cambia la regla, cambiar las dos.
+
 ### Bulk Personal upload
 
 Excel import lives in [src/components/Forms/CargaMasivaPersonal.tsx](src/components/Forms/CargaMasivaPersonal.tsx) backed by [src/lib/mapeoExcelPersonal.ts](src/lib/mapeoExcelPersonal.ts). The mapping tables (rol → rol BD, modalidad → modalidad BD) are the contract with the user's Excel format — see [INSTRUCCIONES_CARGA_MASIVA.md](INSTRUCCIONES_CARGA_MASIVA.md). Adding a new rol or modalidad requires updating both the mapping constant AND the Spanish docs — the user relies on those tables.
@@ -91,10 +107,19 @@ Three generators in `src/lib/` (`selecta-premium-pdf.ts`, `orden-compra-pdf.ts`,
 
 ### Database migrations
 
-Timestamped migrations live in [supabase/migrations/](supabase/migrations/) but schema changes are also checked in as loose files at project root (`sql_updates_*.sql`, `supabase/migrations/*.sql` without timestamps like `share_tokens.sql`, `pipeline_columns.sql`, `cotizacion_lugares_precio.sql`). These **are not run automatically** — the workflow is: write the SQL, paste into Supabase SQL Editor, run manually. Record the change both as a migration file AND update `src/integrations/supabase/types.ts` (re-generate if using Supabase CLI). When asked to add a column/table, produce the SQL and tell the user to run it.
+Timestamped migrations live in [supabase/migrations/](supabase/migrations/) (older loose files like `sql_updates_*.sql` are history). They **are not run automatically**: apply them by hand (SQL Editor or the Supabase MCP) and keep the same SQL in a new timestamped file.
+
+Convenciones vigentes:
+- **Funciones nuevas** se llaman con `rpc()` ([src/integrations/supabase/rpc.ts](src/integrations/supabase/rpc.ts)) y **no** se agregan a `types.ts` (si se agregan, consultas ajenas pueden degradar a `any[]`). Tablas nuevas se leen con un cliente sin tipar.
+- Toda función nueva de `public` nace con `execute` para `anon`: `revoke execute ... from public, anon` explícito.
+- Para modificar una función existente sin copiarla entera: `pg_get_functiondef` + `replace` + `execute` dentro de un `do`, con un chequeo que falle si el reemplazo no aplicó.
+- Lo que corre por cron usa un núcleo sin chequeo de rol (`_fn_*`, sin `execute` para nadie) y la función pública lo envuelve con el chequeo.
+- Hora de Colombia: UTC−5. El día de jornada es la fecha de (hora − 5 h): la madrugada cuenta como la noche anterior.
+- Datos de prueba con prefijo `[E2E]`, en transacciones revertidas.
 
 ## Conventions
 
+- **Errores al usuario**: `mensajeError(e)` de `@/lib/errores` en los `toast.error(..., { description })`; nunca el texto crudo de Postgres.
 - **Confirmaciones**: nunca `window.confirm`. Usar `await confirmar({ title, description?, confirmText?, destructive? })` de `@/lib/confirmar` (la muestra `<ConfirmHost/>`, montado en `App.tsx`; sirve también dentro de hooks). Toda acción irreversible (borrar, cancelar, pagar) confirma y **nombra el objeto** ("¿Eliminar el abono de $ 3.864.300?").
 - **Dinero y fechas**: `formatCOP`, `formatNumero`, `formatFecha`, `formatFechaLarga` y `fechaLocal` de `@/lib/formato`. Nunca `toLocaleString()` sin `"es-CO"` ni `new Date("yyyy-MM-dd")` (en Colombia resta un día).
 - **Colores**: solo tokens (`text-muted-foreground`, `text-warning`, `text-destructive`, `border-input` solo en campos). Contraste validado ≥ 4,5:1 para texto y ≥ 3:1 para bordes de campo.
