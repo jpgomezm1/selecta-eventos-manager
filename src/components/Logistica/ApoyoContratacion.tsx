@@ -43,8 +43,8 @@ export function ApoyoContratacion({ rutas, puedeRegistrar, semana }: { rutas: Ru
   };
 
   return (
-    <div className="space-y-2 rounded-md border border-warning/50 p-3 text-[13px]">
-      <p className="flex items-center gap-1.5 font-medium"><Truck className="h-4 w-4 text-warning" /> Vehículos de apoyo del plan aprobado</p>
+    <div className="space-y-2 border-l-2 border-warning py-1 pl-3 text-[13px]">
+      <p className="flex items-center gap-1.5 font-medium text-foreground"><Truck className="h-4 w-4 text-warning" /> Vehículos de apoyo del plan aprobado</p>
       {apoyos.map((r) => {
         const pagada = r.apoyo_cxp_estado && r.apoyo_cxp_estado !== "pendiente";
         return (
@@ -61,7 +61,7 @@ export function ApoyoContratacion({ rutas, puedeRegistrar, semana }: { rutas: Ru
               )}
             </span>
             {puedeRegistrar && !pagada && (
-              <Button size="sm" variant="outline" onClick={() => abrir(r)}>
+              <Button size="sm" variant="ghost" onClick={() => abrir(r)}>
                 {r.apoyo_proveedor ? "Corregir" : "Registrar contratación"}
               </Button>
             )}

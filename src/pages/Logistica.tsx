@@ -4,8 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight, Route } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { PageHeader, KPI } from "@/components/Layout/PageHeader";
+import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
+import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
+import { cn } from "@/lib/utils";
 import { MapaRutas } from "@/components/Logistica/MapaRutas";
 import { LineaTiempo } from "@/components/Logistica/LineaTiempo";
 import { ApoyoContratacion } from "@/components/Logistica/ApoyoContratacion";
@@ -37,6 +38,12 @@ const NOMBRE_CAMBIO: Record<TipoCambio, string> = {
   quitado: "Ya no va",
   camion: "Cambia de camión",
   hora: "Cambia de hora",
+};
+const TONO_ESTADO: Record<(typeof ESTADOS)[number], TonoEstado> = {
+  pendiente: "warning",
+  programado: "primary",
+  realizado: "muted",
+  cancelado: "muted",
 };
 const NOMBRE_ESTADO: Record<(typeof ESTADOS)[number], string> = {
   pendiente: "Pendientes",
@@ -123,7 +130,7 @@ export default function LogisticaPage() {
   const selectorCamion = (trabajoId: string | null) =>
     puedeAprobar && trabajoId ? (
       <Select value={forzados[trabajoId] ?? "auto"} onValueChange={(v) => mover(trabajoId, v)}>
-        <SelectTrigger className="h-6 w-36 text-[11px]" aria-label="Camión para esta parada"><SelectValue /></SelectTrigger>
+        <SelectTrigger className="h-7 w-36 text-[11.5px]" aria-label="Camión para esta parada"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="auto">Camión: automático</SelectItem>
           {vehiculosDia.map((v) => <SelectItem key={v.id} value={v.id}>{v.nombre}</SelectItem>)}
@@ -136,26 +143,31 @@ export default function LogisticaPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader kicker="Operación" title="Logística de la semana" description="Tramos de todos los eventos y el plan de los camiones, día por día." />
+      <PageHeader
+        title="Logística de la semana"
+        description="Tramos de todos los eventos y el plan de los camiones, día por día."
+        actions={
+          <Button size="sm" disabled={plan.isPending} onClick={() => { setForzados({}); plan.mutate(); }}>
+            <CalendarRange className="mr-1.5 h-4 w-4" /> {plan.isPending ? "Planeando…" : "Volver a planear"}
+          </Button>
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="icon" aria-label="Semana anterior" onClick={() => setLunes(sumarDias(lunes, -7))}><ChevronLeft className="h-4 w-4" /></Button>
-        <span className="min-w-56 text-center text-sm font-medium">{formatFecha(lunes)} – {formatFecha(domingo)}</span>
-        <Button variant="outline" size="icon" aria-label="Semana siguiente" onClick={() => setLunes(sumarDias(lunes, 7))}><ChevronRight className="h-4 w-4" /></Button>
-        <Button variant="ghost" size="sm" onClick={() => setLunes(lunesDe(hoyColombia()))}>Esta semana</Button>
-        <Button size="sm" className="ml-auto" disabled={plan.isPending} onClick={() => { setForzados({}); plan.mutate(); }}>
-          <CalendarRange className="mr-2 h-4 w-4" /> {plan.isPending ? "Planeando…" : "Volver a planear"}
-        </Button>
+      <div className="flex flex-wrap items-center gap-1">
+        <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Semana anterior" onClick={() => setLunes(sumarDias(lunes, -7))}><ChevronLeft className="h-4 w-4" /></Button>
+        <span className="min-w-[11rem] text-center text-[13.5px] font-medium tabular-nums text-foreground">{formatFecha(lunes)} – {formatFecha(domingo)}</span>
+        <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Semana siguiente" onClick={() => setLunes(sumarDias(lunes, 7))}><ChevronRight className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setLunes(lunesDe(hoyColombia()))}>Esta semana</Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-8 gap-y-6 border-y border-border py-6 md:grid-cols-6">
-        {ESTADOS.map((e) => <KPI key={e} kicker={NOMBRE_ESTADO[e]} value={conteo[e]} tone={e === "pendiente" ? "primary" : "neutral"} />)}
-        <KPI kicker="No caben" value={noCaben} tone={noCaben > 0 ? "warning" : "neutral"} hint={conApoyo ? `${conApoyo} con apoyo` : undefined} />
+      <KPIFila>
+        {ESTADOS.map((e) => <KPI key={e} kicker={NOMBRE_ESTADO[e]} value={conteo[e]} tone={e === "pendiente" && conteo[e] > 0 ? "warning" : "neutral"} />)}
+        <KPI kicker="No caben" value={noCaben} tone={noCaben > 0 ? "destructive" : "neutral"} hint={conApoyo ? `${conApoyo} con apoyo` : undefined} />
         <KPI kicker="Costo del plan" value={formatCOP(costoSemana)} />
-      </div>
+      </KPIFila>
 
       {diasPorRevisar.length > 0 && (
-        <div className="flex gap-2 rounded-md border border-warning/40 bg-warning/5 p-3 text-[13px]">
+        <div className="flex gap-2 border-l-2 border-warning py-1 pl-3 text-[13px]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <div className="space-y-0.5">
             <p className="font-medium">Planes aprobados que cambiaron y hay que revisar:</p>
@@ -170,7 +182,7 @@ export default function LogisticaPage() {
       )}
 
       {p && (p.sinDatos.length > 0 || p.vehiculosSinBase.length > 0) && (
-        <div className="flex gap-2 rounded-md border border-warning/40 bg-warning/5 p-3 text-[13px]">
+        <div className="flex gap-2 border-l-2 border-warning py-1 pl-3 text-[13px]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <div className="space-y-0.5">
             {p.sinDatos.length > 0 && <p>No se pueden planear: {p.sinDatos.map((s) => `${s.evento} (${s.motivo.toLowerCase()})`).join(", ")}.</p>}
@@ -180,25 +192,35 @@ export default function LogisticaPage() {
       )}
 
       {/* Plan por día */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap gap-2">
+      <section className="space-y-5">
+        <div className="flex overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Día">
           {(p?.dias ?? []).map((d) => {
             const faltan = d.sinAsignar.length;
+            const activo = d.fecha === diaSel;
             return (
-              <Button key={d.fecha} size="sm" variant={d.fecha === diaSel ? "default" : "outline"} onClick={() => setDiaSel(d.fecha)} className="capitalize">
+              <button
+                key={d.fecha}
+                type="button"
+                aria-pressed={activo}
+                onClick={() => setDiaSel(d.fecha)}
+                className={cn(
+                  "-mb-px flex min-h-[44px] shrink-0 items-center gap-1.5 border-b-2 px-3 text-[13px] font-medium capitalize",
+                  activo ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+                )}
+              >
                 {formatFechaLarga(d.fecha).split(",")[0]} {d.fecha.slice(8)}
-                {faltan > 0 && <Badge variant="destructive" className="ml-1.5 h-5 px-1.5">{faltan}</Badge>}
-                {diasPorRevisar.some((r) => r.fecha === d.fecha) && <Badge variant="outline" className="ml-1.5 h-5 border-warning px-1.5 text-warning">Revisar</Badge>}
-              </Button>
+                {faltan > 0 && <span className="text-[12px] tabular-nums text-destructive">{faltan}</span>}
+                {diasPorRevisar.some((r) => r.fecha === d.fecha) && <span className="text-[12px] normal-case text-warning">revisar</span>}
+              </button>
             );
           })}
-          {p && p.dias.length === 0 && <p className="text-sm text-muted-foreground">No hay tramos de camión esta semana.</p>}
-          {plan.isPending && !p && <p className="text-sm italic text-muted-foreground">Planeando la semana…</p>}
+          {p && p.dias.length === 0 && <p className="py-3 text-sm text-muted-foreground">No hay tramos de camión esta semana.</p>}
+          {plan.isPending && !p && <p className="py-3 text-sm italic text-muted-foreground">Planeando la semana…</p>}
         </div>
 
         {dia && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3 text-[13px]">
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-[13px]">
               <div className="space-y-0.5">
                 {aprobadasDia.length > 0 ? (
                   <p className="flex items-center gap-1.5">
@@ -243,8 +265,8 @@ export default function LogisticaPage() {
             {/* F3.1.7 · vehículos de apoyo del plan aprobado */}
             <ApoyoContratacion rutas={aprobadasDia} puedeRegistrar={hasAnyRole(roles, ["admin", "logistica", "finanzas"])} semana={lunes} />
             {cambios.length > 0 && (
-              <div className="rounded-md border border-warning/40 p-3 text-[13px]">
-                <p className="mb-1 font-medium">Cambios frente al plan aprobado</p>
+              <div className="border-l-2 border-warning py-1 pl-3 text-[13px]">
+                <p className="mb-1 font-medium text-foreground">Cambios frente al plan aprobado</p>
                 <ul className="space-y-0.5">
                   {cambios.map((c, i) => (
                     <li key={i} className="flex flex-wrap gap-x-2">
@@ -258,7 +280,7 @@ export default function LogisticaPage() {
               </div>
             )}
             {dia.sinAsignar.length > 0 && (
-              <ul className="space-y-1 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-[13px]">
+              <ul className="space-y-1 border-l-2 border-destructive py-1 pl-3 text-[13px]">
                 {dia.sinAsignar.map((s) => (
                   <li key={s.trabajo.id} className="flex flex-wrap gap-x-2">
                     <span className="font-medium text-destructive">No cabe:</span>
@@ -273,12 +295,15 @@ export default function LogisticaPage() {
             {/* Mapa abierto (OpenStreetMap) con el trazado por calles que da el servidor. */}
             <MapaRutas dia={dia} />
             <LineaTiempo dia={dia} />
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-x-10 border-t border-border md:grid-cols-2">
               {dia.rutas.map((r) => (
-                <div key={r.vehiculo.id} className={`rounded-md border p-3 text-[13px] ${r.vehiculo.apoyo ? "border-warning/50" : "border-border"}`}>
-                  <div className="mb-1 flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 font-medium"><Route className="h-3.5 w-3.5 text-primary" /> {r.vehiculo.nombre}</span>
-                    <span className="text-muted-foreground">{formatNumero(r.km)} km · {formatCOP(r.costo)}</span>
+                <div key={r.vehiculo.id} className="border-b border-border py-4 text-[13px]">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-[14px] font-medium text-foreground">
+                      <Route className="h-3.5 w-3.5 text-muted-foreground" /> {r.vehiculo.nombre}
+                      {r.vehiculo.apoyo && <EstadoPunto tono="warning">apoyo</EstadoPunto>}
+                    </span>
+                    <span className="tabular-nums text-muted-foreground">{formatNumero(r.km)} km · {formatCOP(r.costo)}</span>
                   </div>
                   <ol className="space-y-0.5">
                     {r.paradas.map((s, i) => (
@@ -309,40 +334,56 @@ export default function LogisticaPage() {
 
       {/* Tramos de la semana */}
       <section className="space-y-3">
-        <h2 className="kicker">Tramos de la semana</h2>
+        <h2 className="text-[15px] font-semibold text-foreground">Tramos de la semana</h2>
         {tramos.isLoading ? (
           <p className="text-sm italic text-muted-foreground">Cargando…</p>
         ) : (tramos.data ?? []).length === 0 ? (
           <p className="text-sm text-muted-foreground">No hay tramos esta semana.</p>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-border">
+          <>
+          {/* Celular: filas apiladas */}
+          <ul className="border-t border-border md:hidden">
+            {(tramos.data ?? []).map((t) => (
+              <li key={t.tramo_id} className={cn("space-y-0.5 border-b border-border px-1 py-3 text-[13px]", t.estado === "cancelado" && "opacity-50")}>
+                <div className="flex items-start justify-between gap-3">
+                  <Link className="min-w-0 font-medium text-foreground hover:underline" to={`/eventos/${t.evento_id}`}>{t.evento}</Link>
+                  <EstadoPunto tono={TONO_ESTADO[t.estado] ?? "muted"}>{NOMBRE_ESTADO[t.estado]?.replace(/s$/, "") ?? t.estado}</EstadoPunto>
+                </div>
+                <p className="text-muted-foreground">{TIPO_TRAMO[t.tipo as TipoTramo] ?? t.tipo} · {t.origen} → {t.destino}</p>
+                <p className="tabular-nums text-muted-foreground">{formatVentana(t.ventana_inicio, t.ventana_fin)} · {formatNumero(t.volumen_m3)} m³ · {t.viajes} v</p>
+                {!t.con_ubicacion && <p className="text-[12px] text-warning">Lugar sin ubicación en el mapa</p>}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block">
             <table className="w-full text-[13px]">
               <thead>
-                <tr className="border-b border-border text-left text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                  <th className="px-3 py-2">Ventana</th>
-                  <th className="px-3 py-2">Evento</th>
-                  <th className="px-3 py-2">Tramo</th>
-                  <th className="px-3 py-2 text-right">Volumen</th>
-                  <th className="px-3 py-2">Estado</th>
+                <tr className="border-b border-border text-left text-[12px] text-muted-foreground">
+                  <th className="px-2 py-2 font-medium">Ventana</th>
+                  <th className="px-2 py-2 font-medium">Evento</th>
+                  <th className="px-2 py-2 font-medium">Tramo</th>
+                  <th className="px-2 py-2 text-right font-medium">Volumen</th>
+                  <th className="px-2 py-2 font-medium">Estado</th>
                 </tr>
               </thead>
               <tbody>
                 {(tramos.data ?? []).map((t) => (
-                  <tr key={t.tramo_id} className={`border-b border-border last:border-0 ${t.estado === "cancelado" ? "opacity-50" : ""}`}>
-                    <td className="px-3 py-2 whitespace-nowrap">{formatVentana(t.ventana_inicio, t.ventana_fin)}</td>
-                    <td className="px-3 py-2"><Link className="hover:underline" to={`/eventos/${t.evento_id}`}>{t.evento}</Link></td>
-                    <td className="px-3 py-2">
+                  <tr key={t.tramo_id} className={`border-b border-border transition-colors hover:bg-muted/40 ${t.estado === "cancelado" ? "opacity-50" : ""}`}>
+                    <td className="whitespace-nowrap px-2 py-2.5 tabular-nums">{formatVentana(t.ventana_inicio, t.ventana_fin)}</td>
+                    <td className="px-2 py-2.5"><Link className="hover:underline" to={`/eventos/${t.evento_id}`}>{t.evento}</Link></td>
+                    <td className="px-2 py-2.5">
                       {TIPO_TRAMO[t.tipo as TipoTramo] ?? t.tipo}
                       <span className="block text-xs text-muted-foreground">{t.origen} → {t.destino}</span>
                       {!t.con_ubicacion && <span className="block text-xs text-warning">Lugar sin ubicación en el mapa</span>}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatNumero(t.volumen_m3)} m³ · {t.viajes} v</td>
-                    <td className="px-3 py-2"><Badge variant="outline">{NOMBRE_ESTADO[t.estado]?.replace(/s$/, "") ?? t.estado}</Badge></td>
+                    <td className="px-2 py-2.5 text-right tabular-nums">{formatNumero(t.volumen_m3)} m³ · {t.viajes} v</td>
+                    <td className="px-2 py-2.5"><EstadoPunto tono={TONO_ESTADO[t.estado] ?? "muted"}>{NOMBRE_ESTADO[t.estado]?.replace(/s$/, "") ?? t.estado}</EstadoPunto></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
       {/* F3.2.2 · tiempos reales que marcan los conductores */}
