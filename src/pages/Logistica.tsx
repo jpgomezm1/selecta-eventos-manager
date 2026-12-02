@@ -1,17 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CalendarRange, ChevronLeft, ChevronRight, Route } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight, Route } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader, KPI } from "@/components/Layout/PageHeader";
 import { MapaRutas } from "@/components/Logistica/MapaRutas";
+import { MapaRutasGoogle } from "@/components/Logistica/MapaRutasGoogle";
+import { LLAVE_MAPA_NAVEGADOR } from "@/lib/mapaNavegador";
 import { LineaTiempo } from "@/components/Logistica/LineaTiempo";
 import { formatCOP, formatFechaLarga, formatNumero } from "@/lib/formato";
 import { mensajeError } from "@/lib/errores";
 import { horaColombia, hoyColombia, lunesDe, sumarDias } from "@/lib/semana";
-import { planearSemana, tableroTramos } from "@/integrations/supabase/apiOptimizador";
+import { aprobarPlanDia, firmaPlanDia, planearSemana, replanear, rutasAprobadas, tableroTramos, tramoDeTrabajo } from "@/integrations/supabase/apiOptimizador";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAuth } from "@/hooks/useAuth";
+import { hasAnyRole } from "@/types/roles";
+import { confirmar } from "@/lib/confirmar";
 import { TIPO_TRAMO, type TipoTramo } from "@/integrations/supabase/apiTramos";
 import { formatVentana } from "@/lib/tramos";
 
@@ -36,6 +42,12 @@ export default function LogisticaPage() {
   const [lunes, setLunes] = useState(() => lunesDe(hoyColombia()));
   const domingo = sumarDias(lunes, 6);
   const [diaSel, setDiaSel] = useState<string | null>(null);
+  /** F3.1.4 · trabajos que logística movió de camión (id del trabajo → id del vehículo). */
+  const [forzados, setForzados] = useState<Record<string, string>>({});
+  const { roles } = useAuth();
+  const puedeAprobar = hasAnyRole(roles, ["admin", "logistica"]);
+  const qc = useQueryClient();
+  const aprobadas = useQuery({ queryKey: ["rutas-aprobadas", lunes], queryFn: () => rutasAprobadas(lunes, domingo) });
 
   const tramos = useQuery({ queryKey: ["tablero-tramos", lunes], queryFn: () => tableroTramos(lunes, domingo) });
   const plan = useMutation({
@@ -45,6 +57,7 @@ export default function LogisticaPage() {
   });
   const { mutate: planearAhora } = plan;
   useEffect(() => {
+    setForzados({});
     planearAhora();
   }, [lunes, planearAhora]);
 
@@ -53,8 +66,45 @@ export default function LogisticaPage() {
     for (const t of tramos.data ?? []) c[t.estado] = (c[t.estado] ?? 0) + 1;
     return c;
   }, [tramos.data]);
-  const p = plan.data;
+  // El plan con los ajustes de logística se recalcula en el navegador (sin volver a consultar tiempos).
+  const p = useMemo(() => {
+    const base = plan.data;
+    if (!base || Object.keys(forzados).length === 0) return base;
+    return { ...base, dias: replanear(base.entradas, forzados) };
+  }, [plan.data, forzados]);
   const dia = p?.dias.find((d) => d.fecha === diaSel) ?? null;
+  const aprobadasDia = (aprobadas.data ?? []).filter((r) => r.fecha === diaSel);
+  const firmaAprobada = firmaPlanDia(aprobadasDia.map((r) => ({ vehiculo: r.vehiculo_nombre, paradas: r.paradas.map((x) => ({ tipo: x.tipo, tramo: x.tramo_id })) })));
+  const firmaActual = dia ? firmaPlanDia(dia.rutas.map((r) => ({ vehiculo: r.vehiculo.nombre, paradas: r.paradas.map((x) => ({ tipo: x.tipo, tramo: tramoDeTrabajo(x.trabajoId) })) }))) : "";
+  const cambioFrenteAprobado = aprobadasDia.length > 0 && firmaAprobada !== firmaActual;
+  const vehiculosDia = p?.entradas.vehiculos ?? [];
+
+  const aprobar = useMutation({
+    mutationFn: () => aprobarPlanDia(dia!),
+    onSuccess: (n) => {
+      qc.invalidateQueries({ queryKey: ["rutas-aprobadas", lunes] });
+      qc.invalidateQueries({ queryKey: ["tablero-tramos", lunes] });
+      toast.success(`Plan aprobado: ${n} ${n === 1 ? "ruta" : "rutas"}`);
+    },
+    onError: (e) => toast.error("No se pudo aprobar el plan", { description: mensajeError(e) }),
+  });
+  const mover = (trabajoId: string, vehiculoId: string) =>
+    setForzados((f) => {
+      const n = { ...f };
+      if (vehiculoId === "auto") delete n[trabajoId];
+      else n[trabajoId] = vehiculoId;
+      return n;
+    });
+  const selectorCamion = (trabajoId: string | null) =>
+    puedeAprobar && trabajoId ? (
+      <Select value={forzados[trabajoId] ?? "auto"} onValueChange={(v) => mover(trabajoId, v)}>
+        <SelectTrigger className="h-6 w-36 text-[11px]" aria-label="Camión para esta parada"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="auto">Camión: automático</SelectItem>
+          {vehiculosDia.map((v) => <SelectItem key={v.id} value={v.id}>{v.nombre}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    ) : null;
   const noCaben = p?.dias.reduce((s, d) => s + d.sinAsignar.length, 0) ?? 0;
   const conApoyo = p?.dias.reduce((s, d) => s + d.rutas.filter((r) => r.vehiculo.apoyo).length, 0) ?? 0;
   const costoSemana = p?.dias.reduce((s, d) => s + d.rutas.reduce((a, r) => a + r.costo, 0), 0) ?? 0;
@@ -68,7 +118,7 @@ export default function LogisticaPage() {
         <span className="min-w-56 text-center text-sm font-medium">{formatFechaLarga(lunes)} – {formatFechaLarga(domingo)}</span>
         <Button variant="outline" size="icon" aria-label="Semana siguiente" onClick={() => setLunes(sumarDias(lunes, 7))}><ChevronRight className="h-4 w-4" /></Button>
         <Button variant="ghost" size="sm" onClick={() => setLunes(lunesDe(hoyColombia()))}>Esta semana</Button>
-        <Button size="sm" className="ml-auto" disabled={plan.isPending} onClick={() => plan.mutate()}>
+        <Button size="sm" className="ml-auto" disabled={plan.isPending} onClick={() => { setForzados({}); plan.mutate(); }}>
           <CalendarRange className="mr-2 h-4 w-4" /> {plan.isPending ? "Planeando…" : "Volver a planear"}
         </Button>
       </div>
@@ -107,6 +157,45 @@ export default function LogisticaPage() {
 
         {dia && (
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3 text-[13px]">
+              <div className="space-y-0.5">
+                {aprobadasDia.length > 0 ? (
+                  <p className="flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-primary" />
+                    Plan aprobado {aprobadasDia[0].aprobada_por ? `por ${aprobadasDia[0].aprobada_por} ` : ""}el {formatFechaLarga(aprobadasDia[0].aprobada_at.slice(0, 10))} a las{" "}
+                    {horaColombia(Date.parse(aprobadasDia[0].aprobada_at))}
+                  </p>
+                ) : (
+                  <p className="text-muted-foreground">Este día todavía no tiene plan aprobado.</p>
+                )}
+                {cambioFrenteAprobado && <p className="text-warning">El plan de abajo es distinto al aprobado (cambiaron tramos o se movieron paradas).</p>}
+                {Object.keys(forzados).length > 0 && (
+                  <p className="text-muted-foreground">
+                    {Object.keys(forzados).length} {Object.keys(forzados).length === 1 ? "parada movida" : "paradas movidas"} a mano ·{" "}
+                    <button type="button" className="underline" onClick={() => setForzados({})}>deshacer</button>
+                  </p>
+                )}
+              </div>
+              {puedeAprobar && (
+                <Button
+                  size="sm"
+                  disabled={aprobar.isPending || dia.rutas.length === 0 || (aprobadasDia.length > 0 && !cambioFrenteAprobado)}
+                  onClick={async () => {
+                    const faltan = dia.sinAsignar.length;
+                    if (
+                      await confirmar({
+                        title: aprobadasDia.length > 0 ? "¿Reemplazar el plan aprobado de este día?" : "¿Aprobar el plan de este día?",
+                        description: `${dia.rutas.length} ${dia.rutas.length === 1 ? "ruta" : "rutas"}${faltan ? ` · ${faltan} ${faltan === 1 ? "tramo queda" : "tramos quedan"} sin camión` : ""}. Los tramos pasan a programados con su camión.`,
+                        confirmText: aprobadasDia.length > 0 ? "Reemplazar" : "Aprobar",
+                      })
+                    )
+                      aprobar.mutate();
+                  }}
+                >
+                  {aprobar.isPending ? "Aprobando…" : aprobadasDia.length > 0 ? "Reemplazar plan aprobado" : "Aprobar plan del día"}
+                </Button>
+              )}
+            </div>
             {dia.sinAsignar.length > 0 && (
               <ul className="space-y-1 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-[13px]">
                 {dia.sinAsignar.map((s) => (
@@ -115,11 +204,13 @@ export default function LogisticaPage() {
                     {s.trabajo.evento} · {TIPO_TRAMO[s.trabajo.tipo as TipoTramo]} a {s.trabajo.destinoNombre} ·
                     <span className="text-muted-foreground">{formatVentana(new Date(s.trabajo.ventanaIni).toISOString(), new Date(s.trabajo.ventanaFin).toISOString())}</span>
                     <span>— {s.motivo}</span>
+                    {selectorCamion(s.trabajo.id)}
                   </li>
                 ))}
               </ul>
             )}
-            <MapaRutas dia={dia} />
+            {/* Google Maps cuando hay llave del navegador; si no, el mapa abierto de respaldo. */}
+            {LLAVE_MAPA_NAVEGADOR ? <MapaRutasGoogle dia={dia} /> : <MapaRutas dia={dia} />}
             <LineaTiempo dia={dia} />
             <div className="grid gap-3 md:grid-cols-2">
               {dia.rutas.map((r) => (
@@ -132,10 +223,11 @@ export default function LogisticaPage() {
                     {r.paradas.map((s, i) => (
                       <li key={i} className="flex gap-2">
                         <span className="w-12 shrink-0 tabular-nums text-muted-foreground">{horaColombia(s.llegada)}</span>
-                        <span>
+                        <span className="flex-1">
                           {ETIQUETA_PARADA[s.tipo] ?? s.tipo} {s.lugar}
                           {s.evento && s.tipo !== "cargue" ? <span className="text-muted-foreground"> · {s.evento}</span> : null}
                         </span>
+                        {s.tipo !== "cargue" && s.tipo !== "regreso" && selectorCamion(s.trabajoId)}
                       </li>
                     ))}
                   </ol>

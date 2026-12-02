@@ -158,7 +158,11 @@ function probar(e: Estado, j: Trabajo, m: Matriz, cfg: ConfigPlan): { ok: true; 
   };
 }
 
-export function planear(trabajos: Trabajo[], vehiculos: VehiculoPlan[], m: Matriz, cfg: ConfigPlan): DiaPlan[] {
+/**
+ * @param forzados F3.1.4 · trabajos que logística asignó a mano a un camión (id del trabajo → id del
+ *   vehículo). Solo se prueban en ese camión; si no le cabe, quedan sin asignar con el motivo.
+ */
+export function planear(trabajos: Trabajo[], vehiculos: VehiculoPlan[], m: Matriz, cfg: ConfigPlan, forzados: Record<string, string> = {}): DiaPlan[] {
   const porDia = new Map<string, Trabajo[]>();
   for (const j of trabajos) {
     const d = diaJornada(j.ventanaIni);
@@ -178,10 +182,20 @@ export function planear(trabajos: Trabajo[], vehiculos: VehiculoPlan[], m: Matri
       for (const e of estados) if (e.paradas.length === 0) e.t = Math.min(inicio, j.ventanaIni - 3 * HORA);
       let mejor: { e: Estado; r: Extract<ReturnType<typeof probar>, { ok: true }> } | null = null;
       const motivos: string[] = [];
+      const forzado = forzados[j.id];
       for (const e of estados) {
+        if (forzado && e.v.id !== forzado) continue;
         const r = probar(e, j, m, cfg);
         if (r.ok === false) motivos.push(r.motivo);
         else if (!mejor || r.costo < mejor.r.costo || (r.costo === mejor.r.costo && r.fin < mejor.r.fin)) mejor = { e, r };
+      }
+      if (!mejor && forzado) {
+        const elegido = vehiculos.find((v) => v.id === forzado);
+        const motivo = !elegido ? "El camión elegido no existe"
+          : !estados.some((e) => e.v.id === forzado) ? `${elegido.nombre} no sale ese día (pico y placa)`
+          : `${elegido.nombre}: ${motivos[0] ?? "no le cabe"}`;
+        sinAsignar.push({ trabajo: j, motivo });
+        continue;
       }
       if (!mejor) {
         // Vehículo de apoyo: aparece en el origen, más caro.
