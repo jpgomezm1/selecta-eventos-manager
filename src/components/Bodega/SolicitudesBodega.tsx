@@ -58,25 +58,29 @@ export default function SolicitudesBodega() {
             <li key={s.id}>
               <Link
                 to={`/bodega/alistamiento/${s.id}`}
-                className="flex items-center gap-4 rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex items-center gap-3 rounded-3xl border border-border bg-card p-4 transition-colors hover:bg-muted/30 active:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-4 sm:rounded-lg sm:px-4 sm:py-3"
               >
-                <div className="w-20 shrink-0 text-center">
+                <div className="w-16 shrink-0 text-center sm:w-20">
                   <p className="kicker text-muted-foreground">Sale</p>
                   <p className="font-mono text-sm font-semibold tabular-nums">{formatFecha(s.fecha_salida)}</p>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-foreground">{s.nombre_evento}</p>
+                  <p className="font-semibold leading-snug text-foreground sm:truncate sm:font-medium">{s.nombre_evento}</p>
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    Evento {formatFecha(s.fecha_evento)} · {s.items} ítems · {formatNumero(s.unidades)} unidades ·{" "}
-                    {s.embalajes} embalajes · {formatNumero(s.volumen_m3)} m³ · {formatNumero(s.peso_kg)} kg
+                    Evento {formatFecha(s.fecha_evento)} · {s.items} ítems · {s.embalajes} embalajes
+                    <span className="hidden sm:inline"> · {formatNumero(s.unidades)} unidades · {formatNumero(s.volumen_m3)} m³ · {formatNumero(s.peso_kg)} kg</span>
                   </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 sm:hidden">
+                    <Badge variant="outline" className={cn("font-normal", TONO[s.estado])}>{ESTADO_SOLICITUD[s.estado]}</Badge>
+                    {s.con_faltantes && <span className="flex items-center gap-1 text-xs text-warning"><AlertTriangle className="h-3.5 w-3.5" />Con faltantes</span>}
+                  </div>
                 </div>
                 {s.con_faltantes && (
                   <span className="hidden items-center gap-1 text-xs text-warning sm:flex">
                     <AlertTriangle className="h-3.5 w-3.5" /> Con faltantes
                   </span>
                 )}
-                <Badge variant="outline" className={cn("shrink-0 font-normal", TONO[s.estado])}>
+                <Badge variant="outline" className={cn("hidden shrink-0 font-normal sm:inline-flex", TONO[s.estado])}>
                   {ESTADO_SOLICITUD[s.estado]}
                 </Badge>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />

@@ -95,3 +95,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     </AuthContext.Provider>
   );
 };
+
+/** Solo para la vista previa de desarrollo (/dev/movil): sesión fingida con roles, sin usuario real. */
+export const AuthVistaPrevia = ({ roles, children }: { roles: UserRole[]; children: React.ReactNode }) => (
+  <AuthContext.Provider value={{ user: null, session: null, loading: false, roles, rolesLoaded: true }}>{children}</AuthContext.Provider>
+);

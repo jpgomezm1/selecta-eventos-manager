@@ -15,6 +15,8 @@ import { rutaEjemplo } from "./rutaEjemplo";
 import { VistaTurno } from "@/components/Personal/VistaTurno";
 import { MarcasTurno } from "@/components/Personal/MarcasTurno";
 import type { TurnoPublico } from "@/integrations/supabase/apiTurno";
+import { AuthVistaPrevia } from "@/hooks/useAuth";
+import AlistamientoEjemplo from "./AlistamientoEjemplo";
 
 /**
  * Solo en desarrollo (no existe en producción): vista previa de los componentes móviles con datos de
@@ -26,6 +28,15 @@ export default function VistaPreviaMovil() {
   const [dialogo, setDialogo] = useState(params.get("dialogo") === "1");
   const vista = params.get("vista");
   const paradaId = params.get("parada");
+  if (vista === "alistamiento") {
+    return (
+      <AuthVistaPrevia roles={[rol]}>
+        <AppLayout rolesVista={[rol]}>
+          <AlistamientoEjemplo />
+        </AppLayout>
+      </AuthVistaPrevia>
+    );
+  }
   if (vista === "turno") {
     const marcar = params.get("estado") === "marcar";
     const turno: TurnoPublico = {
