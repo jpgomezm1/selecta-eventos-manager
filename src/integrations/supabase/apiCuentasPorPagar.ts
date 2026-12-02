@@ -21,6 +21,13 @@ export interface CuentaPorPagar {
   pedido: string | null;
   factura_path: string | null;
   evento: string | null;
+  /** F3.3.1 · gastos generales. */
+  categoria: string | null;
+  centro_costo: string | null;
+  /** F3.3.2 · empresa que paga y fecha programada (por defecto, el vencimiento). */
+  empresa_emisora_id: string | null;
+  empresa: string | null;
+  fecha_programada: string;
 }
 
 export const ORIGEN_CXP: Record<CuentaPorPagar["origen"], string> = {
@@ -58,3 +65,44 @@ export const crearCxp = (a: { proveedorId: string; origen: "vehiculo_apoyo" | "g
     p_evento_id: null,
     p_notas: a.notas,
   });
+
+/** F3.3.1 · gasto general (no es de un evento) → cuenta por pagar. */
+export const registrarGasto = (g: {
+  proveedorId: string; categoria: string; centroCosto: string; empresaId: string | null; factura: string;
+  fecha: string; monto: number; vencimiento: string | null; facturaPath: string | null; notas: string;
+}) =>
+  rpc<string>("fn_registrar_gasto", {
+    p_proveedor_id: g.proveedorId,
+    p_categoria: g.categoria,
+    p_centro_costo: g.centroCosto || null,
+    p_empresa_id: g.empresaId,
+    p_numero_factura: g.factura,
+    p_fecha: g.fecha,
+    p_monto: g.monto,
+    p_vencimiento: g.vencimiento,
+    p_factura_path: g.facturaPath,
+    p_notas: g.notas,
+  });
+
+/** Factura del gasto: foto, PDF o XML de la DIAN. */
+export async function subirFacturaGasto(file: File): Promise<string> {
+  const limpio = file.name.normalize("NFD").replace(/[^\w.-]+/g, "_");
+  const path = `gastos/${Date.now()}-${limpio}`;
+  const tipo = file.type || (limpio.toLowerCase().endsWith(".xml") ? "text/xml" : undefined);
+  const { error } = await supabase.storage.from("facturas-compra").upload(path, file, { contentType: tipo });
+  if (error) throw error;
+  return path;
+}
+
+/** Sugerencias de categoría y centro de costo (las que ya se usaron + las de siempre). */
+export const CATEGORIAS_BASE = ["Servicios públicos", "Internet y telefonía", "Arriendo", "Oficina"];
+export const CENTROS_BASE = ["Administración", "Cocina", "Bodega", "Logística", "Comercial"];
+export const sugerenciasGasto = () =>
+  rpc<{ categorias: string[]; centros: string[] }>("fn_sugerencias_gasto").then((d) => ({
+    categorias: [...new Set([...CATEGORIAS_BASE, ...(d?.categorias ?? [])])].sort((a, b) => a.localeCompare(b, "es")),
+    centros: [...new Set([...CENTROS_BASE, ...(d?.centros ?? [])])].sort((a, b) => a.localeCompare(b, "es")),
+  }));
+
+/** F3.3.2 · programa el pago (fecha y empresa que paga). */
+export const programarPago = (id: string, fecha: string, empresaId: string | null) =>
+  rpc("fn_programar_pago", { p_id: id, p_fecha: fecha, p_empresa_id: empresaId });
