@@ -65,7 +65,7 @@ export interface VistaPropuesta {
 /** Tipografías por plantilla (las de boda y cóctel se cargan solo en la propuesta). */
 /**
  * Tipografías de las plantillas, según el manual de marca 2026: títulos con la letra de títulos
- * de la marca (Americana cuando haya licencia web; mientras tanto Elms Sans) y texto en Elms Sans.
+ * de la marca (Elms Sans; Selecta decidió no licenciar Americana para web) y texto en Elms Sans.
  * El cóctel usa el estilo de Selecta To Go: todo en Elms Sans.
  */
 const TITULO = "var(--font-serif)";

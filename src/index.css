@@ -5,8 +5,8 @@
 /* Selecta — manual de marca 2026 (agencia fresh).
    Principales: verde oliva #5e5715 · beige #fcf6e6 · cielo #b9d5db.
    Secundarios: magenta #3d0c28 · pétalo #d099b6 · profundo #1f0a13.
-   Tipografía: Elms Sans (OFL, servida desde /fonts). Títulos: Americana Std cuando haya
-   licencia web; mientras tanto caen en Elms Sans (el estilo que el manual define para To Go).
+   Tipografía: Elms Sans (OFL, servida desde /fonts). También en los títulos
+   (estilo To Go del manual; se decidió no licenciar Americana Std para web).
    Colores HSL siempre. */
 
 @font-face {
@@ -132,7 +132,7 @@
     --sidebar-ring: 191 32% 79%;
 
     /* Typography tokens */
-    --font-serif: "Americana Std", "Elms Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-serif: "Elms Sans", ui-sans-serif, system-ui, sans-serif;
     --font-sans: "Elms Sans", ui-sans-serif, system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, monospace;
   }
