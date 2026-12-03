@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { getCondicionesPrevia, type OrigenCondiciones } from "@/integrations/supabase/apiShare";
 import { enlaceContacto } from "@/lib/contactoSelecta";
 import { PLANTILLA_INFO, PLANTILLAS, esPlantilla, type Plantilla } from "@/lib/propuestaPlantillas";
 import { datosPropuesta, type DatosPublicos } from "@/lib/vistaPreviaPropuesta";
@@ -33,19 +35,21 @@ export function BotonVistaPrevia({ onClick, className }: { onClick: () => void; 
 /**
  * "Vista previa" de la propuesta mientras se arma: dibuja la misma plantilla que
  * ve el cliente en /compartido/:token, con los datos del borrador en memoria.
- * No guarda ni consulta nada; aceptar, pedir cambios y conversar quedan
+ * No guarda nada (solo consulta las condiciones comerciales); aceptar, pedir cambios y conversar quedan
  * deshabilitados. En PC es un panel lateral ancho; en el celular, pantalla completa.
  */
 export function VistaPreviaPropuesta({
   abierta,
   onAbiertaChange,
   datos,
+  condicionesDe,
   indiceInicial = 0,
 }: {
   abierta: boolean;
   onAbiertaChange: (abierta: boolean) => void;
   /** Datos armados con `propuestaDesdeBorrador`; null mientras está cerrada. */
   datos: DatosPublicos | null;
+  condicionesDe: OrigenCondiciones;
   /** Opción que se muestra al abrir (la que se está editando). */
   indiceInicial?: number;
 }) {
@@ -55,14 +59,28 @@ export function VistaPreviaPropuesta({
         side="right"
         className="flex w-full flex-col gap-0 p-0 sm:max-w-none lg:w-[min(1120px,92vw)]"
       >
-        {abierta && datos && <Contenido datos={datos} indiceInicial={indiceInicial} />}
+        {abierta && datos && <Contenido datos={datos} condicionesDe={condicionesDe} indiceInicial={indiceInicial} />}
       </SheetContent>
     </Sheet>
   );
 }
 
-function Contenido({ datos, indiceInicial }: { datos: DatosPublicos; indiceInicial: number }) {
+function Contenido({
+  datos: borrador,
+  condicionesDe,
+  indiceInicial,
+}: {
+  datos: DatosPublicos;
+  condicionesDe: OrigenCondiciones;
+  indiceInicial: number;
+}) {
   useFuentesPropuesta();
+  const condiciones = useQuery({
+    queryKey: ["condiciones-previa", condicionesDe],
+    queryFn: () => getCondicionesPrevia(condicionesDe),
+    staleTime: 0,
+  });
+  const datos: DatosPublicos = { ...borrador, condiciones: condiciones.data ?? [] };
   const [indice, setIndice] = useState(Math.min(indiceInicial, Math.max(0, datos.versiones.length - 1)));
   const [plantillaElegida, setPlantillaElegida] = useState<Plantilla | "auto">("auto");
   const portadaRef = useRef<HTMLElement>(null);
@@ -129,6 +147,12 @@ function Contenido({ datos, indiceInicial }: { datos: DatosPublicos; indiceInici
           </SelectContent>
         </Select>
       </div>
+
+      {condiciones.isError && (
+        <p className="border-b border-border bg-muted/40 px-4 py-2 text-[13px] text-warning sm:px-6">
+          No se pudieron cargar las condiciones comerciales. El cliente sí las verá en la propuesta.
+        </p>
+      )}
 
       {vacia && (
         <p className="border-b border-border bg-muted/40 px-4 py-2 text-[13px] text-muted-foreground sm:px-6">

@@ -1540,6 +1540,11 @@ export default function Cotizador() {
         abierta={previaAbierta}
         onAbiertaChange={setPreviaAbierta}
         datos={datosPrevia}
+        condicionesDe={{
+          clienteId: selectedCliente?.id ?? null,
+          emisoraId: emisoraId || emisoraSugerida || null,
+          modoIva: modoIva || modoIvaCliente,
+        }}
         indiceInicial={Math.max(0, opciones.findIndex((o) => o.key === activeKey))}
       />
     </div>

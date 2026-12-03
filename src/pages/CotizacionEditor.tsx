@@ -779,6 +779,7 @@ export default function CotizacionEditorPage() {
         abierta={previaAbierta}
         onAbiertaChange={setPreviaAbierta}
         datos={datosPrevia}
+        condicionesDe={{ cotizacionId: cotizacion.id }}
         indiceInicial={Math.max(0, versiones.findIndex((v) => v.id === activeId))}
       />
     </div>

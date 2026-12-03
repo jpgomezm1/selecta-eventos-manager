@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import * as XLSX from "xlsx";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Upload, FileSpreadsheet, AlertTriangle, Save, Download, ArrowRight } from "lucide-react";
+import { Upload, AlertTriangle, Save, Download, ArrowRight } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -10,8 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SeccionPlana } from "@/components/Layout/SeccionPlana";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
@@ -186,10 +185,7 @@ export function CargaMasivaCostos({ isOpen, onClose }: CargaMasivaCostosProps) {
     <Dialog open={isOpen} onOpenChange={handleCerrar}>
       <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-2xl">
-            <FileSpreadsheet className="h-6 w-6 text-primary" />
-            <span>Actualizar costos de insumos</span>
-          </DialogTitle>
+          <DialogTitle>Actualizar costos de insumos</DialogTitle>
           <DialogDescription>
             Sube el Excel con los precios de tus proveedores. Solo actualiza ingredientes que ya
             existen en el recetario — no crea nuevos.
@@ -197,138 +193,108 @@ export function CargaMasivaCostos({ isOpen, onClose }: CargaMasivaCostosProps) {
         </DialogHeader>
 
         <div className="flex-1 overflow-auto space-y-6">
-          <Card className="bg-muted/40">
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h3 className="font-semibold mb-1">Formato del archivo</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Columnas: <strong>INGREDIENTE · PROVEEDOR · PRESENTACION · UNIDAD · PRECIO</strong>.
-                    La presentación es cómo compras (un bulto de 25 kg a $120.000), no cómo cocinas.
-                  </p>
-                </div>
-                <Button variant="outline" onClick={descargarPlantilla} className="shrink-0">
-                  <Download className="h-4 w-4 mr-2" />
-                  Descargar plantilla
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">1. Selecciona el archivo</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="border-2 border-dashed rounded-xl p-8 text-center hover:border-primary transition-colors">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".xlsx,.xls"
-                  onChange={handleArchivo}
-                  className="hidden"
-                  id="excel-costos-upload"
-                />
-                <label
-                  htmlFor="excel-costos-upload"
-                  className="cursor-pointer flex flex-col items-center gap-3"
-                >
-                  <div className="w-14 h-14 bg-muted rounded-xl flex items-center justify-center">
-                    <Upload className="h-7 w-7 text-muted-foreground" />
-                  </div>
-                  <p className="text-lg font-semibold">
-                    {archivo ? archivo.name : "Haz clic para seleccionar archivo"}
-                  </p>
-                </label>
-              </div>
-
-              {procesando && (
-                <div className="mt-4 flex flex-col items-center gap-3">
-                  <div className="h-8 w-8 animate-pulse rounded-full bg-muted/70" />
-                  <p className="text-sm italic text-muted-foreground">Procesando archivo…</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <SeccionPlana
+            titulo="1. Elige el archivo"
+            descripcion={
+              <>
+                Columnas: <strong>INGREDIENTE · PROVEEDOR · PRESENTACION · UNIDAD · PRECIO</strong>. La presentación es
+                cómo compras (un bulto de 25 kg a $120.000), no cómo cocinas.
+              </>
+            }
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx,.xls"
+                onChange={handleArchivo}
+                className="hidden"
+                aria-label="Archivo de costos"
+              />
+              <Button variant="outline" size="sm" onClick={descargarPlantilla}>
+                <Download className="mr-2 h-4 w-4" />
+                Descargar plantilla
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={procesando}>
+                <Upload className="mr-2 h-4 w-4" />
+                {archivo ? "Cambiar archivo" : "Elegir archivo"}
+              </Button>
+              <span className="min-w-0 break-all text-[13px] text-muted-foreground" role="status">
+                {procesando ? "Procesando archivo…" : archivo?.name}
+              </span>
+            </div>
+          </SeccionPlana>
 
           {filas.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-3">
-                  2. Revisa los cambios
-                  <Badge variant="secondary">{validas.length} listas</Badge>
-                  {invalidas.length > 0 && (
-                    <Badge variant="destructive">{invalidas.length} con problemas</Badge>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ScrollArea className="h-[320px]">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-12">Fila</TableHead>
-                        <TableHead>Ingrediente</TableHead>
-                        <TableHead>Proveedor</TableHead>
-                        <TableHead>Presentación</TableHead>
-                        <TableHead className="text-right">Costo por unidad</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filas.map((f) => {
-                        const conError = f.errores.length > 0;
-                        return (
-                          <TableRow key={f.fila_excel} className={conError ? "bg-destructive/5" : ""}>
-                            <TableCell className="text-muted-foreground">{f.fila_excel}</TableCell>
-                            <TableCell>
-                              <div className="font-medium">
-                                {f.ingrediente_nombre ?? (f.nombre_excel || "—")}
+            <SeccionPlana
+              titulo="2. Revisa los cambios"
+              descripcion={`${validas.length} listas${invalidas.length > 0 ? ` · ${invalidas.length} con problemas` : ""}`}
+            >
+              <ScrollArea className="h-[320px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-12">Fila</TableHead>
+                      <TableHead>Ingrediente</TableHead>
+                      <TableHead>Proveedor</TableHead>
+                      <TableHead>Presentación</TableHead>
+                      <TableHead className="text-right">Costo por unidad</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filas.map((f) => {
+                      const conError = f.errores.length > 0;
+                      return (
+                        <TableRow key={f.fila_excel} className={conError ? "bg-destructive/5" : ""}>
+                          <TableCell className="text-muted-foreground">{f.fila_excel}</TableCell>
+                          <TableCell>
+                            <div className="font-medium">
+                              {f.ingrediente_nombre ?? (f.nombre_excel || "—")}
+                            </div>
+                            {conError && (
+                              <div className="text-xs text-destructive flex items-start gap-1 mt-1">
+                                <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
+                                <span>{f.errores.join(" · ")}</span>
                               </div>
-                              {conError && (
-                                <div className="text-xs text-destructive flex items-start gap-1 mt-1">
-                                  <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
-                                  <span>{f.errores.join(" · ")}</span>
-                                </div>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-sm">{f.proveedor || "—"}</TableCell>
-                            <TableCell className="text-sm">
-                              {f.presentacion_cantidad > 0
-                                ? `${f.presentacion_cantidad} ${f.presentacion_unidad} · ${fmt(f.precio_presentacion)}`
-                                : "—"}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {conError ? (
-                                <span className="text-muted-foreground">—</span>
-                              ) : (
-                                <div className="flex items-center justify-end gap-2 text-sm">
-                                  <span className="text-muted-foreground line-through">
-                                    {fmt(f.costo_anterior ?? 0)}
-                                  </span>
-                                  <ArrowRight className="h-3 w-3 text-muted-foreground" />
-                                  <span className="font-semibold">
-                                    {fmt(f.costo_por_unidad_base)}
-                                  </span>
-                                  <span className="text-xs text-muted-foreground">
-                                    /{f.unidad_base}
-                                  </span>
-                                </div>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </ScrollArea>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-sm">{f.proveedor || "—"}</TableCell>
+                          <TableCell className="text-sm">
+                            {f.presentacion_cantidad > 0
+                              ? `${f.presentacion_cantidad} ${f.presentacion_unidad} · ${fmt(f.precio_presentacion)}`
+                              : "—"}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {conError ? (
+                              <span className="text-muted-foreground">—</span>
+                            ) : (
+                              <div className="flex items-center justify-end gap-2 text-sm">
+                                <span className="text-muted-foreground line-through">
+                                  {fmt(f.costo_anterior ?? 0)}
+                                </span>
+                                <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                                <span className="font-semibold">
+                                  {fmt(f.costo_por_unidad_base)}
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                  /{f.unidad_base}
+                                </span>
+                              </div>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </ScrollArea>
 
-                {invalidas.length > 0 && (
-                  <p className="text-sm text-muted-foreground mt-4">
-                    Las filas con problemas se ignoran. Se aplican solo las {validas.length} válidas.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
+              {invalidas.length > 0 && (
+                <p className="text-sm text-muted-foreground mt-4">
+                  Las filas con problemas se ignoran. Se aplican solo las {validas.length} válidas.
+                </p>
+              )}
+            </SeccionPlana>
           )}
         </div>
 

@@ -139,7 +139,7 @@ export default function NuevoMovimientoDialog({ open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Nuevo Movimiento de Inventario</DialogTitle>
+          <DialogTitle>Nuevo movimiento de inventario</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -212,7 +212,7 @@ export default function NuevoMovimientoDialog({ open, onOpenChange }: Props) {
           </div>
 
           {items.length > 0 && (
-            <div className="rounded-md border">
+            <div className="border-y border-border">
               <Table>
                 <TableHeader>
                   <TableRow>

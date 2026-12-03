@@ -202,9 +202,9 @@ export default function InventarioTable() {
                 </Button>
               </DialogTrigger>
             )}
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
               <DialogHeader>
-                <DialogTitle className="font-serif text-2xl">Nuevo elemento de menaje</DialogTitle>
+                <DialogTitle>Nuevo elemento de menaje</DialogTitle>
                 <DialogDescription>
                   Define el catálogo base. El stock se actualiza después desde movimientos.
                 </DialogDescription>
