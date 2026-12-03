@@ -1,5 +1,5 @@
 import { NotificacionesBoton } from "./NotificacionesBoton";
-import { contarAprobacionesPendientes } from "@/integrations/supabase/apiAprobaciones";
+import { contarAprobacionesPendientes, soyAprobador } from "@/integrations/supabase/apiAprobaciones";
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { LogOut, ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
@@ -25,7 +25,8 @@ export function AppSidebar() {
   const { toast } = useToast();
   const { isCollapsed, toggle } = useSidebar();
   const { user, roles } = useAuth();
-  const visibleSections = filterNavSectionsByRoles(roles);
+  const { data: aprobadora = false } = useQuery({ queryKey: ["soy-aprobador"], queryFn: soyAprobador, enabled: !!user, staleTime: 5 * 60_000 });
+  const visibleSections = filterNavSectionsByRoles(roles, aprobadora);
 
   // F0.3.6 · secciones plegables (se recuerdan en este navegador). La sección
   // de la página actual siempre se ve abierta.

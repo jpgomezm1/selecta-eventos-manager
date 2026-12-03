@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { soyAprobador } from "@/integrations/supabase/apiAprobaciones";
 import { Menu, LogOut } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -24,7 +26,8 @@ export function MobileSidebar({ open: abiertoExterno, onOpenChange }: { open?: b
   const location = useLocation();
   const { toast } = useToast();
   const { user, roles } = useAuth();
-  const visibleSections = filterNavSectionsByRoles(roles);
+  const { data: aprobadora = false } = useQuery({ queryKey: ["soy-aprobador"], queryFn: soyAprobador, enabled: !!user, staleTime: 5 * 60_000 });
+  const visibleSections = filterNavSectionsByRoles(roles, aprobadora);
 
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut();

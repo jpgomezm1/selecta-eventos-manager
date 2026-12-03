@@ -1,5 +1,5 @@
-import { allNavItems, type NavItem } from "./navigation";
-import { hasAnyRole, rolesEfectivos, type UserRole } from "@/types/roles";
+import { allNavItems, itemVisible, type NavItem } from "./navigation";
+import { rolesEfectivos, type UserRole } from "@/types/roles";
 
 /**
  * Barra de abajo en el celular: las 3 pantallas que más usa cada rol (+ "Menú" con todo lo demás).
@@ -7,7 +7,7 @@ import { hasAnyRole, rolesEfectivos, type UserRole } from "@/types/roles";
  */
 const TABS_POR_ROL: Array<[UserRole, string[]]> = [
   ["conductor", ["/mi-ruta"]],
-  ["logistica", ["/logistica", "/mi-ruta", "/bodega"]],
+  ["logistica", ["/logistica", "/mi-ruta", "/transporte"]],
   ["bodega", ["/bodega", "/hoy", "/logistica"]],
   ["personal", ["/hoy", "/personal/asignacion", "/personal"]],
   ["produccion", ["/cocina", "/compras", "/inventario"]],
@@ -29,6 +29,7 @@ const CORTO: Record<string, string> = {
   "/compras": "Compras",
   "/inventario": "Insumos",
   "/proveedores": "Proveedores",
+  "/transporte": "Transporte",
   "/pipeline": "Embudo",
   "/cotizaciones": "Cotizaciones",
   "/eventos": "Eventos",
@@ -51,7 +52,7 @@ export function tabsParaRoles(roles: UserRole[]): TabMovil[] {
   const urls = TABS_POR_ROL.find(([r]) => efectivos.includes(r))?.[1] ?? [];
   return urls
     .map((url) => allNavItems.find((i) => i.url === url))
-    .filter((i): i is NavItem => !!i && (!i.roles || hasAnyRole(roles, i.roles)))
+    .filter((i): i is NavItem => !!i && itemVisible(i, roles))
     .map((item) => ({ url: item.url, titulo: CORTO[item.url] ?? item.title, item }));
 }
 
