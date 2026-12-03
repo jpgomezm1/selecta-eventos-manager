@@ -49,7 +49,8 @@ export async function fetchChecklistData(eventoId: string): Promise<ChecklistDat
       .maybeSingle(),
     supabase
       .from("eventos")
-      .select("fecha_evento, estado_liquidacion, estado")
+      // facturacion_definida_en no está en types.ts: columna nueva sin tipar.
+      .select("fecha_evento, estado_liquidacion, estado, facturacion_definida_en" as "fecha_evento, estado_liquidacion, estado")
       .eq("id", eventoId)
       .single(),
     supabase
@@ -78,6 +79,7 @@ export async function fetchChecklistData(eventoId: string): Promise<ChecklistDat
     estadoEvento: (evento as { estado?: string } | null)?.estado ?? "",
     tramos: resumenTramos(tramos, eventoId),
     menajeDespachado: !!movSalida,
+    facturacionDefinida: !!(evento as { facturacion_definida_en?: string | null } | null)?.facturacion_definida_en,
   };
 }
 
@@ -116,7 +118,7 @@ export async function fetchChecklistDataBatch(
       .in("evento_id", eventoIds),
     supabase
       .from("eventos")
-      .select("id, fecha_evento, estado_liquidacion, estado")
+      .select("id, fecha_evento, estado_liquidacion, estado, facturacion_definida_en" as "id, fecha_evento, estado_liquidacion, estado")
       .in("id", eventoIds),
     supabase
       .from("menaje_movimientos")
@@ -149,6 +151,7 @@ export async function fetchChecklistDataBatch(
       estadoEvento: ev?.estado ?? "",
       tramos: resumenTramos(tramos, eid),
       menajeDespachado: (movsSalida ?? []).some((m) => m.evento_id === eid),
+      facturacionDefinida: !!(ev as { facturacion_definida_en?: string | null } | undefined)?.facturacion_definida_en,
     };
   }
 
