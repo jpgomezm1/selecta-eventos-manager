@@ -42,28 +42,50 @@ export type NavItem = {
   icon: LucideIcon;
   /** Ruta "base" para marcar activo en rutas hijas (ej: /eventos/:id) */
   match?: RegExp;
-  /** Roles que tienen acceso. Si se omite, todos los autenticados. */
+  /** Roles que lo ven en el menú. Si se omite, todos los autenticados. */
   roles?: UserRole[];
+  /** Lo ven también las aprobadoras, sea cual sea su rol. */
+  aprobadoras?: boolean;
 };
+
+/**
+ * Qué ve cada rol en el menú, cuando no coincide con quién puede entrar (ACCESO).
+ * El menú muestra solo el trabajo del rol; las rutas siguen abiertas según ACCESO,
+ * para que los enlaces dentro de un evento (ver la cotización, la bodega, etc.) funcionen.
+ */
+const MENU = {
+  panorama: ["admin"],
+  eventos: ["admin", "comercial", "finanzas", "produccion", "bodega", "logistica", "personal"],
+  cotizaciones: ["admin", "comercial"],
+  personal: ["admin", "personal"],
+  transporte: ["admin", "logistica"],
+  produccion: ["admin", "produccion"],
+  compras: ["admin", "compras", "produccion"],
+  proveedores: ["admin", "compras"],
+  bodega: ["admin", "bodega"],
+  hoy: ["admin", "produccion", "bodega", "personal"],
+  aprobaciones: ["admin", "finanzas"],
+  listasPrecio: ["admin", "comercial"],
+} satisfies Record<string, UserRole[]>;
 
 export const navSections: NavSection[] = [
   {
     label: "Operación",
     items: [
-      { title: "Panorama", url: "/panorama", icon: LayoutDashboard, match: /^\/panorama/ },
-      { title: "Eventos", url: "/eventos", icon: Calendar, match: /^\/eventos/ },
+      { title: "Panorama", url: "/panorama", icon: LayoutDashboard, match: /^\/panorama/, roles: MENU.panorama },
+      { title: "Eventos", url: "/eventos", icon: Calendar, match: /^\/eventos/, roles: MENU.eventos },
       { title: "Embudo comercial", url: "/pipeline", icon: TrendingUp, match: /^\/pipeline/, roles: ACCESO.pipeline },
-      { title: "Cotizaciones", url: "/cotizaciones", icon: FileText, match: /^\/cotizaciones|^\/cotizador/, roles: ACCESO.cotizacionesVer },
+      { title: "Cotizaciones", url: "/cotizaciones", icon: FileText, match: /^\/cotizaciones|^\/cotizador/, roles: MENU.cotizaciones },
     ],
   },
   {
     label: "Recursos",
     items: [
-      { title: "Personal", url: "/personal", icon: Users, match: /^\/personal(?!\/asignacion|\/liquidacion)/, roles: ACCESO.personal },
+      { title: "Personal", url: "/personal", icon: Users, match: /^\/personal(?!\/asignacion|\/liquidacion)/, roles: MENU.personal },
       { title: "Asignación de turnos", url: "/personal/asignacion", icon: UserCheck, match: /^\/personal\/asignacion/, roles: ACCESO.asignacion },
       { title: "Liquidación quincenal", url: "/personal/liquidacion", icon: Wallet, match: /^\/personal\/liquidacion/, roles: ACCESO.personal },
       { title: "Clientes", url: "/clientes", icon: UserCircle, match: /^\/clientes/, roles: ACCESO.clientes },
-      { title: "Transporte", url: "/transporte", icon: Truck, match: /^\/transporte/, roles: ACCESO.transporte },
+      { title: "Transporte", url: "/transporte", icon: Truck, match: /^\/transporte/, roles: MENU.transporte },
       { title: "Logística de la semana", url: "/logistica", icon: CalendarRange, match: /^\/logistica/, roles: ACCESO.logistica },
       { title: "Mi ruta del día", url: "/mi-ruta", icon: Navigation, match: /^\/mi-ruta/, roles: ACCESO.miRuta },
     ],
@@ -81,20 +103,20 @@ export const navSections: NavSection[] = [
   {
     label: "Cocina y bodega",
     items: [
-      { title: "Producción", url: "/cocina", icon: ChefHat, match: /^\/cocina/, roles: ACCESO.produccion },
+      { title: "Producción", url: "/cocina", icon: ChefHat, match: /^\/cocina/, roles: MENU.produccion },
       { title: "Recetario", url: "/recetario", icon: CookingPot, match: /^\/recetario/, roles: ACCESO.recetario },
       { title: "Insumos", url: "/inventario", icon: Warehouse, match: /^\/inventario/, roles: ACCESO.inventario },
-      { title: "Compras", url: "/compras", icon: ShoppingCart, match: /^\/compras/, roles: ACCESO.compras },
-      { title: "Proveedores", url: "/proveedores", icon: Store, match: /^\/proveedores/, roles: ACCESO.proveedores },
-      { title: "Bodega", url: "/bodega", icon: Boxes, match: /^\/bodega/, roles: ACCESO.bodega },
-      { title: "Mis eventos de hoy", url: "/hoy", icon: CalendarCheck, match: /^\/hoy/ },
+      { title: "Compras", url: "/compras", icon: ShoppingCart, match: /^\/compras/, roles: MENU.compras },
+      { title: "Proveedores", url: "/proveedores", icon: Store, match: /^\/proveedores/, roles: MENU.proveedores },
+      { title: "Bodega", url: "/bodega", icon: Boxes, match: /^\/bodega/, roles: MENU.bodega },
+      { title: "Mis eventos de hoy", url: "/hoy", icon: CalendarCheck, match: /^\/hoy/, roles: MENU.hoy },
     ],
   },
   {
     label: "Ajustes",
     items: [
-      { title: "Aprobaciones", url: "/aprobaciones", icon: Stamp, match: /^\/aprobaciones/ },
-      { title: "Listas de precios", url: "/listas-precio", icon: Tags, match: /^\/listas-precio/, roles: ACCESO.listasPrecio },
+      { title: "Aprobaciones", url: "/aprobaciones", icon: Stamp, match: /^\/aprobaciones/, roles: MENU.aprobaciones, aprobadoras: true },
+      { title: "Listas de precios", url: "/listas-precio", icon: Tags, match: /^\/listas-precio/, roles: MENU.listasPrecio, aprobadoras: true },
       { title: "Parámetros", url: "/parametros", icon: Settings2, match: /^\/parametros/, roles: ACCESO.parametros },
       { title: "Catálogos", url: "/catalogos", icon: SlidersHorizontal, match: /^\/catalogos/, roles: ACCESO.catalogos },
       { title: "Usuarios", url: "/usuarios", icon: ShieldCheck, match: /^\/usuarios/, roles: ACCESO.usuarios },
@@ -109,11 +131,15 @@ export function matchNavItem(pathname: string): NavItem | undefined {
   return allNavItems.find((item) => item.match?.test(pathname));
 }
 
-export function filterNavSectionsByRoles(roles: UserRole[]): NavSection[] {
+export function itemVisible(item: NavItem, roles: UserRole[], aprobadora = false): boolean {
+  return !item.roles || hasAnyRole(roles, item.roles) || (aprobadora && !!item.aprobadoras);
+}
+
+export function filterNavSectionsByRoles(roles: UserRole[], aprobadora = false): NavSection[] {
   return navSections
     .map((section) => ({
       ...section,
-      items: section.items.filter((item) => !item.roles || hasAnyRole(roles, item.roles)),
+      items: section.items.filter((item) => itemVisible(item, roles, aprobadora)),
     }))
     .filter((section) => section.items.length > 0);
 }

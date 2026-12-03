@@ -6,11 +6,11 @@ describe("barra de abajo en el celular", () => {
     expect(tabsParaRoles(["conductor"]).map((t) => t.titulo)).toEqual(["Mi ruta"]);
     expect(tabsParaRoles(["bodega"]).map((t) => t.titulo)).toEqual(["Bodega", "Hoy", "Semana"]);
     expect(tabsParaRoles(["personal"]).map((t) => t.titulo)).toEqual(["Hoy", "Turnos", "Personal"]);
-    expect(tabsParaRoles(["logistica"]).map((t) => t.titulo)).toEqual(["Semana", "Mi ruta", "Bodega"]);
+    expect(tabsParaRoles(["logistica"]).map((t) => t.titulo)).toEqual(["Semana", "Mi ruta", "Transporte"]);
   });
 
   it("no muestra pestañas a las que el rol no tiene acceso", () => {
-    // logística entra a Semana, Mi ruta y Bodega; ninguna pestaña debe salir de su acceso
+    // ninguna pestaña debe salir de su acceso
     for (const t of tabsParaRoles(["finanzas"])) expect(t.item.roles?.includes("finanzas") ?? true).toBe(true);
     expect(tabsParaRoles([])).toEqual([]);
   });
