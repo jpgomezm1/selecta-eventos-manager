@@ -1,5 +1,5 @@
-/** Colores de las rutas del plan, tomados de los tokens del tema (el apoyo va en el color de advertencia). */
-const TOKENS = ["--selecta-green", "--selecta-blue", "--selecta-brown", "--primary"];
+/** Colores de las rutas del plan, de la paleta de marca 2026 (el apoyo va en el color de advertencia). */
+const TOKENS = ["--selecta-oliva", "--selecta-magenta", "--selecta-cielo-oscuro", "--selecta-petalo-oscuro"];
 
 const token = (nombre: string, respaldo: string) => {
   if (typeof window === "undefined") return respaldo;

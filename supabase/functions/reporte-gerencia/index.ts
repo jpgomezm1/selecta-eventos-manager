@@ -79,21 +79,30 @@ function armar(s: J) {
     ...eficiencia.map((e) => `- ${e}`),
   ].join("\n");
 
+  // Marca Selecta 2026: beige de fondo, texto magenta, acentos oliva. Elms Sans si el cliente de
+  // correo la tiene; si no, Arial. El logo sale de la app publicada (los correos no cargan rutas relativas).
+  const MAGENTA = "#3d0c28", OLIVA = "#5e5715", BEIGE = "#fcf6e6", GRIS = "#705c66", BORDE = "#e6dbc4";
+  const LOGO = "https://selecta-eventos.netlify.app/marca/logo-beige.png";
   const fila = ([k, val, det]: [string, string, string]) =>
-    `<tr><td style="padding:10px 0;border-bottom:1px solid #e0dcd6"><div style="font-size:12px;color:#6b665d">${esc(k)}</div>` +
-    `<div style="font-size:22px;font-weight:600;color:#2b3021">${esc(val)}</div><div style="font-size:12px;color:#6b665d">${esc(det)}</div></td></tr>`;
-  const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#2b3021">
-<h1 style="font-size:18px;margin:0 0 4px">${esc(titulo)}</h1>
-<p style="font-size:13px;color:#6b665d;margin:0 0 12px">Los cinco números de la semana, las alertas y las aprobaciones pendientes.</p>
+    `<tr><td style="padding:10px 0;border-bottom:1px solid ${BORDE}"><div style="font-size:12px;color:${GRIS}">${esc(k)}</div>` +
+    `<div style="font-size:22px;font-weight:600;color:${MAGENTA}">${esc(val)}</div><div style="font-size:12px;color:${GRIS}">${esc(det)}</div></td></tr>`;
+  const h2 = `font-size:15px;margin:20px 0 6px;color:${OLIVA}`;
+  const html = `<div style="background:${BEIGE};padding:0 0 24px">
+<div style="font-family:'Elms Sans',Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:${MAGENTA}">
+<div style="background:${OLIVA};padding:18px 24px;border-radius:0 0 16px 16px"><img src="${LOGO}" alt="Selecta" width="140" style="display:block;height:auto;border:0" /></div>
+<div style="padding:20px 24px 0">
+<h1 style="font-size:20px;margin:0 0 4px;color:${MAGENTA}">${esc(titulo)}</h1>
+<p style="font-size:13px;color:${GRIS};margin:0 0 12px">Los cinco números de la semana, las alertas y las aprobaciones pendientes.</p>
 <table style="width:100%;border-collapse:collapse">${numeros.map(fila).join("")}</table>
-<h2 style="font-size:15px;margin:20px 0 6px">${alertas.length ? "Alertas" : "Sin alertas"}</h2>
+<h2 style="${h2}">${alertas.length ? "Alertas" : "Sin alertas"}</h2>
 <ul style="font-size:13px;padding-left:18px;margin:0">${alertas.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>
-<h2 style="font-size:15px;margin:20px 0 6px">Aprobaciones pendientes (${aprob.length})</h2>
+<h2 style="${h2}">Aprobaciones pendientes (${aprob.length})</h2>
 <ul style="font-size:13px;padding-left:18px;margin:0">${aprob.slice(0, 10).map((a) => `<li>${esc(String(a.tipo))} · ${n(a.dias)} día(s) · ${esc(String(a.motivo ?? ""))}</li>`).join("")}</ul>
-<h2 style="font-size:15px;margin:20px 0 6px">Eficiencia · últimas 4 semanas</h2>
+<h2 style="${h2}">Eficiencia · últimas 4 semanas</h2>
 <ul style="font-size:13px;padding-left:18px;margin:0">${eficiencia.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>
-<p style="font-size:11px;color:#6b665d;margin-top:20px">Detalle en la app: Finanzas → Tablero de gerencia.</p>
-</div>`;
+<p style="font-size:11px;color:${GRIS};margin-top:20px">Detalle en la app: Finanzas → Tablero de gerencia.</p>
+<p style="font-size:11px;font-style:italic;color:${GRIS};margin-top:4px">Todo en buenas manos</p>
+</div></div></div>`;
   return { asunto: titulo, texto, html };
 }
 

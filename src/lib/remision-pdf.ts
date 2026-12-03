@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import { formatFecha } from "@/lib/formato";
+import { usarFuenteMarca } from "@/lib/pdfMarca";
 
 export interface RemisionPDFData {
   numero: string;
@@ -16,6 +17,7 @@ export interface RemisionPDFData {
 /** Remisión de salida de bodega (F1.3.6). Mismo patrón que orden-menaje-pdf. */
 export async function generarRemisionPDF(d: RemisionPDFData): Promise<void> {
   const pdf = new jsPDF("p", "mm", "a4");
+  const FUENTE = await usarFuenteMarca(pdf);
   const W = pdf.internal.pageSize.getWidth();
   const H = pdf.internal.pageSize.getHeight();
   const olive: [number, number, number] = [61, 12, 40];
@@ -45,15 +47,15 @@ export async function generarRemisionPDF(d: RemisionPDFData): Promise<void> {
     if (logo) {
       pdf.addImage(logo, "PNG", 17, 14.6, 32, 6.8, undefined, "FAST");
     }
-    pdf.setFont("times", "bold");
+    pdf.setFont(FUENTE, "bold");
     pdf.setFontSize(20);
     pdf.setTextColor(...paper);
     pdf.text("Remisión de salida", logo ? 58 : 15, 21);
-    pdf.setFont("helvetica", "bold");
+    pdf.setFont(FUENTE, "bold");
     pdf.setFontSize(12);
     const n = d.numero;
     pdf.text(n, W - 15 - pdf.getTextWidth(n), 21);
-    pdf.setFont("helvetica", "normal");
+    pdf.setFont(FUENTE, "normal");
     pdf.setFontSize(8.5);
     const em = `Emitida ${new Date(d.emitida).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}`;
     pdf.text(em, W - 15 - pdf.getTextWidth(em), 29);
@@ -62,11 +64,11 @@ export async function generarRemisionPDF(d: RemisionPDFData): Promise<void> {
   encabezado();
   let y = 48;
   pdf.setTextColor(...olive);
-  pdf.setFont("helvetica", "bold");
+  pdf.setFont(FUENTE, "bold");
   pdf.setFontSize(12);
   pdf.text(d.evento.nombre, 15, y);
   y += 6;
-  pdf.setFont("helvetica", "normal");
+  pdf.setFont(FUENTE, "normal");
   pdf.setFontSize(9);
   pdf.setTextColor(...gris);
   pdf.text(
@@ -83,7 +85,7 @@ export async function generarRemisionPDF(d: RemisionPDFData): Promise<void> {
   const cabecera = () => {
     pdf.setFillColor(...primary);
     pdf.roundedRect(15, y, W - 30, 9, 2, 2, "F");
-    pdf.setFont("helvetica", "bold");
+    pdf.setFont(FUENTE, "bold");
     pdf.setFontSize(9);
     pdf.setTextColor(255, 255, 255);
     pdf.text("Ítem", cols.item, y + 6);
@@ -93,7 +95,7 @@ export async function generarRemisionPDF(d: RemisionPDFData): Promise<void> {
     y += 9;
   };
   cabecera();
-  pdf.setFont("helvetica", "normal");
+  pdf.setFont(FUENTE, "normal");
   d.items.forEach((it, idx) => {
     const alto = it.nota ? fila + 4 : fila;
     if (y + alto > H - 75) {
@@ -101,7 +103,7 @@ export async function generarRemisionPDF(d: RemisionPDFData): Promise<void> {
       encabezado();
       y = 48;
       cabecera();
-      pdf.setFont("helvetica", "normal");
+      pdf.setFont(FUENTE, "normal");
     }
     if (idx % 2 === 1) {
       pdf.setFillColor(...paper);
@@ -113,10 +115,10 @@ export async function generarRemisionPDF(d: RemisionPDFData): Promise<void> {
     pdf.setTextColor(...gris);
     pdf.text(it.unidad, cols.unidad, y + 5.5);
     pdf.text(String(it.pedida), cols.pedida, y + 5.5);
-    pdf.setFont("helvetica", "bold");
+    pdf.setFont(FUENTE, "bold");
     pdf.setTextColor(...(it.cantidad < it.pedida ? ([160, 90, 20] as [number, number, number]) : olive));
     pdf.text(String(it.cantidad), cols.sale, y + 5.5);
-    pdf.setFont("helvetica", "normal");
+    pdf.setFont(FUENTE, "normal");
     if (it.nota) {
       pdf.setFontSize(7.5);
       pdf.setTextColor(...gris);

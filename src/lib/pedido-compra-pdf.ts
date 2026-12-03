@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import type { PedidoCompra } from "@/integrations/supabase/apiCompras";
 import { formatCOP, formatFecha } from "@/lib/formato";
+import { usarFuenteMarca } from "@/lib/pdfMarca";
 
 /**
  * Orden de compra en PDF de un pedido por proveedor (módulo de Compras). Consolida los insumos de
@@ -39,6 +40,7 @@ export function cantidadPedido(i: PedidoCompra["items"][number]): string {
 
 export async function generarPedidoCompraPDF(p: PedidoCompra, empresa = "Selecta Eventos"): Promise<void> {
   const pdf = new jsPDF("p", "mm", "a4");
+  await usarFuenteMarca(pdf);
   const W = pdf.internal.pageSize.getWidth();
   const H = pdf.internal.pageSize.getHeight();
   const img = await logo();

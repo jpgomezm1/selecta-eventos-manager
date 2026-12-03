@@ -24,6 +24,22 @@ function igualesEnTiempoConstante(a: string, b: string): boolean {
   return dif === 0;
 }
 
+/** Versión HTML del correo con la firma del manual de marca 2026 (logo + "Todo en buenas manos"). */
+function htmlMarca(cuerpo: string): string {
+  const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const parrafos = esc(cuerpo ?? "").split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px">${p.replace(/\n/g, "<br>")}</p>`).join("");
+  return `<div style="font-family:'Elms Sans',Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#3d0c28;max-width:600px">
+${parrafos}
+<table role="presentation" style="margin-top:22px;border-collapse:collapse"><tr>
+<td style="padding-right:14px;border-right:1px solid #5e5715;vertical-align:middle">
+<img src="https://selecta-eventos.netlify.app/marca/logo-magenta.png" alt="Selecta" width="120" style="display:block;height:auto;border:0" />
+<div style="font-size:11px;font-style:italic;color:#5e5715;margin-top:4px">Todo en buenas manos</div></td>
+<td style="padding-left:14px;font-size:12px;color:#3d0c28;vertical-align:middle">Selecta · Finanzas<br>Medellín, Colombia</td>
+</tr></table>
+<div style="margin-top:10px;border-top:3px dotted #5e5715;width:320px"></div>
+</div>`;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const servicio = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -61,6 +77,7 @@ Deno.serve(async (req) => {
           cc: (c.cc ?? []).filter((x: string) => x && x !== c.para),
           subject: c.asunto,
           text: c.cuerpo,
+          html: htmlMarca(c.cuerpo),
           labels: ["cobranza"],
         }),
       });

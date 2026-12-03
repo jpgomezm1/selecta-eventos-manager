@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import { formatLocalDate } from '@/lib/dateLocal';
 import type { ReporteFacturacion } from '@/integrations/supabase/apiFacturacionEvento';
+import { usarFuenteMarca } from "@/lib/pdfMarca";
 
 /**
  * Reporte de facturación de un evento, en PDF.
@@ -16,6 +17,7 @@ import type { ReporteFacturacion } from '@/integrations/supabase/apiFacturacionE
 
 export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Promise<void> {
   const pdf = new jsPDF('p', 'mm', 'a4');
+  const FUENTE = await usarFuenteMarca(pdf);
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
 
@@ -60,12 +62,12 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
       pdf.addImage(logoImg, 'PNG', 17, 16.4, 34, 7.3, undefined, 'FAST');
     }
 
-    pdf.setFont('times', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(22);
     pdf.setTextColor(...colors.paper);
     pdf.text('Reporte para facturar', logoImg ? 62 : 20, 22);
 
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(9);
     const fecha = r.evento
       ? formatLocalDate(r.evento.fecha, 'es-CO', { day: '2-digit', month: 'long', year: 'numeric' })
@@ -86,11 +88,11 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
   const bloque = (etiqueta: string, valor: string, x: number, ancho: number, fuerte = false) => {
     pdf.setFillColor(...(fuerte ? colors.primary : colors.neutral));
     pdf.rect(x, y, ancho, 20, 'F');
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(7.5);
     pdf.setTextColor(...(fuerte ? colors.paper : colors.lightText));
     pdf.text(etiqueta.toUpperCase(), x + 5, y + 7);
-    pdf.setFont('times', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(13);
     pdf.setTextColor(...(fuerte ? colors.white : colors.darkText));
     pdf.text(valor, x + 5, y + 15.5);
@@ -127,7 +129,7 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
     pdf.setDrawColor(...colors.alerta);
     pdf.setLineWidth(1);
     pdf.line(15, y, 15, y + 6 + avisos.length * 5);
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(8);
     pdf.setTextColor(...colors.alerta);
     avisos.forEach((a, i) => pdf.text(a, 20, y + 8 + i * 5));
@@ -136,12 +138,12 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
 
   // ── Consumos adicionales ─────────────────────────────────────────────
   if (r.cargos.length > 0) {
-    pdf.setFont('times', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(12);
     pdf.setTextColor(...colors.darkText);
     pdf.text('Consumos adicionales', 15, y);
     y += 7;
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(8);
     for (const c of r.cargos) {
       if (y > pageHeight - 40) { pdf.addPage(); createHeader(); y = 56; }
@@ -149,10 +151,10 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
       pdf.text(c.concepto.slice(0, 50), 18, y + 5);
       pdf.setTextColor(...colors.lightText);
       pdf.text(`${c.cantidad} × ${formatCurrency(c.precio_unitario)}`, 120, y + 5, { align: 'right' });
-      pdf.setFont('helvetica', 'bold');
+      pdf.setFont(FUENTE, 'bold');
       pdf.setTextColor(...colors.darkText);
       pdf.text(formatCurrency(c.subtotal), pageWidth - 18, y + 5, { align: 'right' });
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(FUENTE, 'normal');
       y += 7;
       pdf.setDrawColor(...colors.border);
       pdf.setLineWidth(0.1);
@@ -162,7 +164,7 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
   }
 
   // ── Detalle de menaje ────────────────────────────────────────────────
-  pdf.setFont('times', 'bold');
+  pdf.setFont(FUENTE, 'bold');
   pdf.setFontSize(12);
   pdf.setTextColor(...colors.darkText);
   pdf.text('Menaje del evento', 15, y);
@@ -171,7 +173,7 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
   const cols = [15, 78, 100, 120, 140, 160, pageWidth - 15];
   pdf.setFillColor(...colors.deepOlive);
   pdf.rect(15, y, pageWidth - 30, 8, 'F');
-  pdf.setFont('helvetica', 'bold');
+  pdf.setFont(FUENTE, 'bold');
   pdf.setFontSize(7.5);
   pdf.setTextColor(...colors.paper);
   pdf.text('ARTÍCULO', cols[0] + 3, y + 5.5);
@@ -184,14 +186,14 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
   y += 8;
 
   if (r.menaje.length === 0) {
-    pdf.setFont('helvetica', 'italic');
+    pdf.setFont(FUENTE, 'italic');
     pdf.setFontSize(9);
     pdf.setTextColor(...colors.lightText);
     pdf.text('No hay menaje despachado ni devuelto para este evento.', 20, y + 7);
     y += 14;
   }
 
-  pdf.setFont('helvetica', 'normal');
+  pdf.setFont(FUENTE, 'normal');
   pdf.setFontSize(8);
   for (const m of r.menaje) {
     if (y > pageHeight - 40) {
@@ -211,11 +213,11 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
     pdf.setTextColor(...colors.lightText);
     pdf.text(m.costo_reposicion > 0 ? formatCurrency(m.costo_reposicion) : '—',
              cols[5] + 12, y + 5, { align: 'right' });
-    pdf.setFont('helvetica', perdido > 0 ? 'bold' : 'normal');
+    pdf.setFont(FUENTE, perdido > 0 ? 'bold' : 'normal');
     pdf.setTextColor(...(perdido > 0 ? colors.darkText : colors.lightText));
     pdf.text(m.valor_perdido > 0 ? formatCurrency(m.valor_perdido) : '—',
              cols[6] - 3, y + 5, { align: 'right' });
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
 
     y += 7;
     if (m.notas) {
@@ -235,11 +237,11 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
   if (y > pageHeight - 30) { pdf.addPage(); createHeader(); y = 56; }
   pdf.setFillColor(...colors.primary);
   pdf.rect(15, y, pageWidth - 30, 14, 'F');
-  pdf.setFont('helvetica', 'bold');
+  pdf.setFont(FUENTE, 'bold');
   pdf.setFontSize(9);
   pdf.setTextColor(...colors.paper);
   pdf.text('TOTAL A FACTURAR', 20, y + 9);
-  pdf.setFont('times', 'bold');
+  pdf.setFont(FUENTE, 'bold');
   pdf.setFontSize(13);
   pdf.setTextColor(...colors.white);
   pdf.text(formatCurrency(r.total_a_facturar), pageWidth - 20, y + 9.5, { align: 'right' });
@@ -257,14 +259,14 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
       ['Anticipos abonados', `− ${formatCurrency(p.anticipos)}`],
       ['Saldo a cobrar', formatCurrency(p.saldo)],
     ];
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(9);
     pdf.setTextColor(...colors.darkText);
     pdf.text(p.lista ? 'PREFACTURA (lista para facturar)' : 'PREFACTURA (preliminar: el evento no está cerrado)', 15, y);
     y += 6;
     filas.forEach(([k, v], i) => {
       const fuerte = i === 2 || i === 4;
-      pdf.setFont('helvetica', fuerte ? 'bold' : 'normal');
+      pdf.setFont(FUENTE, fuerte ? 'bold' : 'normal');
       pdf.setFontSize(9);
       pdf.text(k, 20, y);
       pdf.text(v, pageWidth - 20, y, { align: 'right' });
@@ -272,7 +274,7 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
     });
   }
 
-  pdf.setFont('helvetica', 'normal');
+  pdf.setFont(FUENTE, 'normal');
   pdf.setFontSize(7);
   pdf.setTextColor(...colors.lightText);
   pdf.text(

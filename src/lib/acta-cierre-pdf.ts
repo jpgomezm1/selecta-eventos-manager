@@ -1,12 +1,14 @@
 import jsPDF from "jspdf";
 import { formatCOP, formatFecha } from "@/lib/formato";
 import type { Acta } from "@/integrations/supabase/apiActa";
+import { usarFuenteMarca } from "@/lib/pdfMarca";
 
 const RESULTADO_TEXTO = { bien: "El evento salió bien", con_novedades: "El evento tuvo novedades", con_problemas: "El evento tuvo problemas" } as const;
 
 /** Acta digital de cierre (F1.4.7). Mismo patrón que remision-pdf. */
 export async function generarActaPDF(a: Acta): Promise<void> {
   const pdf = new jsPDF("p", "mm", "a4");
+  const FUENTE = await usarFuenteMarca(pdf);
   const W = pdf.internal.pageSize.getWidth();
   const H = pdf.internal.pageSize.getHeight();
   const olive: [number, number, number] = [61, 12, 40];
@@ -37,11 +39,11 @@ export async function generarActaPDF(a: Acta): Promise<void> {
     if (logo) {
       pdf.addImage(logo, "PNG", 17, 13.3, 30, 6.4, undefined, "FAST");
     }
-    pdf.setFont("times", "bold");
+    pdf.setFont(FUENTE, "bold");
     pdf.setFontSize(19);
     pdf.setTextColor(...paper);
     pdf.text(a.firma_cliente ? "Acta de cierre del evento" : "Reporte del encargado", logo ? 56 : 15, 19);
-    pdf.setFont("helvetica", "normal");
+    pdf.setFont(FUENTE, "normal");
     pdf.setFontSize(8.5);
     const f = `Firmada ${new Date(a.created_at).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}`;
     pdf.text(f, W - 15 - pdf.getTextWidth(f), 27);
@@ -59,12 +61,12 @@ export async function generarActaPDF(a: Acta): Promise<void> {
     asegurar(14);
     pdf.setFillColor(...primary);
     pdf.roundedRect(15, y, W - 30, 8, 2, 2, "F");
-    pdf.setFont("helvetica", "bold");
+    pdf.setFont(FUENTE, "bold");
     pdf.setFontSize(9.5);
     pdf.setTextColor(255, 255, 255);
     pdf.text(t, 18, y + 5.5);
     y += 11;
-    pdf.setFont("helvetica", "normal");
+    pdf.setFont(FUENTE, "normal");
   };
   const fila = (izq: string, der: string, i: number) => {
     asegurar(7);
@@ -81,12 +83,12 @@ export async function generarActaPDF(a: Acta): Promise<void> {
 
   encabezado();
   y = 44;
-  pdf.setFont("helvetica", "bold");
+  pdf.setFont(FUENTE, "bold");
   pdf.setFontSize(12);
   pdf.setTextColor(...olive);
   pdf.text(r.evento.nombre, 15, y);
   y += 6;
-  pdf.setFont("helvetica", "normal");
+  pdf.setFont(FUENTE, "normal");
   pdf.setFontSize(9);
   pdf.setTextColor(...gris);
   pdf.text(
@@ -102,9 +104,9 @@ export async function generarActaPDF(a: Acta): Promise<void> {
   titulo("Consumos adicionales");
   if (r.consumos.length === 0) fila("Sin consumos adicionales", "", 0);
   r.consumos.forEach((c, i) => fila(`${c.cantidad} × ${c.concepto}`, formatCOP(c.subtotal), i));
-  pdf.setFont("helvetica", "bold");
+  pdf.setFont(FUENTE, "bold");
   fila("Total consumos", formatCOP(r.total_consumos), 0);
-  pdf.setFont("helvetica", "normal");
+  pdf.setFont(FUENTE, "normal");
   y += 3;
 
   titulo("Menaje roto o faltante");
