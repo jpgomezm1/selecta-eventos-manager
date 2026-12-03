@@ -17,14 +17,17 @@ import {
   SelectorOpciones,
   Validez,
 } from "./compartido";
+import { BandaPatron, Ilustracion, ILUSTRACION_SECCION } from "./marca";
+import type { ClaveSeccion } from "@/lib/propuestaSecciones";
 import { FUENTES, LOGO_CLARO_URL, type VistaPropuesta } from "./tipos";
 
 const F = FUENTES.coctel;
 
-function Encabezado({ titulo, subtotal }: { titulo: string; subtotal: number }) {
+function Encabezado({ titulo, subtotal, clave }: { titulo: string; subtotal: number; clave: ClaveSeccion }) {
   return (
     <div className="mb-4 flex items-end justify-between gap-3 border-b border-sidebar-border pb-2">
-      <h2 className="text-2xl font-bold uppercase tracking-tight text-sidebar-primary sm:text-3xl" style={{ fontFamily: F.titulo }}>
+      <h2 className="flex items-center gap-3 text-2xl font-bold uppercase tracking-tight text-sidebar-primary sm:text-3xl" style={{ fontFamily: F.titulo }}>
+        <Ilustracion nombre={ILUSTRACION_SECCION[clave]} className="h-9 w-9 text-selecta-petalo" />
         {titulo}
       </h2>
       <span className="pb-1 text-sm tabular-nums text-sidebar-foreground">{formatCOP(subtotal)}</span>
@@ -35,7 +38,7 @@ function Encabezado({ titulo, subtotal }: { titulo: string; subtotal: number }) 
 function Cuadricula({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionPropuesta }) {
   return (
     <section className="py-8">
-      <Encabezado titulo={seccion.titulo} subtotal={seccion.subtotal} />
+      <Encabezado titulo={seccion.titulo} subtotal={seccion.subtotal} clave={seccion.clave} />
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
         {seccion.items.map((it) => (
           <li key={it.clave} className="flex flex-col justify-between rounded-lg bg-sidebar-accent p-3 sm:p-4">
@@ -66,7 +69,7 @@ function Barra({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
       >
         <div className="absolute inset-0 bg-sidebar/80" aria-hidden />
         <div className="relative p-5 sm:p-8">
-          <Encabezado titulo={seccion.titulo} subtotal={seccion.subtotal} />
+          <Encabezado titulo={seccion.titulo} subtotal={seccion.subtotal} clave={seccion.clave} />
           <ul className="grid gap-x-8 sm:grid-cols-2">
             {seccion.items.map((it) => (
               <li key={it.clave} className="border-b border-sidebar-border/70 py-3">
@@ -92,7 +95,7 @@ function Barra({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
 function Lista({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionPropuesta }) {
   return (
     <section className="py-6">
-      <Encabezado titulo={seccion.titulo} subtotal={seccion.subtotal} />
+      <Encabezado titulo={seccion.titulo} subtotal={seccion.subtotal} clave={seccion.clave} />
       <ul className="grid gap-x-8 sm:grid-cols-2">
         {seccion.items.map((it) => (
           <li key={it.clave} className="border-b border-sidebar-border/60 py-2.5">
@@ -160,6 +163,8 @@ export function PlantillaCoctel({ vista }: { vista: VistaPropuesta }) {
           ))}
         </dl>
 
+        <BandaPatron patron="frutas-magenta" className="mt-6 h-24 rounded-lg sm:h-32" />
+
         {vista.versiones.length > 1 && (
           <SelectorOpciones
             vista={vista}
@@ -191,9 +196,10 @@ export function PlantillaCoctel({ vista }: { vista: VistaPropuesta }) {
           </div>
 
           {/* ── Total ── */}
+          <BandaPatron patron="rayas-magenta-petalo" className="mt-10 h-8 rounded-t-xl sm:h-10" />
           <section
             ref={vista.refs.total}
-            className="my-10 rounded-xl bg-sidebar-primary p-6 text-sidebar-primary-foreground sm:p-10"
+            className="mb-10 rounded-b-xl bg-sidebar-primary p-6 text-sidebar-primary-foreground sm:p-10"
           >
             <p className="text-xs font-semibold uppercase tracking-wider">Total del cóctel</p>
             <div className="mt-2 flex flex-wrap items-end justify-between gap-4">

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="37.0" height="246.0" viewBox="0 0 37 246"><defs><style>
+      .cls-1 {
+        fill: none;
+      }
+
+      .cls-2 {
+        fill: url(#Unnamed_Pattern);
+      }
+
+      .cls-3 {
+        fill: #3d0c28;
+      }
+
+      .cls-4 {
+        fill: #fcf6e6;
+      }
+    </style></defs>
+      <g>
+        <rect class="cls-1" width="37" height="246"/>
+        <rect class="cls-4" width="37" height="246"/>
+        <rect class="cls-3" x="18.5" width="18.5" height="167.49"/>
+        <rect class="cls-3" y="167.49" width="18.5" height="78.51"/>
+      </g>
+    </svg>
