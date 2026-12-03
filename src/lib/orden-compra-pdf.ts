@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import type { OrdenCompra, OrdenCompraItem } from '@/types/cotizador';
 import { formatLocalDate } from '@/lib/dateLocal';
+import { usarFuenteMarca } from "@/lib/pdfMarca";
 
 export interface OrdenCompraPDFData {
   orden: OrdenCompra;
@@ -15,6 +16,7 @@ export interface OrdenCompraPDFData {
 
 export async function generateOrdenCompraPDF(data: OrdenCompraPDFData): Promise<void> {
   const pdf = new jsPDF('p', 'mm', 'a4');
+  const FUENTE = await usarFuenteMarca(pdf);
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
 
@@ -63,14 +65,14 @@ export async function generateOrdenCompraPDF(data: OrdenCompraPDFData): Promise<
       pdf.addImage(logoImg, 'PNG', 17, 16.4, 34, 7.3, undefined, 'FAST');
     }
 
-    // Título serif (times) (jsPDF no trae la tipografía de marca)
-    pdf.setFont('times', 'bold');
+    // Título con la tipografía de marca
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(22);
     pdf.setTextColor(...colors.paper);
     pdf.text('Lista de Compras', logoImg ? 62 : 20, 24);
 
     // Event name + date on the right
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(9);
     pdf.setTextColor(...colors.paper);
     const fecha = formatLocalDate(data.evento.fecha_evento, 'es-CO', {
@@ -83,7 +85,7 @@ export async function generateOrdenCompraPDF(data: OrdenCompraPDFData): Promise<
 
   // ── Simple info line below header ──
   const addInfoLine = (yPos: number): number => {
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(9);
     pdf.setTextColor(...colors.lightText);
 
@@ -102,7 +104,7 @@ export async function generateOrdenCompraPDF(data: OrdenCompraPDFData): Promise<
     const itemsToShow = data.items.filter(i => i.cantidad_comprar > 0);
 
     if (itemsToShow.length === 0) {
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(FUENTE, 'normal');
       pdf.setFontSize(11);
       pdf.setTextColor(...colors.lightText);
       pdf.text('No hay insumos por comprar.', 15, yPos + 10);
@@ -126,7 +128,7 @@ export async function generateOrdenCompraPDF(data: OrdenCompraPDFData): Promise<
       pdf.setFillColor(...colors.primary);
       pdf.roundedRect(startX, y, tableWidth, headerHeight, 3, 3, 'F');
 
-      pdf.setFont('helvetica', 'bold');
+      pdf.setFont(FUENTE, 'bold');
       pdf.setFontSize(9);
       pdf.setTextColor(...colors.white);
 
@@ -157,14 +159,14 @@ export async function generateOrdenCompraPDF(data: OrdenCompraPDFData): Promise<
       const textY = yPos + 6.5;
 
       // Insumo
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(FUENTE, 'normal');
       pdf.setFontSize(9);
       pdf.setTextColor(...colors.darkText);
       const nombre = item.nombre.length > 50 ? item.nombre.substring(0, 48) + '...' : item.nombre;
       pdf.text(nombre, cols.ingrediente.x, textY);
 
       // Cantidad (bold — the key info)
-      pdf.setFont('helvetica', 'bold');
+      pdf.setFont(FUENTE, 'bold');
       pdf.setFontSize(10);
       pdf.text(
         item.cantidad_comprar.toLocaleString('es-CO', { maximumFractionDigits: 2 }),
@@ -173,13 +175,13 @@ export async function generateOrdenCompraPDF(data: OrdenCompraPDFData): Promise<
       );
 
       // Unidad
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(FUENTE, 'normal');
       pdf.setFontSize(9);
       pdf.setTextColor(...colors.lightText);
       pdf.text(item.unidad, cols.unidad.x, textY);
 
       // Costo estimado (right-aligned)
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(FUENTE, 'normal');
       pdf.setFontSize(9);
       pdf.setTextColor(...colors.darkText);
       const costoTxt = formatCurrency(item.subtotal);
@@ -213,7 +215,7 @@ export async function generateOrdenCompraPDF(data: OrdenCompraPDFData): Promise<
     pdf.setLineWidth(0.5);
     pdf.line(startX, yPos, startX + tableWidth, yPos);
 
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(11);
     pdf.setTextColor(...colors.darkText);
     pdf.text('TOTAL ESTIMADO', startX + 3, yPos + 8);
@@ -233,7 +235,7 @@ export async function generateOrdenCompraPDF(data: OrdenCompraPDFData): Promise<
     pdf.setLineWidth(0.2);
     pdf.line(15, footerY - 4, pageWidth - 15, footerY - 4);
 
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(7);
     pdf.setTextColor(...colors.lightText);
 
@@ -242,13 +244,13 @@ export async function generateOrdenCompraPDF(data: OrdenCompraPDFData): Promise<
     });
     pdf.text(`Generado: ${date}`, 15, footerY);
 
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(8);
     pdf.setTextColor(...colors.primary);
     const brand = 'SELECTA EVENTOS';
     pdf.text(brand, (pageWidth - pdf.getTextWidth(brand)) / 2, footerY);
 
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(7);
     pdf.setTextColor(...colors.lightText);
     const totalPages = pdf.getNumberOfPages();

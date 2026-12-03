@@ -4,6 +4,7 @@ import jsPDF from 'jspdf';
 import type { Cotizacion } from '@/types/cotizador';
 import { formatLocalDate } from '@/lib/dateLocal';
 import { nombrePersonal, precioPorPersona, totalPersonal } from "@/lib/cotizacionPersonal";
+import { usarFuenteMarca } from "@/lib/pdfMarca";
 
 interface CotizacionDetalle {
   cotizacion: Cotizacion;
@@ -27,6 +28,7 @@ export async function generateSelectaPremiumPDF(
   selectedVersionIds?: string[]
 ): Promise<void> {
   const pdf = new jsPDF('p', 'mm', 'a4');
+  const FUENTE = await usarFuenteMarca(pdf);
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
 
@@ -83,8 +85,8 @@ export async function generateSelectaPremiumPDF(
       pdf.addImage(logoImg, 'PNG', 20, 20.8, 40, 8.5, undefined, 'FAST');
     }
 
-    // Título principal — serif (times) (jsPDF no trae la tipografía de marca)
-    pdf.setFont('times', 'bold');
+    // Título principal con la tipografía de marca
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(26);
     pdf.setTextColor(...selectaColors.paper);
     pdf.text('Propuesta Comercial', logoImg ? 75 : 25, 30);
@@ -102,7 +104,7 @@ export async function generateSelectaPremiumPDF(
     pdf.roundedRect(15, yPos, pageWidth - 30, 70, 6, 6, 'F');
 
     // Título de la sección
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(14);
     pdf.setTextColor(...selectaColors.primary);
     pdf.text('INFORMACIÓN DEL EVENTO', 25, yPos + 15);
@@ -135,13 +137,13 @@ export async function generateSelectaPremiumPDF(
       const y = yPos + (row * 10);
 
       // Label
-      pdf.setFont('helvetica', 'bold');
+      pdf.setFont(FUENTE, 'bold');
       pdf.setFontSize(9);
       pdf.setTextColor(...selectaColors.lightText);
       pdf.text(item[0], x, y);
 
       // Valor
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(FUENTE, 'normal');
       pdf.setFontSize(10);
       pdf.setTextColor(...selectaColors.darkText);
       const labelWidth = pdf.getTextWidth(item[0]);
@@ -182,14 +184,14 @@ export async function generateSelectaPremiumPDF(
       pdf.setFillColor(...selectaColors.accent);
       pdf.roundedRect(25, yPos + 8, 80, 12, 6, 6, 'F');
       
-      pdf.setFont('helvetica', 'bold');
+      pdf.setFont(FUENTE, 'bold');
       pdf.setFontSize(7);
       pdf.setTextColor(...selectaColors.white);
       pdf.text('OPCIÓN RECOMENDADA', 28, yPos + 16);
     }
 
     // Título de la opción
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(18);
     pdf.setTextColor(...selectaColors.primary);
     pdf.text(version.nombre_opcion, 25, yPos + (isRecommended ? 35 : 25));
@@ -201,7 +203,7 @@ export async function generateSelectaPremiumPDF(
       minimumFractionDigits: 0
     }).format(total);
 
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(20);
     pdf.setTextColor(...selectaColors.primary);
     const totalWidth = pdf.getTextWidth(totalText);
@@ -212,7 +214,7 @@ export async function generateSelectaPremiumPDF(
       ? `Subtotal ${formatCOP(iva.base)} + IVA (${cab.iva_pct ?? 19}%) ${formatCOP(iva.iva)}`
       : iva.nota;
     if (notaIva) {
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(FUENTE, 'normal');
       pdf.setFontSize(8);
       pdf.setTextColor(...selectaColors.lightText);
       pdf.text(notaIva, pageWidth - 25 - pdf.getTextWidth(notaIva), yPos + 38);
@@ -270,7 +272,7 @@ export async function generateSelectaPremiumPDF(
         pdf.setFillColor(...category.color);
         pdf.roundedRect(20, yPos, pageWidth - 40, 16, 8, 8, 'F');
 
-        pdf.setFont('helvetica', 'bold');
+        pdf.setFont(FUENTE, 'bold');
         pdf.setFontSize(10);
         pdf.setTextColor(...selectaColors.white);
         pdf.text(category.title, 30, yPos + 10);
@@ -288,13 +290,13 @@ export async function generateSelectaPremiumPDF(
           pdf.circle(25, itemY - 1, 1, 'F');
 
           // Nombre del servicio
-          pdf.setFont('helvetica', 'normal');
+          pdf.setFont(FUENTE, 'normal');
           pdf.setFontSize(9);
           pdf.setTextColor(...selectaColors.darkText);
           pdf.text(itemData.name, 30, itemY);
 
           // Cantidad
-          pdf.setFont('helvetica', 'normal');
+          pdf.setFont(FUENTE, 'normal');
           pdf.setFontSize(8);
           pdf.setTextColor(...selectaColors.lightText);
           pdf.text(`x${itemData.qty}`, 130, itemY);
@@ -306,7 +308,7 @@ export async function generateSelectaPremiumPDF(
             minimumFractionDigits: 0
           }).format(subtotal);
 
-          pdf.setFont('helvetica', 'bold');
+          pdf.setFont(FUENTE, 'bold');
           pdf.setFontSize(9);
           pdf.setTextColor(...selectaColors.primary);
           const priceWidth = pdf.getTextWidth(priceText);
@@ -351,7 +353,7 @@ export async function generateSelectaPremiumPDF(
     let yPos = 80;
 
     // Título del resumen
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(18);
     pdf.setTextColor(...selectaColors.primary);
     pdf.text('RESUMEN EJECUTIVO', 20, yPos);
@@ -365,7 +367,7 @@ export async function generateSelectaPremiumPDF(
     yPos += 20;
 
     // Información del resumen
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(11);
     pdf.setTextColor(...selectaColors.darkText);
 
@@ -379,7 +381,7 @@ export async function generateSelectaPremiumPDF(
     pdf.text('Rango de inversión:', 30, yPos);
     yPos += 8;
 
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(14);
     pdf.setTextColor(...selectaColors.primary);
 
@@ -399,7 +401,7 @@ export async function generateSelectaPremiumPDF(
     // Recomendación
     const definitiva = versiones.find(v => v.is_definitiva);
     if (definitiva) {
-      pdf.setFont('helvetica', 'bold');
+      pdf.setFont(FUENTE, 'bold');
       pdf.setFontSize(10);
       pdf.setTextColor(...selectaColors.accent);
       pdf.text(`Opción recomendada: ${definitiva.nombre_opcion}`, 30, yPos);
@@ -416,7 +418,7 @@ export async function generateSelectaPremiumPDF(
     pdf.line(20, footerY - 5, pageWidth - 20, footerY - 5);
 
     // Información del footer
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(8);
     pdf.setTextColor(...selectaColors.lightText);
 
@@ -429,7 +431,7 @@ export async function generateSelectaPremiumPDF(
     pdf.text(`Generado el ${date}`, 20, footerY);
 
     // Marca centrada
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(9);
     pdf.setTextColor(...selectaColors.primary);
     const brandText = 'SELECTA EVENTOS';
@@ -437,7 +439,7 @@ export async function generateSelectaPremiumPDF(
     pdf.text(brandText, (pageWidth - brandWidth) / 2, footerY);
 
     // Número de página
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(8);
     pdf.setTextColor(...selectaColors.lightText);
     const pageText = `Página ${pdf.getNumberOfPages()}`;

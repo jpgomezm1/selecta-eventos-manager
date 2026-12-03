@@ -31,7 +31,7 @@ export function FirmaPad({
     ctx.lineWidth = 2.2;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.strokeStyle = "#1f2937";
+    ctx.strokeStyle = "#1f0a13"; // profundo de marca
   }, []);
 
   const punto = (e: React.PointerEvent<HTMLCanvasElement>) => {

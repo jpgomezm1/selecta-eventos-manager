@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import type { OrdenMenajeItem } from '@/types/menaje';
 import { formatLocalDate } from '@/lib/dateLocal';
+import { usarFuenteMarca } from "@/lib/pdfMarca";
 
 export interface OrdenMenajePDFData {
   items: OrdenMenajeItem[];
@@ -14,6 +15,7 @@ export interface OrdenMenajePDFData {
 
 export async function generateOrdenMenajePDF(data: OrdenMenajePDFData): Promise<void> {
   const pdf = new jsPDF('p', 'mm', 'a4');
+  const FUENTE = await usarFuenteMarca(pdf);
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
 
@@ -61,13 +63,13 @@ export async function generateOrdenMenajePDF(data: OrdenMenajePDFData): Promise<
       pdf.addImage(logoImg, 'PNG', 17, 16.4, 34, 7.3, undefined, 'FAST');
     }
 
-    pdf.setFont('times', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(22);
     pdf.setTextColor(...colors.paper);
     pdf.text('Orden de Menaje', logoImg ? 62 : 20, 24);
 
     // Event name + date on the right
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(9);
     pdf.setTextColor(...colors.paper);
     const fecha = formatLocalDate(data.evento.fecha_evento, 'es-CO', {
@@ -80,7 +82,7 @@ export async function generateOrdenMenajePDF(data: OrdenMenajePDFData): Promise<
 
   // ── Info line below header ──
   const addInfoLine = (yPos: number): number => {
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(9);
     pdf.setTextColor(...colors.lightText);
 
@@ -98,7 +100,7 @@ export async function generateOrdenMenajePDF(data: OrdenMenajePDFData): Promise<
     const itemsToShow = data.items.filter(i => i.cantidad_reservar > 0);
 
     if (itemsToShow.length === 0) {
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(FUENTE, 'normal');
       pdf.setFontSize(11);
       pdf.setTextColor(...colors.lightText);
       pdf.text('No hay items de menaje en la orden.', 15, yPos + 10);
@@ -122,7 +124,7 @@ export async function generateOrdenMenajePDF(data: OrdenMenajePDFData): Promise<
       pdf.setFillColor(...colors.primary);
       pdf.roundedRect(startX, y, tableWidth, headerHeight, 3, 3, 'F');
 
-      pdf.setFont('helvetica', 'bold');
+      pdf.setFont(FUENTE, 'bold');
       pdf.setFontSize(9);
       pdf.setTextColor(...colors.white);
 
@@ -154,20 +156,20 @@ export async function generateOrdenMenajePDF(data: OrdenMenajePDFData): Promise<
       const textY = yPos + 6.5;
 
       // Item name
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(FUENTE, 'normal');
       pdf.setFontSize(9);
       pdf.setTextColor(...colors.darkText);
       const nombre = item.nombre.length > 40 ? item.nombre.substring(0, 38) + '...' : item.nombre;
       pdf.text(nombre, cols.item.x, textY);
 
       // Unidad
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(FUENTE, 'normal');
       pdf.setFontSize(9);
       pdf.setTextColor(...colors.lightText);
       pdf.text(item.unidad, cols.unidad.x, textY);
 
       // Cantidad (bold)
-      pdf.setFont('helvetica', 'bold');
+      pdf.setFont(FUENTE, 'bold');
       pdf.setFontSize(10);
       pdf.setTextColor(...colors.darkText);
       pdf.text(
@@ -177,7 +179,7 @@ export async function generateOrdenMenajePDF(data: OrdenMenajePDFData): Promise<
       );
 
       // Precio Alquiler
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(FUENTE, 'normal');
       pdf.setFontSize(9);
       pdf.setTextColor(...colors.darkText);
       pdf.text(formatCurrency(item.precio_alquiler), cols.precio.x, textY);
@@ -214,7 +216,7 @@ export async function generateOrdenMenajePDF(data: OrdenMenajePDFData): Promise<
     pdf.setLineWidth(0.5);
     pdf.line(startX, yPos, startX + tableWidth, yPos);
 
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(11);
     pdf.setTextColor(...colors.darkText);
     pdf.text('TOTAL ESTIMADO ALQUILER', startX + 3, yPos + 8);
@@ -234,7 +236,7 @@ export async function generateOrdenMenajePDF(data: OrdenMenajePDFData): Promise<
     pdf.setLineWidth(0.2);
     pdf.line(15, footerY - 4, pageWidth - 15, footerY - 4);
 
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(7);
     pdf.setTextColor(...colors.lightText);
 
@@ -243,13 +245,13 @@ export async function generateOrdenMenajePDF(data: OrdenMenajePDFData): Promise<
     });
     pdf.text(`Generado: ${date}`, 15, footerY);
 
-    pdf.setFont('helvetica', 'bold');
+    pdf.setFont(FUENTE, 'bold');
     pdf.setFontSize(8);
     pdf.setTextColor(...colors.primary);
     const brand = 'SELECTA EVENTOS';
     pdf.text(brand, (pageWidth - pdf.getTextWidth(brand)) / 2, footerY);
 
-    pdf.setFont('helvetica', 'normal');
+    pdf.setFont(FUENTE, 'normal');
     pdf.setFontSize(7);
     pdf.setTextColor(...colors.lightText);
     const totalPages = pdf.getNumberOfPages();

@@ -181,20 +181,20 @@ export default function EventosPage() {
     const { status } = getEventStatus(event.resource.fecha_evento);
     const isLiquidado = event.resource.estado_liquidacion === "liquidado";
 
-    // Default: pasado sin liquidar (muted warm)
-    let backgroundColor = "hsl(38 14% 90%)";
-    let borderColor = "hsl(30 20% 55%)";
-    let textColor = "hsl(30 15% 30%)";
+    // Colores de marca 2026. Pasado sin liquidar: pétalo (pendiente); próximo: oliva; liquidado: cielo.
+    let backgroundColor = "hsl(var(--selecta-petalo) / 0.45)";
+    let borderColor = "hsl(var(--selecta-petalo-oscuro))";
+    let textColor = "hsl(var(--foreground))";
 
     if (status === "Hoy" || status === "Próximo") {
-      backgroundColor = "hsl(82 28% 28%)"; // primary olive
-      borderColor = "hsl(82 28% 22%)";
-      textColor = "hsl(42 30% 96%)"; // paper
+      backgroundColor = "hsl(var(--primary))";
+      borderColor = "hsl(var(--selecta-magenta))";
+      textColor = "hsl(var(--primary-foreground))";
     }
     if (isLiquidado) {
-      backgroundColor = "hsl(82 18% 50%)"; // sage muted
-      borderColor = "hsl(82 18% 40%)";
-      textColor = "hsl(42 30% 96%)";
+      backgroundColor = "hsl(var(--selecta-cielo))";
+      borderColor = "hsl(var(--selecta-cielo-oscuro))";
+      textColor = "hsl(var(--foreground))";
     }
 
     return {

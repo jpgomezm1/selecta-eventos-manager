@@ -110,6 +110,9 @@
     --selecta-magenta: 326 67% 14%;
     --selecta-petalo: 328 37% 71%;
     --selecta-profundo: 334 51% 8%;
+    /* Tonos medios de la paleta (manual, "Combinaciones recomendadas") para trazos y mapas */
+    --selecta-cielo-oscuro: 191 27% 49%;
+    --selecta-petalo-oscuro: 328 34% 47%;
 
     --gradient-primary: linear-gradient(135deg, hsl(54 64% 23%), hsl(54 50% 30%));
     --gradient-hero: linear-gradient(180deg, hsl(44 79% 95%), hsl(44 60% 91%));

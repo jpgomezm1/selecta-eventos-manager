@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import { formatCOP, formatFecha } from "@/lib/formato";
 import type { PersonaLiquidacion } from "@/lib/liquidacion";
+import { usarFuenteMarca } from "@/lib/pdfMarca";
 
 export interface ComprobantesPDFData {
   desde: string;
@@ -16,6 +17,7 @@ export interface ComprobantesPDFData {
  */
 export async function generarComprobantesPDF(d: ComprobantesPDFData): Promise<void> {
   const pdf = new jsPDF("p", "mm", "a4");
+  const FUENTE = await usarFuenteMarca(pdf);
   const W = pdf.internal.pageSize.getWidth();
   const H = pdf.internal.pageSize.getHeight();
   const olive: [number, number, number] = [61, 12, 40];
@@ -45,25 +47,25 @@ export async function generarComprobantesPDF(d: ComprobantesPDFData): Promise<vo
     if (logo) {
       pdf.addImage(logo, "PNG", 17, 13.3, 30, 6.4, undefined, "FAST");
     }
-    pdf.setFont("times", "bold");
+    pdf.setFont(FUENTE, "bold");
     pdf.setFontSize(18);
     pdf.setTextColor(...paper);
     pdf.text("Comprobante de pago", logo ? 56 : 15, 18);
-    pdf.setFont("helvetica", "normal");
+    pdf.setFont(FUENTE, "normal");
     pdf.setFontSize(9);
     pdf.text(`Quincena ${formatFecha(d.desde)} – ${formatFecha(d.hasta)}`, logo ? 56 : 15, 25);
     if (p.numero_comprobante) {
-      pdf.setFont("helvetica", "bold");
+      pdf.setFont(FUENTE, "bold");
       pdf.setFontSize(12);
       pdf.text(p.numero_comprobante, W - 15 - pdf.getTextWidth(p.numero_comprobante), 18);
     }
 
     let y = 46;
     pdf.setTextColor(...olive);
-    pdf.setFont("helvetica", "bold");
+    pdf.setFont(FUENTE, "bold");
     pdf.setFontSize(12);
     pdf.text(p.nombre, 15, y);
-    pdf.setFont("helvetica", "normal");
+    pdf.setFont(FUENTE, "normal");
     pdf.setFontSize(9);
     pdf.setTextColor(...gris);
     const datos = [p.cedula ? `C.C. ${p.cedula}` : null, d.fechaPago ? `Pagado el ${formatFecha(d.fechaPago)}` : null, d.metodo ? `Método: ${d.metodo}` : null]
@@ -76,11 +78,11 @@ export async function generarComprobantesPDF(d: ComprobantesPDFData): Promise<vo
     pdf.setFillColor(...paper);
     pdf.rect(15, y - 5, W - 30, 8, "F");
     pdf.setTextColor(...olive);
-    pdf.setFont("helvetica", "bold");
+    pdf.setFont(FUENTE, "bold");
     pdf.setFontSize(8.5);
     ["Fecha", "Evento · cargo", "Horas", "Base", "Extra/recargo", "Total"].forEach((t, i) => pdf.text(t, cols[i], y));
     y += 7;
-    pdf.setFont("helvetica", "normal");
+    pdf.setFont(FUENTE, "normal");
     for (const l of p.lineas) {
       if (y > H - 50) {
         pdf.addPage();
@@ -108,7 +110,7 @@ export async function generarComprobantesPDF(d: ComprobantesPDFData): Promise<vo
     }
 
     y += 4;
-    pdf.setFont("helvetica", "bold");
+    pdf.setFont(FUENTE, "bold");
     pdf.setFontSize(12);
     pdf.setTextColor(...olive);
     const total = `Total ${formatCOP(p.total)}`;
@@ -118,7 +120,7 @@ export async function generarComprobantesPDF(d: ComprobantesPDFData): Promise<vo
     pdf.setDrawColor(...gris);
     pdf.line(15, yf, 85, yf);
     pdf.line(W - 85, yf, W - 15, yf);
-    pdf.setFont("helvetica", "normal");
+    pdf.setFont(FUENTE, "normal");
     pdf.setFontSize(8);
     pdf.setTextColor(...gris);
     pdf.text("Recibí conforme", 15, yf + 5);
