@@ -7,14 +7,14 @@ import { formatCOP, formatFecha } from "@/lib/formato";
  * varios eventos; se descarga o se comparte junto con el mensaje de WhatsApp o correo.
  * Mismo estilo que los demás PDF de Selecta (jsPDF dibujado a mano, logo opcional).
  */
-const OLIVA: [number, number, number] = [43, 48, 33];
-const GRIS: [number, number, number] = [122, 116, 105];
-const BORDE: [number, number, number] = [224, 220, 214];
-const FILA: [number, number, number] = [245, 242, 236];
+const OLIVA: [number, number, number] = [61, 12, 40];
+const GRIS: [number, number, number] = [112, 92, 102];
+const BORDE: [number, number, number] = [230, 219, 196];
+const FILA: [number, number, number] = [248, 240, 220];
 
 async function logo(): Promise<string | null> {
   try {
-    const r = await fetch("https://storage.googleapis.com/cluvi/Web-Risk/logo_selecta.png");
+    const r = await fetch("/marca/logo-beige.png");
     if (!r.ok) return null;
     const b = await r.blob();
     return await new Promise((ok) => {
@@ -47,7 +47,7 @@ export async function generarPedidoCompraPDF(p: PedidoCompra, empresa = "Selecta
   pdf.rect(0, 0, W, 34, "F");
   if (img) {
     try {
-      pdf.addImage(img, "PNG", 15, 8, 34, 18, undefined, "FAST");
+      pdf.addImage(img, "PNG", 15, 13.3, 34, 7.3, undefined, "FAST");
     } catch {
       /* logo ilegible */
     }

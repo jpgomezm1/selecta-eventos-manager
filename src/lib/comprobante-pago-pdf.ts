@@ -18,14 +18,14 @@ export async function generarComprobantesPDF(d: ComprobantesPDFData): Promise<vo
   const pdf = new jsPDF("p", "mm", "a4");
   const W = pdf.internal.pageSize.getWidth();
   const H = pdf.internal.pageSize.getHeight();
-  const olive: [number, number, number] = [43, 48, 33];
-  const paper: [number, number, number] = [248, 246, 242];
-  const gris: [number, number, number] = [122, 116, 105];
-  const borde: [number, number, number] = [224, 220, 214];
+  const olive: [number, number, number] = [61, 12, 40];
+  const paper: [number, number, number] = [252, 246, 230];
+  const gris: [number, number, number] = [112, 92, 102];
+  const borde: [number, number, number] = [230, 219, 196];
 
   let logo = "";
   try {
-    const r = await fetch("https://storage.googleapis.com/cluvi/Web-Risk/logo_selecta.png");
+    const r = await fetch("/marca/logo-beige.png");
     if (r.ok) {
       const b = await r.blob();
       logo = await new Promise((res) => {
@@ -43,9 +43,7 @@ export async function generarComprobantesPDF(d: ComprobantesPDFData): Promise<vo
     pdf.setFillColor(...olive);
     pdf.rect(0, 0, W, 34, "F");
     if (logo) {
-      pdf.setFillColor(255, 255, 255);
-      pdf.roundedRect(15, 6, 34, 21, 3, 3, "F");
-      pdf.addImage(logo, "PNG", 17, 8.5, 30, 16, undefined, "FAST");
+      pdf.addImage(logo, "PNG", 17, 13.3, 30, 6.4, undefined, "FAST");
     }
     pdf.setFont("times", "bold");
     pdf.setFontSize(18);

@@ -6,7 +6,9 @@ import type { PedidoCliente } from "@/lib/pedidosCliente";
 import type { Plantilla } from "@/lib/propuestaPlantillas";
 import type { ItemPropuesta, SeccionPropuesta, TotalesPropuesta } from "@/lib/propuestaSecciones";
 
-export const LOGO_URL = "https://storage.googleapis.com/cluvi/Selecta-Eventos/logo_selecta_nuevo.png";
+/** Logo sobre fondos claros (magenta) y sobre fondos oscuros o de color (beige). Manual de marca 2026. */
+export const LOGO_URL = "/marca/logo-magenta.svg";
+export const LOGO_CLARO_URL = "/marca/logo-beige.svg";
 
 /**
  * true dentro de la vista previa del cotizador: la propuesta se ve igual que la
@@ -61,32 +63,27 @@ export interface VistaPropuesta {
 }
 
 /** Tipografías por plantilla (las de boda y cóctel se cargan solo en la propuesta). */
+/**
+ * Tipografías de las plantillas, según el manual de marca 2026: títulos con la letra de títulos
+ * de la marca (Americana cuando haya licencia web; mientras tanto Elms Sans) y texto en Elms Sans.
+ * El cóctel usa el estilo de Selecta To Go: todo en Elms Sans.
+ */
+const TITULO = "var(--font-serif)";
+const TEXTO = "var(--font-sans)";
 export const FUENTES: Record<Plantilla, { titulo: string; texto: string }> = {
-  boda: {
-    titulo: "'Cormorant Garamond', 'Fraunces', ui-serif, Georgia, serif",
-    texto: "'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
-  },
-  corporativo: {
-    titulo: "'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
-    texto: "'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
-  },
-  social: {
-    titulo: "'Fraunces', ui-serif, Georgia, serif",
-    texto: "'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
-  },
-  coctel: {
-    titulo: "'Bricolage Grotesque', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
-    texto: "'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
-  },
+  boda: { titulo: TITULO, texto: TEXTO },
+  corporativo: { titulo: TEXTO, texto: TEXTO },
+  social: { titulo: TITULO, texto: TEXTO },
+  coctel: { titulo: TEXTO, texto: TEXTO },
 };
 
-export const URL_FUENTES_PROPUESTA =
-  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap";
+/** Las plantillas ya no cargan fuentes externas: todo sale de /fonts (ver index.css). */
+export const URL_FUENTES_PROPUESTA = "";
 
 /** Carga una sola vez las tipografías propias de las plantillas (solo en la propuesta y su vista previa). */
 export function useFuentesPropuesta() {
   useEffect(() => {
-    if (document.querySelector("link[data-fuentes-propuesta]")) return;
+    if (!URL_FUENTES_PROPUESTA || document.querySelector("link[data-fuentes-propuesta]")) return;
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = URL_FUENTES_PROPUESTA;

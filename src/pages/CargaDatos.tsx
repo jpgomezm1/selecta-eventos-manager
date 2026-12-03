@@ -13,8 +13,7 @@ import { Download, FileSpreadsheet, ScanLine } from "lucide-react";
  * catálogo exigen rol.
  */
 
-const LOGO_URL =
-  "https://storage.googleapis.com/cluvi/Selecta-Eventos/logo_selecta_nuevo.png";
+const LOGO_URL = "/marca/logo-magenta.svg";
 
 /** Cifras del catálogo al generar las plantillas. Actualizar si se regeneran. */
 const DATOS = {

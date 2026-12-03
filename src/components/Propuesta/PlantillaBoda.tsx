@@ -18,7 +18,7 @@ import {
   SelectorOpciones,
   Validez,
 } from "./compartido";
-import { FUENTES, LOGO_URL, type VistaPropuesta } from "./tipos";
+import { FUENTES, LOGO_CLARO_URL, type VistaPropuesta } from "./tipos";
 
 const F = FUENTES.boda;
 
@@ -128,7 +128,7 @@ export function PlantillaBoda({ vista }: { vista: VistaPropuesta }) {
         >
           <div className="absolute inset-0 bg-gradient-to-t from-foreground/85 via-foreground/35 to-foreground/20" aria-hidden />
           <div className="relative flex min-h-[100svh] flex-col items-center justify-between px-6 py-8 text-center text-primary-foreground">
-            <img src={LOGO_URL} alt="Selecta" className="h-10 [filter:brightness(0)_invert(1)] sm:h-12" />
+            <img src={LOGO_CLARO_URL} alt="Selecta" className="h-10 sm:h-12" />
             <div className="max-w-3xl animate-rise">
               <p className="kicker !text-primary-foreground/85">
                 Para {vista.clienteNombre ?? "ustedes"}

@@ -17,7 +17,7 @@ import {
   SelectorOpciones,
   Validez,
 } from "./compartido";
-import { FUENTES, LOGO_URL, type VistaPropuesta } from "./tipos";
+import { FUENTES, LOGO_CLARO_URL, type VistaPropuesta } from "./tipos";
 
 const F = FUENTES.coctel;
 
@@ -133,7 +133,7 @@ export function PlantillaCoctel({ vista }: { vista: VistaPropuesta }) {
         >
           <div className="absolute inset-0 bg-gradient-to-t from-sidebar via-sidebar/50 to-sidebar/10" aria-hidden />
           <div className="relative mx-auto flex min-h-[64svh] max-w-5xl flex-col justify-between px-4 py-6 sm:px-8">
-            <img src={LOGO_URL} alt="Selecta" className="h-9 self-start [filter:brightness(0)_invert(1)]" />
+            <img src={LOGO_CLARO_URL} alt="Selecta" className="h-9 self-start" />
             <div className="animate-rise pb-2">
               <p className="kicker !text-sidebar-foreground">
                 {vista.clienteNombre ? `Para ${vista.clienteNombre}` : "Cóctel Selecta"}

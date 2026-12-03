@@ -39,21 +39,21 @@ export async function generateSelectaPremiumPDF(
   // `as const` narrows cada tupla para que `pdf.setTextColor(...selectaColors.x)` satisfaga
   // la firma de 3 args (jspdf rechaza `number[]` de longitud arbitraria).
   const selectaColors = {
-    primary: [76, 91, 51],         // Olive profundo — equivalente a hsl(82 28% 28%)
-    deepOlive: [43, 48, 33],       // Olive muy oscuro — sidebar / títulos fuertes
-    paper: [248, 246, 242],        // Paper warm — fondo editorial
-    neutral: [240, 236, 228],      // Beige cálido para cards / secciones
+    primary: [94, 87, 21],         // Oliva de marca #5e5715
+    deepOlive: [61, 12, 40],       // Magenta de marca #3d0c28 — encabezado / títulos fuertes
+    paper: [252, 246, 230],        // Paper warm — fondo editorial
+    neutral: [245, 236, 212],      // Beige cálido para cards / secciones
     white: [255, 255, 255],
-    darkText: [43, 48, 33],        // Texto principal — deep olive
-    lightText: [122, 116, 105],    // Texto secundario warm — muted-foreground
-    border: [224, 220, 214],       // Borders warm sutiles
-    accent: [102, 117, 75]         // Sage — destacados
+    darkText: [61, 12, 40],        // Texto principal — magenta
+    lightText: [112, 92, 102],    // Texto secundario warm — muted-foreground
+    border: [230, 219, 196],       // Borders warm sutiles
+    accent: [94, 87, 21]           // Oliva — destacados
   } as const;
 
   // Cargar logo
   let logoImg: string = '';
   try {
-    const logoUrl = 'https://storage.googleapis.com/cluvi/Web-Risk/logo_selecta.png';
+    const logoUrl = '/marca/logo-beige.png';
     const response = await fetch(logoUrl);
     if (response.ok) {
       const blob = await response.blob();
@@ -80,12 +80,10 @@ export async function generateSelectaPremiumPDF(
 
     // Logo con espacio en blanco
     if (logoImg) {
-      pdf.setFillColor(...selectaColors.white);
-      pdf.roundedRect(18, 12, 44, 26, 4, 4, 'F');
-      pdf.addImage(logoImg, 'PNG', 20, 15, 40, 20, undefined, 'FAST');
+      pdf.addImage(logoImg, 'PNG', 20, 20.8, 40, 8.5, undefined, 'FAST');
     }
 
-    // Título principal — serif (times) imitando Fraunces editorial
+    // Título principal — serif (times) (jsPDF no trae la tipografía de marca)
     pdf.setFont('times', 'bold');
     pdf.setFontSize(26);
     pdf.setTextColor(...selectaColors.paper);

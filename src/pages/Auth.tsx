@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
+import { ESLOGAN, LOGO } from "@/lib/marca";
 
 export default function Auth() {
   const [email, setEmail] = useState("");
@@ -65,22 +66,9 @@ export default function Auth() {
 
       <div className="relative z-10 mx-auto flex min-h-screen max-w-[1180px] flex-col px-6 py-8 md:px-12 md:py-12">
         {/* Brand strip */}
-        <header className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary p-1.5 shadow-sm">
-            <img
-              src="https://storage.googleapis.com/cluvi/Web-Risk/logo_selecta.png"
-              alt="Selecta"
-              className="h-full w-full object-contain"
-            />
-          </span>
-          <div className="flex flex-col leading-none">
-            <span className="font-serif text-[20px] font-semibold tracking-tight text-primary">
-              Selecta
-            </span>
-            <span className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              Eventos · Catering
-            </span>
-          </div>
+        <header className="flex flex-col items-start gap-1.5">
+          <img src={LOGO.oliva} alt="Selecta" className="h-9 w-auto md:h-10" />
+          <span className="text-[12px] italic text-muted-foreground">{ESLOGAN}</span>
         </header>
 
         {/* Main split */}
@@ -102,7 +90,7 @@ export default function Auth() {
 
             <blockquote className="relative max-w-[36ch] border-l-2 border-primary/30 pl-5">
               <p className="font-serif text-[18px] italic leading-snug text-foreground/90">
-                Donde el anfitrión es otro invitado.
+                Todo en buenas manos.
               </p>
               <footer className="mt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 Selecta Eventos

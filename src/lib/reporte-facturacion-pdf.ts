@@ -20,14 +20,14 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
   const pageHeight = pdf.internal.pageSize.getHeight();
 
   const colors = {
-    primary: [76, 91, 51] as [number, number, number],
-    deepOlive: [43, 48, 33] as [number, number, number],
-    paper: [248, 246, 242] as [number, number, number],
-    neutral: [240, 236, 228] as [number, number, number],
+    primary: [94, 87, 21] as [number, number, number],
+    deepOlive: [61, 12, 40] as [number, number, number],
+    paper: [252, 246, 230] as [number, number, number],
+    neutral: [245, 236, 212] as [number, number, number],
     white: [255, 255, 255] as [number, number, number],
-    darkText: [43, 48, 33] as [number, number, number],
-    lightText: [122, 116, 105] as [number, number, number],
-    border: [224, 220, 214] as [number, number, number],
+    darkText: [61, 12, 40] as [number, number, number],
+    lightText: [112, 92, 102] as [number, number, number],
+    border: [230, 219, 196] as [number, number, number],
     alerta: [161, 61, 45] as [number, number, number],
   };
 
@@ -38,7 +38,7 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
 
   let logoImg = '';
   try {
-    const response = await fetch('https://storage.googleapis.com/cluvi/Web-Risk/logo_selecta.png');
+    const response = await fetch('/marca/logo-beige.png');
     if (response.ok) {
       const blob = await response.blob();
       logoImg = await new Promise((resolve) => {
@@ -57,9 +57,7 @@ export async function generateReporteFacturacionPDF(r: ReporteFacturacion): Prom
     pdf.line(0, 42, pageWidth, 42);
 
     if (logoImg) {
-      pdf.setFillColor(...colors.white);
-      pdf.roundedRect(15, 8, 38, 24, 3, 3, 'F');
-      pdf.addImage(logoImg, 'PNG', 17, 11, 34, 18, undefined, 'FAST');
+      pdf.addImage(logoImg, 'PNG', 17, 16.4, 34, 7.3, undefined, 'FAST');
     }
 
     pdf.setFont('times', 'bold');
