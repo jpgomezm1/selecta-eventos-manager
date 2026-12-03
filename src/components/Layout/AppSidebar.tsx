@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { filterNavSectionsByRoles, type NavItem } from "./navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { ROLE_LABELS } from "@/types/roles";
+import { LOGO, SIMBOLO } from "@/lib/marca";
 
 function isItemActive(pathname: string, item: NavItem): boolean {
   if (item.match) return item.match.test(pathname);
@@ -163,22 +164,10 @@ export function AppSidebar() {
             )}
             aria-label={isCollapsed ? "Expandir menú" : undefined}
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-md bg-sidebar-primary p-1 shadow-sm">
-              <img
-                src="https://storage.googleapis.com/cluvi/Web-Risk/logo_selecta.png"
-                alt="Selecta"
-                className="h-full w-full object-contain"
-              />
-            </span>
-            {!isCollapsed && (
-              <span className="flex flex-col leading-none">
-                <span className="font-serif text-[19px] font-semibold tracking-tight text-sidebar-primary">
-                  Selecta
-                </span>
-                <span className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-sidebar-foreground/50">
-                  Eventos · Catering
-                </span>
-              </span>
+            {isCollapsed ? (
+              <img src={SIMBOLO.beige} alt="Selecta" className="h-8 w-8" />
+            ) : (
+              <img src={LOGO.beige} alt="Selecta" className="h-7 w-auto" />
             )}
           </button>
 

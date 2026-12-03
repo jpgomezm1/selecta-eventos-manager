@@ -19,7 +19,7 @@ import {
   SelectorOpciones,
   Validez,
 } from "./compartido";
-import { FUENTES, LOGO_URL, type VistaPropuesta } from "./tipos";
+import { FUENTES, LOGO_CLARO_URL, type VistaPropuesta } from "./tipos";
 
 const F = FUENTES.social;
 const VISIBLES = 5;
@@ -113,7 +113,7 @@ export function PlantillaSocial({ vista }: { vista: VistaPropuesta }) {
           >
             <div className="absolute inset-0 bg-gradient-to-t from-foreground/80 via-foreground/25 to-transparent" aria-hidden />
             <div className="relative flex min-h-[72svh] flex-col justify-between p-5 text-primary-foreground sm:min-h-[560px] sm:p-10">
-              <img src={LOGO_URL} alt="Selecta" className="h-9 self-start [filter:brightness(0)_invert(1)]" />
+              <img src={LOGO_CLARO_URL} alt="Selecta" className="h-9 self-start" />
               <div className="animate-rise">
                 <p className="flex items-center gap-2 text-sm font-medium text-primary-foreground/90">
                   <PartyPopper className="h-4 w-4" aria-hidden />

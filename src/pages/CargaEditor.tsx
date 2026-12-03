@@ -31,8 +31,7 @@ import {
  * entero (son 325 insumos + 393 platos).
  */
 
-const LOGO_URL =
-  "https://storage.googleapis.com/cluvi/Selecta-Eventos/logo_selecta_nuevo.png";
+const LOGO_URL = "/marca/logo-magenta.svg";
 
 function Progreso({ hechos, total, label }: { hechos: number; total: number; label: string }) {
   const pct = total > 0 ? Math.round((hechos / total) * 100) : 0;

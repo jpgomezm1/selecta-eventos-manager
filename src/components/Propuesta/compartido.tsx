@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { formatCOP, formatFecha } from "@/lib/formato";
 import { ESTADO_PEDIDO_LABEL, TIPO_PEDIDO_CORTO, type PedidoCliente } from "@/lib/pedidosCliente";
 import { nombreLegible } from "@/lib/propuestaSecciones";
-import { AVISO_PREVIA, LOGO_URL, PreviaPropuesta, type VistaPropuesta } from "./tipos";
+import { AVISO_PREVIA, LOGO_CLARO_URL, PreviaPropuesta, type VistaPropuesta } from "./tipos";
 
 export type Tono = "claro" | "oscuro";
 
@@ -370,9 +370,9 @@ export function PiePropuesta({ vista, tono = "claro", fuenteTitulo }: { vista: V
       className={oscuro ? "border-t border-sidebar-border bg-sidebar text-sidebar-foreground" : "bg-primary text-primary-foreground"}
     >
       <div className="mx-auto max-w-5xl px-4 py-16 text-center sm:px-10 sm:py-20">
-        <img src={LOGO_URL} alt="Selecta" className="mx-auto mb-6 h-12 [filter:brightness(0)_invert(1)] sm:h-14" />
+        <img src={LOGO_CLARO_URL} alt="Selecta" className="mx-auto mb-6 h-12 sm:h-14" />
         <p className="mx-auto max-w-xl text-xl italic leading-relaxed sm:text-2xl" style={{ fontFamily: fuenteTitulo }}>
-          «&nbsp;Donde el anfitrión es otro invitado&nbsp;»
+          «&nbsp;Todo en buenas manos&nbsp;»
         </p>
         <div className={cn("mx-auto mt-10 h-px w-16", oscuro ? "bg-sidebar-border" : "bg-primary-foreground/30")} />
         <div className="mt-8 space-y-1">

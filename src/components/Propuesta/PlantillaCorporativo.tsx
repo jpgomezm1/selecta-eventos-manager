@@ -91,7 +91,7 @@ export function PlantillaCorporativo({ vista }: { vista: VistaPropuesta }) {
       {/* ── Cabecera ── */}
       <div className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-8">
-          <img src={LOGO_URL} alt="Selecta" className="h-9 [filter:brightness(0)]" />
+          <img src={LOGO_URL} alt="Selecta" className="h-9" />
           <div className="text-right text-xs text-muted-foreground">
             <span className="block font-semibold uppercase tracking-wide">Propuesta comercial</span>
             <span className="font-mono">{vista.numero}</span>

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { filterNavSectionsByRoles, type NavItem } from "./navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { ROLE_LABELS } from "@/types/roles";
+import { LOGO } from "@/lib/marca";
 
 function isItemActive(pathname: string, item: NavItem): boolean {
   if (item.match) return item.match.test(pathname);
@@ -58,22 +59,9 @@ export function MobileSidebar({ open: abiertoExterno, onOpenChange }: { open?: b
         >
           <div className="flex h-full flex-col">
             <SheetHeader className="border-b border-sidebar-border/60 px-5 py-5">
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-sidebar-primary p-1.5 shadow-sm">
-                  <img
-                    src="https://storage.googleapis.com/cluvi/Web-Risk/logo_selecta.png"
-                    alt="Selecta"
-                    className="h-full w-full object-contain"
-                  />
-                </span>
-                <div className="flex flex-col leading-none">
-                  <SheetTitle className="font-serif text-lg font-semibold tracking-tight text-sidebar-primary">
-                    Selecta
-                  </SheetTitle>
-                  <span className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-sidebar-foreground/50">
-                    Eventos · Catering
-                  </span>
-                </div>
+              <div className="flex items-center">
+                <img src={LOGO.beige} alt="" className="h-7 w-auto" />
+                <SheetTitle className="sr-only">Selecta</SheetTitle>
               </div>
             </SheetHeader>
 

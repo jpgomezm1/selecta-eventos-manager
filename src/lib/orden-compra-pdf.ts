@@ -20,15 +20,15 @@ export async function generateOrdenCompraPDF(data: OrdenCompraPDFData): Promise<
 
   // Paleta editorial Selecta — alineada con index.css y selecta-premium-pdf.
   const colors = {
-    primary: [76, 91, 51] as [number, number, number],     // Olive profundo
-    deepOlive: [43, 48, 33] as [number, number, number],   // Header / títulos fuertes
-    paper: [248, 246, 242] as [number, number, number],    // Paper warm
-    neutral: [240, 236, 228] as [number, number, number],  // Beige cálido
+    primary: [94, 87, 21] as [number, number, number],     // Oliva de marca
+    deepOlive: [61, 12, 40] as [number, number, number],   // Magenta de marca: encabezado / títulos fuertes
+    paper: [252, 246, 230] as [number, number, number],    // Paper warm
+    neutral: [245, 236, 212] as [number, number, number],  // Beige cálido
     white: [255, 255, 255] as [number, number, number],
-    darkText: [43, 48, 33] as [number, number, number],
-    lightText: [122, 116, 105] as [number, number, number],
-    border: [224, 220, 214] as [number, number, number],
-    altRow: [240, 236, 228] as [number, number, number],   // Beige sutil para filas alternadas
+    darkText: [61, 12, 40] as [number, number, number],
+    lightText: [112, 92, 102] as [number, number, number],
+    border: [230, 219, 196] as [number, number, number],
+    altRow: [245, 236, 212] as [number, number, number],   // Beige sutil para filas alternadas
   };
 
   const formatCurrency = (value: number) =>
@@ -39,7 +39,7 @@ export async function generateOrdenCompraPDF(data: OrdenCompraPDFData): Promise<
   // Load logo
   let logoImg = '';
   try {
-    const response = await fetch('https://storage.googleapis.com/cluvi/Web-Risk/logo_selecta.png');
+    const response = await fetch('/marca/logo-beige.png');
     if (response.ok) {
       const blob = await response.blob();
       logoImg = await new Promise((resolve) => {
@@ -60,12 +60,10 @@ export async function generateOrdenCompraPDF(data: OrdenCompraPDFData): Promise<
     pdf.line(0, 42, pageWidth, 42);
 
     if (logoImg) {
-      pdf.setFillColor(...colors.white);
-      pdf.roundedRect(15, 8, 38, 24, 3, 3, 'F');
-      pdf.addImage(logoImg, 'PNG', 17, 11, 34, 18, undefined, 'FAST');
+      pdf.addImage(logoImg, 'PNG', 17, 16.4, 34, 7.3, undefined, 'FAST');
     }
 
-    // Título serif (times) imitando Fraunces editorial
+    // Título serif (times) (jsPDF no trae la tipografía de marca)
     pdf.setFont('times', 'bold');
     pdf.setFontSize(22);
     pdf.setTextColor(...colors.paper);
