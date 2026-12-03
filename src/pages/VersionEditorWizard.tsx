@@ -730,6 +730,7 @@ export default function VersionEditorWizard() {
         abierta={previaAbierta}
         onAbiertaChange={setPreviaAbierta}
         datos={datosPrevia}
+        condicionesDe={{ cotizacionId: data.cotizacion.id }}
         indiceInicial={Math.max(0, data.versiones.findIndex((v) => v.id === versionId))}
       />
 

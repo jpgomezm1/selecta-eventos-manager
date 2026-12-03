@@ -80,8 +80,39 @@ export default function StockTable() {
         )}
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto">
+      {/* Celular: filas apiladas (la tabla es para computador) */}
+      <ul className="divide-y divide-border border-y border-border md:hidden">
+        {paginated.length === 0 && (
+          <li className="py-8 text-center text-sm text-muted-foreground">No se encontraron ingredientes</li>
+        )}
+        {paginated.map((i) => {
+          const stock = i.stock_actual ?? 0;
+          const c = comprometido?.get(i.id);
+          const libre = c ? c.libre : stock;
+          return (
+            <li key={i.id} className="flex items-start justify-between gap-3 py-3 tabular-nums">
+              <div className="min-w-0">
+                <p className="text-[14px] font-medium text-foreground">{i.nombre}</p>
+                <p className="text-[12.5px] text-muted-foreground">
+                  {fmt(i.costo_por_unidad)} por {i.unidad}
+                  {stock > 0 && ` · ${fmt(stock * i.costo_por_unidad)} en stock`}
+                </p>
+                {c && c.comprometido > 0 && (
+                  <p className="text-[12.5px] text-muted-foreground">
+                    Comprometido {formatNumero(c.comprometido)} ·{" "}
+                    <span className={libre < 0 ? "font-semibold text-destructive" : ""}>libre {formatNumero(libre)}</span>
+                  </p>
+                )}
+              </div>
+              <span className={`shrink-0 text-[14px] ${stock <= 0 ? "font-semibold text-destructive" : "text-foreground"}`}>
+                {formatNumero(stock)} {i.unidad}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="hidden overflow-x-auto md:block">
         <Table>
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">

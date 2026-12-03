@@ -25,17 +25,17 @@ export function LineaTiempo({ dia, inicioHora = 5 }: { dia: DiaPlan; inicioHora?
 
   return (
     <div className="space-y-2 text-[12px]">
-      <div className="relative ml-36 h-4 text-muted-foreground">
-        {marcas.map((m) => (
-          <span key={m} className="absolute -translate-x-1/2 tabular-nums" style={{ left: pct(m) }}>{horaColombia(m)}</span>
+      <div className="relative mx-4 h-4 text-muted-foreground sm:ml-36 sm:mr-0">
+        {marcas.map((m, i) => (
+          <span key={m} className={`absolute -translate-x-1/2 tabular-nums ${i % 2 ? "hidden sm:inline" : ""}`} style={{ left: pct(m) }}>{horaColombia(m)}</span>
         ))}
       </div>
       {dia.rutas.map((r, i) => {
         const color = colorRuta(i, !!r.vehiculo.apoyo);
         return (
-          <div key={r.vehiculo.id} className="flex items-center gap-2">
-            <span className="w-[8.5rem] shrink-0 truncate" title={r.vehiculo.nombre}>{r.vehiculo.nombre}</span>
-            <div className="relative h-7 flex-1 rounded bg-muted/60">
+          <div key={r.vehiculo.id} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+            <span className="truncate sm:w-[8.5rem] sm:shrink-0" title={r.vehiculo.nombre}>{r.vehiculo.nombre}</span>
+            <div className="relative mx-4 h-7 rounded bg-muted/60 sm:mx-0 sm:flex-1">
               {/* Jornada: de la salida de la base al regreso */}
               <div className="absolute top-3 h-1 rounded" style={{ left: pct(r.salidaBase), width: ancho(r.salidaBase, r.regresoBase), backgroundColor: color, opacity: 0.35 }} />
               {r.paradas
@@ -52,7 +52,7 @@ export function LineaTiempo({ dia, inicioHora = 5 }: { dia: DiaPlan; inicioHora?
           </div>
         );
       })}
-      <p className="ml-36 text-muted-foreground">Bloque claro = carga · bloque fuerte = entrega o recogida · línea = jornada. Pasa el cursor para ver el detalle.</p>
+      <p className="text-muted-foreground sm:ml-36">Bloque claro = carga · bloque fuerte = entrega o recogida · línea = jornada.<span className="hidden sm:inline"> Pasa el cursor para ver el detalle.</span></p>
     </div>
   );
 }

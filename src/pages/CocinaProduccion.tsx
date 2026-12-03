@@ -92,7 +92,7 @@ export default function CocinaProduccionPage() {
               vista === k ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
-            <Icono className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <Icono className="hidden h-3.5 w-3.5 sm:block" strokeWidth={1.75} />
             {t}
           </button>
         ))}

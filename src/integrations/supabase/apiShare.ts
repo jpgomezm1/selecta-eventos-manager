@@ -158,6 +158,24 @@ export async function getCotizacionByShareToken(token: string): Promise<{
   };
 }
 
+/** De dónde salen las condiciones de la vista previa: lo guardado, o el borrador que aún no existe. */
+export type OrigenCondiciones =
+  | { cotizacionId: string }
+  | { clienteId: string | null; emisoraId: string | null; modoIva: string | null };
+
+/** Condiciones comerciales con el mismo texto que verá el cliente en la propuesta. */
+export async function getCondicionesPrevia(o: OrigenCondiciones): Promise<string[]> {
+  const r =
+    "cotizacionId" in o
+      ? await rpc<string[] | null>("fn_condiciones_comerciales", { p_cotizacion_id: o.cotizacionId })
+      : await rpc<string[] | null>("fn_condiciones_borrador", {
+          p_cliente_id: o.clienteId,
+          p_emisora_id: o.emisoraId,
+          p_modo_iva: o.modoIva,
+        });
+  return r ?? [];
+}
+
 export type ResultadoAceptacion =
   | { estado: "aceptada"; total: number; anticipo: number; pct_anticipo: number; condiciones: string[] }
   | { estado: "ya_aceptada"; aceptada_at: string };

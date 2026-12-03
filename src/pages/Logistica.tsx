@@ -91,11 +91,13 @@ export default function LogisticaPage() {
   const aprobadasDia = (aprobadas.data ?? []).filter((r) => r.fecha === diaSel);
   const firmaAprobada = firmaPlanDia(aprobadasDia.map((r) => ({ vehiculo: r.vehiculo_nombre, paradas: r.paradas.map((x) => ({ tipo: x.tipo, tramo: x.tramo_id })) })));
   const firmaActual = dia ? firmaPlanDia(dia.rutas.map((r) => ({ vehiculo: r.vehiculo.nombre, paradas: r.paradas.map((x) => ({ tipo: x.tipo, tramo: tramoDeTrabajo(x.trabajoId) })) }))) : "";
-  const cambioFrenteAprobado = aprobadasDia.length > 0 && firmaAprobada !== firmaActual;
+  // Con un camión ya en la calle la base no deja reemplazar el plan: no ofrecerlo ni listar "cambios".
+  const diaEnRuta = aprobadasDia.some((r) => r.estado === "en_curso" || r.estado === "terminada");
+  const cambioFrenteAprobado = !diaEnRuta && aprobadasDia.length > 0 && firmaAprobada !== firmaActual;
   const requiereRevision = aprobadasDia.some((r) => r.requiere_revision);
   // F3.1.5 · qué cambió frente al plan aprobado (para que Julio decida si reaprueba).
   const cambios = useMemo(() => {
-    if (!dia || aprobadasDia.length === 0) return [];
+    if (!dia || aprobadasDia.length === 0 || diaEnRuta) return [];
     return diffPlan(
       aprobadasDia.map((r) => ({
         vehiculo: r.vehiculo_nombre,
@@ -107,7 +109,7 @@ export default function LogisticaPage() {
       })),
       dia.sinAsignar.map((s) => ({ tramo: s.trabajo.tramoId, evento: s.trabajo.evento, lugar: s.trabajo.destinoNombre }))
     );
-  }, [dia, aprobadasDia]);
+  }, [dia, aprobadasDia, diaEnRuta]);
   const diasPorRevisar = [...new Map((aprobadas.data ?? []).filter((r) => r.requiere_revision).map((r) => [r.fecha, r])).values()];
   const vehiculosDia = p?.entradas.vehiculos ?? [];
 
@@ -130,7 +132,7 @@ export default function LogisticaPage() {
   const selectorCamion = (trabajoId: string | null) =>
     puedeAprobar && trabajoId ? (
       <Select value={forzados[trabajoId] ?? "auto"} onValueChange={(v) => mover(trabajoId, v)}>
-        <SelectTrigger className="h-7 w-36 text-[11.5px]" aria-label="Camión para esta parada"><SelectValue /></SelectTrigger>
+        <SelectTrigger className="h-11 w-full text-[13px] sm:h-7 sm:w-40 sm:text-[11.5px]" aria-label="Camión para esta parada"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="auto">Camión: automático</SelectItem>
           {vehiculosDia.map((v) => <SelectItem key={v.id} value={v.id}>{v.nombre}</SelectItem>)}
@@ -224,9 +226,9 @@ export default function LogisticaPage() {
               <div className="space-y-0.5">
                 {aprobadasDia.length > 0 ? (
                   <p className="flex items-center gap-1.5">
-                    <CheckCircle2 className="h-4 w-4 text-primary" />
-                    Plan aprobado {aprobadasDia[0].aprobada_por ? `por ${aprobadasDia[0].aprobada_por} ` : ""}el {formatFechaLarga(aprobadasDia[0].aprobada_at.slice(0, 10))} a las{" "}
-                    {horaColombia(Date.parse(aprobadasDia[0].aprobada_at))}
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                    <span>Plan aprobado {aprobadasDia[0].aprobada_por ? `por ${aprobadasDia[0].aprobada_por} ` : ""}el {formatFechaLarga(aprobadasDia[0].aprobada_at.slice(0, 10))} a las{" "}
+                    {horaColombia(Date.parse(aprobadasDia[0].aprobada_at))}</span>
                   </p>
                 ) : (
                   <p className="text-muted-foreground">Este día todavía no tiene plan aprobado.</p>
@@ -234,6 +236,7 @@ export default function LogisticaPage() {
                 {requiereRevision && aprobadasDia[0].motivo_revision && (
                   <p className="text-warning">Cambió después de aprobar: {aprobadasDia[0].motivo_revision}</p>
                 )}
+                {diaEnRuta && <p className="text-muted-foreground">Ya hay rutas en curso o terminadas: el plan de este día no se reemplaza. Abajo se calcula solo lo que falta.</p>}
                 {cambioFrenteAprobado && cambios.length === 0 && <p className="text-warning">El plan de abajo es distinto al aprobado.</p>}
                 {Object.keys(forzados).length > 0 && (
                   <p className="text-muted-foreground">
@@ -242,7 +245,7 @@ export default function LogisticaPage() {
                   </p>
                 )}
               </div>
-              {puedeAprobar && (
+              {puedeAprobar && !diaEnRuta && (
                 <Button
                   size="sm"
                   disabled={aprobar.isPending || dia.rutas.length === 0 || (aprobadasDia.length > 0 && !cambioFrenteAprobado && !requiereRevision)}
@@ -307,9 +310,9 @@ export default function LogisticaPage() {
                   </div>
                   <ol className="space-y-0.5">
                     {r.paradas.map((s, i) => (
-                      <li key={i} className="flex gap-2">
+                      <li key={i} className="flex flex-wrap gap-x-2 gap-y-1.5 sm:flex-nowrap">
                         <span className="w-12 shrink-0 tabular-nums text-muted-foreground">{horaColombia(s.llegada)}</span>
-                        <span className="flex-1">
+                        <span className="min-w-0 flex-1">
                           {s.tipo === "cargue" && r.paradas.some((x) => x.trabajoId === s.trabajoId && x.tipo === "recogida") ? "Recoge en" : ETIQUETA_PARADA[s.tipo] ?? s.tipo} {s.lugar}
                           {s.evento && s.tipo !== "cargue" ? <span className="text-muted-foreground"> · {s.evento}</span> : null}
                         </span>

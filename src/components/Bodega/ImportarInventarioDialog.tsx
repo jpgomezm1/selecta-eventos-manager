@@ -124,7 +124,7 @@ export function ImportarInventarioDialog() {
                 {errores.length > 0 && `, ${errores.length} con error`}.
               </p>
               {errores.length > 0 && (
-                <ul className="max-h-40 space-y-1 overflow-y-auto rounded-md border border-border bg-muted/30 p-2 text-xs">
+                <ul className="max-h-40 divide-y divide-border overflow-y-auto border-y border-border text-xs [&>li]:py-1.5">
                   {errores.map((e) => (
                     <li key={e.fila}>
                       Fila {e.fila}: {e.mensaje}
