@@ -31,6 +31,15 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cobraPorHora, subtotalPersonal, unidadTarifaPersonal } from "@/lib/cotizacionPersonal";
+import {
+  PARAMETRO_PROPORCION,
+  PROPORCIONES_POR_DEFECTO,
+  sugerirPersonal,
+  type MenajeMenu,
+  type PlatoMenu,
+  type SugerenciaPersonal,
+} from "@/lib/sugerenciaPersonal";
+import { useParametro } from "@/hooks/useParametro";
 
 type Props = {
   data: PersonalCosto[];
@@ -42,6 +51,8 @@ type Props = {
   /** Editar a mano las horas de un cargo por hora (null = volver a la jornada). */
   onHorasChange?: (id: string, horas: number | null) => void;
   invitados: number;
+  /** Lo que lleva la opción, para sugerir el personal según el menú. */
+  menu?: { platos: PlatoMenu[]; menaje: MenajeMenu[] };
   viewMode?: "grid" | "list";
   onToggleAsignacion?: (costoId: string, persona: PersonalAsignacion) => void;
 };
@@ -49,31 +60,26 @@ type Props = {
 const ROLES_CONFIG: Record<string, {
   icon: React.ComponentType<{ className?: string }>;
   description: string;
-  suggestedRatio?: number; // personas por invitado
   category: "servicio" | "cocina" | "entretenimiento" | "tecnico" | "otro";
 }> = {
   "Coordinador": {
     icon: Target,
     description: "Coordina y supervisa el evento",
-    suggestedRatio: 100,
     category: "servicio"
   },
   "Mesero": {
     icon: Coffee,
     description: "Atiende mesas y sirve alimentos",
-    suggestedRatio: 15,
     category: "servicio"
   },
   "Chef": {
     icon: ChefHat,
     description: "Prepara y supervisa la cocina",
-    suggestedRatio: 50,
     category: "cocina"
   },
   "Bartender": {
     icon: Coffee,
     description: "Prepara bebidas y cocteles",
-    suggestedRatio: 30,
     category: "servicio"
   },
   "Decorador": {
@@ -113,6 +119,7 @@ export function PersonalSelector({
   itemsSeleccionados,
   onQtyChange,
   invitados,
+  menu,
   viewMode = "grid",
   onToggleAsignacion,
   horasEvento = null,
@@ -175,18 +182,31 @@ export function PersonalSelector({
     );
   };
 
-  // Calcular sugerencias inteligentes
-  const suggestions = useMemo(() => {
-    if (invitados === 0) return {};
-    
-    const suggestions: Record<string, number> = {};
-    Object.entries(ROLES_CONFIG).forEach(([rol, config]) => {
-      if (config.suggestedRatio) {
-        suggestions[rol] = Math.max(1, Math.ceil(invitados / config.suggestedRatio));
-      }
-    });
-    return suggestions;
-  }, [invitados]);
+  // Personal sugerido según invitados y menú (proporciones en Parámetros).
+  const proporciones = {
+    mesero: Number(useParametro(PARAMETRO_PROPORCION.mesero, PROPORCIONES_POR_DEFECTO.mesero)),
+    barman: Number(useParametro(PARAMETRO_PROPORCION.barman, PROPORCIONES_POR_DEFECTO.barman)),
+    parrillero: Number(useParametro(PARAMETRO_PROPORCION.parrillero, PROPORCIONES_POR_DEFECTO.parrillero)),
+    servicio_alimentos: Number(useParametro(PARAMETRO_PROPORCION.servicio_alimentos, PROPORCIONES_POR_DEFECTO.servicio_alimentos)),
+    steward: Number(useParametro(PARAMETRO_PROPORCION.steward, PROPORCIONES_POR_DEFECTO.steward)),
+  };
+  const claveProporciones = Object.values(proporciones).join("|");
+  const sugerencias = useMemo<SugerenciaPersonal[]>(
+    () => sugerirPersonal(data, { invitados, platos: menu?.platos ?? [], menaje: menu?.menaje ?? [] }, proporciones),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, invitados, menu, claveProporciones]
+  );
+  const suggestions = useMemo(
+    () => Object.fromEntries(sugerencias.map((x) => [x.costoId, x.cantidad])) as Record<string, number>,
+    [sugerencias]
+  );
+  const completar = (s: SugerenciaPersonal) => {
+    const person = data.find((p) => p.id === s.costoId);
+    if (!person) return;
+    // Llamadas síncronas: el padre usa setState funcional, cada onAdd lee la cantidad más reciente.
+    for (let i = getQty(s.costoId); i < s.cantidad; i++) onAdd(person);
+  };
+  const faltantes = sugerencias.filter((x) => getQty(x.costoId) < x.cantidad);
 
   // Filtrar datos
   const filtered = useMemo(() => {
@@ -242,7 +262,7 @@ export function PersonalSelector({
   const renderPersonCard = (person: PersonalCosto) => {
     const config = ROLES_CONFIG[person.rol] || ROLES_CONFIG["Otro"];
     const qty = getQty(person.id);
-    const suggested = suggestions[person.rol];
+    const suggested = suggestions[person.id];
     const Icon = config.icon;
     const tarifa = Number(person.tarifa) || 0;
     const selected = isSelected(person.id);
@@ -406,7 +426,7 @@ export function PersonalSelector({
   const renderPersonRow = (person: PersonalCosto) => {
     const config = ROLES_CONFIG[person.rol] || ROLES_CONFIG["Otro"];
     const qty = getQty(person.id);
-    const suggested = suggestions[person.rol];
+    const suggested = suggestions[person.id];
     const Icon = config.icon;
     const tarifa = Number(person.tarifa) || 0;
     const selected = isSelected(person.id);
@@ -580,60 +600,49 @@ export function PersonalSelector({
         </CardContent>
       </Card>
 
-      {/* Sugerencias inteligentes */}
-      {showSuggestions && invitados > 0 && Object.keys(suggestions).length > 0 && (
+      {/* Personal sugerido */}
+      {showSuggestions && invitados > 0 && sugerencias.length > 0 && (
         <Card className="bg-muted/30 border-border">
           <CardContent className="p-5">
-            <div className="flex items-center space-x-3 mb-4">
-              <Calculator className="h-5 w-5 text-warning" strokeWidth={1.75} />
-              <div>
-                <h4 className="font-serif text-base text-foreground">Sugerencias para {invitados} invitados</h4>
-                <p className="text-muted-foreground text-sm">Recomendaciones basadas en mejores prácticas</p>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center space-x-3">
+                <Calculator className="h-5 w-5 text-warning" strokeWidth={1.75} />
+                <div>
+                  <h4 className="font-serif text-base text-foreground">Personal sugerido para {invitados} invitados</h4>
+                  <p className="text-muted-foreground text-sm">Según el menú de esta opción. Las proporciones se cambian en Parámetros.</p>
+                </div>
               </div>
+              {faltantes.length > 0 && (
+                <Button size="sm" onClick={() => faltantes.forEach(completar)}>
+                  <Lightbulb className="h-4 w-4 mr-1" strokeWidth={1.75} />
+                  Aplicar sugerencia
+                </Button>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {Object.entries(suggestions).map(([rol, cantidad]) => {
-                const person = data.find(p => p.rol === rol);
-                const config = ROLES_CONFIG[rol];
-                const current = getQty(person?.id || "");
-                const Icon = config?.icon || Users;
-
-                if (!person) return null;
-
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {sugerencias.map((sug) => {
+                const current = getQty(sug.costoId);
                 return (
-                  <div key={rol} className="flex items-center justify-between p-3 bg-card rounded-md border border-border">
-                    <div className="flex items-center space-x-3">
-                      <Icon className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
-                      <div>
-                        <div className="font-medium text-foreground">{rol}</div>
-                        <div className="kicker text-muted-foreground">Sugerido {cantidad}</div>
+                  <div key={sug.costoId} className="flex items-center justify-between gap-3 p-3 bg-card rounded-md border border-border">
+                    <div className="min-w-0">
+                      <div className="font-medium text-foreground">
+                        {sug.perfil} · <span className="tabular-nums">{sug.cantidad}</span>
                       </div>
+                      <div className="text-xs text-muted-foreground">{sug.motivo}</div>
                     </div>
-
-                    <div className="flex items-center space-x-2">
+                    <div className="flex shrink-0 items-center space-x-2">
                       {current > 0 && (
                         <Badge variant="outline" className={cn(
                           "text-xs font-normal tabular-nums",
-                          current >= cantidad
-                            ? "text-primary border-primary/40"
-                            : "text-warning border-warning-soft"
+                          current >= sug.cantidad ? "text-primary border-primary/40" : "text-warning border-warning-soft"
                         )}>
-                          {current}/{cantidad}
+                          {current}/{sug.cantidad}
                         </Badge>
                       )}
-
-                      {current < cantidad && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            const needed = cantidad - current;
-                            for (let i = 0; i < needed; i++) onAdd(person);
-                          }}
-                          className="h-6 px-2 text-xs"
-                        >
-                          +{cantidad - current}
+                      {current < sug.cantidad && (
+                        <Button size="sm" variant="outline" onClick={() => completar(sug)} className="h-7 px-2 text-xs">
+                          +{sug.cantidad - current}
                         </Button>
                       )}
                     </div>

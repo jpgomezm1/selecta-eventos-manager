@@ -188,6 +188,16 @@ export default function VersionEditorWizard() {
     };
   };
 
+
+  // Lo que lleva la opción, para sugerir el personal según el menú.
+  const menuPersonal = useMemo(() => {
+    const catPlato = new Map((platos ?? []).map((p) => [p.id, p.categoria]));
+    const catMenaje = new Map((menajeCatalogo ?? []).map((m) => [m.id, m.categoria]));
+    return {
+      platos: editingItems.platos.map((p) => ({ nombre: p.nombre, categoria: catPlato.get(p.plato_id) ?? null })),
+      menaje: (editingItems.menaje ?? []).map((m) => ({ categoria: catMenaje.get(m.menaje_id) ?? null })),
+    };
+  }, [platos, menajeCatalogo, editingItems.platos, editingItems.menaje]);
   const subt = calcSubtotales(editingItems);
 
   // Vista previa: la propuesta con esta opción como está en pantalla (sin guardar)
@@ -585,6 +595,7 @@ export default function VersionEditorWizard() {
               }))
             }
             invitados={invitados}
+            menu={menuPersonal}
             onToggleAsignacion={toggleAsignacion}
           />
         )}
