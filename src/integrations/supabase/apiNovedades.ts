@@ -8,7 +8,7 @@ export type Gravedad = "baja" | "media" | "alta";
 export const CAUSA_COMPRA: Record<CausaCompra, string> = {
   error_despacho: "Error de despacho",
   calculo_corto: "Cálculo corto",
-  pedido_cliente: "Pedido del cliente (se le cobra)",
+  pedido_cliente: "Pedido del cliente",
 };
 export const CAUSA_INCIDENTE: Record<CausaIncidente, string> = {
   cliente: "Cliente",
