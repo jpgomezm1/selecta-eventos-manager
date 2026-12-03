@@ -4,6 +4,8 @@
  * estos nombres; mientras no existan se usan las fotos actuales de Selecta de
  * respaldo y, si tampoco cargan, la diagramación queda con un degradado
  * (ver `FotoPropuesta`). Para cambiar una foto basta reemplazar el archivo.
+ * Las fotos actuales (2026-12-03) son generadas con IA según el manual de marca 2026; hay
+ * 5 opciones por plantilla en `public/propuestas/<plantilla>/opciones/` para intercambiar.
  */
 import type { Plantilla } from "./propuestaPlantillas";
 
