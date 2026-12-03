@@ -17,6 +17,7 @@ import { fetchChecklistData } from "@/integrations/supabase/apiEventoChecklist";
 import { computeChecklist } from "@/lib/eventoChecklist";
 import { PruebaMenuChip, PruebaMenuPanel } from "@/components/PruebaMenu/PruebaMenuPanel";
 import { FacturacionEventoPanel } from "@/components/Eventos/FacturacionEventoPanel";
+import { DecisionesCierrePanel } from "@/components/Eventos/DecisionesCierrePanel";
 import {
   ArrowLeft,
   ChevronDown,
@@ -419,6 +420,10 @@ export default function EventoDetallePage() {
             <FacturacionEventoPanel eventoId={head.id} />
           </Seccion>
           <PlanPagosPanel eventoId={head.id} />
+          <Seccion titulo="Sobrecostos del evento" descripcion="Horas extra y compras durante el evento: Finanzas decide si se le cobran al cliente o las asume Selecta.">
+            <DecisionesCierrePanel eventoId={head.id} />
+          </Seccion>
+
           <Seccion titulo="Rentabilidad" descripcion="Ingresos, costos y margen del evento.">
             <RentabilidadPanel eventoId={head.id} />
           </Seccion>

@@ -205,6 +205,7 @@ export default function CierreEventoPanel({ eventoId }: Props) {
                             eventoId={eventoId}
                             m={m}
                             puedePedir={can(["admin", "comercial"]) && !r.estado.ya_facturado}
+                            puedeDecidir={can(["admin", "finanzas"]) && !r.estado.ya_facturado}
                           />
                         </div>
                       )}

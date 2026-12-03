@@ -26,7 +26,7 @@ export function HorasExtraCard({ eventoId }: { eventoId: string }) {
     mutationFn: () => aplicarHorasExtra(eventoId),
     onSuccess: (r) => {
       toast.success(
-        r.cargos ? `Cargado al cliente: ${formatCOP(r.cobro_cliente)} · pago extra al personal: ${formatCOP(r.pago_personal)}` : "Sin horas extra para cobrar"
+        r.asume === "selecta" ? `Pago extra al personal: ${formatCOP(r.pago_personal)} · las asume Selecta (decisión de Finanzas)` : r.cargos ? `Cargado al cliente: ${formatCOP(r.cobro_cliente)} · pago extra al personal: ${formatCOP(r.pago_personal)} · Finanzas confirma si se cobra` : "Sin horas extra para cobrar"
       );
       if (r.sin_precio.length) toast.warning(`Sin precio por hora (cárgalo como consumo con motivo): ${r.sin_precio.join(", ")}`);
       qc.invalidateQueries({ queryKey: ["horas-extra", eventoId] });
@@ -81,7 +81,7 @@ export function HorasExtraCard({ eventoId }: { eventoId: string }) {
               className="h-11 w-full"
               disabled={aplicar.isPending}
               onClick={async () => {
-                if (await confirmar({ title: con.length ? `¿Cargar ${formatCOP(cobro)} de horas extra al cliente?` : "¿Aplicar sin horas extra?", description: "Queda como consumo del evento y como pago extra en la liquidación. Si corriges una hora y vuelves a aplicar, se actualiza.", confirmText: "Aplicar" }))
+                if (await confirmar({ title: con.length ? `¿Cargar ${formatCOP(cobro)} de horas extra al cliente?` : "¿Aplicar sin horas extra?", description: "Al equipo se le paga en la liquidación. Al cliente se le carga como consumo, salvo que Finanzas decida que lo asume Selecta. Si corriges una hora y vuelves a aplicar, se actualiza.", confirmText: "Aplicar" }))
                   aplicar.mutate();
               }}
             >

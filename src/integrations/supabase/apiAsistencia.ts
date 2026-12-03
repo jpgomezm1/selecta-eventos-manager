@@ -56,6 +56,8 @@ export interface HoraExtraPersona {
 }
 
 export interface ResultadoHorasExtra {
+  /** Lo decide Finanzas (2026-12-03): null mientras no decide (se carga al cliente). */
+  asume?: "cliente" | "selecta" | null;
   cargos: number;
   cobro_cliente: number;
   horas: number;

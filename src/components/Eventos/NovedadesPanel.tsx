@@ -113,7 +113,7 @@ export default function NovedadesPanel({ eventoId, encargadoId }: { eventoId: st
     },
     onSuccess: () => {
       ["compras-emergencia", "cargos-adicionales", "reporte-facturacion"].forEach((k) => qc.invalidateQueries({ queryKey: [k, eventoId] }));
-      toast.success(causa === "pedido_cliente" ? "Compra registrada y cobrada al cliente como consumo" : pagoEmpresa ? "Compra registrada como costo del evento" : "Compra registrada: finanzas tiene el reembolso pendiente");
+      toast.success(causa === "pedido_cliente" ? "Compra registrada y cargada al cliente como consumo (Finanzas lo confirma)" : pagoEmpresa ? "Compra registrada como costo del evento" : "Compra registrada: finanzas tiene el reembolso pendiente");
       cerrar();
     },
     onError: (e) => toast.error("No se pudo registrar la compra", { description: mensajeError(e) }),
