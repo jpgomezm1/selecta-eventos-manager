@@ -130,7 +130,7 @@ export default function LogisticaPage() {
       return n;
     });
   const selectorCamion = (trabajoId: string | null) =>
-    puedeAprobar && trabajoId ? (
+    puedeAprobar && !diaEnRuta && trabajoId ? (
       <Select value={forzados[trabajoId] ?? "auto"} onValueChange={(v) => mover(trabajoId, v)}>
         <SelectTrigger className="h-11 w-full text-[13px] sm:h-7 sm:w-40 sm:text-[11.5px]" aria-label="Camión para esta parada"><SelectValue /></SelectTrigger>
         <SelectContent>
