@@ -674,7 +674,7 @@ export default function Cotizador() {
         tipo_evento: tipoEvento || null,
         alcance,
         lugar_pagado_por_cliente: lugarPagado,
-        empresa_emisora_id: emisoraId || emisoraSugerida || null,
+        empresa_emisora_id: emisoraSugerida || null,
         modo_iva: modoIva || modoIvaCliente,
         hora_inicio: v.hora_inicio || null,
         hora_fin: v.hora_fin || null,
@@ -766,7 +766,7 @@ export default function Cotizador() {
   const [tipoEvento, setTipoEvento] = useState<string>("");
   const [alcance, setAlcance] = useState<Alcance>("completo");
   const [lugarPagado, setLugarPagado] = useState(false);
-  const [emisoraId, setEmisoraId] = useState<string>("");
+  // La empresa que factura la define Finanzas en el evento; aquí solo se sugiere (empresa → Selecta).
   // IVA: vacío = el modo del cliente (o "solo indicado")
   const [modoIva, setModoIva] = useState<ModoIva | "">("");
   const modoIvaCliente = ((selectedCliente as { modo_iva?: ModoIva } | null)?.modo_iva ?? "sumado_indicado") as ModoIva;
@@ -1097,8 +1097,8 @@ export default function Cotizador() {
                 </div>
               </div>
 
-              {/* F1.1.1 / F1.1.2 · qué incluye el evento y quién factura */}
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              {/* F1.1.1 · qué incluye el evento (quién factura lo define Finanzas en el evento) */}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <div className="space-y-2">
                   <label htmlFor="campo-tipo-evento" className="text-sm font-medium text-foreground">Tipo de evento</label>
                   <Select value={tipoEvento} onValueChange={setTipoEvento}>
@@ -1128,20 +1128,6 @@ export default function Cotizador() {
                       Se omiten los pasos de {alcance === "solo_alimentos" ? "personal, transporte y menaje" : "transporte y menaje"}.
                     </p>
                   )}
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="campo-emisora" className="text-sm font-medium text-foreground">Empresa que factura</label>
-                  <Select value={emisoraId || emisoraSugerida} onValueChange={setEmisoraId}>
-                    <SelectTrigger id="campo-emisora" className="h-12"><SelectValue placeholder="Elegir" /></SelectTrigger>
-                    <SelectContent>
-                      {emisoras.map((e) => (
-                        <SelectItem key={e.id} value={e.id}>{e.nombre}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    {selectedCliente?.tipo === "empresa" ? "A empresas se les factura por Selecta." : "Persona natural: elige Selecta o Isabela."}
-                  </p>
                 </div>
               </div>
               <div className="max-w-md space-y-2">
@@ -1553,7 +1539,7 @@ export default function Cotizador() {
         datos={datosPrevia}
         condicionesDe={{
           clienteId: selectedCliente?.id ?? null,
-          emisoraId: emisoraId || emisoraSugerida || null,
+          emisoraId: emisoraSugerida || null,
           modoIva: modoIva || modoIvaCliente,
         }}
         indiceInicial={Math.max(0, opciones.findIndex((o) => o.key === activeKey))}

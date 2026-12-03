@@ -29,12 +29,24 @@ export interface ChecklistData {
   /** Tramos de transporte del sistema nuevo (evento_tramos), sin los cancelados. */
   tramos?: { total: number; programados: number };
   menajeDespachado: boolean;
+  /** Finanzas ya definió con qué empresa se factura (2026-12-03). Sin dato = no se muestra la tarea. */
+  facturacionDefinida?: boolean;
 }
 
 const EJECUTADO = ["cerrado", "facturado", "pagado"];
 
 export function computeChecklist(data: ChecklistData): ChecklistResult {
   const items: ChecklistItem[] = [
+    ...(data.facturacionDefinida === undefined
+      ? []
+      : [
+          {
+            key: "facturacion_definida",
+            label: "Facturación definida (Finanzas)",
+            completed: data.facturacionDefinida,
+            tab: "financiero",
+          },
+        ]),
     {
       key: "personal_asignado",
       label:

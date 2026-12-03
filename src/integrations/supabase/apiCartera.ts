@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/integrations/supabase/rpc";
 import type {
   Abono,
   EmpresaEmisora,
@@ -229,4 +230,33 @@ export async function importarCartera(
     facturas_creadas: num(r.facturas_creadas),
     facturas_repetidas: num(r.facturas_repetidas),
   };
+}
+
+/* ── Facturación del evento (la define Finanzas, 2026-12-03) ─────────────── */
+
+export interface FacturacionEvento {
+  empresa_emisora_id: string | null;
+  facturacion_definida_en: string | null;
+}
+
+export async function getFacturacionEvento(eventoId: string): Promise<FacturacionEvento> {
+  // Columnas nuevas sin tipar (convención de types.ts).
+  const sinTipar = supabase as unknown as {
+    from: (t: string) => {
+      select: (c: string) => {
+        eq: (k: string, v: string) => { single: () => PromiseLike<{ data: FacturacionEvento | null; error: { message: string } | null }> };
+      };
+    };
+  };
+  const { data, error } = await sinTipar
+    .from("eventos")
+    .select("empresa_emisora_id, facturacion_definida_en")
+    .eq("id", eventoId)
+    .single();
+  if (error) throw error;
+  return data ?? { empresa_emisora_id: null, facturacion_definida_en: null };
+}
+
+export async function definirFacturacion(eventoId: string, emisoraId: string): Promise<void> {
+  await rpc("fn_definir_facturacion", { p_evento_id: eventoId, p_emisora_id: emisoraId });
 }

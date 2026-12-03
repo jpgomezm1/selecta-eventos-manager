@@ -31,4 +31,12 @@ describe("lista de progreso del evento", () => {
     expect(c.completed).toBe(false);
     expect(c.label).toContain("por comprar");
   });
+
+  it("la facturación la define Finanzas y es lo primero que sigue", () => {
+    const pendiente = computeChecklist({ ...base, facturacionDefinida: false });
+    expect(pendiente.items[0]).toMatchObject({ key: "facturacion_definida", completed: false, tab: "financiero" });
+    expect(item({ ...base, facturacionDefinida: true }, "facturacion_definida").completed).toBe(true);
+    // Sin el dato (datos viejos) no aparece la tarea.
+    expect(computeChecklist(base).items.some((i) => i.key === "facturacion_definida")).toBe(false);
+  });
 });

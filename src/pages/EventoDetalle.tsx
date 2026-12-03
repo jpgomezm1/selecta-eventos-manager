@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getEventoRequerimiento } from "@/integrations/supabase/apiCotizador";
 import { fetchChecklistData } from "@/integrations/supabase/apiEventoChecklist";
 import { computeChecklist } from "@/lib/eventoChecklist";
+import { FacturacionEventoPanel } from "@/components/Eventos/FacturacionEventoPanel";
 import {
   ArrowLeft,
   ChevronDown,
@@ -398,6 +399,9 @@ export default function EventoDetallePage() {
         </TabsContent>
 
         {verFinanzas && <TabsContent value="financiero" className="mt-6 space-y-12">
+          <Seccion titulo="Facturación" descripcion="Con qué empresa se factura. La define Finanzas.">
+            <FacturacionEventoPanel eventoId={head.id} />
+          </Seccion>
           <PlanPagosPanel eventoId={head.id} />
           <Seccion titulo="Rentabilidad" descripcion="Ingresos, costos y margen del evento.">
             <RentabilidadPanel eventoId={head.id} />
