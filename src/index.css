@@ -223,4 +223,15 @@
   .stagger-3 { animation-delay: 0.2s; }
   .stagger-4 { animation-delay: 0.3s; }
   .stagger-5 { animation-delay: 0.42s; }
+  /* Contenedor "estampilla" del manual de marca (borde perforado), para cualquier tamaño. */
+  .sello {
+    --perf: 14px;
+    padding: calc(var(--perf) / 2);
+    -webkit-mask:
+      radial-gradient(circle calc(var(--perf) / 2) at center, #0000 96%, #000) calc(var(--perf) / -2) calc(var(--perf) / -2) / var(--perf) var(--perf) round,
+      linear-gradient(#000 0 0) content-box;
+    mask:
+      radial-gradient(circle calc(var(--perf) / 2) at center, #0000 96%, #000) calc(var(--perf) / -2) calc(var(--perf) / -2) / var(--perf) var(--perf) round,
+      linear-gradient(#000 0 0) content-box;
+  }
 }

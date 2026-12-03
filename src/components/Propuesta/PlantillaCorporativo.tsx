@@ -18,6 +18,7 @@ import {
   SelectorOpciones,
   Validez,
 } from "./compartido";
+import { BandaPatron, Ilustracion, ILUSTRACION_SECCION, } from "./marca";
 import { FUENTES, LOGO_URL, type VistaPropuesta } from "./tipos";
 
 const F = FUENTES.corporativo;
@@ -26,8 +27,9 @@ function TablaSeccion({ vista, seccion, numero }: { vista: VistaPropuesta; secci
   return (
     <section className="py-8">
       <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 className="text-lg font-semibold text-foreground" style={{ fontFamily: F.titulo }}>
-          <span className="mr-2 font-mono text-sm text-muted-foreground">{String(numero).padStart(2, "0")}</span>
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground" style={{ fontFamily: F.titulo }}>
+          <Ilustracion nombre={ILUSTRACION_SECCION[seccion.clave]} className="h-7 w-7 text-primary" />
+          <span className="font-mono text-sm text-muted-foreground">{String(numero).padStart(2, "0")}</span>
           {seccion.titulo}
         </h2>
         <span className="text-sm font-semibold tabular-nums text-foreground">{formatCOP(seccion.subtotal)}</span>
@@ -98,6 +100,8 @@ export function PlantillaCorporativo({ vista }: { vista: VistaPropuesta }) {
           </div>
         </div>
       </div>
+
+      <BandaPatron patron="rayas-oliva-cielo" className="h-3 sm:h-4" />
 
       {/* ── Portada compacta ── */}
       <header ref={vista.refs.portada} className="mx-auto grid max-w-5xl gap-6 px-4 py-10 sm:px-8 md:grid-cols-[1.4fr_1fr] md:items-center md:py-14">
@@ -216,10 +220,11 @@ export function PlantillaCorporativo({ vista }: { vista: VistaPropuesta }) {
           </section>
 
           {/* ── Cierre ── */}
+          <BandaPatron patron="rayas-oliva-cielo" className="h-3 rounded-t-md sm:h-4" />
           <section
             id="aceptar"
             ref={vista.refs.total}
-            className="mb-12 grid gap-6 rounded-md border border-primary/30 bg-card p-5 sm:p-6 md:grid-cols-[1fr_auto] md:items-center"
+            className="mb-12 grid gap-6 rounded-b-md border border-t-0 border-primary/30 bg-card p-5 sm:p-6 md:grid-cols-[1fr_auto] md:items-center"
           >
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Total de la propuesta</p>

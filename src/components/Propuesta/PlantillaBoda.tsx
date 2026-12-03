@@ -18,6 +18,7 @@ import {
   SelectorOpciones,
   Validez,
 } from "./compartido";
+import { BandaPatron, Ilustracion, ILUSTRACION_SECCION, MarcoPatron } from "./marca";
 import { FUENTES, LOGO_CLARO_URL, type VistaPropuesta } from "./tipos";
 
 const F = FUENTES.boda;
@@ -49,8 +50,9 @@ function PlatoCarta({ vista, item }: { vista: VistaPropuesta; item: ItemPropuest
 
 function Carta({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionPropuesta }) {
   return (
-    <section className="px-4 py-20 sm:py-28">
-      <div className="mx-auto max-w-xl border border-primary/25 bg-card px-5 py-12 text-center shadow-[var(--shadow-soft)] sm:px-12 sm:py-16">
+    <MarcoPatron patron="platos-magenta" className="sm:py-24">
+      <section className="mx-auto max-w-xl rounded-[2rem] bg-card px-5 py-12 text-center shadow-[var(--shadow-soft)] sm:px-12 sm:py-16">
+        <Ilustracion nombre="olivo" className="mb-3 h-12 w-12 text-primary" />
         <p className="kicker mb-3">Menú</p>
         <h2 className="text-4xl italic text-foreground sm:text-5xl" style={{ fontFamily: F.titulo }}>
           {seccion.titulo}
@@ -73,17 +75,20 @@ function Carta({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
             {formatCOP(seccion.subtotal)}
           </p>
         </div>
-      </div>
-    </section>
+      </section>
+    </MarcoPatron>
   );
 }
 
 function SeccionServicio({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionPropuesta }) {
   return (
     <section className="mx-auto max-w-3xl px-4 py-14 sm:px-10 sm:py-20">
-      <h2 className="mb-8 text-center text-3xl italic text-foreground sm:text-4xl" style={{ fontFamily: F.titulo }}>
-        {seccion.titulo}
-      </h2>
+      <div className="mb-8 flex flex-col items-center gap-3">
+        <Ilustracion nombre={ILUSTRACION_SECCION[seccion.clave]} className="h-12 w-12 text-selecta-magenta" />
+        <h2 className="text-center text-3xl italic text-foreground sm:text-4xl" style={{ fontFamily: F.titulo }}>
+          {seccion.titulo}
+        </h2>
+      </div>
       <ul className="divide-y divide-border/70 border-y border-border/70">
         {seccion.items.map((it) => (
           <li key={it.clave} className="py-4">
@@ -170,6 +175,8 @@ export function PlantillaBoda({ vista }: { vista: VistaPropuesta }) {
         </dl>
       </section>
 
+      <BandaPatron patron="rayas-magenta-beige" className="h-6 sm:h-8" />
+
       {/* ── Opciones ── */}
       {vista.versiones.length > 1 && (
         <div className="px-4 pb-4 text-center">
@@ -205,20 +212,26 @@ export function PlantillaBoda({ vista }: { vista: VistaPropuesta }) {
         </div>
 
         {/* ── Total ── */}
+        <BandaPatron patron="bandas-petalo" />
         <section ref={vista.refs.total} className="mx-auto max-w-3xl px-6 py-20 text-center sm:py-28">
           <Ornamento texto="La propuesta" />
-          <p
-            className="mt-8 text-[clamp(3rem,13vw,7rem)] font-medium leading-none tabular-nums text-primary"
-            style={{ fontFamily: F.titulo }}
-          >
-            {formatCOP(vista.totalMostrado)}
-          </p>
-          <LineaIva vista={vista} className="mt-4 text-sm text-muted-foreground" />
-          {vista.totales.porInvitado > 0 && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              {formatCOP(vista.totales.porInvitado)} por invitado · {cotizacion.numero_invitados} personas
-            </p>
-          )}
+          <div className="sello mx-auto mt-8 max-w-xl bg-selecta-magenta">
+            <div className="px-6 py-10 text-selecta-beige sm:px-10 sm:py-12">
+              <Ilustracion nombre="copas-champana" className="mb-4 h-12 w-12 text-selecta-petalo" />
+              <p
+                className="whitespace-nowrap text-[clamp(2.1rem,9vw,4.75rem)] font-medium leading-none tabular-nums"
+                style={{ fontFamily: F.titulo }}
+              >
+                {formatCOP(vista.totalMostrado)}
+              </p>
+              <LineaIva vista={vista} className="mt-4 text-sm text-selecta-beige/85" />
+              {vista.totales.porInvitado > 0 && (
+                <p className="mt-2 text-sm text-selecta-beige/85">
+                  {formatCOP(vista.totales.porInvitado)} por invitado · {cotizacion.numero_invitados} personas
+                </p>
+              )}
+            </div>
+          </div>
           <div className="mt-10 flex justify-center">
             <Aceptacion vista={vista} />
           </div>

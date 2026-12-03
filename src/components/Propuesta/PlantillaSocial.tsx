@@ -19,6 +19,7 @@ import {
   SelectorOpciones,
   Validez,
 } from "./compartido";
+import { BandaPatron, Ilustracion, ILUSTRACION_SECCION, MarcoPatron } from "./marca";
 import { FUENTES, LOGO_CLARO_URL, type VistaPropuesta } from "./tipos";
 
 const F = FUENTES.social;
@@ -60,7 +61,10 @@ function TarjetaSeccion({ vista, seccion, ancha }: { vista: VistaPropuesta; secc
   return (
     <section className={cn("rounded-3xl bg-card p-5 shadow-[var(--shadow-soft)] sm:p-7", ancha && "md:col-span-2")}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-2xl text-foreground" style={estiloTitulo}>{seccion.titulo}</h2>
+        <h2 className="flex items-center gap-3 text-2xl text-foreground" style={estiloTitulo}>
+          <Ilustracion nombre={ILUSTRACION_SECCION[seccion.clave]} className="h-9 w-9 text-selecta-petalo-oscuro" />
+          {seccion.titulo}
+        </h2>
         <span className="text-sm tabular-nums text-primary">{formatCOP(seccion.subtotal)}</span>
       </div>
       <div className={cn("mt-3", ancha && "md:columns-2 md:gap-10")}>
@@ -156,11 +160,13 @@ export function PlantillaSocial({ vista }: { vista: VistaPropuesta }) {
         )}
 
         <div className="transition-opacity duration-200" style={{ opacity: vista.transicion ? 0 : 1 }}>
-          <div className="grid gap-4 md:grid-cols-2">
-            {vista.secciones.map((s) => (
-              <TarjetaSeccion key={s.clave} vista={vista} seccion={s} ancha={!!s.grupos} />
-            ))}
-          </div>
+          <MarcoPatron patron="estrellas-beige" className="-mx-3 rounded-none px-3 py-8 sm:mx-0 sm:rounded-[2rem] sm:px-6 sm:py-10">
+            <div className="grid gap-4 md:grid-cols-2">
+              {vista.secciones.map((s) => (
+                <TarjetaSeccion key={s.clave} vista={vista} seccion={s} ancha={!!s.grupos} />
+              ))}
+            </div>
+          </MarcoPatron>
 
           <div className="mt-6 flex justify-center">
             <BotonAgregarAlgo vista={vista} className="rounded-full" />
@@ -180,7 +186,9 @@ export function PlantillaSocial({ vista }: { vista: VistaPropuesta }) {
           </figure>
 
           {/* ── Total ── */}
-          <section ref={vista.refs.total} className="my-12 rounded-3xl bg-accent p-6 text-center sm:p-10">
+          <section ref={vista.refs.total} className="sello my-12 bg-accent text-center">
+            <div className="p-6 sm:p-10">
+            <Ilustracion nombre="torta" className="mb-2 h-12 w-12 text-selecta-magenta" />
             <p className="kicker !text-accent-foreground">Total de tu celebración</p>
             <p className="mt-3 text-[clamp(2.6rem,11vw,5rem)] font-semibold leading-none tabular-nums text-accent-foreground" style={estiloTitulo}>
               {formatCOP(vista.totalMostrado)}
@@ -193,6 +201,7 @@ export function PlantillaSocial({ vista }: { vista: VistaPropuesta }) {
               <Aceptacion vista={vista} />
             </div>
             <Validez vista={vista} className="mt-8 text-sm text-accent-foreground" />
+            </div>
           </section>
 
           <div className="mx-auto max-w-3xl space-y-10 px-2 pb-16">

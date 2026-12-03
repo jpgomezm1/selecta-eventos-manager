@@ -80,7 +80,15 @@ export default {
 					'green-secondary': 'hsl(var(--selecta-green-secondary))',
 					blue: 'hsl(var(--selecta-blue))',
 					brown: 'hsl(var(--selecta-brown))',
-					gray: 'hsl(var(--selecta-gray))'
+					gray: 'hsl(var(--selecta-gray))',
+					oliva: 'hsl(var(--selecta-oliva))',
+					beige: 'hsl(var(--selecta-beige))',
+					cielo: 'hsl(var(--selecta-cielo))',
+					magenta: 'hsl(var(--selecta-magenta))',
+					petalo: 'hsl(var(--selecta-petalo))',
+					profundo: 'hsl(var(--selecta-profundo))',
+					'cielo-oscuro': 'hsl(var(--selecta-cielo-oscuro))',
+					'petalo-oscuro': 'hsl(var(--selecta-petalo-oscuro))'
 				}
 			},
 			backgroundImage: {
