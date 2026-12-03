@@ -237,6 +237,16 @@ export default function Cotizador() {
 
   const current = opciones.find((o) => o.key === activeKey)!;
 
+  // Lo que lleva la opción, para sugerir el personal según el menú.
+  const menuPersonal = useMemo(() => {
+    const catPlato = new Map((platos ?? []).map((p) => [p.id, p.categoria]));
+    const catMenaje = new Map((menajeCatalogo ?? []).map((m) => [m.id, m.categoria]));
+    return {
+      platos: current.items.platos.map((p) => ({ nombre: p.nombre, categoria: catPlato.get(p.plato_id) ?? null })),
+      menaje: (current.items.menaje ?? []).map((m) => ({ categoria: catMenaje.get(m.menaje_id) ?? null })),
+    };
+  }, [platos, menajeCatalogo, current.items.platos, current.items.menaje]);
+
   // Helpers cantidades + totales
   const lugarCosto = lugares
     .filter((l) => l.es_seleccionado && (l.precio_referencia ?? 0) > 0)
@@ -1289,6 +1299,7 @@ export default function Cotizador() {
               horasEvento={horasEvento}
               onHorasChange={updateHorasPersonal}
               invitados={invitados}
+              menu={menuPersonal}
               onToggleAsignacion={toggleAsignacion}
             />
           </div>
