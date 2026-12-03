@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getEventoRequerimiento } from "@/integrations/supabase/apiCotizador";
 import { fetchChecklistData } from "@/integrations/supabase/apiEventoChecklist";
 import { computeChecklist } from "@/lib/eventoChecklist";
+import { PruebaMenuChip, PruebaMenuPanel } from "@/components/PruebaMenu/PruebaMenuPanel";
 import { FacturacionEventoPanel } from "@/components/Eventos/FacturacionEventoPanel";
 import {
   ArrowLeft,
@@ -57,6 +58,7 @@ type EventoHead = {
   numero_invitados?: number | null;
   encargado_id?: string | null;
   cliente_id?: string | null;
+  cotizacion_id?: string | null;
 };
 
 async function getEventoHead(id: string): Promise<EventoHead> {
@@ -65,6 +67,7 @@ async function getEventoHead(id: string): Promise<EventoHead> {
     .select(`
       *,
       cotizacion_versiones (
+        cotizacion_id,
         cotizaciones:cotizaciones!cotizacion_versiones_cotizacion_id_fkey (
           ubicacion_evento,
           comercial_encargado,
@@ -87,6 +90,7 @@ async function getEventoHead(id: string): Promise<EventoHead> {
     ubicacion: ubicacionEvento,
     comercial_encargado: comercialEncargado,
     cliente_id: clienteId,
+    cotizacion_id: (data.cotizacion_versiones as { cotizacion_id?: string } | null)?.cotizacion_id ?? null,
   } as EventoHead;
 }
 
@@ -255,6 +259,9 @@ export default function EventoDetallePage() {
             encargadoId={head.encargado_id}
             editable={can(["admin", "comercial"]) && head.estado !== "cerrado_operativo" && head.estado !== "cancelado"}
           />
+          {head.cotizacion_id && (
+            <PruebaMenuChip cotizacionId={head.cotizacion_id} onClick={() => setActiveTab("requerimientos")} />
+          )}
           <span className={cn("text-[12.5px]", head.estado_liquidacion === "liquidado" ? "text-muted-foreground" : "text-warning")}>
             {head.estado_liquidacion === "liquidado" ? "Personal liquidado" : "Personal sin liquidar"}
           </span>
@@ -336,6 +343,15 @@ export default function EventoDetallePage() {
                     }]
                   : []}
               />
+
+              {head.cotizacion_id && head.cotizacion_version_id && can(["admin", "comercial", "produccion", "compras", "finanzas"]) && (
+                <div className="border-t border-border pt-6">
+                  <PruebaMenuPanel
+                    cotizacionId={head.cotizacion_id}
+                    versiones={[{ id: head.cotizacion_version_id, nombre_opcion: "Opción aprobada", is_definitiva: true }]}
+                  />
+                </div>
+              )}
 
               {head.cliente_id && can(["admin", "comercial"]) && (
                 <div className="border-t border-border pt-6">

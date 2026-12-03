@@ -9,6 +9,7 @@ import { VistaPreviaPropuesta } from "@/components/Cotizador/VistaPreviaPropuest
 import { SolicitarPrecioEspecial, SolicitarPrecioEspecialItem } from "@/components/Aprobaciones/SolicitarPrecioEspecial";
 import { ACCESO } from "@/types/roles";
 import { useCan } from "@/hooks/useCan";
+import { PruebaMenuPanel } from "@/components/PruebaMenu/PruebaMenuPanel";
 import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { Link, useParams, useNavigate } from "react-router-dom";
@@ -711,6 +712,15 @@ export default function CotizacionEditorPage() {
               )}
             </Bloque>
           )}
+
+          {/* Prueba de menú (opcional): revisa inventario de cocina y pide a Compras lo que falte */}
+          <div className="border-t border-border pt-6 first:border-t-0 first:pt-0">
+            <PruebaMenuPanel
+              cotizacionId={cotizacion.id}
+              versiones={versiones.map((v) => ({ id: v.id, nombre_opcion: v.nombre_opcion, is_definitiva: v.is_definitiva }))}
+              compacto
+            />
+          </div>
 
           {/* Reuniones con el cliente (transcripts + resumen de la IA); viven en el cliente */}
           {puedeEditar && (cotizacion as { cliente_id?: string | null }).cliente_id && (

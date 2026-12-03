@@ -10,6 +10,10 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { getProduccionPorRango } from "@/integrations/supabase/apiCocina";
+import { pruebasEnRango } from "@/integrations/supabase/apiPruebaMenu";
+import { cuandoPrueba } from "@/lib/pruebaMenu";
+import { Link } from "react-router-dom";
+import { formatNumero } from "@/lib/formato";
 import EventoProduccionCard from "@/components/Cocina/EventoProduccionCard";
 import PlatosConsolidadosTable from "@/components/Cocina/PlatosConsolidadosTable";
 import RecetaEscaladaSheet from "@/components/Cocina/RecetaEscaladaSheet";
@@ -52,6 +56,11 @@ export default function CocinaProduccionPage() {
   const { data: eventos, isLoading, error } = useQuery({
     queryKey: ["cocina-produccion", fechaInicio, fechaFin],
     queryFn: () => getProduccionPorRango(fechaInicio, fechaFin),
+  });
+
+  const { data: pruebas = [] } = useQuery({
+    queryKey: ["pruebas-menu", "rango", fechaInicio, fechaFin],
+    queryFn: () => pruebasEnRango(fechaInicio, fechaFin),
   });
 
   const handlePrev = () => setFecha((d) => (rango === "dia" ? addDays(d, -1) : addWeeks(d, -1)));
@@ -132,6 +141,37 @@ export default function CocinaProduccionPage() {
           <KPI kicker="Eventos" value={totalEventos} />
           <KPI kicker="Platos a preparar" value={totalPlatos} />
         </KPIFila>
+      )}
+
+      {/* Pruebas de menú del rango: también se cocinan, en porciones de prueba */}
+      {pruebas.length > 0 && (
+        <section className="space-y-3" aria-labelledby="pruebas-menu-cocina">
+          <h2 id="pruebas-menu-cocina" className="text-[15px] font-semibold text-foreground">Pruebas de menú</h2>
+          {pruebas.map((p) => (
+            <div key={p.id} className="space-y-1 border-t border-border pt-3 text-[13px]">
+              <p className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-medium text-foreground first-letter:uppercase">{cuandoPrueba(p)}</span>
+                <Link to={`/cotizaciones/${p.cotizacion_id}`} className="text-primary hover:underline">{p.cotizacion}</Link>
+              </p>
+              <p className="text-muted-foreground">
+                {[p.opcion, `${p.personas} personas`, p.lugar, p.estado === "realizada" ? "Realizada" : null].filter(Boolean).join(" · ")}
+              </p>
+              <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                {p.platos.map((x) => (
+                  <li key={x.id}>
+                    <button
+                      type="button"
+                      className="min-h-[32px] text-left hover:underline"
+                      onClick={() => setSheet({ open: true, platoId: x.plato_id, cantidad: Number(x.porciones), nombre: x.nombre })}
+                    >
+                      {x.nombre} <span className="tabular-nums text-muted-foreground">× {formatNumero(x.porciones)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
       )}
 
       {/* Cuerpo */}
