@@ -52,7 +52,7 @@ function TablaSeccion({ vista, seccion, numero }: { vista: VistaPropuesta; secci
                   <span className="block text-xs tabular-nums text-muted-foreground sm:hidden">
                     {formatNumero(it.cantidad)} × {formatCOP(it.unitario)}
                   </span>
-                  <BotonPedirCambio onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
+                  <BotonPedirCambio item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
                 </td>
                 <td className="hidden px-3 py-2.5 text-right tabular-nums text-foreground sm:table-cell">{formatNumero(it.cantidad)}</td>
                 <td className="hidden px-3 py-2.5 text-right tabular-nums text-muted-foreground md:table-cell">{formatCOP(it.unitario)}</td>

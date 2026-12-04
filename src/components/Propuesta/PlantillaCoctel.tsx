@@ -50,7 +50,7 @@ function Cuadricula({ vista, seccion }: { vista: VistaPropuesta; seccion: Seccio
                 {it.cantidad > 1 ? `${it.cantidad} u · ` : ""}
                 {formatCOP(it.total)}
               </p>
-              <BotonPedirCambio tono="oscuro" compacto onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
+              <BotonPedirCambio tono="oscuro" compacto item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
             </div>
           </li>
         ))}
@@ -81,7 +81,7 @@ function Barra({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3">
                   {it.cantidad > 1 && <span className="text-xs tabular-nums text-sidebar-foreground">× {it.cantidad}</span>}
-                  <BotonPedirCambio tono="oscuro" onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
+                  <BotonPedirCambio tono="oscuro" item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
                 </div>
               </li>
             ))}
@@ -106,7 +106,7 @@ function Lista({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
               </span>
               <span className="shrink-0 tabular-nums text-sidebar-foreground">{formatCOP(it.total)}</span>
             </div>
-            <BotonPedirCambio tono="oscuro" onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
+            <BotonPedirCambio tono="oscuro" item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
           </li>
         ))}
       </ul>

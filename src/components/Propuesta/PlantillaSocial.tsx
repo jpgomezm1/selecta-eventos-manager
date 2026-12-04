@@ -38,7 +38,7 @@ function FilaItem({ vista, item }: { vista: VistaPropuesta; item: ItemPropuesta 
         </span>
         <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{formatCOP(item.total)}</span>
       </div>
-      <BotonPedirCambio onClick={() => vista.pedirCambio(item)} pedidos={vista.pedidosDe(item)} />
+      <BotonPedirCambio item={item} onClick={() => vista.pedirCambio(item)} pedidos={vista.pedidosDe(item)} />
     </li>
   );
 }

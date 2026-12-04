@@ -43,7 +43,7 @@ function PlatoCarta({ vista, item }: { vista: VistaPropuesta; item: ItemPropuest
         {item.cantidad > 1 && <>{item.cantidad} porciones · </>}
         {formatCOP(item.total)}
       </p>
-      <BotonPedirCambio className="mt-1 justify-center" onClick={() => vista.pedirCambio(item)} pedidos={vista.pedidosDe(item)} />
+      <BotonPedirCambio className="mt-1 justify-center" item={item} onClick={() => vista.pedirCambio(item)} pedidos={vista.pedidosDe(item)} />
     </li>
   );
 }
@@ -99,7 +99,7 @@ function SeccionServicio({ vista, seccion }: { vista: VistaPropuesta; seccion: S
               </span>
               <span className="shrink-0 text-sm tabular-nums text-foreground">{formatCOP(it.total)}</span>
             </div>
-            <BotonPedirCambio onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
+            <BotonPedirCambio item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
           </li>
         ))}
       </ul>

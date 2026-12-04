@@ -7,7 +7,7 @@ import {
   PropuestaVencida,
 } from "@/integrations/supabase/apiShare";
 import { enlaceContacto } from "@/lib/contactoSelecta";
-import { clavePedido, pedidosPorItem } from "@/lib/pedidosCliente";
+import { clavePedido, pedidosPorItem, admitePedidos } from "@/lib/pedidosCliente";
 import type { Plantilla } from "@/lib/propuestaPlantillas";
 import type { ItemPropuesta } from "@/lib/propuestaSecciones";
 import { datosPropuesta } from "@/lib/vistaPreviaPropuesta";
@@ -159,8 +159,10 @@ export default function CotizacionPublica() {
     ),
     pedidos,
     pedidosDe: (item: ItemPropuesta) => porItem.get(clavePedido(actual?.id ?? null, item.tipo, item.ref, item.nombre)) ?? [],
-    pedirCambio: (item) =>
-      setObjetivo({ item, versionId: actual?.id ?? null, nombreOpcion: versiones.length > 1 ? actual?.nombre_opcion ?? null : null }),
+    pedirCambio: (item) => {
+      if (item && !admitePedidos(item.tipo)) return;
+      setObjetivo({ item, versionId: actual?.id ?? null, nombreOpcion: versiones.length > 1 ? actual?.nombre_opcion ?? null : null });
+    },
     refs: { portada: portadaRef, total: totalRef, pie: pieRef },
   };
 

@@ -85,7 +85,7 @@ function Productos({ vista, seccion }: { vista: VistaPropuesta; seccion: Seccion
               </p>
               <p className="text-base font-bold tabular-nums text-selecta-magenta">{formatCOP(it.total)}</p>
             </div>
-            <BotonPedirCambio onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
+            <BotonPedirCambio item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
           </li>
         ))}
       </ul>
@@ -107,7 +107,7 @@ function Lista({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
               </span>
               <span className="shrink-0 tabular-nums text-selecta-magenta/80">{formatCOP(it.total)}</span>
             </div>
-            <BotonPedirCambio onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
+            <BotonPedirCambio item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
           </li>
         ))}
       </ul>
