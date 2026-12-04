@@ -9,6 +9,9 @@ import type { ItemPropuesta, SeccionPropuesta, TotalesPropuesta } from "@/lib/pr
 /** Logo sobre fondos claros (magenta) y sobre fondos oscuros o de color (beige). Manual de marca 2026. */
 export const LOGO_URL = "/marca/logo-magenta.svg";
 export const LOGO_CLARO_URL = "/marca/logo-beige.svg";
+/** Logo de Selecta To Go (manual 2026): en cielo sobre oliva y en magenta sobre fondos claros. */
+export const LOGO_TOGO_CIELO_URL = "/marca/togo/logo-togo-cielo.svg";
+export const LOGO_TOGO_MAGENTA_URL = "/marca/togo/logo-togo-magenta.svg";
 
 /**
  * true dentro de la vista previa del cotizador: la propuesta se ve igual que la
@@ -75,6 +78,7 @@ export const FUENTES: Record<Plantilla, { titulo: string; texto: string }> = {
   corporativo: { titulo: TEXTO, texto: TEXTO },
   social: { titulo: TITULO, texto: TEXTO },
   coctel: { titulo: TEXTO, texto: TEXTO },
+  togo: { titulo: TEXTO, texto: TEXTO },
 };
 
 /** Las plantillas ya no cargan fuentes externas: todo sale de /fonts (ver index.css). */

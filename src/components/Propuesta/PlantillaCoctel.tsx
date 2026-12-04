@@ -3,7 +3,7 @@
  * barra destacada sobre foto y el resto en listas cortas a dos columnas.
  */
 import { formatCOP } from "@/lib/formato";
-import { fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
+import { fotoElegida, fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
 import { nombreLegible, type SeccionPropuesta } from "@/lib/propuestaSecciones";
 import { cn } from "@/lib/utils";
 import {
@@ -63,7 +63,7 @@ function Barra({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
   return (
     <section className="my-8 overflow-hidden rounded-xl">
       <FotoPropuesta
-        fuentes={fuentesImagen("coctel", "seccion")}
+        fuentes={fuentesImagen("coctel", "seccion", fotoElegida(vista.cotizacion, "seccion"))}
         alt={IMAGENES_PROPUESTA.coctel.seccion.alt}
         degradado="bg-gradient-to-br from-sidebar-accent via-primary to-sidebar"
       >
@@ -128,7 +128,7 @@ export function PlantillaCoctel({ vista }: { vista: VistaPropuesta }) {
       {/* ── Portada ── */}
       <header ref={vista.refs.portada}>
         <FotoPropuesta
-          fuentes={fuentesImagen("coctel", "portada")}
+          fuentes={fuentesImagen("coctel", "portada", fotoElegida(vista.cotizacion, "portada"))}
           alt={IMAGENES_PROPUESTA.coctel.portada.alt}
           prioridad
           className="min-h-[64svh]"

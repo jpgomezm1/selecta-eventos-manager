@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { esPlantilla, normalizarTipoEvento, plantillaPorTipoEvento, resolverPlantilla } from "./propuestaPlantillas";
-import { fuentesImagen, IMAGENES_PROPUESTA, rutaImagenPropuesta } from "./propuestaImagenes";
+import { bancoDeFotos, esFotoDelBanco, fuentesImagen, IMAGENES_PROPUESTA, rutaImagenPropuesta } from "./propuestaImagenes";
 
 describe("plantilla por tipo de evento", () => {
   it("cada tipo del cotizador tiene su plantilla", () => {
@@ -8,6 +8,12 @@ describe("plantilla por tipo de evento", () => {
     expect(plantillaPorTipoEvento("corporativo")).toBe("corporativo");
     expect(plantillaPorTipoEvento("social")).toBe("social");
     expect(plantillaPorTipoEvento("coctel")).toBe("coctel");
+    expect(plantillaPorTipoEvento("togo")).toBe("togo");
+  });
+  it("To Go se reconoce escrito de varias formas", () => {
+    expect(plantillaPorTipoEvento("Selecta To Go")).toBe("togo");
+    expect(plantillaPorTipoEvento("to-go")).toBe("togo");
+    expect(plantillaPorTipoEvento("Pedido para llevar")).toBe("togo");
   });
   it("con tilde y mayúsculas también", () => {
     expect(normalizarTipoEvento(" Cóctel ")).toBe("coctel");
@@ -44,5 +50,25 @@ describe("registro de imágenes", () => {
     const f = fuentesImagen("boda", "portada");
     expect(f[0]).toBe("/propuestas/boda/portada.jpg");
     expect(f[1]).toMatch(/^https:\/\//);
+  });
+});
+
+describe("banco de fotos", () => {
+  it("la foto elegida va primero y luego las de la plantilla", () => {
+    const f = fuentesImagen("boda", "portada", "/propuestas/boda/opciones/7.jpg");
+    expect(f[0]).toBe("/propuestas/boda/opciones/7.jpg");
+    expect(f[1]).toBe("/propuestas/boda/portada.jpg");
+  });
+  it("una foto externa o inventada no se usa", () => {
+    expect(esFotoDelBanco("https://malo.com/x.jpg")).toBe(false);
+    expect(esFotoDelBanco("/propuestas/boda/../../x.jpg")).toBe(false);
+    expect(fuentesImagen("social", "seccion", "https://malo.com/x.jpg")[0]).toBe("/propuestas/social/seccion.jpg");
+  });
+  it("50 fotos nuevas más las 20 de antes: 70 en el banco", () => {
+    const banco = bancoDeFotos();
+    const total = Object.values(banco).reduce((a, l) => a + l.length, 0);
+    expect(total).toBe(70);
+    expect(banco.togo[0].src).toBe("/propuestas/togo/opciones/1.jpg");
+    expect(Object.values(banco).flat().every((f) => esFotoDelBanco(f.src))).toBe(true);
   });
 });

@@ -200,6 +200,15 @@ const TITULOS: Record<Plantilla, Record<ClaveSeccion, string>> = {
     menaje: "Menaje y barra",
     lugar: "El lugar",
   },
+  togo: {
+    pasabocas: "Para picar",
+    bebidas: "Bebidas",
+    menu: "Tu pedido",
+    personal: "Servicio",
+    logistica: "Entrega",
+    menaje: "Mobiliario y alquiler",
+    lugar: "Lugar",
+  },
 };
 
 function seccion(plantilla: Plantilla, clave: ClaveSeccion, items: ItemPropuesta[], conGrupos = false): SeccionPropuesta {
@@ -232,6 +241,9 @@ export function armarSecciones(
       seccion(plantilla, "bebidas", platos.filter((p) => p.categoria === "bebida")),
       seccion(plantilla, "menu", platos.filter((p) => p.categoria !== "pasaboca" && p.categoria !== "bebida"), true),
     ];
+  } else if (plantilla === "togo") {
+    // To Go: el pedido es una lista de productos, sin carta por tiempos.
+    comida = [seccion(plantilla, "menu", platos)];
   } else {
     comida = [seccion(plantilla, "menu", platos, true)];
   }

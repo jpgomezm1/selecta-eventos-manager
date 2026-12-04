@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { CalendarDays, MapPin, PartyPopper, Users } from "lucide-react";
 import { formatCOP } from "@/lib/formato";
-import { fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
+import { fotoElegida, fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
 import { nombreLegible, type ItemPropuesta, type SeccionPropuesta } from "@/lib/propuestaSecciones";
 import { cn } from "@/lib/utils";
 import {
@@ -109,7 +109,7 @@ export function PlantillaSocial({ vista }: { vista: VistaPropuesta }) {
         {/* ── Portada en tarjeta ── */}
         <header ref={vista.refs.portada}>
           <FotoPropuesta
-            fuentes={fuentesImagen("social", "portada")}
+            fuentes={fuentesImagen("social", "portada", fotoElegida(vista.cotizacion, "portada"))}
             alt={IMAGENES_PROPUESTA.social.portada.alt}
             prioridad
             className="min-h-[72svh] rounded-3xl sm:min-h-[560px]"
@@ -175,7 +175,7 @@ export function PlantillaSocial({ vista }: { vista: VistaPropuesta }) {
           {/* ── Foto de ambiente ── */}
           <figure className="mt-12">
             <FotoPropuesta
-              fuentes={fuentesImagen("social", "seccion")}
+              fuentes={fuentesImagen("social", "seccion", fotoElegida(vista.cotizacion, "seccion"))}
               alt={IMAGENES_PROPUESTA.social.seccion.alt}
               className="h-64 rounded-3xl sm:h-96"
               degradado="bg-gradient-to-tr from-primary via-selecta-green-secondary to-selecta-brown"

@@ -13,6 +13,7 @@ import { PlantillaBoda } from "@/components/Propuesta/PlantillaBoda";
 import { PlantillaCorporativo } from "@/components/Propuesta/PlantillaCorporativo";
 import { PlantillaSocial } from "@/components/Propuesta/PlantillaSocial";
 import { PlantillaCoctel } from "@/components/Propuesta/PlantillaCoctel";
+import { PlantillaToGo } from "@/components/Propuesta/PlantillaToGo";
 import { FUENTES, PreviaPropuesta, useFuentesPropuesta, type VistaPropuesta } from "@/components/Propuesta/tipos";
 
 const PLANTILLA_COMPONENTE: Record<Plantilla, (p: { vista: VistaPropuesta }) => JSX.Element> = {
@@ -20,6 +21,7 @@ const PLANTILLA_COMPONENTE: Record<Plantilla, (p: { vista: VistaPropuesta }) => 
   corporativo: PlantillaCorporativo,
   social: PlantillaSocial,
   coctel: PlantillaCoctel,
+  togo: PlantillaToGo,
 };
 
 /** Botón que abre la vista previa; mismo aspecto en el cotizador y en el editor de una opción. */

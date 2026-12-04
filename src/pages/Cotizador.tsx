@@ -1108,6 +1108,7 @@ export default function Cotizador() {
                       <SelectItem value="corporativo">Corporativo</SelectItem>
                       <SelectItem value="social">Social (cumpleaños, grado, aniversario)</SelectItem>
                       <SelectItem value="coctel">Cóctel</SelectItem>
+                      <SelectItem value="togo">Selecta To Go (pedido para llevar)</SelectItem>
                       <SelectItem value="otro">Otro</SelectItem>
                     </SelectContent>
                   </Select>
