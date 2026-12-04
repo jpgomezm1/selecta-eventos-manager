@@ -9,7 +9,7 @@ import { AceptarPropuesta } from "@/components/Cotizador/AceptarPropuesta";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatCOP, formatFecha } from "@/lib/formato";
-import { ESTADO_PEDIDO_LABEL, TIPO_PEDIDO_CORTO, type PedidoCliente } from "@/lib/pedidosCliente";
+import { admitePedidos, ESTADO_PEDIDO_LABEL, TIPO_PEDIDO_CORTO, type ItemTipoPedido, type PedidoCliente } from "@/lib/pedidosCliente";
 import { nombreLegible } from "@/lib/propuestaSecciones";
 import { AVISO_PREVIA, LOGO_CLARO_URL, PreviaPropuesta, type VistaPropuesta } from "./tipos";
 
@@ -59,12 +59,15 @@ export function FotoPropuesta({
 /* ── Pedir un cambio ────────────────────────────────────────────────────── */
 
 export function BotonPedirCambio({
+  item,
   onClick,
   pedidos,
   tono = "claro",
   className,
   compacto = false,
 }: {
+  /** El ítem: en servicio y logística no se muestra (ver admitePedidos). */
+  item: { tipo: ItemTipoPedido };
   onClick: () => void;
   pedidos: PedidoCliente[];
   tono?: Tono;
@@ -73,6 +76,7 @@ export function BotonPedirCambio({
   compacto?: boolean;
 }) {
   const previa = useContext(PreviaPropuesta);
+  if (!admitePedidos(item.tipo)) return null;
   const pendientes = pedidos.filter((p) => p.estado === "pendiente").length;
   return (
     <span className={cn("inline-flex flex-wrap items-center gap-2", className)}>

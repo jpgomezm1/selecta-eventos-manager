@@ -41,6 +41,17 @@ export const ESTADO_PEDIDO_LABEL: Record<EstadoPedido, string> = {
   descartado: "Descartado",
 };
 
+/**
+ * Sobre qué ítems puede pedir cambios el cliente desde la propuesta. El servicio
+ * (personal) y la logística (transporte) los define Selecta: no se piden cambios.
+ * La base aplica la misma regla en fn_pedido_cliente_crear.
+ */
+export const ITEMS_SIN_PEDIDOS: ItemTipoPedido[] = ["personal", "transporte"];
+
+export function admitePedidos(itemTipo: ItemTipoPedido): boolean {
+  return !ITEMS_SIN_PEDIDOS.includes(itemTipo);
+}
+
 /** Qué puede pedir el cliente: sobre un ítem, cambiar/quitar/cantidad; en general, agregar. */
 export function tiposPedidoPara(itemTipo: ItemTipoPedido): TipoPedido[] {
   if (itemTipo === "general") return ["agregar"];
