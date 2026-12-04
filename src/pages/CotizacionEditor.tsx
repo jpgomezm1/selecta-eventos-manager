@@ -6,6 +6,8 @@ import { setPlantillaPropuesta, getEventoIdDeVersion, getPlatosVendibles } from 
 import { PedidosClientePanel } from "@/components/Cotizador/PedidosClientePanel";
 import { ReunionesCliente } from "@/components/Clientes/ReunionesCliente";
 import { VistaPreviaPropuesta } from "@/components/Cotizador/VistaPreviaPropuesta";
+import { FotosPropuestaDialog } from "@/components/Cotizador/FotosPropuestaDialog";
+import { resolverPlantilla } from "@/lib/propuestaPlantillas";
 import { SolicitarPrecioEspecial, SolicitarPrecioEspecialItem } from "@/components/Aprobaciones/SolicitarPrecioEspecial";
 import { ACCESO } from "@/types/roles";
 import { useCan } from "@/hooks/useCan";
@@ -64,6 +66,7 @@ import {
   MoreHorizontal,
   Receipt,
   LayoutTemplate,
+  Images,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CotizacionItemsState } from "@/types/cotizador";
@@ -99,6 +102,7 @@ export default function CotizacionEditorPage() {
   const [approvalVersionId, setApprovalVersionId] = useState<string | null>(null);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [previaAbierta, setPreviaAbierta] = useState(false);
+  const [fotosAbierto, setFotosAbierto] = useState(false);
   const [renamingVersionId, setRenamingVersionId] = useState<string | null>(null);
   const [renamingValue, setRenamingValue] = useState("");
 
@@ -356,6 +360,8 @@ export default function CotizacionEditorPage() {
         comercial: cotizacion.comercial_encargado,
         tipoEvento: cotizacion.tipo_evento,
         plantilla: cotizacion.plantilla_propuesta,
+        imagenPortada: cotizacion.imagen_portada,
+        imagenSeccion: cotizacion.imagen_seccion,
         modoIva: cotizacion.modo_iva,
         ivaPct: cotizacion.iva_pct,
         venceAt: cotizacion.vence_at,
@@ -504,6 +510,10 @@ export default function CotizacionEditorPage() {
                       </DropdownMenuRadioGroup>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
+                  <DropdownMenuItem onSelect={() => setFotosAbierto(true)}>
+                    <Images className="mr-2 h-4 w-4" />
+                    Fotos de la propuesta
+                  </DropdownMenuItem>
                 </>
               )}
             </DropdownMenuContent>
@@ -785,6 +795,14 @@ export default function CotizacionEditorPage() {
         versiones={versiones.map(v => ({ id: v.id, nombre_opcion: v.nombre_opcion }))}
       />
 
+      <FotosPropuestaDialog
+        open={fotosAbierto}
+        onOpenChange={setFotosAbierto}
+        cotizacionId={cotizacion.id}
+        plantilla={resolverPlantilla(cotizacion.plantilla_propuesta, cotizacion.tipo_evento)}
+        actuales={{ imagen_portada: cotizacion.imagen_portada, imagen_seccion: cotizacion.imagen_seccion }}
+        onGuardado={() => qc.invalidateQueries({ queryKey: ["cotizacion", id] })}
+      />
       <VistaPreviaPropuesta
         abierta={previaAbierta}
         onAbiertaChange={setPreviaAbierta}

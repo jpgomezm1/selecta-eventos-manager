@@ -1352,3 +1352,18 @@ export async function setPlantillaPropuesta(cotizacionId: string, plantilla: str
   const { error } = await tabla.update({ plantilla_propuesta: plantilla }).eq("id", cotizacionId);
   if (error) throw error;
 }
+
+/**
+ * Fotos de la propuesta elegidas del banco (public/propuestas). null = la de la
+ * plantilla. Las columnas no están en types.ts: se escribe sin tipar.
+ */
+export async function setFotosPropuesta(
+  cotizacionId: string,
+  fotos: { imagen_portada?: string | null; imagen_seccion?: string | null }
+): Promise<void> {
+  const tabla = supabase.from("cotizaciones") as unknown as {
+    update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: { message: string } | null }> };
+  };
+  const { error } = await tabla.update(fotos).eq("id", cotizacionId);
+  if (error) throw error;
+}

@@ -72,6 +72,9 @@ export async function deactivateShareToken(tokenId: string): Promise<void> {
 export interface CotizacionPublicaExtra {
   tipo_evento?: string | null;
   plantilla_propuesta?: string | null;
+  /** Fotos del banco elegidas para esta cotización (null = la de la plantilla). */
+  imagen_portada?: string | null;
+  imagen_seccion?: string | null;
   vence_at?: string | null;
   modo_iva?: string | null;
   iva_pct?: number | null;

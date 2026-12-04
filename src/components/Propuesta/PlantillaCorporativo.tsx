@@ -4,7 +4,7 @@
  */
 import { CalendarDays, Clock, MapPin, Users } from "lucide-react";
 import { formatCOP, formatNumero } from "@/lib/formato";
-import { fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
+import { fotoElegida, fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
 import { nombreLegible, type SeccionPropuesta } from "@/lib/propuestaSecciones";
 import { cn } from "@/lib/utils";
 import {
@@ -125,7 +125,7 @@ export function PlantillaCorporativo({ vista }: { vista: VistaPropuesta }) {
           </dl>
         </div>
         <FotoPropuesta
-          fuentes={fuentesImagen("corporativo", "portada")}
+          fuentes={fuentesImagen("corporativo", "portada", fotoElegida(vista.cotizacion, "portada"))}
           alt={IMAGENES_PROPUESTA.corporativo.portada.alt}
           prioridad
           className="h-48 rounded-md sm:h-64"
@@ -238,7 +238,7 @@ export function PlantillaCorporativo({ vista }: { vista: VistaPropuesta }) {
           <MisPedidos vista={vista} className="mb-12" />
 
           <FotoPropuesta
-            fuentes={fuentesImagen("corporativo", "seccion")}
+            fuentes={fuentesImagen("corporativo", "seccion", fotoElegida(vista.cotizacion, "seccion"))}
             alt={IMAGENES_PROPUESTA.corporativo.seccion.alt}
             className="mb-12 h-40 rounded-md sm:h-56"
           />

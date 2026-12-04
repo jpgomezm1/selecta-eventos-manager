@@ -4,7 +4,7 @@
  */
 import { ChevronDown } from "lucide-react";
 import { formatCOP } from "@/lib/formato";
-import { fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
+import { fotoElegida, fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
 import { nombreLegible, type ItemPropuesta, type SeccionPropuesta } from "@/lib/propuestaSecciones";
 import { cn } from "@/lib/utils";
 import {
@@ -126,7 +126,7 @@ export function PlantillaBoda({ vista }: { vista: VistaPropuesta }) {
       {/* ── Portada a pantalla completa ── */}
       <header ref={vista.refs.portada}>
         <FotoPropuesta
-          fuentes={fuentesImagen("boda", "portada")}
+          fuentes={fuentesImagen("boda", "portada", fotoElegida(vista.cotizacion, "portada"))}
           alt={IMAGENES_PROPUESTA.boda.portada.alt}
           prioridad
           className="min-h-[100svh]"
@@ -198,7 +198,7 @@ export function PlantillaBoda({ vista }: { vista: VistaPropuesta }) {
         {carta && <Carta vista={vista} seccion={carta} />}
 
         <FotoPropuesta
-          fuentes={fuentesImagen("boda", "seccion")}
+          fuentes={fuentesImagen("boda", "seccion", fotoElegida(vista.cotizacion, "seccion"))}
           alt={IMAGENES_PROPUESTA.boda.seccion.alt}
           className="h-[46svh] min-h-[260px]"
         />

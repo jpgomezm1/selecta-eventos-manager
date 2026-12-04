@@ -140,6 +140,9 @@ export interface BorradorPropuesta {
   tipoEvento?: string | null;
   /** La plantilla elegida a mano (cotizaciones.plantilla_propuesta). */
   plantilla?: string | null;
+  /** Fotos del banco elegidas (cotizaciones.imagen_portada / imagen_seccion). */
+  imagenPortada?: string | null;
+  imagenSeccion?: string | null;
   modoIva?: string | null;
   ivaPct?: number | null;
   venceAt?: string | null;
@@ -220,6 +223,8 @@ export function propuestaDesdeBorrador(b: BorradorPropuesta): DatosPublicos {
     created_at: vacio(b.creadaEn),
     tipo_evento: vacio(b.tipoEvento),
     plantilla_propuesta: vacio(b.plantilla),
+    imagen_portada: vacio(b.imagenPortada),
+    imagen_seccion: vacio(b.imagenSeccion),
     vence_at: vacio(b.venceAt),
     modo_iva: vacio(b.modoIva),
     iva_pct: b.ivaPct ?? null,

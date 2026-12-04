@@ -223,6 +223,8 @@ export default function VersionEditorWizard() {
       comercial: c.comercial_encargado,
       tipoEvento: c.tipo_evento,
       plantilla: c.plantilla_propuesta,
+      imagenPortada: c.imagen_portada,
+      imagenSeccion: c.imagen_seccion,
       modoIva: c.modo_iva,
       ivaPct: c.iva_pct,
       venceAt: c.vence_at,
