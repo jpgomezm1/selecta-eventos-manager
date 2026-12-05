@@ -7,7 +7,7 @@ const corsHeaders = {
 };
 
 // Roles por área (F0.3.1). Los heredados (operaciones, cocina) ya no se asignan.
-const VALID_ROLES = ["admin", "comercial", "finanzas", "compras", "produccion", "bodega", "logistica", "personal", "conductor"] as const;
+const VALID_ROLES = ["admin", "comercial", "finanzas", "compras", "produccion", "bodega", "bodega_alimentos", "logistica", "personal", "conductor"] as const;
 type Role = (typeof VALID_ROLES)[number];
 
 type Body = {

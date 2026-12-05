@@ -42,7 +42,7 @@ import {
 } from "@/integrations/supabase/apiUsuarios";
 
 const ROLE_KEYS: UserRole[] = ROLES_ASIGNABLES;
-const ROLES_OPERACION: UserRole[] = ["compras", "produccion", "bodega", "logistica", "personal", "conductor", "operaciones", "cocina"];
+const ROLES_OPERACION: UserRole[] = ["compras", "produccion", "bodega", "bodega_alimentos", "logistica", "personal", "conductor", "operaciones", "cocina"];
 
 export default function UsuariosPage() {
   const queryClient = useQueryClient();

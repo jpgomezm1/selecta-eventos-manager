@@ -3592,7 +3592,7 @@ export type Database = {
       }
     }
     Enums: {
-      user_role: "admin" | "comercial" | "operaciones" | "cocina" | "finanzas" | "compras" | "produccion" | "bodega" | "logistica" | "personal" | "conductor"
+      user_role: "admin" | "comercial" | "operaciones" | "cocina" | "finanzas" | "compras" | "produccion" | "bodega" | "logistica" | "personal" | "conductor" | "bodega_alimentos"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -3720,7 +3720,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      user_role: ["admin", "comercial", "operaciones", "cocina", "finanzas", "compras", "produccion", "bodega", "logistica", "personal", "conductor"],
+      user_role: ["admin", "comercial", "operaciones", "cocina", "finanzas", "compras", "produccion", "bodega", "logistica", "personal", "conductor", "bodega_alimentos"],
     },
   },
 } as const

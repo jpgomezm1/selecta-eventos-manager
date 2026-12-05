@@ -47,7 +47,7 @@ const redondear = (n: number) => String(Math.round(n * 1000) / 1000).replace("."
 
 /**
  * Recepción contra el pedido (F2.2.6): cantidad recibida y costo real por insumo.
- * La hace bodega o compras (2026-12-05). Con la foto o el PDF de la factura la IA la lee
+ * La hace la bodega de alimentos o compras (2026-12-05). Con la foto o el PDF de la factura la IA la lee
  * sola y cruza cada renglón con el pedido; la persona valida cantidades y precios.
  * Nada entra como "llegó" sin factura o sin que la persona lo escriba. El XML DIAN llena
  * número, fecha y total (y compara el NIT).
@@ -81,7 +81,7 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
   const [archivo, setArchivo] = useState<File | null>(null);
   const [avisoNit, setAvisoNit] = useState<string | null>(null);
   const can = useCan();
-  // El costo del catálogo lo decide compras; bodega solo registra lo que llegó.
+  // El costo del catálogo lo decide compras; la bodega de alimentos solo registra lo que llegó.
   const puedeTocarCatalogo = can(["admin", "compras"]);
   const [actualizarCostos, setActualizarCostos] = useState(false);
   const [extras, setExtras] = useState<ItemFactura[]>([]);
