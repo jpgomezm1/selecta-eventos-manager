@@ -21,6 +21,23 @@ export interface FacturaDian {
   impuestos: number | null;
   total: number | null;
   moneda: string | null;
+  /** "contado" (PaymentMeans/ID 1) o "credito" (2); null si no viene. */
+  formaPago: "contado" | "credito" | null;
+  lineas: LineaDian[];
+}
+
+export interface LineaDian {
+  linea: number;
+  codigo: string | null;
+  descripcion: string | null;
+  cantidad: number | null;
+  /** Código de unidad UBL (KGM, GRM, LTR, NIU, 94…). */
+  unidad: string | null;
+  precioUnitario: number | null;
+  /** Antes de impuestos. */
+  subtotal: number | null;
+  ivaPct: number | null;
+  impuestos: number | null;
 }
 
 const desescapar = (s: string) =>
@@ -134,8 +151,11 @@ export function parsearFacturaDian(xml: string): FacturaDian {
     impuestos = hay ? suma : null;
   }
 
+  const medio = ruta(doc, "PaymentMeans", "ID");
   return {
     tipo,
+    formaPago: medio === "1" ? "contado" : medio === "2" ? "credito" : null,
+    lineas: lineasDe(doc),
     numero: ruta(encabezado, "ID"),
     cufe: ruta(encabezado, "UUID"),
     fecha: ruta(encabezado, "IssueDate"),
@@ -149,6 +169,38 @@ export function parsearFacturaDian(xml: string): FacturaDian {
     total: numero(ruta(totales, "PayableAmount")) ?? inclusivo,
     moneda: ruta(encabezado, "DocumentCurrencyCode"),
   };
+}
+
+/** Las líneas de la factura (InvoiceLine o CreditNoteLine) con lo necesario para costear. */
+export function lineasDe(doc: string): LineaDian[] {
+  const re = /<([A-Za-z0-9_-]+:)?(InvoiceLine|CreditNoteLine)(\s[^>]*)?>/g;
+  const out: LineaDian[] = [];
+  for (let m = re.exec(doc); m; m = re.exec(doc)) {
+    const cierre = doc.indexOf(`</${m[1] ?? ""}${m[2]}>`, m.index);
+    if (cierre < 0) break;
+    const l = doc.slice(m.index + m[0].length, cierre);
+    re.lastIndex = cierre;
+    const qty = /<([A-Za-z0-9_-]+:)?(InvoicedQuantity|CreditedQuantity)([^>]*)>([^<]*)</.exec(l);
+    const unidad = qty ? (/unitCode="([^"]+)"/.exec(qty[3])?.[1] ?? null) : null;
+    const item = bloque(l, "Item");
+    // Impuesto de la línea: el primer TaxTotal (fuera de Item).
+    const tax = bloque(l, "TaxTotal");
+    out.push({
+      linea: out.length + 1,
+      codigo:
+        ruta(item, "SellersItemIdentification", "ID") ??
+        ruta(item, "StandardItemIdentification", "ID") ??
+        ruta(item, "BuyersItemIdentification", "ID"),
+      descripcion: ruta(item, "Description") ?? ruta(item, "Name"),
+      cantidad: numero(qty ? qty[4].trim() : null),
+      unidad,
+      precioUnitario: numero(ruta(bloque(l, "Price"), "PriceAmount")),
+      subtotal: numero(ruta(l, "LineExtensionAmount")),
+      ivaPct: numero(ruta(tax, "TaxSubtotal", "TaxCategory", "Percent") ?? ruta(tax, "TaxSubtotal", "Percent")),
+      impuestos: numero(ruta(tax, "TaxAmount")),
+    });
+  }
+  return out;
 }
 
 /** Días de crédito entre emisión y vencimiento (0 si no hay vencimiento). */

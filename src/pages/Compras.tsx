@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, CalendarClock, Copy, FileDown, FileText, Mail, MessageCircle, PackageCheck, PackagePlus, Send, Trash2, X } from "lucide-react";
 import { RecepcionDialog } from "@/components/Compras/RecepcionDialog";
 import { SeguimientoCompras } from "@/components/Compras/SeguimientoCompras";
+import { FacturasCompra } from "@/components/Compras/FacturasCompra";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
@@ -418,18 +419,30 @@ function Pedidos({ puedeGestionar }: { puedeGestionar: boolean }) {
 export default function ComprasPage() {
   const can = useCan();
   const puedeGestionar = can(["admin", "compras"]);
+  const [params, setParams] = useSearchParams();
+  const [tab, setTab] = useState(params.get("tab") ?? "bandeja");
+  // Vuelta de Google al conectar el Gmail de compras.
+  useEffect(() => {
+    const g = params.get("gmail");
+    if (!g) return;
+    if (g === "ok") toast.success("Gmail conectado", { description: "Ya se están trayendo las facturas de los últimos 3 meses." });
+    else toast.error("No se pudo conectar el Gmail", { description: params.get("motivo") ?? undefined });
+    setParams({ tab: "facturas" }, { replace: true });
+  }, [params, setParams]);
   return (
     <div className="space-y-6">
       <PageHeader title="Compras" description="Lo que hay que comprar para los eventos, agrupado por proveedor." />
-      <Tabs defaultValue="bandeja">
+      <Tabs value={tab} onValueChange={setTab}>
         <PestanasLista>
           <Pestana value="bandeja">Por pedir</Pestana>
           <Pestana value="pedidos">Pedidos</Pestana>
           <Pestana value="seguimiento">Seguimiento</Pestana>
+          <Pestana value="facturas">Facturas</Pestana>
         </PestanasLista>
         <TabsContent value="bandeja" className="mt-6"><Bandeja puedeGestionar={puedeGestionar} /></TabsContent>
         <TabsContent value="pedidos" className="mt-6"><Pedidos puedeGestionar={puedeGestionar} /></TabsContent>
         <TabsContent value="seguimiento" className="mt-6"><SeguimientoCompras /></TabsContent>
+        <TabsContent value="facturas" className="mt-6"><FacturasCompra /></TabsContent>
       </Tabs>
     </div>
   );
