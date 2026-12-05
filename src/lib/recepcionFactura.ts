@@ -84,3 +84,47 @@ export function notaExtras(extras: ItemFactura[]): string | null {
   if (extras.length === 0) return null;
   return "En la factura y no en el pedido: " + extras.map((e) => `${e.nombre_factura} (${e.cantidad} ${e.unidad})`).join("; ") + ".";
 }
+
+/** Unidad UBL de la factura electrónica en palabras. */
+const UNIDAD_UBL: Record<string, string> = {
+  KGM: "kg", "58": "kg", KG: "kg", GRM: "g", LBR: "lb", LTR: "L", LT: "L", MLT: "ml", NIU: "und", "94": "und", EA: "und", H87: "und", UN: "und", C62: "und",
+};
+export const unidadUbl = (u: string | null) => (u ? UNIDAD_UBL[u.toUpperCase()] ?? u : "und");
+
+/** Línea de una factura que llegó al Gmail de compras (fn_facturas_correo_pedido). */
+export interface LineaCorreo {
+  ingrediente_id: string | null;
+  descripcion: string | null;
+  cantidad_factura: number | null;
+  unidad_factura: string | null;
+  /** Ya en la unidad del insumo (cantidad × factor aprendido); null si no está asociada. */
+  cantidad: number | null;
+  costo_total: number;
+}
+
+/**
+ * Convierte las líneas de la factura del correo al formato del cruce. Las asociadas ya vienen
+ * en la unidad del insumo, así que entran con la unidad del renglón del pedido.
+ */
+export function itemsDesdeCorreo(lineas: LineaCorreo[], unidadDe: (ingredienteId: string) => string | null | undefined): ItemFactura[] {
+  return lineas.map((l) => {
+    const comoViene = `${l.descripcion ?? "Sin descripción"}`;
+    const unidadPedido = l.ingrediente_id ? unidadDe(l.ingrediente_id) : undefined;
+    if (l.ingrediente_id && l.cantidad != null && unidadPedido !== undefined) {
+      return {
+        nombre_factura: `${comoViene} (${Number(l.cantidad_factura ?? 0)} ${unidadUbl(l.unidad_factura)})`,
+        cantidad: Number(l.cantidad),
+        unidad: unidadPedido ?? "und",
+        costo_total: Number(l.costo_total) || 0,
+        ingrediente_id: l.ingrediente_id,
+      };
+    }
+    return {
+      nombre_factura: comoViene,
+      cantidad: Number(l.cantidad_factura ?? 0),
+      unidad: unidadUbl(l.unidad_factura),
+      costo_total: Number(l.costo_total) || 0,
+      ingrediente_id: l.ingrediente_id,
+    };
+  });
+}

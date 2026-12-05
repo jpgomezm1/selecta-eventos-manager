@@ -31,12 +31,9 @@ import { useCan } from "@/hooks/useCan";
 import { mensajeError } from "@/lib/errores";
 import { formatCOP, formatFecha, formatNumero } from "@/lib/formato";
 import { cn } from "@/lib/utils";
+import { unidadUbl } from "@/lib/recepcionFactura";
 
-/** Unidad UBL de la factura en palabras. */
-const UNIDAD_UBL: Record<string, string> = {
-  KGM: "kg", "58": "kg", KG: "kg", GRM: "g", LBR: "lb", LTR: "L", MLT: "ml", NIU: "und", "94": "und", EA: "und", H87: "und", UN: "und", C62: "und",
-};
-const unidadTxt = (u: string | null) => (u ? UNIDAD_UBL[u.toUpperCase()] ?? u : "und");
+const unidadTxt = unidadUbl;
 
 const ESTADO_CXP: Record<string, { txt: string; tono: TonoEstado }> = {
   pendiente: { txt: "Por pagar", tono: "warning" },
