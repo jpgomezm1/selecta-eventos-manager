@@ -42,6 +42,7 @@ const InventarioPage = lazy(() => import("./pages/Inventario"));
 const ClientesPage = lazy(() => import("./pages/Clientes"));
 const CarteraPage = lazy(() => import("./pages/Cartera"));
 const CotizacionPublica = lazy(() => import("./pages/CotizacionPublica"));
+const Privacidad = lazy(() => import("./pages/Privacidad"));
 const CargaDatos = lazy(() => import("./pages/CargaDatos"));
 const CargaEditor = lazy(() => import("./pages/CargaEditor"));
 const CatalogosPage = lazy(() => import("./pages/Catalogos"));
@@ -172,6 +173,7 @@ const App = () => (
             <Routes>
             <Route path="/auth" element={<Auth />} />
             <Route path="/compartido/:token" element={<CotizacionPublica />} />
+            <Route path="/privacidad" element={<Privacidad />} />
             <Route path="/turno/:token" element={<TurnoPublico />} />
             {VistaPreviaMovil && <Route path="/dev/movil" element={<VistaPreviaMovil />} />}
             {/* Públicas a propósito: se le mandan al cliente para que complete
