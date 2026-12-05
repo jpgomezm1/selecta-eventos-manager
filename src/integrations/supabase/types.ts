@@ -1608,6 +1608,10 @@ export type Database = {
           peso_embalaje_kg: number | null
           ubicacion_bodega: string | null
           dias_lavado: number | null
+          medidas: string | null
+          fuera_bodega: number
+          fuera_bodega_nota: string | null
+          por_contar: boolean
           activo: boolean
           categoria: string
           costo_reposicion: number
@@ -1626,6 +1630,10 @@ export type Database = {
           peso_embalaje_kg?: number | null
           ubicacion_bodega?: string | null
           dias_lavado?: number | null
+          medidas?: string | null
+          fuera_bodega?: number
+          fuera_bodega_nota?: string | null
+          por_contar?: boolean
           activo?: boolean
           categoria: string
           costo_reposicion?: number
@@ -1644,6 +1652,10 @@ export type Database = {
           peso_embalaje_kg?: number | null
           ubicacion_bodega?: string | null
           dias_lavado?: number | null
+          medidas?: string | null
+          fuera_bodega?: number
+          fuera_bodega_nota?: string | null
+          por_contar?: boolean
           activo?: boolean
           categoria?: string
           costo_reposicion?: number
@@ -3358,7 +3370,7 @@ export type Database = {
         Returns: Json
       }
       fn_menaje_disponible: {
-        Args: { _fin: string; _inicio: string }
+        Args: { _evento_id?: string; _fin: string; _inicio: string }
         Returns: {
           categoria: string
           disponible: number

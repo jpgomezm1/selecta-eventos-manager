@@ -64,7 +64,7 @@ The app is organized around 7 business domains. Each has a page (`src/pages/*.ts
 2. **Cotizaciones** — wizard-based quote builder. A `Cotizacion` has multiple **versiones**, each with multiple **opciones** (A/B/C), each with items (platos, personal, transportes, menaje). Public share tokens live in `apiShare.ts`. State machine managed via SQL updates in `sql_updates_estados_cotizacion.sql`.
 3. **Eventos** — an accepted cotización becomes an evento. Panels per-concern (`MenajePanel`, `PersonalPanel`, `TransportePanel`, `OrdenCompraPanel`, `CierreEventoPanel`) + checklist.
 4. **Pipeline** — kanban over cotizaciones (stages in `pipeline_columns.sql`).
-5. **Bodega / Menaje** — inventario de menaje con reservas y calendario.
+5. **Bodega / Menaje** — inventario de menaje con reservas y calendario. Una reserva ocupa la pieza desde `menaje_dias_alistamiento` días antes del evento (parámetro, hoy 2) hasta el día siguiente más el lavado (`fn_ocupacion_menaje`). Lo que está en `fuera_bodega` (préstamos) no cuenta como disponible. **Traslado directo** (`menaje_traslados`): piezas que pasan de un evento al siguiente sin volver a bodega; la disponibilidad las cuenta una vez (`_fn_menaje_reservado`), el alistamiento del segundo evento no las incluye y el regreso esperado se ajusta en `fn_regreso_esperado` (lo usan el conteo y la comparación). El inventario real se cargó del Excel de bodega el 2026-12-05 (los datos viven solo en la base).
 6. **Inventario (Insumos)** — ingredientes, movimientos de stock, lectura de facturas (`src/services/invoiceScanner.ts` → Anthropic).
 7. **Recetario** — platos + ingredientes + generación AI vía edge function.
 

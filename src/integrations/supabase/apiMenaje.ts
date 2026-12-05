@@ -70,13 +70,19 @@ export async function menajeCatalogoDelete(id: string) {
 /* =========================
  *     DISPONIBILIDAD
  * ========================= */
+/**
+ * Disponibilidad por rango. Con `eventoId`, las reservas de ese evento no cuentan y las
+ * piezas que le llegan por traslado directo no se cuentan dos veces.
+ */
 export async function menajeDisponiblePorRango(
   inicio: string,
-  fin: string
+  fin: string,
+  eventoId?: string
 ): Promise<MenajeDisponible[]> {
   const { data, error } = await supabase.rpc("fn_menaje_disponible", {
     _inicio: inicio,
     _fin: fin,
+    ...(eventoId ? { _evento_id: eventoId } : {}),
   });
   if (error) throw error;
   return (data ?? []).map((d) => ({
@@ -543,7 +549,7 @@ export async function getOrdenMenaje(
 
   // Get availability
   const fecha = reserva.fecha_inicio || fechaEvento;
-  const disponibles = await menajeDisponiblePorRango(fecha, fecha);
+  const disponibles = await menajeDisponiblePorRango(fecha, fecha, eventoId);
   const dispMap = new Map(disponibles.map((d) => [d.id, d]));
 
   const items: OrdenMenajeItem[] = rf.items.map((it) => {
@@ -554,7 +560,7 @@ export async function getOrdenMenaje(
       nombre: it.menaje?.nombre ?? req?.nombre ?? "",
       unidad: it.menaje?.unidad ?? disp?.unidad ?? "und",
       cantidad_requerida: Number(req?.cantidad) || Number(it.cantidad) || 0,
-      disponible: Number(disp?.disponible ?? 0) + Number(it.cantidad), // add back own reservation
+      disponible: Number(disp?.disponible ?? 0), // ya excluye la reserva de este evento
       cantidad_reservar: Number(it.cantidad) || 0,
       precio_alquiler: Number(req?.precio_alquiler) || Number(it.menaje?.precio_alquiler) || 0,
     };
@@ -591,7 +597,7 @@ export async function generateOrdenMenaje(
   }
 
   // Check availability
-  const disponibles = await menajeDisponiblePorRango(fechaEvento, fechaEvento);
+  const disponibles = await menajeDisponiblePorRango(fechaEvento, fechaEvento, eventoId);
   const dispMap = new Map(disponibles.map((d) => [d.id, d]));
 
   // Build items

@@ -38,6 +38,11 @@ export function FichaBodegaDialog({ item, puedeEditar }: { item: MenajeCatalogo;
   const [peso, setPeso] = useState("");
   const [ubicacion, setUbicacion] = useState("");
   const [lavado, setLavado] = useState("");
+  const [medidas, setMedidas] = useState("");
+  const [fuera, setFuera] = useState("");
+  const [fueraNota, setFueraNota] = useState("");
+  const [porContar, setPorContar] = useState(false);
+  const diasAlistamiento = Number(useParametro("menaje_dias_alistamiento", 2));
 
   useEffect(() => {
     if (!abierto) return;
@@ -48,6 +53,10 @@ export function FichaBodegaDialog({ item, puedeEditar }: { item: MenajeCatalogo;
     setPeso(txt(item.peso_embalaje_kg));
     setUbicacion(item.ubicacion_bodega ?? "");
     setLavado(txt(item.dias_lavado));
+    setMedidas(item.medidas ?? "");
+    setFuera(item.fuera_bodega ? String(item.fuera_bodega) : "");
+    setFueraNota(item.fuera_bodega_nota ?? "");
+    setPorContar(!!item.por_contar);
   }, [abierto, item]);
 
   const guardar = useMutation({
@@ -60,6 +69,10 @@ export function FichaBodegaDialog({ item, puedeEditar }: { item: MenajeCatalogo;
         peso_embalaje_kg: num(peso),
         ubicacion_bodega: ubicacion.trim() || null,
         dias_lavado: num(lavado),
+        medidas: medidas.trim() || null,
+        fuera_bodega: Math.max(0, Math.floor(num(fuera) ?? 0)),
+        fuera_bodega_nota: fueraNota.trim() || null,
+        por_contar: porContar,
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["menaje-catalogo"] });
@@ -142,9 +155,26 @@ export function FichaBodegaDialog({ item, puedeEditar }: { item: MenajeCatalogo;
                 onChange={(e) => setLavado(e.target.value)}
               />
             </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="ficha-medidas">Medidas</Label>
+              <Input id="ficha-medidas" placeholder="Ej: largo 220 cm · ancho 94 cm · alto 79 cm" value={medidas} onChange={(e) => setMedidas(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ficha-fuera">Fuera de bodega (prestadas)</Label>
+              <Input id="ficha-fuera" inputMode="numeric" placeholder="0" value={fuera} onChange={(e) => setFuera(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ficha-fuera-nota">Dónde están</Label>
+              <Input id="ficha-fuera-nota" placeholder="Ej: préstamo a la sede del Poblado" value={fueraNota} onChange={(e) => setFueraNota(e.target.value)} />
+            </div>
+            <label className="flex items-center gap-2 text-[13px] text-foreground sm:col-span-2">
+              <input type="checkbox" className="h-4 w-4 accent-primary" checked={porContar} onChange={(e) => setPorContar(e.target.checked)} />
+              Por contar: el inventario no trae un número confiable
+            </label>
           </fieldset>
           <p className="text-xs text-muted-foreground">
-            Una reserva ocupa el ítem desde el día anterior al evento hasta el día siguiente, más los días de lavado.
+            Una reserva ocupa el ítem desde {diasAlistamiento} {diasAlistamiento === 1 ? "día" : "días"} antes del evento (alistamiento) hasta el día siguiente, más los días de lavado.
+            Lo que está fuera de bodega no cuenta como disponible.
           </p>
 
           <DialogFooter>

@@ -11,6 +11,7 @@ import { MapaRutas } from "@/components/Logistica/MapaRutas";
 import { LineaTiempo } from "@/components/Logistica/LineaTiempo";
 import { ApoyoContratacion } from "@/components/Logistica/ApoyoContratacion";
 import { TiemposReales } from "@/components/Logistica/TiemposReales";
+import { TrasladosSemana } from "@/components/Logistica/TrasladosSemana";
 import { formatCOP, formatFecha, formatFechaLarga, formatNumero } from "@/lib/formato";
 import { mensajeError } from "@/lib/errores";
 import { horaColombia, hoyColombia, lunesDe, sumarDias } from "@/lib/semana";
@@ -389,6 +390,7 @@ export default function LogisticaPage() {
           </>
         )}
       </section>
+      <TrasladosSemana desde={lunes} hasta={domingo} />
       {/* F3.2.2 · tiempos reales que marcan los conductores */}
       <TiemposReales desde={lunes} hasta={domingo} />
     </div>

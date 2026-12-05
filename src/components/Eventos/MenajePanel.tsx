@@ -24,6 +24,7 @@ import {
   setReservaEstado,
 } from "@/integrations/supabase/apiMenaje";
 import { generateOrdenMenajePDF } from "@/lib/orden-menaje-pdf";
+import { TrasladosPanel } from "@/components/Eventos/TrasladosPanel";
 import type { MenajeReserva, OrdenMenajeItem } from "@/types/menaje";
 
 type Props = {
@@ -47,8 +48,8 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
   const [saving, setSaving] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
-  const loadOrden = useCallback(async () => {
-    setLoading(true);
+  const loadOrden = useCallback(async (silencioso = false) => {
+    if (!silencioso) setLoading(true);
     try {
       const result = await getOrdenMenaje(eventoId, fechaEvento);
       if (result) {
@@ -374,6 +375,14 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
         <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
           <Package className="h-4 w-4 text-primary" strokeWidth={1.75} /> Menaje devuelto
         </p>
+      )}
+
+      {reserva.estado !== "devuelto" && (
+        <TrasladosPanel
+          eventoId={eventoId}
+          faltan={Object.fromEntries(items.map((i) => [i.menaje_id, Math.max(0, i.cantidad_requerida - i.disponible)]))}
+          onCambio={() => loadOrden(true)}
+        />
       )}
     </section>
   );

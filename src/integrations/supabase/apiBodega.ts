@@ -31,6 +31,8 @@ export interface ItemAlistamiento {
   cantidad_alistada: number | null;
   nota: string | null;
   stock_total: number;
+  /** Unidades que llegan directo de otro evento: no se alistan en bodega (ya descontadas de cantidad_pedida). */
+  directo: number;
 }
 
 export const ESTADO_SOLICITUD: Record<EstadoSolicitud, string> = {
