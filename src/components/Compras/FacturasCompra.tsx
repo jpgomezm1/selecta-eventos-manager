@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, ChevronsUpDown, FileText, Mail, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
+import { AlertTriangle, Check, ChevronsUpDown, FileText, Mail, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +21,7 @@ import {
   facturasCompra,
   itemsFacturaCompra,
   sincronizarGmailAhora,
+  subidasPrecio,
   urlConectarGmail,
   type FacturaCompra,
   type ItemFacturaCompra,
@@ -375,6 +376,55 @@ function DetalleFactura({ f, onClose }: { f: FacturaCompra | null; onClose: () =
   );
 }
 
+/** Lo que subió más de 10 % en la semana, contra el mismo producto del mismo proveedor. */
+function SubidasPrecio({ onAbrir }: { onAbrir: (facturaId: string) => void }) {
+  const [todas, setTodas] = useState(false);
+  const q = useQuery({ queryKey: ["subidas-precio"], queryFn: () => subidasPrecio(7), staleTime: 5 * 60_000 });
+  const filas = q.data ?? [];
+  if (filas.length === 0) return null;
+  const visibles = todas ? filas : filas.slice(0, 5);
+  return (
+    <div className="rounded-lg border p-4 space-y-2">
+      <p className="font-medium flex items-center gap-2">
+        <TrendingUp className="h-4 w-4 text-destructive" /> Subieron de precio esta semana
+        <span className="text-sm font-normal text-muted-foreground">· frente a las últimas compras del mismo producto</span>
+      </p>
+      <div className="divide-y">
+        {visibles.map((x) => (
+          <button
+            key={`${x.ingrediente_id}-${x.factura_id}-${x.descripcion}`}
+            type="button"
+            onClick={() => onAbrir(x.factura_id)}
+            className="w-full py-2 text-left text-sm flex items-center gap-3 hover:bg-muted/40"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="font-medium">{x.insumo}</span>
+              <span className="block text-xs text-muted-foreground truncate">
+                {x.descripcion} · {x.proveedor} · {formatFecha(x.fecha)}
+              </span>
+            </span>
+            <span className="text-right text-xs text-muted-foreground tabular-nums shrink-0">
+              {formatCOP(x.costo_referencia)} → {formatCOP(x.costo_actual)} por {x.unidad}
+            </span>
+            {x.revisar ? (
+              <span className="inline-flex items-center gap-1 text-xs text-warning shrink-0">
+                <AlertTriangle className="h-3.5 w-3.5" /> Revisar unidad
+              </span>
+            ) : (
+              <span className="text-sm font-medium text-destructive tabular-nums shrink-0 w-14 text-right">+{formatNumero(Math.round(x.cambio * 100))} %</span>
+            )}
+          </button>
+        ))}
+      </div>
+      {filas.length > 5 && (
+        <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setTodas((t) => !t)}>
+          {todas ? "Ver menos" : `Ver las ${filas.length}`}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function FacturasCompra() {
   const [soloPendientes, setSoloPendientes] = useState(false);
   const [buscar, setBuscar] = useState("");
@@ -388,6 +438,7 @@ export function FacturasCompra() {
   return (
     <div className="space-y-4">
       <Conexion />
+      <SubidasPrecio onAbrir={(id) => setAbierta((q.data ?? []).find((f) => f.id === id) ?? null)} />
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
         <Input placeholder="Buscar proveedor, número o NIT" value={buscar} onChange={(e) => setBuscar(e.target.value)} className="sm:max-w-xs" />
         <div className="flex items-center gap-2">
