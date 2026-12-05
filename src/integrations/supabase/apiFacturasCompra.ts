@@ -132,6 +132,28 @@ export const clasificarItemCompra = (itemId: string, categoria: string) =>
 export const categoriaProveedorCompra = (proveedorId: string, categoria: string | null) =>
   rpc<number>("fn_categoria_proveedor_compra", { p_proveedor: proveedorId, p_categoria: categoria });
 
+/** Insumo que subió frente a la mediana de sus últimas 3 compras del mismo producto y proveedor. */
+export interface SubidaPrecio {
+  ingrediente_id: string;
+  insumo: string;
+  unidad: string | null;
+  descripcion: string | null;
+  proveedor: string | null;
+  fecha: string;
+  factura_id: string;
+  costo_actual: number;
+  costo_referencia: number;
+  compras_referencia: number;
+  cambio: number;
+  /** Más del doble: casi siempre es la unidad (caja facturada como unidad), no una subida. */
+  revisar: boolean;
+}
+
+export const subidasPrecio = (dias = 7) =>
+  rpc<SubidaPrecio[]>("fn_subidas_precio", { p_dias: dias, p_umbral: 0.1 }).then((d) =>
+    (d ?? []).map((x) => ({ ...x, costo_actual: Number(x.costo_actual), costo_referencia: Number(x.costo_referencia), cambio: Number(x.cambio) }))
+  );
+
 export const sincronizarGmailAhora = () => rpc<void>("fn_disparar_sync_gmail");
 
 /** URL de Google para autorizar la lectura del Gmail de compras. */
