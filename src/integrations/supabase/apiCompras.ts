@@ -1,6 +1,7 @@
 import { supabase } from "./client";
 import { rpc } from "./rpc";
 import type { LineaSeguimiento } from "@/lib/seguimientoCompras";
+import type { LineaCorreo } from "@/lib/recepcionFactura";
 
 /** F2.2.4–F2.2.5 · bandeja de compras y pedidos por proveedor. */
 export interface LineaBandeja {
@@ -157,6 +158,24 @@ export const registrarRecepcion = (a: {
     p_actualizar_costos: a.actualizarCostos,
     p_notas: a.notas,
   });
+
+/** Factura del proveedor que ya llegó al Gmail de compras y todavía no tiene recepción. */
+export interface FacturaCorreo {
+  id: string;
+  numero: string | null;
+  fecha: string | null;
+  subtotal: number | null;
+  total: number | null;
+  archivo: string | null;
+  /** Cuántos insumos del pedido trae. */
+  coinciden: number;
+  lineas: LineaCorreo[];
+}
+
+export const facturasCorreoPedido = (pedidoId: string) =>
+  rpc<FacturaCorreo[]>("fn_facturas_correo_pedido", { p_pedido: pedidoId }).then((d) =>
+    (d ?? []).map((f) => ({ ...f, subtotal: n(f.subtotal), total: n(f.total), lineas: f.lineas ?? [] }))
+  );
 
 export const cerrarPedidoParcial = (id: string) => rpc("fn_cerrar_pedido_parcial", { p_id: id });
 

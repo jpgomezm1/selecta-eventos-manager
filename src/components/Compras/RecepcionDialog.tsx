@@ -1,19 +1,19 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, Camera, CheckCheck, FileUp, Loader2, Sparkles } from "lucide-react";
+import { AlertTriangle, Camera, CheckCheck, FileUp, Loader2, Mail, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { registrarRecepcion, subirFacturaCompra, type PedidoCompra } from "@/integrations/supabase/apiCompras";
+import { facturasCorreoPedido, registrarRecepcion, subirFacturaCompra, type FacturaCorreo, type PedidoCompra } from "@/integrations/supabase/apiCompras";
 import { parsearFacturaDian, normalizarNit } from "../../../supabase/functions/_shared/facturaDian";
 import { scanInvoice } from "@/services/invoiceScanner";
 import { mensajeError } from "@/lib/errores";
-import { formatCOP, formatNumero } from "@/lib/formato";
-import { cruzarFactura, notaExtras, type EstadoRenglon, type ItemFactura } from "@/lib/recepcionFactura";
+import { formatCOP, formatFecha, formatNumero } from "@/lib/formato";
+import { cruzarFactura, itemsDesdeCorreo, notaExtras, type EstadoRenglon, type ItemFactura } from "@/lib/recepcionFactura";
 import { cn } from "@/lib/utils";
 import { useCan } from "@/hooks/useCan";
 
@@ -49,6 +49,8 @@ const redondear = (n: number) => String(Math.round(n * 1000) / 1000).replace("."
  * Recepción contra el pedido (F2.2.6): cantidad recibida y costo real por insumo.
  * La hace la bodega de alimentos o compras (2026-12-05). Con la foto o el PDF de la factura la IA la lee
  * sola y cruza cada renglón con el pedido; la persona valida cantidades y precios.
+ * Si la factura electrónica ya llegó al Gmail de compras, se elige y llena todo sin foto ni IA
+ * (las líneas ya vienen asociadas a su insumo); la recepción y la factura quedan en una sola cuenta por pagar.
  * Nada entra como "llegó" sin factura o sin que la persona lo escriba. El XML DIAN llena
  * número, fecha y total (y compara el NIT).
  */
@@ -86,12 +88,15 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
   const [actualizarCostos, setActualizarCostos] = useState(false);
   const [extras, setExtras] = useState<ItemFactura[]>([]);
   const [leida, setLeida] = useState(false);
+  const [delCorreo, setDelCorreo] = useState<FacturaCorreo | null>(null);
+  const correo = useQuery({ queryKey: ["facturas-correo-pedido", pedido.id], queryFn: () => facturasCorreoPedido(pedido.id) });
 
   const set = (id: string, k: "cantidad" | "costo", v: string) => setFilas((fs) => fs.map((f) => (f.pedido_item_id === id ? { ...f, [k]: v } : f)));
 
   const elegirArchivo = async (f: File | null) => {
     setArchivo(f);
     setAvisoNit(null);
+    if (f) setDelCorreo(null);
     if (!f) return;
     const esXml = f.name.toLowerCase().endsWith(".xml") || f.type.includes("xml");
     // Foto o PDF: la IA la lee de una vez; la persona solo valida.
@@ -112,6 +117,44 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
     }
   };
 
+  /** Aplica el resultado del cruce a las filas (lo usan la IA y la factura del correo). */
+  const aplicarCruce = (items: ItemFactura[]) => {
+    const cruce = cruzarFactura(
+      filas.map((f) => ({ ingrediente_id: f.ingrediente_id, unidad: f.unidad, pendiente: f.pendiente })),
+      items
+    );
+    setFilas((fs) =>
+      fs.map((f) => {
+        const c = cruce.renglones.get(f.ingrediente_id);
+        if (!c) return f;
+        return {
+          ...f,
+          estado: c.estado,
+          comoViene: c.comoViene,
+          cantidad: c.cantidad != null ? redondear(c.cantidad) : c.estado === "no_viene" ? "" : f.cantidad,
+          costo: c.costo != null ? String(Math.round(c.costo)) : f.costo,
+        };
+      })
+    );
+    setExtras(cruce.extras);
+    setLeida(true);
+    return [...cruce.renglones.values()].filter((c) => c.estado !== "no_viene").length;
+  };
+
+  const usarCorreo = (fc: FacturaCorreo) => {
+    setDelCorreo(fc);
+    setArchivo(null);
+    setAvisoNit(null);
+    if (fc.numero) setNumero(fc.numero);
+    if (fc.fecha) setFecha(fc.fecha);
+    if (fc.total != null) setTotalFactura(String(Math.round(fc.total)));
+    const unidades = new Map(filas.map((f) => [f.ingrediente_id, f.unidad]));
+    const encontrados = aplicarCruce(itemsDesdeCorreo(fc.lineas, (id) => (unidades.has(id) ? unidades.get(id) : undefined)));
+    toast.success(
+      encontrados ? `Factura ${fc.numero}: ${encontrados} de ${filas.length} insumos llenos. Revisa contra lo que llegó y confirma.` : `La factura ${fc.numero} no trae insumos de este pedido`
+    );
+  };
+
   const leerIA = useMutation({
     mutationFn: async (f: File) => {
       const catalogo = pedido.items.map((i) => ({ id: i.ingrediente_id, nombre: i.insumo, unidad: i.unidad ?? "und", costo_por_unidad: 0, proveedor: null }));
@@ -121,26 +164,7 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
       if (r.numero_factura) setNumero(r.numero_factura);
       if (r.fecha) setFecha(r.fecha);
       if (r.total_factura != null) setTotalFactura(String(Math.round(r.total_factura)));
-      const cruce = cruzarFactura(
-        filas.map((f) => ({ ingrediente_id: f.ingrediente_id, unidad: f.unidad, pendiente: f.pendiente })),
-        r.items
-      );
-      setFilas((fs) =>
-        fs.map((f) => {
-          const c = cruce.renglones.get(f.ingrediente_id);
-          if (!c) return f;
-          return {
-            ...f,
-            estado: c.estado,
-            comoViene: c.comoViene,
-            cantidad: c.cantidad != null ? redondear(c.cantidad) : c.estado === "no_viene" ? "" : f.cantidad,
-            costo: c.costo != null ? String(Math.round(c.costo)) : f.costo,
-          };
-        })
-      );
-      setExtras(cruce.extras);
-      setLeida(true);
-      const encontrados = [...cruce.renglones.values()].filter((c) => c.estado !== "no_viene").length;
+      const encontrados = aplicarCruce(r.items);
       toast.success(
         encontrados ? `Factura leída: ${encontrados} de ${filas.length} insumos. Revisa y confirma.` : "La IA no encontró insumos de este pedido en la factura"
       );
@@ -164,7 +188,7 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
         .map((f) => ({ pedido_item_id: f.pedido_item_id, cantidad: aNumero(f.cantidad), costo_total: aNumero(f.costo) }))
         .filter((i) => i.cantidad > 0);
       if (items.length === 0) throw new Error("Escribe la cantidad recibida de al menos un insumo.");
-      const path = archivo ? await subirFacturaCompra(pedido.id, archivo) : null;
+      const path = archivo ? await subirFacturaCompra(pedido.id, archivo) : delCorreo?.archivo ?? null;
       return registrarRecepcion({
         pedidoId: pedido.id,
         fecha,
@@ -178,7 +202,7 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
     },
     onSuccess: () => {
       toast.success("Recepción registrada: entró al inventario");
-      ["pedidos-compra", "bandeja-compras", "ingredientes-stock", "stock-comprometido", "seguimiento-compras", "inventario-movimientos"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+      ["pedidos-compra", "facturas-correo-pedido", "facturas-compra", "cuentas-por-pagar", "bandeja-compras", "ingredientes-stock", "stock-comprometido", "seguimiento-compras", "inventario-movimientos"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
       onClose();
     },
     onError: (e) => toast.error("No se pudo registrar", { description: mensajeError(e) }),
@@ -211,6 +235,25 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
             <Input id="rc-total" inputMode="numeric" value={totalFactura} onChange={(e) => setTotalFactura(e.target.value)} />
           </div>
         </div>
+
+        {(correo.data?.length ?? 0) > 0 && (
+          <div className="space-y-2 rounded-md border border-primary/30 bg-primary/5 p-3">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <Mail className="h-4 w-4" />La factura ya llegó al correo: elígela y no hay que tomar foto
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {correo.data!.map((fc) => (
+                <Button key={fc.id} size="sm" variant={delCorreo?.id === fc.id ? "default" : "outline"} className="h-auto min-h-[44px] flex-col items-start py-1.5" onClick={() => usarCorreo(fc)}>
+                  <span>{fc.numero} · {formatCOP(fc.total ?? 0)}</span>
+                  <span className="text-[11px] font-normal opacity-80">
+                    {fc.fecha ? formatFecha(fc.fecha) : "—"} · {fc.coinciden > 0 ? `trae ${fc.coinciden} de ${filas.length} insumos` : "no trae insumos del pedido"}
+                  </span>
+                </Button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">Si no es ninguna, toma la foto como siempre.</p>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
