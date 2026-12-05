@@ -1,5 +1,6 @@
 import { supabase } from "./client";
 import { rpc } from "./rpc";
+import type { LineaSeguimiento } from "@/lib/seguimientoCompras";
 
 /** F2.2.4–F2.2.5 · bandeja de compras y pedidos por proveedor. */
 export interface LineaBandeja {
@@ -162,4 +163,18 @@ export const cerrarPedidoParcial = (id: string) => rpc("fn_cerrar_pedido_parcial
 export const recepcionesPedido = (pedidoId: string) =>
   rpc<RecepcionPedido[]>("fn_recepciones_pedido", { p_pedido_id: pedidoId }).then((d) =>
     (d ?? []).map((r) => ({ ...r, total: Number(r.total), total_factura: n(r.total_factura), items: (r.items ?? []).map((i) => ({ ...i, cantidad: Number(i.cantidad), costo_total: Number(i.costo_total), costo_unitario: Number(i.costo_unitario) })) }))
+  );
+
+/** Seguimiento: cada insumo pedido con lo que llegó y lo que falta (fn_seguimiento_compras). */
+export const seguimientoCompras = (dias = 30) =>
+  rpc<LineaSeguimiento[]>("fn_seguimiento_compras", { p_dias: dias }).then((d) =>
+    (d ?? []).map((l) => ({
+      ...l,
+      cantidad_pedida: Number(l.cantidad_pedida),
+      cantidad_recibida: Number(l.cantidad_recibida),
+      pendiente: Number(l.pendiente),
+      costo_estimado: Number(l.costo_estimado),
+      costo_real: n(l.costo_real),
+      destinos: l.destinos ?? [],
+    }))
   );

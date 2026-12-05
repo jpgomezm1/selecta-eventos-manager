@@ -20,6 +20,7 @@ const AsignacionPersonal = lazy(() => import("./pages/AsignacionPersonal"));
 const LiquidacionPage = lazy(() => import("./pages/Liquidacion"));
 const ProveedoresPage = lazy(() => import("./pages/Proveedores"));
 const ComprasPage = lazy(() => import("./pages/Compras"));
+const RecepcionComprasPage = lazy(() => import("./pages/RecepcionCompras"));
 const CuentasPorPagarPage = lazy(() => import("./pages/CuentasPorPagar"));
 const TurnoPublico = lazy(() => import("./pages/TurnoPublico"));
 const PersonalEventoPage = lazy(() => import("./pages/PersonalEvento"));
@@ -456,11 +457,21 @@ const App = () => (
               }
             />
 
+            {/* Recepción de compras en bodega (2026-12-05) */}
+            <Route
+              path="/recepcion"
+              element={
+                <ProtectedRoute allowedRoles={ACCESO.recepcionCompras}>
+                  <RecepcionComprasPage />
+                </ProtectedRoute>
+              }
+            />
+
             {/* Inventario de Insumos */}
             <Route
               path="/inventario"
               element={
-                <ProtectedRoute allowedRoles={ACCESO.inventario}>
+                <ProtectedRoute allowedRoles={ACCESO.inventarioVer}>
                   <InventarioPage />
                 </ProtectedRoute>
               }

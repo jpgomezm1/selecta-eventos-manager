@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/table";
 import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { KPI, KPIFila } from "@/components/Layout/PageHeader";
+import { seguimientoCompras } from "@/integrations/supabase/apiCompras";
+import type { LineaSeguimiento } from "@/lib/seguimientoCompras";
 
 const PAGE_SIZE = 20;
 
@@ -24,6 +26,11 @@ export default function StockTable() {
   });
   const { data: comprometido } = useQuery({ queryKey: ["stock-comprometido"], queryFn: stockComprometido });
   const [soloComprometidos, setSoloComprometidos] = useState(false);
+  // Lo que viene en camino: pedidos enviados o recibidos en parte (2026-12-05).
+  const { data: seguimiento = [] } = useQuery({ queryKey: ["seguimiento-compras"], queryFn: () => seguimientoCompras() });
+  const porLlegar = new Map<string, LineaSeguimiento[]>();
+  for (const l of seguimiento) if (l.pendiente > 0) porLlegar.set(l.ingrediente_id, [...(porLlegar.get(l.ingrediente_id) ?? []), l]);
+  const cuantoLlega = (id: string) => (porLlegar.get(id) ?? []).reduce((a, l) => a + l.pendiente, 0);
 
   const filtered = ingredientes.filter((i) =>
     i.nombre.toLowerCase().includes(search.toLowerCase()) && (!soloComprometidos || (comprometido?.get(i.id)?.comprometido ?? 0) > 0)
@@ -97,6 +104,11 @@ export default function StockTable() {
                   {fmt(i.costo_por_unidad)} por {i.unidad}
                   {stock > 0 && ` · ${fmt(stock * i.costo_por_unidad)} en stock`}
                 </p>
+                {cuantoLlega(i.id) > 0 && (
+                  <p className="text-[12.5px] text-primary">
+                    Por llegar {formatNumero(cuantoLlega(i.id))} {i.unidad}
+                  </p>
+                )}
                 {c && c.comprometido > 0 && (
                   <p className="text-[12.5px] text-muted-foreground">
                     Comprometido {formatNumero(c.comprometido)} ·{" "}
@@ -121,6 +133,7 @@ export default function StockTable() {
               <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Stock actual</TableHead>
               <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Comprometido</TableHead>
               <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Libre</TableHead>
+              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Por llegar</TableHead>
               <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Costo/unidad</TableHead>
               <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Valor en stock</TableHead>
             </TableRow>
@@ -128,7 +141,7 @@ export default function StockTable() {
           <TableBody>
             {paginated.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                   No se encontraron ingredientes
                 </TableCell>
               </TableRow>
@@ -166,6 +179,24 @@ export default function StockTable() {
                       <span className={libre < 0 ? "font-semibold text-destructive" : ""} title={libre < 0 ? "Hay menos stock que lo reservado para eventos" : undefined}>
                         {formatNumero(libre)}
                       </span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {cuantoLlega(i.id) > 0 ? (
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger className="text-primary underline decoration-dotted underline-offset-2">{formatNumero(cuantoLlega(i.id))}</TooltipTrigger>
+                            <TooltipContent>
+                              {porLlegar.get(i.id)!.map((l) => (
+                                <p key={l.item_id} className="text-xs">
+                                  {l.numero} · {l.proveedor}: {formatNumero(l.pendiente)}{l.fecha_requerida ? ` · para el ${formatFecha(l.fecha_requerida)}` : ""}
+                                </p>
+                              ))}
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">{fmt(i.costo_por_unidad)}</TableCell>
                     <TableCell className="text-right">{fmt(stock * i.costo_por_unidad)}</TableCell>
