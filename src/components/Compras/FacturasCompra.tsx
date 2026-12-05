@@ -9,10 +9,14 @@ import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EstadoError } from "@/components/EstadoError";
 import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
 import {
   asociarItemCompra,
+  CATEGORIAS_COMPRA,
+  categoriaProveedorCompra,
+  clasificarItemCompra,
   estadoGmail,
   facturasCompra,
   itemsFacturaCompra,
@@ -172,8 +176,7 @@ function ItemCompra({ it, facturaId }: { it: ItemFacturaCompra; facturaId: strin
   const [factor, setFactor] = useState<string>(String(it.factor ?? primera?.factor ?? ""));
 
   const guardar = useMutation({
-    mutationFn: (ignorar: boolean) =>
-      asociarItemCompra(it.id, ignorar ? null : insumo?.id ?? null, ignorar ? null : Number(String(factor).replace(",", ".")), ignorar),
+    mutationFn: () => asociarItemCompra(it.id, insumo?.id ?? null, Number(String(factor).replace(",", "."))),
     onSuccess: (n) => {
       toast.success(n > 1 ? `Listo: ${n} productos iguales quedaron asociados` : "Producto asociado");
       setEditando(false);
@@ -182,6 +185,18 @@ function ItemCompra({ it, facturaId }: { it: ItemFacturaCompra; facturaId: strin
       qc.invalidateQueries({ queryKey: ["gmail-estado"] });
     },
     onError: (e) => toast.error("No se pudo asociar", { description: mensajeError(e) }),
+  });
+  const [categoria, setCategoria] = useState<string>(it.categoria && it.asociado === "ignorado" ? it.categoria : "");
+  const clasificar = useMutation({
+    mutationFn: () => clasificarItemCompra(it.id, categoria),
+    onSuccess: (n) => {
+      toast.success(n > 1 ? `Listo: ${n} productos iguales quedaron en ${categoria}` : `Quedó en ${categoria}`);
+      setEditando(false);
+      qc.invalidateQueries({ queryKey: ["factura-compra-items", facturaId] });
+      qc.invalidateQueries({ queryKey: ["facturas-compra"] });
+      qc.invalidateQueries({ queryKey: ["gmail-estado"] });
+    },
+    onError: (e) => toast.error("No se pudo clasificar", { description: mensajeError(e) }),
   });
 
   const cambio = it.costo_unitario_base && it.costo_anterior ? (it.costo_unitario_base - it.costo_anterior) / it.costo_anterior : null;
@@ -203,7 +218,9 @@ function ItemCompra({ it, facturaId }: { it: ItemFacturaCompra; facturaId: strin
 
       {!editando && it.asociado === "ignorado" && (
         <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">No es un insumo (se ignora en los costos)</span>
+          <span className="text-muted-foreground">
+            Gasto · <span className="text-foreground">{it.categoria ?? "Otros"}</span> (no es insumo de recetas)
+          </span>
           <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setEditando(true)}>Cambiar</Button>
         </div>
       )}
@@ -256,16 +273,54 @@ function ItemCompra({ it, facturaId }: { it: ItemFacturaCompra; facturaId: strin
               <span className="shrink-0">{insumo.unidad} de {insumo.nombre}</span>
             </div>
           )}
-          <div className="flex justify-between gap-2">
-            <Button variant="ghost" size="sm" onClick={() => guardar.mutate(true)} disabled={guardar.isPending}>
-              No es insumo (flete, empaque…)
+          <div className="flex justify-end">
+            <Button size="sm" onClick={() => guardar.mutate()} disabled={guardar.isPending || !insumo || !(Number(String(factor).replace(",", ".")) > 0)}>
+              Guardar como insumo
             </Button>
-            <Button size="sm" onClick={() => guardar.mutate(false)} disabled={guardar.isPending || !insumo || !(Number(String(factor).replace(",", ".")) > 0)}>
+          </div>
+          <div className="flex items-center gap-2 border-t pt-2">
+            <span className="text-sm text-muted-foreground shrink-0">o no es insumo:</span>
+            <Select value={categoria} onValueChange={setCategoria}>
+              <SelectTrigger className="h-8"><SelectValue placeholder="Categoría del gasto…" /></SelectTrigger>
+              <SelectContent>
+                {CATEGORIAS_COMPRA.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="sm" onClick={() => clasificar.mutate()} disabled={!categoria || clasificar.isPending}>
               Guardar
             </Button>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+const SOLO_INSUMOS = "__insumos__";
+
+/** Qué vende normalmente el proveedor: lo que no se asocie a un insumo cae ahí solo. */
+function CategoriaProveedor({ proveedorId, actual }: { proveedorId: string; actual: string | null }) {
+  const qc = useQueryClient();
+  const cambiar = useMutation({
+    mutationFn: (v: string) => categoriaProveedorCompra(proveedorId, v === SOLO_INSUMOS ? null : v),
+    onSuccess: () => {
+      toast.success("Proveedor actualizado", { description: "Sus productos sin insumo se reclasificaron." });
+      qc.invalidateQueries({ queryKey: ["factura-compra-items"] });
+      qc.invalidateQueries({ queryKey: ["facturas-compra"] });
+      qc.invalidateQueries({ queryKey: ["gmail-estado"] });
+    },
+    onError: (e) => toast.error("No se pudo cambiar", { description: mensajeError(e) }),
+  });
+  return (
+    <div className="mt-4 flex items-center gap-2 text-sm">
+      <span className="text-muted-foreground shrink-0">Este proveedor vende</span>
+      <Select value={actual ?? SOLO_INSUMOS} onValueChange={(v) => cambiar.mutate(v)} disabled={cambiar.isPending}>
+        <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={SOLO_INSUMOS}>Insumos de cocina (asociar cada producto)</SelectItem>
+          {CATEGORIAS_COMPRA.filter((c) => c !== "Materias primas / Alimentos").map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -304,6 +359,7 @@ function DetalleFactura({ f, onClose }: { f: FacturaCompra | null; onClose: () =
               {f.pdf_path && <Button variant="outline" size="sm" onClick={() => abrir(f.pdf_path!)}><FileText className="h-4 w-4 mr-2" />PDF</Button>}
               {f.xml_path && <Button variant="outline" size="sm" onClick={() => abrir(f.xml_path!)}>XML</Button>}
             </div>
+            {f.proveedor_id && <CategoriaProveedor proveedorId={f.proveedor_id} actual={f.categoria_proveedor} />}
             <p className="mt-5 mb-2 text-sm text-muted-foreground">
               Asocia cada producto a su insumo una sola vez: las próximas facturas de este proveedor lo reconocen solas y el costo del insumo se actualiza con la compra más reciente (antes de IVA).
             </p>
@@ -360,7 +416,7 @@ export function FacturasCompra() {
                     {f.tipo === "nota_credito" && <span className="ml-2 text-xs text-muted-foreground">(nota crédito)</span>}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {f.numero} · {f.fecha ? formatFecha(f.fecha) : "—"} · {f.items} productos
+                    {f.numero} · {f.fecha ? formatFecha(f.fecha) : "—"} · {f.categoria ?? `${f.items} productos`}
                     {f.por_asociar > 0 && <span className="text-warning"> · {f.por_asociar} por asociar</span>}
                   </p>
                 </div>

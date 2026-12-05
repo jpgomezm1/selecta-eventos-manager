@@ -38,6 +38,10 @@ export interface FacturaCompra {
   xml_path: string | null;
   pdf_path: string | null;
   evento_id: string | null;
+  /** Categoría de la cuenta por pagar (la que más pesa en la factura). */
+  categoria: string | null;
+  /** Qué vende normalmente el proveedor; null = insumos de cocina. */
+  categoria_proveedor: string | null;
 }
 
 export interface SugerenciaInsumo {
@@ -65,6 +69,7 @@ export interface ItemFacturaCompra {
   costo_unitario_base: number | null;
   costo_anterior: number | null;
   asociado: "aprendido" | "manual" | "ignorado" | null;
+  categoria: string | null;
   sugerencias: SugerenciaInsumo[] | null;
 }
 
@@ -94,6 +99,38 @@ export const itemsFacturaCompra = (facturaId: string) =>
 /** Liga el producto (y los iguales del mismo proveedor) al insumo; devuelve cuántos quedaron. */
 export const asociarItemCompra = (itemId: string, ingredienteId: string | null, factor: number | null, ignorar = false) =>
   rpc<number>("fn_asociar_item_compra", { p_item: itemId, p_ingrediente: ingredienteId, p_factor: factor, p_ignorar: ignorar });
+
+/**
+ * Categorías de compra: las del margen por evento (CATEGORIAS_COSTO) más las de gastos generales.
+ * Una línea es un insumo (Materias primas / Bebidas, con su receta y costo) o un gasto de otra categoría.
+ */
+export const CATEGORIAS_COMPRA = [
+  "Materias primas / Alimentos",
+  "Bebidas",
+  "Catering externo",
+  "Decoración y flores",
+  "Alquiler de menaje",
+  "Menaje y equipos",
+  "Desechables y empaques",
+  "Transporte y fletes",
+  "Audiovisuales e iluminación",
+  "Personal externo",
+  "Aseo y dotación",
+  "Arriendo",
+  "Servicios públicos",
+  "Internet y telefonía",
+  "Oficina",
+  "Gastos administrativos",
+  "Otros",
+] as const;
+
+/** Marca el producto como gasto (no insumo) en esa categoría y lo aprende para el proveedor. */
+export const clasificarItemCompra = (itemId: string, categoria: string) =>
+  rpc<number>("fn_clasificar_item_compra", { p_item: itemId, p_categoria: categoria });
+
+/** Qué vende normalmente el proveedor: lo que no se asocie a un insumo cae en esa categoría (null = insumos de cocina). */
+export const categoriaProveedorCompra = (proveedorId: string, categoria: string | null) =>
+  rpc<number>("fn_categoria_proveedor_compra", { p_proveedor: proveedorId, p_categoria: categoria });
 
 export const sincronizarGmailAhora = () => rpc<void>("fn_disparar_sync_gmail");
 
