@@ -134,3 +134,14 @@ describe("líneas y forma de pago de una factura de compra", () => {
     ]);
   });
 });
+
+describe("contenedor DIAN con productos (formato real de proveedores)", () => {
+  it("no corta la factura en el primer <cbc:Description> de un producto", () => {
+    const contenedor = `<?xml version="1.0"?><AttachedDocument xmlns:cac="c" xmlns:cbc="b"><cbc:ID>1</cbc:ID>
+      <cac:Attachment><cac:ExternalReference><cbc:MimeCode>text/xml</cbc:MimeCode><cbc:EncodingCode>UTF-8</cbc:EncodingCode>
+      <cbc:Description><![CDATA[${COMPRA}]]></cbc:Description></cac:ExternalReference></cac:Attachment></AttachedDocument>`;
+    const f = parsearFacturaDian(contenedor);
+    expect(f.numero).toBe("FE-881");
+    expect(f.lineas.map((l) => l.descripcion)).toEqual(["QUESO MOZZARELLA BLOQUE", "CREMA DE LECHE 1L"]);
+  });
+});
