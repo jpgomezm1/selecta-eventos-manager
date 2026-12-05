@@ -37,6 +37,23 @@ import { cn } from "@/lib/utils";
 import { KPI, KPIFila } from "@/components/Layout/PageHeader";
 import { useCan } from "@/hooks/useCan";
 
+/** Lo prestado afuera, lo que falta contar y las medidas, bajo el nombre. */
+function EstadoExtra({ item }: { item: MenajeCatalogo }) {
+  const fuera = item.fuera_bodega ?? 0;
+  if (!fuera && !item.por_contar && !item.medidas) return null;
+  return (
+    <span className="block text-[12px] font-normal">
+      {fuera > 0 && (
+        <span className="text-warning" title={item.fuera_bodega_nota ?? undefined}>
+          {formatNumero(fuera)} fuera de bodega{item.fuera_bodega_nota ? ` (${item.fuera_bodega_nota})` : ""}
+        </span>
+      )}
+      {item.por_contar && <span className="text-warning">{fuera > 0 ? " · " : ""}Por contar</span>}
+      {item.medidas && <span className="text-muted-foreground">{fuera > 0 || item.por_contar ? " · " : ""}{item.medidas}</span>}
+    </span>
+  );
+}
+
 export default function InventarioTable() {
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -56,6 +73,7 @@ export default function InventarioTable() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
+  const [filterTipo, setFilterTipo] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValues, setEditValues] = useState<Partial<MenajeCatalogo>>({});
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -65,11 +83,14 @@ export default function InventarioTable() {
     const matchesSearch = item.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          item.categoria.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = !filterCategory || item.categoria === filterCategory;
-    return matchesSearch && matchesCategory;
+    const matchesTipo = !filterTipo || (filterTipo === "por_contar" ? item.por_contar : filterTipo === "fuera" ? (item.fuera_bodega ?? 0) > 0 : item.tipo_bodega === filterTipo);
+    return matchesSearch && matchesCategory && matchesTipo;
   });
 
-  // Categorías únicas para filtro
-  const categories = [...new Set((data ?? []).map(item => item.categoria))].filter(Boolean);
+  // Categorías únicas para filtro (del tipo elegido)
+  const categories = [...new Set((data ?? [])
+    .filter((item) => !filterTipo || filterTipo === "por_contar" || filterTipo === "fuera" || item.tipo_bodega === filterTipo)
+    .map(item => item.categoria))].filter(Boolean).sort((a, b) => a.localeCompare(b));
 
   // Estadísticas
   const totalItems = data?.length ?? 0;
@@ -174,6 +195,19 @@ export default function InventarioTable() {
         <div className="flex flex-1 flex-wrap items-center gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <Filter className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <select
+              value={filterTipo}
+              onChange={(e) => { setFilterTipo(e.target.value); setFilterCategory(""); }}
+              aria-label="Tipo"
+              className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm md:h-9 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-0"
+            >
+              <option value="">Todos los tipos</option>
+              {TIPOS_BODEGA.map((t) => (
+                <option key={t.value} value={t.value}>{t.label}</option>
+              ))}
+              <option value="fuera">Con piezas fuera de bodega</option>
+              <option value="por_contar">Por contar</option>
+            </select>
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
@@ -329,6 +363,7 @@ export default function InventarioTable() {
                       {item.ubicacion_bodega ? ` · ${item.ubicacion_bodega}` : ""}
                       {item.unidades_por_embalaje ? ` · ${item.unidades_por_embalaje} por ${item.embalaje_nombre || "embalaje"}` : ""}
                     </p>
+                    <EstadoExtra item={item} />
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="text-[18px] font-semibold tabular-nums text-foreground">{formatNumero(item.stock_total)}</p>
@@ -434,6 +469,7 @@ export default function InventarioTable() {
                                   ? ` · ${item.unidades_por_embalaje} por ${item.embalaje_nombre || "embalaje"}`
                                   : ""}
                               </span>
+                              <EstadoExtra item={item} />
                             </div>
                           </div>
                         )}

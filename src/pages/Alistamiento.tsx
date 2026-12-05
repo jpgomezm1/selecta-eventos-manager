@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, Check, MapPin } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, MapPin, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
@@ -17,6 +17,7 @@ import {
   solicitudBodega,
   type ItemAlistamiento,
 } from "@/integrations/supabase/apiBodega";
+import { trasladosEvento } from "@/integrations/supabase/apiTraslados";
 import { useCan } from "@/hooks/useCan";
 import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
@@ -51,6 +52,12 @@ export default function AlistamientoPage() {
 
   const sol = useQuery({ queryKey: ["bodega-solicitud", id], queryFn: () => solicitudBodega(id) });
   const det = useQuery({ queryKey: ["bodega-alistamiento", id], queryFn: () => alistamientoDetalle(id) });
+  const eventoId = sol.data?.evento_id;
+  const traslados = useQuery({
+    queryKey: ["traslados-evento", eventoId],
+    queryFn: () => trasladosEvento(eventoId!),
+    enabled: !!eventoId,
+  });
 
   const refrescar = () => {
     qc.invalidateQueries({ queryKey: ["bodega-alistamiento", id] });
@@ -139,6 +146,30 @@ export default function AlistamientoPage() {
         </div>
       </header>
 
+      {(() => {
+        const entran = (traslados.data ?? []).filter((t) => t.direccion === "entra");
+        const salen = (traslados.data ?? []).filter((t) => t.direccion === "sale");
+        if (entran.length === 0 && salen.length === 0) return null;
+        return (
+          <div className="space-y-1.5 border-l-2 border-l-primary/60 pl-3 text-[13px]">
+            <p className="flex items-center gap-1.5 font-medium text-foreground">
+              <Truck className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Traslado directo, sin pasar por bodega
+            </p>
+            {entran.map((t) => (
+              <p key={t.id} className="text-muted-foreground">
+                Llegan {formatNumero(t.cantidad)} {t.nombre} desde {t.otro_evento} ({formatFecha(t.otro_fecha)})
+              </p>
+            ))}
+            {salen.map((t) => (
+              <p key={t.id} className="text-muted-foreground">
+                {formatNumero(t.cantidad)} {t.nombre} siguen a {t.otro_evento} ({formatFecha(t.otro_fecha)}): no vuelven en el regreso
+              </p>
+            ))}
+          </div>
+        );
+      })()}
+
       {items.length === 0 ? (
         <p className="border-y border-border py-10 text-center text-sm text-muted-foreground">La reserva de este evento no tiene ítems.</p>
       ) : (
@@ -182,6 +213,11 @@ export default function AlistamientoPage() {
                         <p className="text-[16px] font-medium leading-snug text-foreground">{i.nombre}</p>
                         {i.ubicacion && <p className="flex items-center gap-1 text-[13px] text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{i.ubicacion}</p>}
                         {emb && <p className="text-[13px] text-muted-foreground">{emb}</p>}
+                        {Number(i.directo) > 0 && (
+                          <p className="text-[13px] text-muted-foreground">
+                            + {formatNumero(Number(i.directo))} llegan directo de otro evento (no se alistan aquí)
+                          </p>
+                        )}
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-[22px] font-semibold leading-none tabular-nums text-foreground">{formatNumero(i.cantidad_pedida)}</p>

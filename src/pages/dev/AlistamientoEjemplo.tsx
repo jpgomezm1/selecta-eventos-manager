@@ -9,7 +9,7 @@ const solicitud: SolicitudBodega = {
 };
 const item = (o: Partial<ItemAlistamiento>): ItemAlistamiento => ({
   menaje_id: "m", nombre: "", tipo_bodega: "general", ubicacion: null, unidad: "unidad", cantidad_pedida: 0, embalaje: null,
-  unidades_por_embalaje: null, embalajes: 0, cantidad_alistada: null, nota: null, stock_total: 500, ...o,
+  unidades_por_embalaje: null, embalajes: 0, cantidad_alistada: null, nota: null, stock_total: 500, directo: 0, ...o,
 });
 const items: ItemAlistamiento[] = [
   item({ menaje_id: "m1", nombre: "Plato base dorado 32 cm", ubicacion: "Estante A1", cantidad_pedida: 130, embalaje: "caja", unidades_por_embalaje: 20, embalajes: 7 }),

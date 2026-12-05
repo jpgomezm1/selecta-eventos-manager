@@ -1,9 +1,10 @@
-export type TipoBodega = "menaje" | "mobiliario" | "decoracion" | "equipo_cocina" | "equipo_electrico";
+export type TipoBodega = "menaje" | "mobiliario" | "decoracion" | "manteleria" | "equipo_cocina" | "equipo_electrico";
 
 export const TIPOS_BODEGA: Array<{ value: TipoBodega; label: string }> = [
   { value: "menaje", label: "Menaje" },
   { value: "mobiliario", label: "Mobiliario" },
   { value: "decoracion", label: "Decoración" },
+  { value: "manteleria", label: "Mantelería" },
   { value: "equipo_cocina", label: "Equipo de cocina" },
   { value: "equipo_electrico", label: "Equipo eléctrico" },
 ];
@@ -33,6 +34,13 @@ export type MenajeCatalogo = {
     ubicacion_bodega?: string | null;
     /** null = parámetro lavado_horas */
     dias_lavado?: number | null;
+    /** Largo · ancho · alto, como lo midió bodega (texto libre). */
+    medidas?: string | null;
+    /** Piezas prestadas o fuera de bodega: no cuentan como disponibles. */
+    fuera_bodega?: number;
+    fuera_bodega_nota?: string | null;
+    /** El inventario no trae un número confiable: hay que contarlo. */
+    por_contar?: boolean;
   };
   
   export type MenajeDisponible = {
