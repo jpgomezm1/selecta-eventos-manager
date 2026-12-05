@@ -75,7 +75,18 @@ export function extraerDocumento(xml: string): string {
   if (/<([A-Za-z0-9_-]+:)?(Invoice|CreditNote)[\s>]/.test(raiz) && !/<([A-Za-z0-9_-]+:)?AttachedDocument[\s>]/.test(raiz)) {
     return raiz;
   }
-  // En el contenedor, la factura va en Attachment/ExternalReference/Description.
+  // En el contenedor, la factura va en Attachment/ExternalReference/Description. Si viene en
+  // CDATA se toma hasta el cierre del CDATA: la factura tiene sus propios <cbc:Description>
+  // (los productos) y cortar en el primer </cbc:Description> la dejaba sin líneas.
+  const ext = raiz.search(/<([A-Za-z0-9_-]+:)?ExternalReference[\s>]/);
+  if (ext >= 0) {
+    const ini = raiz.indexOf("<![CDATA[", ext);
+    const fin = ini >= 0 ? raiz.indexOf("]]>", ini) : -1;
+    if (fin > ini) {
+      const interno = raiz.slice(ini + 9, fin);
+      if (/<([A-Za-z0-9_-]+:)?(Invoice|CreditNote)[\s>]/.test(interno)) return interno;
+    }
+  }
   const desc = bloque(bloque(bloque(raiz, "Attachment") ?? "", "ExternalReference") ?? "", "Description");
   if (desc) {
     const cdata = /<!\[CDATA\[([\s\S]*?)\]\]>/.exec(desc);

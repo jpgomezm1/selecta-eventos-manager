@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 
 /** Unidad UBL de la factura en palabras. */
 const UNIDAD_UBL: Record<string, string> = {
-  KGM: "kg", GRM: "g", LBR: "lb", LTR: "L", MLT: "ml", NIU: "und", "94": "und", EA: "und", H87: "und", UN: "und", C62: "und",
+  KGM: "kg", "58": "kg", KG: "kg", GRM: "g", LBR: "lb", LTR: "L", MLT: "ml", NIU: "und", "94": "und", EA: "und", H87: "und", UN: "und", C62: "und",
 };
 const unidadTxt = (u: string | null) => (u ? UNIDAD_UBL[u.toUpperCase()] ?? u : "und");
 
