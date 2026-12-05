@@ -17,6 +17,11 @@ const HISTORIA_DIAS = 100;
 const SOLAPE_DIAS = 3;
 const MAX_BYTES = 15 * 1024 * 1024;
 const PRESUPUESTO_MS = 110_000;
+/** Correos en paralelo: más rápido sin pasar la cuota por usuario de Gmail. */
+const CONCURRENCIA = 4;
+
+/** Gmail frenó (cuota) o falló de su lado: se reintenta en la siguiente tanda, no queda como error. */
+class Transitorio extends Error {}
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -84,9 +89,14 @@ Deno.serve(async (req) => {
   }
   const H = { Authorization: `Bearer ${t.access_token}` };
   const gmail = async (ruta: string) => {
-    const r = await fetch(`${GMAIL}${ruta}`, { headers: H });
-    if (!r.ok) throw new Error(`Gmail ${r.status} en ${ruta.split("?")[0]}`);
-    return r.json();
+    for (let intento = 0; ; intento++) {
+      const r = await fetch(`${GMAIL}${ruta}`, { headers: H });
+      if (r.ok) return r.json();
+      const transitorio = r.status === 403 || r.status === 429 || r.status >= 500;
+      if (!transitorio) throw new Error(`Gmail ${r.status} en ${ruta.split("?")[0]}`);
+      if (intento >= 4) throw new Transitorio(`Gmail ${r.status}`);
+      await new Promise((ok) => setTimeout(ok, 1000 * 2 ** intento + Math.random() * 500));
+    }
   };
 
   const { data: con } = await admin.from("gmail_conexion").select("historial_completo, ultimo_ok_at").eq("id", 1).maybeSingle();
@@ -121,8 +131,8 @@ Deno.serve(async (req) => {
 
   const resultados: Record<string, number> = {};
   let procesados = 0;
-  for (const id of pendientes) {
-    if (Date.now() - inicio > PRESUPUESTO_MS) break;
+  let omitidos = 0;
+  const procesar = async (id: string) => {
     let remitente: string | null = null;
     let asunto: string | null = null;
     let recibido = new Date().toISOString();
@@ -192,6 +202,10 @@ Deno.serve(async (req) => {
         resultados[String(est)] = (resultados[String(est)] ?? 0) + 1;
       }
     } catch (e) {
+      if (e instanceof Transitorio) {
+        omitidos += 1;
+        return;
+      }
       console.error("[gmail-compras] falló", id, e);
       await admin.rpc("fn_gmail_marcar_error", {
         p_message_id: id, p_recibido_at: recibido, p_remitente: remitente, p_asunto: asunto,
@@ -200,9 +214,19 @@ Deno.serve(async (req) => {
       resultados.error = (resultados.error ?? 0) + 1;
     }
     procesados += 1;
-  }
+  };
+
+  // Cola con CONCURRENCIA trabajadores; cada uno toma el siguiente correo hasta agotar el tiempo.
+  let siguiente = 0;
+  await Promise.all(
+    Array.from({ length: CONCURRENCIA }, async () => {
+      while (siguiente < pendientes.length && Date.now() - inicio < PRESUPUESTO_MS) {
+        await procesar(pendientes[siguiente++]);
+      }
+    })
+  );
 
   const completo = procesados >= pendientes.length;
   await marcar(true, null, completo ? true : null);
-  return json({ ok: true, desde: f, candidatos: ids.length, pendientes: pendientes.length, procesados, resultados, completo });
+  return json({ ok: true, desde: f, candidatos: ids.length, pendientes: pendientes.length, procesados, omitidos, resultados, completo });
 });
