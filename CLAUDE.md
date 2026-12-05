@@ -87,7 +87,7 @@ cotizado (`evento_requerimiento_personal`) → **cupos** (`evento_cupos_personal
 
 ### Roles y acceso
 
-Roles: `admin`, `comercial`, `finanzas`, `compras`, `produccion`, `bodega`, `logistica`, `personal`, `conductor` (y los heredados `operaciones`, `cocina`). Quién entra a cada área se define en un solo lugar: `ACCESO` en [src/types/roles.ts](src/types/roles.ts) (rutas, menú y botones); la pantalla de inicio por rol en `INICIO_POR_ROL` (el conductor entra a `/mi-ruta`). En la base, cada RPC repite el chequeo con `has_any_role(...)`.
+Roles: `admin`, `comercial`, `finanzas`, `compras`, `produccion`, `bodega`, `bodega_alimentos`, `logistica`, `personal`, `conductor` (y los heredados `operaciones`, `cocina`). **Hay dos bodegas**: `bodega` es la de menaje y mobiliario (Rionegro); `bodega_alimentos` es la de la 10A, que recibe las compras de insumos con la factura (`/recepcion`), ve el inventario de insumos y el plan de producción para despachar a los eventos lo que sale de cocina. No mezclarlas. Quién entra a cada área se define en un solo lugar: `ACCESO` en [src/types/roles.ts](src/types/roles.ts) (rutas, menú y botones); la pantalla de inicio por rol en `INICIO_POR_ROL` (el conductor entra a `/mi-ruta`). En la base, cada RPC repite el chequeo con `has_any_role(...)`.
 
 ### Dominios agregados en las fases 2 y 3
 
