@@ -25,7 +25,7 @@ describe("menú por rol", () => {
     expect(menu(["compras"])).toEqual(["Compras", "Cuentas por pagar", "Insumos", "Proveedores", "Recetario"].sort());
   });
   it("bodega", () => {
-    expect(menu(["bodega"])).toEqual(["Bodega", "Eventos", "Logística de la semana", "Mis eventos de hoy"].sort());
+    expect(menu(["bodega"])).toEqual(["Bodega", "Eventos", "Insumos", "Logística de la semana", "Mis eventos de hoy", "Recibir compras"].sort());
   });
   it("logística", () => {
     expect(menu(["logistica"])).toEqual(["Eventos", "Logística de la semana", "Mi ruta del día", "Transporte"].sort());

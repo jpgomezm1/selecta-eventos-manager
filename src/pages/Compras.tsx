@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, CalendarClock, Copy, FileDown, FileText, Mail, MessageCircle, PackageCheck, PackagePlus, Send, Trash2, X } from "lucide-react";
 import { RecepcionDialog } from "@/components/Compras/RecepcionDialog";
+import { SeguimientoCompras } from "@/components/Compras/SeguimientoCompras";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
@@ -424,9 +425,11 @@ export default function ComprasPage() {
         <PestanasLista>
           <Pestana value="bandeja">Por pedir</Pestana>
           <Pestana value="pedidos">Pedidos</Pestana>
+          <Pestana value="seguimiento">Seguimiento</Pestana>
         </PestanasLista>
         <TabsContent value="bandeja" className="mt-6"><Bandeja puedeGestionar={puedeGestionar} /></TabsContent>
         <TabsContent value="pedidos" className="mt-6"><Pedidos puedeGestionar={puedeGestionar} /></TabsContent>
+        <TabsContent value="seguimiento" className="mt-6"><SeguimientoCompras /></TabsContent>
       </Tabs>
     </div>
   );

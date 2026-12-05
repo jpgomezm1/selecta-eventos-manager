@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, FileUp, Loader2, Sparkles } from "lucide-react";
+import { AlertTriangle, Camera, CheckCheck, FileUp, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +13,9 @@ import { parsearFacturaDian, normalizarNit } from "../../../supabase/functions/_
 import { scanInvoice } from "@/services/invoiceScanner";
 import { mensajeError } from "@/lib/errores";
 import { formatCOP, formatNumero } from "@/lib/formato";
-import { factorUnidad } from "@/lib/pedidoCompra";
+import { cruzarFactura, notaExtras, type EstadoRenglon, type ItemFactura } from "@/lib/recepcionFactura";
+import { cn } from "@/lib/utils";
+import { useCan } from "@/hooks/useCan";
 
 interface Fila {
   pedido_item_id: string;
@@ -23,7 +25,18 @@ interface Fila {
   cantidad: string;
   costo: string;
   estimadoUnitario: number;
+  ingrediente_id: string;
+  estado: EstadoRenglon;
+  comoViene: string | null;
 }
+
+const ESTADO_RENGLON: Record<EstadoRenglon, { texto: string; clase: string } | null> = {
+  coincide: { texto: "✓ Coincide con el pedido", clase: "text-success" },
+  distinta: { texto: "⚠ Llegó otra cantidad", clase: "text-warning" },
+  unidad: { texto: "⚠ Revisa la cantidad: la factura usa otra unidad", clase: "text-warning" },
+  no_viene: { texto: "✗ No viene en la factura", clase: "text-destructive" },
+  sin_leer: null,
+};
 
 const hoyISO = () => {
   const d = new Date();
@@ -34,8 +47,10 @@ const redondear = (n: number) => String(Math.round(n * 1000) / 1000).replace("."
 
 /**
  * Recepción contra el pedido (F2.2.6): cantidad recibida y costo real por insumo.
- * La factura XML DIAN llena número, fecha y total (y compara el NIT); una foto o
- * PDF se puede leer con IA para prellenar cantidades y costos.
+ * La hace bodega o compras (2026-12-05). Con la foto o el PDF de la factura la IA la lee
+ * sola y cruza cada renglón con el pedido; la persona valida cantidades y precios.
+ * Nada entra como "llegó" sin factura o sin que la persona lo escriba. El XML DIAN llena
+ * número, fecha y total (y compara el NIT).
  */
 export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onClose: () => void }) {
   const qc = useQueryClient();
@@ -46,12 +61,15 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
         const unit = i.cantidad_pedida > 0 ? i.costo_estimado / i.cantidad_pedida : 0;
         return {
           pedido_item_id: i.id,
+          ingrediente_id: i.ingrediente_id,
           insumo: i.insumo,
           unidad: i.unidad,
           pendiente,
-          cantidad: pendiente > 0 ? redondear(pendiente) : "",
-          costo: pendiente > 0 ? String(Math.round(pendiente * unit)) : "",
+          cantidad: "",
+          costo: "",
           estimadoUnitario: unit,
+          estado: "sin_leer" as EstadoRenglon,
+          comoViene: null,
         };
       })
       .filter((f) => f.pendiente > 0)
@@ -62,7 +80,12 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
   const [notas, setNotas] = useState("");
   const [archivo, setArchivo] = useState<File | null>(null);
   const [avisoNit, setAvisoNit] = useState<string | null>(null);
+  const can = useCan();
+  // El costo del catálogo lo decide compras; bodega solo registra lo que llegó.
+  const puedeTocarCatalogo = can(["admin", "compras"]);
   const [actualizarCostos, setActualizarCostos] = useState(false);
+  const [extras, setExtras] = useState<ItemFactura[]>([]);
+  const [leida, setLeida] = useState(false);
 
   const set = (id: string, k: "cantidad" | "costo", v: string) => setFilas((fs) => fs.map((f) => (f.pedido_item_id === id ? { ...f, [k]: v } : f)));
 
@@ -70,7 +93,10 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
     setArchivo(f);
     setAvisoNit(null);
     if (!f) return;
-    if (f.name.toLowerCase().endsWith(".xml") || f.type.includes("xml")) {
+    const esXml = f.name.toLowerCase().endsWith(".xml") || f.type.includes("xml");
+    // Foto o PDF: la IA la lee de una vez; la persona solo valida.
+    if (!esXml) leerIA.mutate(f);
+    if (esXml) {
       try {
         const x = parsearFacturaDian(await f.text());
         if (x.numero) setNumero(x.numero);
@@ -87,34 +113,50 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
   };
 
   const leerIA = useMutation({
-    mutationFn: async () => {
-      if (!archivo) throw new Error("Primero adjunta la factura");
+    mutationFn: async (f: File) => {
       const catalogo = pedido.items.map((i) => ({ id: i.ingrediente_id, nombre: i.insumo, unidad: i.unidad ?? "und", costo_por_unidad: 0, proveedor: null }));
-      return scanInvoice(archivo, catalogo);
+      return scanInvoice(f, catalogo);
     },
     onSuccess: (r) => {
       if (r.numero_factura) setNumero(r.numero_factura);
       if (r.fecha) setFecha(r.fecha);
       if (r.total_factura != null) setTotalFactura(String(Math.round(r.total_factura)));
-      let n = 0;
+      const cruce = cruzarFactura(
+        filas.map((f) => ({ ingrediente_id: f.ingrediente_id, unidad: f.unidad, pendiente: f.pendiente })),
+        r.items
+      );
       setFilas((fs) =>
         fs.map((f) => {
-          const item = pedido.items.find((i) => i.id === f.pedido_item_id);
-          const m = r.items.find((x) => x.ingrediente_id === item?.ingrediente_id);
-          if (!m) return f;
-          const factor = factorUnidad(m.unidad, f.unidad);
-          n += 1;
+          const c = cruce.renglones.get(f.ingrediente_id);
+          if (!c) return f;
           return {
             ...f,
-            cantidad: factor != null ? redondear(m.cantidad * factor) : f.cantidad,
-            costo: String(Math.round(m.costo_total)),
+            estado: c.estado,
+            comoViene: c.comoViene,
+            cantidad: c.cantidad != null ? redondear(c.cantidad) : c.estado === "no_viene" ? "" : f.cantidad,
+            costo: c.costo != null ? String(Math.round(c.costo)) : f.costo,
           };
         })
       );
-      toast.success(n ? `${n} insumos leídos de la factura: revísalos` : "La IA no encontró insumos de este pedido en la factura");
+      setExtras(cruce.extras);
+      setLeida(true);
+      const encontrados = [...cruce.renglones.values()].filter((c) => c.estado !== "no_viene").length;
+      toast.success(
+        encontrados ? `Factura leída: ${encontrados} de ${filas.length} insumos. Revisa y confirma.` : "La IA no encontró insumos de este pedido en la factura"
+      );
     },
     onError: (e) => toast.error("No se pudo leer la factura", { description: mensajeError(e) }),
   });
+
+  /** Sin factura (o si llegó completo): llena lo que falta con lo pedido, explícitamente. */
+  const llegoTodo = () =>
+    setFilas((fs) =>
+      fs.map((f) =>
+        f.cantidad.trim()
+          ? f
+          : { ...f, cantidad: redondear(f.pendiente), costo: f.costo.trim() ? f.costo : String(Math.round(f.pendiente * f.estimadoUnitario)) }
+      )
+    );
 
   const guardar = useMutation({
     mutationFn: async () => {
@@ -130,13 +172,13 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
         totalFactura: totalFactura ? aNumero(totalFactura) : null,
         facturaPath: path,
         items,
-        actualizarCostos,
-        notas,
+        actualizarCostos: puedeTocarCatalogo && actualizarCostos,
+        notas: [notas.trim(), notaExtras(extras)].filter(Boolean).join("\n"),
       });
     },
     onSuccess: () => {
       toast.success("Recepción registrada: entró al inventario");
-      ["pedidos-compra", "bandeja-compras", "ingredientes-stock", "stock-comprometido"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+      ["pedidos-compra", "bandeja-compras", "ingredientes-stock", "stock-comprometido", "seguimiento-compras", "inventario-movimientos"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
       onClose();
     },
     onError: (e) => toast.error("No se pudo registrar", { description: mensajeError(e) }),
@@ -145,6 +187,8 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
   const sumaReal = filas.reduce((s, f) => s + (aNumero(f.cantidad) > 0 ? aNumero(f.costo) : 0), 0);
   const total = totalFactura ? aNumero(totalFactura) : null;
   const esImagen = archivo && !archivo.name.toLowerCase().endsWith(".xml");
+  const conCantidad = filas.filter((f) => aNumero(f.cantidad) > 0).length;
+  const vacias = filas.length - conCantidad;
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -169,17 +213,27 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-3 py-2 text-sm hover:bg-muted/40">
+          <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+            <Camera className="h-4 w-4" />
+            Tomar foto de la factura
+            <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => elegirArchivo(e.target.files?.[0] ?? null)} />
+          </label>
+          <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border border-input px-3 py-2 text-sm hover:bg-muted/40">
             <FileUp className="h-4 w-4" />
-            {archivo ? archivo.name : "Adjuntar factura (foto, PDF o XML)"}
+            {archivo ? archivo.name : "Subir archivo (foto, PDF o XML)"}
             <input type="file" accept="image/*,application/pdf,.xml,text/xml,application/xml" className="hidden" onChange={(e) => elegirArchivo(e.target.files?.[0] ?? null)} />
           </label>
-          {esImagen && (
-            <Button size="sm" variant="outline" disabled={leerIA.isPending} onClick={() => leerIA.mutate()}>
-              {leerIA.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}Leer con IA
+          {esImagen && !leerIA.isPending && (
+            <Button size="sm" variant="ghost" onClick={() => archivo && leerIA.mutate(archivo)}>
+              <Sparkles className="mr-2 h-4 w-4" />{leida ? "Leer de nuevo" : "Leer con IA"}
             </Button>
           )}
         </div>
+        {leerIA.isPending && (
+          <p className="flex items-center gap-2 rounded-md bg-muted/50 px-3 py-2 text-sm">
+            <Loader2 className="h-4 w-4 animate-spin" />Leyendo la factura y cruzándola con el pedido… (puede tardar hasta un minuto)
+          </p>
+        )}
         {avisoNit && <p className="flex items-center gap-1 text-xs text-warning"><AlertTriangle className="h-3 w-3" />{avisoNit}</p>}
 
         <div className="overflow-x-auto">
@@ -199,7 +253,13 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
                 const desvio = f.estimadoUnitario > 0 && cant > 0 ? unit / f.estimadoUnitario - 1 : 0;
                 return (
                   <tr key={f.pedido_item_id}>
-                    <td className="py-2 pr-2">{f.insumo}</td>
+                    <td className="py-2 pr-2">
+                      {f.insumo}
+                      {ESTADO_RENGLON[f.estado] && (
+                        <span className={cn("block text-xs", ESTADO_RENGLON[f.estado]!.clase)}>{ESTADO_RENGLON[f.estado]!.texto}</span>
+                      )}
+                      {f.comoViene && <span className="block text-[11px] text-muted-foreground">Factura: {f.comoViene}</span>}
+                    </td>
                     <td className="py-2 pr-2 text-right tabular-nums text-muted-foreground">{formatNumero(f.pendiente)} {f.unidad}</td>
                     <td className="py-2 pr-2">
                       <span className="inline-flex items-center gap-1">
@@ -221,21 +281,44 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
             </tbody>
           </table>
         </div>
+        {extras.length > 0 && (
+          <div className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
+            <p className="font-medium">En la factura pero no en este pedido</p>
+            <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+              {extras.map((e, k) => (
+                <li key={k}>{e.nombre_factura} · {formatNumero(e.cantidad)} {e.unidad} · {formatCOP(e.costo_total)}</li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-muted-foreground">No entran al inventario con este pedido; quedan anotados en la recepción para que compras los revise.</p>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">
+            {vacias > 0 ? `${vacias} ${vacias === 1 ? "insumo queda" : "insumos quedan"} sin registrar (siguen pendientes por llegar).` : "Todos los insumos tienen cantidad."}
+          </p>
+          {vacias > 0 && (
+            <Button size="sm" variant="outline" onClick={llegoTodo}>
+              <CheckCheck className="mr-2 h-4 w-4" />Llegó todo lo que falta
+            </Button>
+          )}
+        </div>
         <p className="text-sm">
           Suma de lo recibido: <span className="font-medium tabular-nums">{formatCOP(sumaReal)}</span>
           {total != null && Math.abs(total - sumaReal) > 1 && (
             <span className="text-xs text-muted-foreground"> · la factura dice {formatCOP(total)} (diferencia {formatCOP(total - sumaReal)}: IVA, fletes u otros)</span>
           )}
         </p>
+        {puedeTocarCatalogo && (
         <div className="flex items-center gap-2">
           <Switch id="rc-costos" checked={actualizarCostos} onCheckedChange={setActualizarCostos} />
           <Label htmlFor="rc-costos" className="text-sm">Actualizar el costo por unidad del catálogo con este precio real</Label>
         </div>
+        )}
         <Textarea rows={2} placeholder="Notas (opcional): faltantes, calidad, cambios…" value={notas} onChange={(e) => setNotas(e.target.value)} />
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button disabled={guardar.isPending} onClick={() => guardar.mutate()}>
-            {guardar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Registrar recepción
+          <Button disabled={guardar.isPending || leerIA.isPending || conCantidad === 0} onClick={() => guardar.mutate()}>
+            {guardar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirmar y cargar al inventario
           </Button>
         </DialogFooter>
       </DialogContent>

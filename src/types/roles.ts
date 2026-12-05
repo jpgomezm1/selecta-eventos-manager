@@ -79,7 +79,12 @@ export const ACCESO = {
   miRuta: ["admin", "logistica", "conductor"],
   bodega: ["admin", "bodega", "logistica"],
   menajeCatalogo: ["admin", "bodega"],
+  /** Gestiona movimientos de insumos (ajustes, ingresos sueltos). */
   inventario: ["admin", "compras", "produccion"],
+  /** Ve el inventario de insumos; bodega lo consulta al recibir (2026-12-05). */
+  inventarioVer: ["admin", "compras", "produccion", "bodega"],
+  /** Recibe los pedidos de compra con la factura (2026-12-05: bodega valida cantidades y precios). */
+  recepcionCompras: ["admin", "compras", "bodega"],
   proveedores: ["admin", "compras", "produccion", "finanzas"],
   compras: ["admin", "compras", "produccion", "finanzas"],
   cuentasPorPagar: ["admin", "finanzas", "compras"],
