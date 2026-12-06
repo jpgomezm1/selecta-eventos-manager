@@ -21,6 +21,7 @@ import {
   borrarAbono,
   guardarBaseFactura,
   listAbonos,
+  registrarNotaCreditoVenta,
   registrarPagoCliente,
   subirCertificadoRetencion,
   tarifasRetencionCliente,
@@ -98,6 +99,7 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
     setCertificado(null);
     setBaseEdit(null);
     setConRetenciones(false);
+    setNc(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- se reinicia solo al cambiar de factura
   }, [factura?.id]);
 
@@ -157,6 +159,25 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
 
   // Solo administración y finanzas corrigen o borran pagos (E9); comercial los registra.
   const puedeBorrar = useCan()(["admin", "finanzas"]);
+  // Nota crédito de venta (B1): baja el saldo sin ser pago ni retención.
+  const [nc, setNc] = useState<{ numero: string; fecha: string; valor: string; motivo: string } | null>(null);
+  const crearNc = useMutation({
+    mutationFn: () =>
+      registrarNotaCreditoVenta({
+        factura_id: factura!.id,
+        numero: nc!.numero.trim(),
+        fecha: nc!.fecha,
+        valor: num(nc!.valor),
+        motivo: nc!.motivo.trim(),
+      }),
+    onSuccess: () => {
+      refrescar();
+      setNc(null);
+      toast({ title: "Nota crédito registrada" });
+    },
+    onError: (e: Error) => toast({ title: "No se pudo registrar", description: mensajeError(e), variant: "destructive" }),
+  });
+
   const eliminar = useMutation({
     mutationFn: (id: string) => borrarAbono(id),
     onSuccess: () => {
@@ -322,6 +343,54 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
           </p>
         )}
 
+        {puedeBorrar && (
+          <div className="rounded-md border border-border p-3">
+            {nc ? (
+              <div className="space-y-3">
+                <p className="text-sm font-medium">Nota crédito de esta factura</p>
+                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_130px_150px]">
+                  <div>
+                    <Label htmlFor="nc-numero" className="text-xs text-muted-foreground">Número de la nota</Label>
+                    <Input id="nc-numero" value={nc.numero} onChange={(e) => setNc({ ...nc, numero: e.target.value })} placeholder="NC-123" />
+                  </div>
+                  <div>
+                    <Label htmlFor="nc-fecha" className="text-xs text-muted-foreground">Fecha</Label>
+                    <Input id="nc-fecha" type="date" value={nc.fecha} onChange={(e) => setNc({ ...nc, fecha: e.target.value })} />
+                  </div>
+                  <div>
+                    <Label htmlFor="nc-valor" className="text-xs text-muted-foreground">Valor (con IVA)</Label>
+                    <Input id="nc-valor" inputMode="numeric" value={nc.valor} onChange={(e) => setNc({ ...nc, valor: e.target.value })} />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="nc-motivo" className="text-xs text-muted-foreground">Motivo</Label>
+                  <Input id="nc-motivo" value={nc.motivo} onChange={(e) => setNc({ ...nc, motivo: e.target.value })} placeholder="Bajaron invitados, error en el precio…" />
+                </div>
+                {num(nc.valor) > saldoActual + 0.5 && (
+                  <p className="text-sm text-destructive">La nota crédito supera el saldo de la factura ({money(saldoActual)}).</p>
+                )}
+                <div className="flex justify-end gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => setNc(null)}>Cancelar</Button>
+                  <Button
+                    size="sm"
+                    disabled={!nc.numero.trim() || !nc.motivo.trim() || num(nc.valor) <= 0 || num(nc.valor) > saldoActual + 0.5 || crearNc.isPending}
+                    onClick={() => crearNc.mutate()}
+                  >
+                    Registrar nota crédito
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-muted-foreground">¿La factura se corrigió con una nota crédito? Regístrala para que baje el saldo.</p>
+                <Button size="sm" variant="outline" onClick={() => setNc({ numero: "", fecha: hoyISO(), valor: "", motivo: "" })}>
+                  Nota crédito
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="rounded-md border border-border">
           <div className="border-b border-border px-4 py-2">
             <span className="kicker">Abonos registrados</span>
@@ -342,7 +411,9 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
                       <span className="ml-2 text-muted-foreground">{fechaCorta(a.fecha)}</span>
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {a.tipo && a.tipo !== "pago"
+                      {a.tipo === "nota_credito"
+                        ? `Nota crédito${a.notas ? ` · ${a.notas}` : ""}`
+                        : a.tipo && a.tipo !== "pago"
                         ? `${TIPO_ABONO_LABEL[a.tipo]}${a.tarifa ? ` · ${pctTxt(Number(a.tarifa))}` : ""}${a.certificado_path ? "" : " · sin certificado"}`
                         : a.metodo ?? "sin método"}
                       {a.referencia && ` · ${a.referencia}`}
