@@ -144,7 +144,8 @@ export const registrarRecepcion = (a: {
   numeroFactura: string;
   totalFactura: number | null;
   facturaPath: string | null;
-  items: { pedido_item_id: string; cantidad: number; costo_total: number }[];
+  /** ingrediente_id solo si llegó otro insumo en lugar del pedido (sustituto). */
+  items: { pedido_item_id: string; cantidad: number; costo_total: number; ingrediente_id?: string }[];
   actualizarCostos: boolean;
   notas: string;
 }) =>
@@ -177,7 +178,9 @@ export const facturasCorreoPedido = (pedidoId: string) =>
     (d ?? []).map((f) => ({ ...f, subtotal: n(f.subtotal), total: n(f.total), lineas: f.lineas ?? [] }))
   );
 
-export const cerrarPedidoParcial = (id: string) => rpc("fn_cerrar_pedido_parcial", { p_id: id });
+/** Cierra un pedido recibido en parte; con `repedir`, lo que faltó vuelve a la bandeja. Devuelve cuántos renglones volvieron. */
+export const cerrarPedidoParcial = (id: string, repedir = false) =>
+  rpc<number>("fn_cerrar_pedido_parcial", { p_id: id, p_repedir: repedir }).then(Number);
 
 export const recepcionesPedido = (pedidoId: string) =>
   rpc<RecepcionPedido[]>("fn_recepciones_pedido", { p_pedido_id: pedidoId }).then((d) =>

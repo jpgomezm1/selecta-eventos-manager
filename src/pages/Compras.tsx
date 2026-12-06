@@ -264,8 +264,11 @@ function Pedido({ p, puedeGestionar }: { p: PedidoCompra; puedeGestionar: boolea
   });
   const borrador = p.estado === "borrador";
   const cerrar = useMutation({
-    mutationFn: () => cerrarPedidoParcial(p.id),
-    onSuccess: refrescar,
+    mutationFn: (repedir: boolean) => cerrarPedidoParcial(p.id, repedir),
+    onSuccess: (n, repedir) => {
+      if (repedir) toast.success(n ? `Lo que faltó volvió a la bandeja (${n} ${n === 1 ? "insumo" : "insumos"})` : "Pedido cerrado: no faltaba nada");
+      refrescar();
+    },
     onError: (e) => toast.error("No se pudo cerrar", { description: mensajeError(e) }),
   });
   const datosTexto = { numero: p.numero, proveedor: p.proveedor, contacto: p.contacto, fecha_requerida: p.fecha_requerida, items: p.items, notas: p.notas };
@@ -359,9 +362,14 @@ function Pedido({ p, puedeGestionar }: { p: PedidoCompra; puedeGestionar: boolea
               },
               borrador && { label: "Recibir sin enviar (compra directa)", icon: PackageCheck, onSelect: () => setRecibiendo(true) },
               p.estado === "recibido_parcial" && {
+                label: "Cerrar y volver a pedir lo que falta",
+                disabled: cerrar.isPending,
+                onSelect: async () => { if (await confirmar({ title: `¿Cerrar ${p.numero} y volver a pedir lo que falta?`, description: "Lo que no llegó vuelve a la bandeja de compras para los mismos eventos.", confirmText: "Cerrar y volver a pedir" })) cerrar.mutate(true); },
+              },
+              p.estado === "recibido_parcial" && {
                 label: "Cerrar con faltantes",
                 disabled: cerrar.isPending,
-                onSelect: async () => { if (await confirmar({ title: `¿Cerrar ${p.numero} con lo que llegó?`, description: "Lo que falta no se volverá a esperar de este pedido.", confirmText: "Cerrar pedido" })) cerrar.mutate(); },
+                onSelect: async () => { if (await confirmar({ title: `¿Cerrar ${p.numero} con lo que llegó?`, description: "Lo que falta no se volverá a esperar ni a pedir.", confirmText: "Cerrar pedido" })) cerrar.mutate(false); },
               },
               borrador && {
                 label: "Cancelar pedido",
