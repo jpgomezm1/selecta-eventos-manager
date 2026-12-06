@@ -282,6 +282,17 @@ export interface PagoClienteInput {
 export const registrarPagoCliente = (p: PagoClienteInput) => rpc<string>("fn_registrar_pago_cliente", { p });
 
 /**
+ * Un pago que cubre varias facturas del mismo cliente (B1): un solo pago_grupo, que la conciliación
+ * suma contra el movimiento del banco. Solo lo que llegó; las retenciones van factura por factura.
+ */
+export const registrarPagoVarias = (p: {
+  fecha: string;
+  metodo: string;
+  referencia: string;
+  lineas: { factura_id: string; recibido: number }[];
+}) => rpc<string>("fn_registrar_pago_varias", { p });
+
+/**
  * Nota crédito de venta (B1): baja el saldo de la factura como un abono de tipo `nota_credito`,
  * pero no es plata que entró (no concilia, no paga comisión) ni retención. Solo admin y finanzas.
  */

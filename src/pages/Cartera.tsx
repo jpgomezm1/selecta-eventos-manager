@@ -23,6 +23,7 @@ import ResumenEjecutivo from "@/components/Cartera/ResumenEjecutivo";
 import MatrizEdades from "@/components/Cartera/MatrizEdades";
 import TablaFacturas from "@/components/Cartera/TablaFacturas";
 import AbonoDialog from "@/components/Cartera/AbonoDialog";
+import PagoVariasFacturasDialog from "@/components/Cartera/PagoVariasFacturasDialog";
 import FacturaDialog from "@/components/Cartera/FacturaDialog";
 import ImportarCarteraDialog from "@/components/Cartera/ImportarCarteraDialog";
 import BandejaSoportes from "@/components/Cartera/BandejaSoportes";
@@ -55,6 +56,7 @@ export default function CarteraPage() {
   const [emisoraId, setEmisoraId] = useState<string | null>(null);
   const [fechaCorte, setFechaCorte] = useState(hoyISO());
   const [abonando, setAbonando] = useState<FacturaCartera | null>(null);
+  const [pagoVarias, setPagoVarias] = useState(false);
   const [creando, setCreando] = useState(false);
   const [importando, setImportando] = useState(false);
   // F1.5.6 · filtro por comercial (del evento facturado)
@@ -81,14 +83,24 @@ export default function CarteraPage() {
         title="Cartera"
         description="Qué está pendiente de cobro, hace cuánto y de quién."
         actions={
-          puedeGestionar ? (
+          puedeGestionar || puedeAbonar ? (
             <>
+              {puedeAbonar && (
+                <Button size="sm" variant="outline" onClick={() => setPagoVarias(true)}>
+                  <span className="hidden sm:inline">Pago de varias facturas</span>
+                  <span className="sm:hidden">Pago varias</span>
+                </Button>
+              )}
+              {puedeGestionar && (
+              <>
               <Button size="sm" onClick={() => setCreando(true)}>
                 <Plus className="mr-1.5 h-4 w-4" />
                 <span className="hidden sm:inline">Registrar factura</span>
                 <span className="sm:hidden">Factura</span>
               </Button>
               <MasAcciones acciones={[{ label: "Importar Excel", icon: Upload, onSelect: () => setImportando(true) }]} />
+              </>
+              )}
             </>
           ) : undefined
         }
@@ -266,6 +278,7 @@ export default function CarteraPage() {
       </Tabs>
 
       <AbonoDialog factura={abonando} onClose={() => setAbonando(null)} />
+      <PagoVariasFacturasDialog abierto={pagoVarias} facturas={facturas} onClose={() => setPagoVarias(false)} />
       <FacturaDialog
         abierto={creando}
         onClose={() => setCreando(false)}
