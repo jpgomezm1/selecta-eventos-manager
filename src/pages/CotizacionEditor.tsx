@@ -73,6 +73,8 @@ import type { CotizacionItemsState } from "@/types/cotizador";
 import { ResumenCotizacionReadOnly } from "@/components/Cotizador/ResumenCotizacionReadOnly";
 import { LugaresSelector } from "@/components/Cotizador/LugaresSelector";
 import { ApprovalDialog, type FaltantesAprobacion } from "@/components/Cotizador/ApprovalDialog";
+import { PedirAprobacionDialog } from "@/components/Aprobaciones/PedirAprobacionDialog";
+import { bloqueoQueSePide, type PedidoAprobacion } from "@/lib/bloqueosAprobacion";
 import { CotizacionChecklist } from "@/components/Cotizador/CotizacionChecklist";
 import { ShareDialog } from "@/components/Cotizador/ShareDialog";
 import { AuditTimeline } from "@/components/Cotizador/AuditTimeline";
@@ -99,6 +101,8 @@ export default function CotizacionEditorPage() {
   const { toast } = useToast();
   const [active, setActive] = useState<string | null>(null);
   const [approvalDialogOpen, setApprovalDialogOpen] = useState(false);
+  // A5 · cotización vencida: se ofrece pedir la aprobación para aprobarla así.
+  const [pedido, setPedido] = useState<PedidoAprobacion | null>(null);
   const [approvalVersionId, setApprovalVersionId] = useState<string | null>(null);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [previaAbierta, setPreviaAbierta] = useState(false);
@@ -150,8 +154,15 @@ export default function CotizacionEditorPage() {
       setApprovalVersionId(null);
       qc.invalidateQueries({ queryKey: ["cotizacion", id] });
     },
-    onError: (e) =>
-      toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
+    onError: (e) => {
+      const msg = mensajeError(e);
+      const b = bloqueoQueSePide(msg, id!);
+      if (b) {
+        setApprovalDialogOpen(false);
+        return setPedido({ ...b, bloqueo: msg });
+      }
+      toast({ title: "Error", description: msg, variant: "destructive" });
+    },
   });
 
   const startRenaming = (versionId: string, currentName: string) => {
@@ -782,6 +793,8 @@ export default function CotizacionEditorPage() {
           )}
         </aside>
       </div>
+
+      <PedirAprobacionDialog pedido={pedido} onClose={() => setPedido(null)} />
 
       {/* Approval Dialog */}
       {approvalVersionId && (

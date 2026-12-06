@@ -20,6 +20,8 @@ import {
   reservaTieneSalida,
 } from "@/integrations/supabase/apiMenaje";
 import type { MenajeReservaCal, MenajeReservaFull } from "@/types/menaje";
+import { PedirAprobacionDialog } from "@/components/Aprobaciones/PedirAprobacionDialog";
+import { bloqueoQueSePide, type PedidoAprobacion } from "@/lib/bloqueosAprobacion";
 
 type Props = {
   open: boolean;
@@ -67,6 +69,8 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
   const [showDespacho, setShowDespacho] = useState(false);
   const [despachoItems, setDespachoItems] = useState<DespachoItem[]>([]);
   const [dispatching, setDispatching] = useState(false);
+  // A5 · despacho bloqueado por cartera: se ofrece pedir la aprobación.
+  const [pedido, setPedido] = useState<PedidoAprobacion | null>(null);
 
   // Devolucion
   const [showDevolucion, setShowDevolucion] = useState(false);
@@ -161,7 +165,10 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
       toast({ title: "Menaje despachado", description: "Se registró la salida de menaje." });
       onUpdated();
     } catch (err) {
-      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
+      const msg = mensajeError(err);
+      const b = bloqueoQueSePide(msg, reservaCal.evento_id);
+      if (b) setPedido({ ...b, bloqueo: msg });
+      else toast({ title: "Error", description: msg, variant: "destructive" });
     } finally {
       setDispatching(false);
     }
@@ -547,6 +554,7 @@ export default function ReservaDetalleDialog({ open, onOpenChange, reservaCal, o
           )}
         </div>
       </DialogContent>
+      <PedirAprobacionDialog pedido={pedido} onClose={() => setPedido(null)} />
     </Dialog>
   );
 }
