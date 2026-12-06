@@ -76,7 +76,8 @@ function Eficiencia({ e }: { e: IndicadoresSemana["eficiencia"] }) {
 }
 
 /** F3.4 · tablero de gerencia: cinco números de la semana, alertas, aprobaciones y eficiencia. */
-export default function TableroGerenciaPage() {
+/** `embebido`: dentro de la pantalla de gerencia (pestaña "La semana"), sin su propio encabezado. */
+export default function TableroGerenciaPage({ embebido = false }: { embebido?: boolean }) {
   const qc = useQueryClient();
   const [lunes, setLunes] = useState(rangoAgenda("semana", hoyISO()).desde);
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ["indicadores-gerencia", lunes], queryFn: () => indicadoresGerencia(lunes) });
@@ -94,7 +95,7 @@ export default function TableroGerenciaPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader kicker="Gerencia" title="Tablero de gerencia" description="Los cinco números de la semana, las alertas y lo que espera una decisión." />
+      {!embebido && <PageHeader kicker="Gerencia" title="Tablero de gerencia" description="Los cinco números de la semana, las alertas y lo que espera una decisión." />}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Semana anterior" onClick={() => setLunes(sumarDiasISO(lunes, -7))}><ChevronLeft className="h-4 w-4" /></Button>
         <span className="text-center text-[13px] font-medium tabular-nums sm:min-w-52">{formatFecha(lunes)} – {formatFecha(sumarDiasISO(lunes, 6))}</span>

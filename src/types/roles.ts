@@ -16,12 +16,14 @@ export type UserRole =
   | "logistica"
   | "personal"
   | "conductor"
+  | "gerencia"
   | "operaciones"
   | "cocina";
 
 /** Los que se asignan hoy. Los heredados ya no se ofrecen. */
 export const ROLES_ASIGNABLES: UserRole[] = [
   "admin",
+  "gerencia",
   "comercial",
   "finanzas",
   "compras",
@@ -44,6 +46,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   logistica: "Logística",
   personal: "Personal",
   conductor: "Conductor",
+  gerencia: "Gerencia",
   operaciones: "Operaciones (heredado)",
   cocina: "Cocina (heredado)",
 };
@@ -65,13 +68,18 @@ export function hasAnyRole(userRoles: UserRole[], allowed: UserRole[]): boolean 
   return rolesEfectivos(userRoles).some((r) => permitidos.includes(r));
 }
 
-/** Quién entra a cada área de la app. Una sola fuente para rutas, menú y botones. */
+/**
+ * Quién entra a cada área de la app. Una sola fuente para rutas, menú y botones.
+ * `gerencia` (2026-12-06) ve todo lo relevante y no opera: va solo en las listas de VER; en la base
+ * lee lo mismo que admin (`has_any_role_ver`, políticas `gerencia_lee`) y no escribe. Los botones de
+ * acción usan listas explícitas sin gerencia.
+ */
 export const ACCESO = {
-  cotizacionesVer: ["admin", "comercial", "finanzas", "bodega", "logistica", "personal", "produccion", "compras"],
+  cotizacionesVer: ["admin", "comercial", "finanzas", "bodega", "logistica", "personal", "produccion", "compras", "gerencia"],
   cotizacionesEditar: ["admin", "comercial"],
   pipeline: ["admin", "comercial"],
-  clientes: ["admin", "comercial", "finanzas"],
-  cartera: ["admin", "comercial", "finanzas"],
+  clientes: ["admin", "comercial", "finanzas", "gerencia"],
+  cartera: ["admin", "comercial", "finanzas", "gerencia"],
   personal: ["admin", "personal", "finanzas"],
   asignacion: ["admin", "personal"],
   personalGestionar: ["admin", "personal"],
@@ -85,18 +93,20 @@ export const ACCESO = {
   /** Gestiona movimientos de insumos (ajustes, ingresos sueltos). */
   inventario: ["admin", "compras", "produccion"],
   /** Ve el inventario de insumos; bodega lo consulta al recibir (2026-12-05). */
-  inventarioVer: ["admin", "compras", "produccion", "bodega_alimentos"],
+  inventarioVer: ["admin", "compras", "produccion", "bodega_alimentos", "gerencia"],
   /**
    * Recibe los pedidos de compra con la factura (2026-12-05): la bodega de alimentos (10A)
    * valida cantidades y precios. No es la bodega de menaje (rol `bodega`, Rionegro).
    */
   recepcionCompras: ["admin", "compras", "bodega_alimentos"],
-  proveedores: ["admin", "compras", "produccion", "finanzas"],
-  compras: ["admin", "compras", "produccion", "finanzas"],
-  cuentasPorPagar: ["admin", "finanzas", "compras"],
+  proveedores: ["admin", "compras", "produccion", "finanzas", "gerencia"],
+  compras: ["admin", "compras", "produccion", "finanzas", "gerencia"],
+  cuentasPorPagar: ["admin", "finanzas", "compras", "gerencia"],
   /** F3.3.3 / F3.3.4 · flujo de caja y estado de resultados. */
-  gerenciaFinanciera: ["admin", "finanzas"],
-  recetario: ["admin", "produccion", "compras"],
+  gerenciaFinanciera: ["admin", "finanzas", "gerencia"],
+  /** Operación de finanzas (conciliación bancaria): gerencia no. */
+  conciliacion: ["admin", "finanzas"],
+  recetario: ["admin", "produccion", "compras", "gerencia"],
   recetarioCrearPlato: ["admin", "produccion"],
   /** La bodega de alimentos lo consulta para despachar a los eventos lo que sale de cocina. */
   /** Finanzas entra a Mermas y almuerzos para descontar de nómina. */
@@ -112,6 +122,7 @@ export const ACCESO = {
 /** Pantalla de inicio de cada rol (F0.3.7); la primera que aplique gana. */
 export const INICIO_POR_ROL: Array<[UserRole, string]> = [
   ["admin", "/panorama"],
+  ["gerencia", "/gerencia"],
   ["comercial", "/pipeline"],
   ["finanzas", "/cartera"],
   ["compras", "/compras"],

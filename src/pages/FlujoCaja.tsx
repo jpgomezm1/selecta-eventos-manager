@@ -15,6 +15,7 @@ import { mensajeError } from "@/lib/errores";
 import { formatCOP, formatFecha } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import { useParametro } from "@/hooks/useParametro";
+import { useCan } from "@/hooks/useCan";
 
 const FUENTE: Record<string, string> = {
   cuota: "Cuota por facturar",
@@ -51,6 +52,8 @@ export default function FlujoCajaPage() {
   const qc = useQueryClient();
   const [semanas, setSemanas] = useState(6);
   const dias = Number(useParametro("nomina_dias_pago", 3));
+  // Gerencia ve el flujo; el saldo en bancos lo registra finanzas.
+  const puedeEditarSaldo = useCan()(["admin", "finanzas"]);
   const [conAtrasados, setConAtrasados] = useState(false);
   const [abierta, setAbierta] = useState<string | null>(null);
   const [saldo, setSaldo] = useState<string | null>(null);
@@ -83,7 +86,7 @@ export default function FlujoCajaPage() {
               <Label htmlFor="saldo" className="text-[12px] font-normal text-muted-foreground">Saldo en bancos hoy</Label>
               <div className="flex gap-2">
                 <Input
-                  id="saldo" inputMode="numeric" className="h-9 w-44"
+                  id="saldo" inputMode="numeric" className="h-9 w-44" readOnly={!puedeEditarSaldo}
                   value={saldo ?? String(data.saldoInicial)}
                   onChange={(e) => setSaldo(e.target.value)}
                 />
