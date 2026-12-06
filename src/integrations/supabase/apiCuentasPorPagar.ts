@@ -28,6 +28,11 @@ export interface CuentaPorPagar {
   empresa_emisora_id: string | null;
   empresa: string | null;
   fecha_programada: string;
+  /** B2 · lo que falta (monto − pagos − retenciones − notas crédito) y lo ya abonado. */
+  saldo: number;
+  pagado: number;
+  retenido: number;
+  nota_credito: number;
 }
 
 export const ORIGEN_CXP: Record<CuentaPorPagar["origen"], string> = {
@@ -38,7 +43,15 @@ export const ORIGEN_CXP: Record<CuentaPorPagar["origen"], string> = {
 
 export const listarCxp = (incluirCerradas: boolean) =>
   rpc<CuentaPorPagar[]>("fn_listar_cxp", { p_incluir_cerradas: incluirCerradas }).then((d) =>
-    (d ?? []).map((c) => ({ ...c, monto: Number(c.monto), dias_para_vencer: Number(c.dias_para_vencer) }))
+    (d ?? []).map((c) => ({
+      ...c,
+      monto: Number(c.monto),
+      dias_para_vencer: Number(c.dias_para_vencer),
+      saldo: Number(c.saldo),
+      pagado: Number(c.pagado),
+      retenido: Number(c.retenido),
+      nota_credito: Number(c.nota_credito),
+    }))
   );
 
 export async function subirSoportePago(file: File): Promise<string> {
@@ -106,3 +119,96 @@ export const sugerenciasGasto = () =>
 /** F3.3.2 · programa el pago (fecha y empresa que paga). */
 export const programarPago = (id: string, fecha: string, empresaId: string | null) =>
   rpc("fn_programar_pago", { p_id: id, p_fecha: fecha, p_empresa_id: empresaId });
+
+/** B2 · lo que el diálogo de pago necesita de un proveedor. */
+export interface DatosPagoProveedor {
+  cuentas: {
+    id: string;
+    numero_factura: string | null;
+    fecha_factura: string;
+    vencimiento: string;
+    monto: number;
+    saldo: number;
+    pagado: number;
+    subtotal: number | null;
+    iva: number | null;
+  }[];
+  /** Última tarifa (%) que se le retuvo a este proveedor por tipo. */
+  tarifas: Partial<Record<"retefuente" | "reteica" | "reteiva", number>>;
+  notas_credito: { id: string; numero: string; fecha: string; total: number; disponible: number }[];
+}
+
+const n = (v: unknown) => (v == null ? null : Number(v));
+
+export const datosPagoProveedor = (proveedorId: string) =>
+  rpc<DatosPagoProveedor>("fn_pago_proveedor_datos", { p_proveedor: proveedorId }).then((d) => ({
+    cuentas: (d?.cuentas ?? []).map((c) => ({
+      ...c,
+      monto: Number(c.monto),
+      saldo: Number(c.saldo),
+      pagado: Number(c.pagado),
+      subtotal: n(c.subtotal),
+      iva: n(c.iva),
+    })),
+    tarifas: Object.fromEntries(Object.entries(d?.tarifas ?? {}).map(([k, v]) => [k, Number(v)])) as DatosPagoProveedor["tarifas"],
+    notas_credito: (d?.notas_credito ?? []).map((x) => ({ ...x, total: Number(x.total), disponible: Number(x.disponible) })),
+  }));
+
+export interface LineaPagoCxp {
+  cxp_id: string;
+  pago: number;
+  retefuente?: { valor: number; base: number | null };
+  reteica?: { valor: number; base: number | null };
+  reteiva?: { valor: number; base: number | null };
+  notas_credito?: { id: string; monto: number }[];
+}
+
+/** Una transferencia a un proveedor por una o varias cuentas (completas o por partes). Devuelve el pago_grupo. */
+export const pagarCxpVarias = (p: {
+  fecha: string;
+  metodo: string;
+  referencia: string | null;
+  soporte_path: string | null;
+  lineas: LineaPagoCxp[];
+}) => rpc<string>("fn_pagar_cxp_varias", { p });
+
+export interface MovimientoCxp {
+  id: string;
+  tipo: "pago" | "retefuente" | "reteica" | "reteiva" | "nota_credito";
+  monto: number;
+  fecha: string;
+  metodo: string | null;
+  referencia: string | null;
+  soporte_path: string | null;
+  pago_grupo: string;
+  base: number | null;
+  tarifa: number | null;
+  nota_credito: string | null;
+  notas: string | null;
+  conciliado: boolean;
+}
+
+export const movimientosCxp = (cxpId: string) =>
+  rpc<MovimientoCxp[]>("fn_cxp_movimientos", { p_cxp: cxpId }).then((d) =>
+    (d ?? []).map((m) => ({ ...m, monto: Number(m.monto), base: n(m.base), tarifa: n(m.tarifa) }))
+  );
+
+export const deshacerPagoCxp = (grupo: string) => rpc("fn_deshacer_pago_cxp", { p_grupo: grupo });
+
+export interface RetencionPracticada {
+  id: string;
+  fecha: string;
+  tipo: "retefuente" | "reteica" | "reteiva";
+  proveedor: string;
+  nit: string | null;
+  numero_factura: string | null;
+  base: number | null;
+  tarifa: number | null;
+  valor: number;
+  empresa: string | null;
+}
+
+export const retencionesPracticadas = (desde: string, hasta: string) =>
+  rpc<RetencionPracticada[]>("fn_retenciones_practicadas", { p_desde: desde, p_hasta: hasta }).then((d) =>
+    (d ?? []).map((r) => ({ ...r, valor: Number(r.valor), base: n(r.base), tarifa: n(r.tarifa) }))
+  );

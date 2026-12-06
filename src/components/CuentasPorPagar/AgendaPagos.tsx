@@ -34,7 +34,7 @@ function ProgramarDialog({ c, onClose }: { c: CuentaPorPagar; onClose: () => voi
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle className="text-base">Programar {formatCOP(c.monto)} a {c.proveedor}</DialogTitle>
+          <DialogTitle className="text-base">Programar {formatCOP(c.saldo)} a {c.proveedor}</DialogTitle>
         </DialogHeader>
         <p className="text-xs text-muted-foreground">Vence el {formatFecha(c.vencimiento)}.</p>
         <div className="space-y-3">
@@ -78,7 +78,7 @@ function Fila({ c, hoy, puedePagar, onPagar, onProgramar }: {
       <td className={cn("whitespace-nowrap px-2 py-2.5 text-xs", vencida ? "font-medium text-destructive" : "text-muted-foreground")}>
         {vencida ? `Vencida desde el ${formatFecha(c.vencimiento)}` : `Vence ${formatFecha(c.vencimiento)}`}
       </td>
-      <td className="px-2 py-2.5 text-right font-medium tabular-nums">{formatCOP(c.monto)}</td>
+      <td className="px-2 py-2.5 text-right font-medium tabular-nums">{formatCOP(c.saldo)}</td>
       <td className="px-2 py-2.5 text-right">
         {puedePagar && (
           <div className="flex justify-end gap-1">

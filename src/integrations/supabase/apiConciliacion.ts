@@ -118,6 +118,8 @@ export interface ConciliarInput {
   abono_ids?: string[];
   pago_grupo?: string;
   cxp_ids?: string[];
+  /** B2 · pagos a proveedores (filas de cxp_pagos). */
+  cxp_pago_ids?: string[];
   liquidacion_id?: string;
   registro_pago_ids?: string[];
   notas?: string;
@@ -131,7 +133,7 @@ export const conciliarCon = (movimientoId: string, c: Candidato) =>
     movimiento_id: movimientoId,
     pago_grupo: c.tipo === "pago" && c.pago_grupo ? c.pago_grupo : undefined,
     abono_ids: c.tipo === "pago" && !c.pago_grupo ? c.ids : undefined,
-    cxp_ids: c.tipo === "cxp" ? c.ids : undefined,
+    cxp_pago_ids: c.tipo === "cxp" ? c.ids : undefined,
     liquidacion_id: c.tipo === "liquidacion" ? c.ids[0] : undefined,
     registro_pago_ids: c.tipo === "registro" ? c.ids : undefined,
   });
