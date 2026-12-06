@@ -74,6 +74,8 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
   const [conRetenciones, setConRetenciones] = useState(false);
   const [ret, setRet] = useState<Record<TipoRetencion, string>>({ retefuente: "", reteica: "", reteiva: "" });
   const [certificado, setCertificado] = useState<File | null>(null);
+  // Si llega más que el saldo: el sobrante queda como saldo a favor o por devolver (B1).
+  const [exceso, setExceso] = useState<"" | "saldo_favor" | "devolver">("");
   const [baseEdit, setBaseEdit] = useState<{ subtotal: string; iva: string } | null>(null);
   const { confirm, dialog } = useConfirm();
 
@@ -103,6 +105,7 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
     setConRetenciones(false);
     setNc(null);
     setAnulando(null);
+    setExceso("");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- se reinicia solo al cambiar de factura
   }, [factura?.id]);
 
@@ -142,6 +145,7 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
         reteica: conRetenciones ? num(ret.reteica) : 0,
         reteiva: conRetenciones ? num(ret.reteiva) : 0,
         certificado_path,
+        exceso: exceso || undefined,
       });
     },
     onSuccess: (grupo) => {
@@ -222,7 +226,10 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
     ? factura.saldo
     : Number(factura.valor_total) - abonos.reduce((a, x) => a + (Number(x.monto) || 0), 0);
   const saldoResultante = saldoActual - valor;
-  const excede = valor > saldoActual + 0.5;
+  const sobrante = Math.max(0, valor - saldoActual);
+  // El sobrante sale de lo que llegó al banco (las retenciones son sobre la factura, no sobran).
+  const puedeSobrar = sobrante > 0.5 && num(recibido) >= sobrante;
+  const excede = valor > saldoActual + 0.5 && !(puedeSobrar && exceso);
 
   /** Llena las retenciones con las tarifas de este cliente y lo recibido con el resto del saldo. */
   const sugerir = () => {
@@ -350,10 +357,16 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
 
         {valor > 0 && (
           <p className={`text-sm ${excede ? "text-destructive" : "text-muted-foreground"}`}>
-            {excede ? (
+            {sobrante > 0.5 && puedeSobrar && exceso ? (
+              <>
+                Se aplican {money(saldoActual)} y la factura queda saldada. Los {money(sobrante)} que sobran quedan{" "}
+                {exceso === "devolver" ? "por devolver al cliente (salen en el flujo de caja)" : "como saldo a favor del cliente"}.
+              </>
+            ) : excede ? (
               <>
                 Llegó {money(num(recibido))}{retenido > 0 && ` + retenciones ${money(retenido)}`}: excede el saldo en{" "}
-                <strong>{money(valor - saldoActual)}</strong>. Revisa los valores o la factura.
+                <strong>{money(valor - saldoActual)}</strong>.{" "}
+                {puedeSobrar ? "Elige qué se hace con lo que sobra." : "Revisa los valores o la factura."}
               </>
             ) : (
               <>
@@ -363,6 +376,22 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
               </>
             )}
           </p>
+        )}
+
+        {puedeSobrar && (
+          <div>
+            <Label htmlFor="abono-exceso" className="text-xs text-muted-foreground">Lo que sobra ({money(sobrante)})</Label>
+            <select
+              id="abono-exceso"
+              value={exceso}
+              onChange={(e) => setExceso(e.target.value as typeof exceso)}
+              className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+            >
+              <option value="">Elige qué se hace…</option>
+              <option value="saldo_favor">Queda como saldo a favor del cliente (para otra factura)</option>
+              <option value="devolver">Hay que devolvérselo al cliente</option>
+            </select>
+          </div>
         )}
 
         {puedeBorrar && (

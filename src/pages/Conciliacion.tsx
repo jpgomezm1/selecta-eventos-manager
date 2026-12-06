@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { EstadoError } from "@/components/EstadoError";
 import AbonoDialog from "@/components/Cartera/AbonoDialog";
 import PagoVariasFacturasDialog from "@/components/Cartera/PagoVariasFacturasDialog";
-import { listEmpresasEmisoras, listFacturas } from "@/integrations/supabase/apiCartera";
+import { listEmpresasEmisoras, listFacturas, registrarRecaudo } from "@/integrations/supabase/apiCartera";
 import {
   CLASE_LABEL,
   conciliar,
@@ -42,6 +42,7 @@ const TIPO_CANDIDATO: Record<Candidato["tipo"], string> = {
   liquidacion: "Liquidación",
   registro: "Pago de nómina",
 };
+const TIPO_SIN_BANCO: Record<string, string> = { ...TIPO_CANDIDATO, recaudo: "Recaudo / saldo a favor" };
 const EXPLICAR: ClaseMovimiento[] = ["traslado", "gmf", "intereses", "comision", "otro"];
 
 /**
@@ -327,6 +328,38 @@ export default function ConciliacionPage() {
                             Pago de varias facturas
                           </Button>
                         )}
+                        {m.valor > 0 && !exp && cuenta && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 text-[12px]"
+                            onClick={async () => {
+                              const ok = await confirmar({
+                                title: `¿Dejar ${formatCOP(m.valor)} como recaudo por identificar?`,
+                                description: "Queda en Cartera → Saldos a favor hasta que se sepa de qué cliente es y se aplique a sus facturas.",
+                                confirmText: "Dejar por identificar",
+                              });
+                              if (!ok) return;
+                              accion.mutate(
+                                async () => {
+                                  const grupo = await registrarRecaudo({
+                                    empresa_emisora_id: cuenta.empresa_emisora_id,
+                                    cliente_id: null,
+                                    fecha: m.fecha,
+                                    monto: m.valor,
+                                    metodo: "Transferencia",
+                                    referencia: m.descripcion,
+                                    notas: null,
+                                  });
+                                  await conciliar({ movimiento_id: m.id, pago_grupo: grupo });
+                                },
+                                { onSuccess: () => toast.success("Queda por identificar en Saldos a favor") }
+                              );
+                            }}
+                          >
+                            Por identificar
+                          </Button>
+                        )}
                         {!exp ? (
                           <Button size="sm" variant="ghost" className="h-7 text-[12px]" onClick={() => setExplicando({ id: m.id, clase: "traslado", notas: "" })}>
                             Explicar a mano
@@ -368,7 +401,7 @@ export default function ConciliacionPage() {
                   <li key={x.tipo + x.ids.join()} className="flex flex-wrap items-baseline gap-3 px-3 py-2">
                     <span className="w-20 text-[13px] tabular-nums text-muted-foreground">{formatFecha(x.fecha)}</span>
                     <span className="min-w-0 flex-1">
-                      {TIPO_CANDIDATO[x.tipo]} · {x.etiqueta}
+                      {TIPO_SIN_BANCO[x.tipo]} · {x.etiqueta}
                     </span>
                     <span className="tabular-nums">{formatCOP(x.tipo === "pago" ? x.valor : -x.valor)}</span>
                   </li>
