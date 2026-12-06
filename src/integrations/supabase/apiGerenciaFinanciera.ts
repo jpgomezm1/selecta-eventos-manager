@@ -1,6 +1,8 @@
 import { rpc } from "./rpc";
 import type { MovimientoCaja } from "@/lib/flujoCaja";
 import type { DatosResultados } from "@/lib/estadoResultados";
+import type { EstadoEvento } from "@/lib/estadosEvento";
+import type { RentabilidadGerencia, SenalesEvento } from "@/lib/senalesEvento";
 
 /** F3.3.3 · movimientos esperados de caja y saldo en bancos. */
 export const flujoCaja = () =>
@@ -78,3 +80,59 @@ export interface PanoramaGerencia {
 }
 
 export const panoramaGerencia = (meses = 12) => rpc<PanoramaGerencia>("fn_panorama_gerencia", { p_meses: meses });
+
+/** Gerencia · eventos del periodo con su rentabilidad y las señales de cómo salieron. */
+export interface EventoGerencia {
+  id: string;
+  fecha: string;
+  nombre: string;
+  estado: EstadoEvento;
+  tipo: string | null;
+  invitados: number | null;
+  cliente: string | null;
+  comercial: string | null;
+  empresa: string | null;
+  rentabilidad: RentabilidadGerencia;
+  senales: SenalesEvento;
+}
+export const eventosGerencia = (desde: string, hasta: string) =>
+  rpc<EventoGerencia[]>("fn_eventos_gerencia", { p_desde: desde, p_hasta: hasta }).then((d) => d ?? []);
+
+/** Gerencia · todo lo de un evento. */
+export interface FichaEventoGerencia {
+  evento: Omit<EventoGerencia, "rentabilidad" | "senales"> & { ubicacion: string | null; cotizacion_id: string | null; hora_inicio: string | null; hora_fin: string | null };
+  rentabilidad: RentabilidadGerencia;
+  senales: SenalesEvento;
+  menu: { nombre: string; cantidad: number; precio: number; subtotal: number; costo_porcion: number }[];
+  alimentos: { insumo: string; unidad: string; necesario: number; teorico: number; comprado: number; costo_compra: number; real: number }[];
+  compras: { fecha: string; insumo: string | null; unidad: string | null; cantidad: number; costo: number; proveedor: string | null; factura: string | null; pedido: string | null }[];
+  facturas_compra: { fecha: string; numero: string; proveedor: string | null; total: number }[];
+  costos_manuales: { categoria: string; descripcion: string | null; proveedor: string | null; monto: number; estado_pago: string | null }[];
+  urgencias: { fecha: string; descripcion: string; proveedor: string | null; monto: number; causa: string | null }[];
+  envios_urgentes: { fecha: string; causa: string; estado: string; items: number }[];
+  personal: {
+    personas: number; ausentes: number; horas: number; horas_extra: number; pago: number; pago_extra: number; cotizado: number;
+    por_rol: { rol: string; personas: number; horas: number; pago: number }[];
+  };
+  menaje: { pieza: string; despachado: number; rotos: number; perdidos: number; valor: number }[];
+  logistica: { tramos: number; costo: number; costo_rutas: number };
+  cambios: { tipo: string; estado: string; motivo: string | null; fecha: string }[];
+  mermas: { fecha: string; que: string; costo: number; motivo: string | null }[];
+  facturas: { numero: string; fecha: string; valor: number; abonado: number; retenido: number; saldo: number; dias_mora: number; vence: string | null }[];
+}
+export const fichaEventoGerencia = (id: string) => rpc<FichaEventoGerencia>("fn_ficha_evento_gerencia", { p_evento: id });
+
+/** Gerencia · estadísticas del periodo. */
+export interface StatsGerencia {
+  eventos: { n: number; ventas: number; margen: number; invitados: number };
+  por_tipo: { tipo: string; eventos: number; ventas: number; margen: number; invitados: number }[];
+  por_comercial: { comercial: string; cotizaciones: number; aceptadas: number; cotizado: number; aceptado: number }[];
+  embudo: { estado: string; n: number; monto: number }[];
+  clientes: { cliente: string; facturado: number; saldo: number; facturas: number }[];
+  proveedores: { proveedor: string; monto: number; facturas: number; categoria: string | null }[];
+  insumos: { insumo: string; monto: number; compras: number }[];
+  gastos_mes: { mes: string; categoria: string; monto: number }[];
+  cocina: { mermas: number; mermas_n: number; almuerzos: number; almuerzos_n: number };
+  cobro: { cartera: number; facturado_90: number; dias_cobro: number | null; retenciones: number; cobrado: number };
+}
+export const statsGerencia = (desde: string, hasta: string) => rpc<StatsGerencia>("fn_stats_gerencia", { p_desde: desde, p_hasta: hasta });
