@@ -28,6 +28,7 @@ import {
   Stamp,
   Tags,
   Settings2,
+  Scale,
   type LucideIcon,
 } from "lucide-react";
 import { ACCESO, hasAnyRole, type UserRole } from "@/types/roles";
@@ -100,6 +101,7 @@ export const navSections: NavSection[] = [
       { title: "Cartera", url: "/cartera", icon: Wallet, match: /^\/cartera/, roles: ACCESO.cartera },
       { title: "Cuentas por pagar", url: "/cuentas-por-pagar", icon: Receipt, match: /^\/cuentas-por-pagar/, roles: ACCESO.cuentasPorPagar },
       { title: "Tablero de gerencia", url: "/gerencia", icon: Gauge, match: /^\/gerencia/, roles: ACCESO.gerenciaFinanciera },
+      { title: "Conciliación bancaria", url: "/conciliacion", icon: Scale, match: /^\/conciliacion/, roles: ACCESO.gerenciaFinanciera },
       { title: "Flujo de caja", url: "/flujo-caja", icon: Landmark, match: /^\/flujo-caja/, roles: ACCESO.gerenciaFinanciera },
       { title: "Estado de resultados", url: "/resultados", icon: LineChart, match: /^\/resultados/, roles: ACCESO.gerenciaFinanciera },
     ],

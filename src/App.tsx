@@ -51,6 +51,7 @@ const TransportePage = lazy(() => import("./pages/Transporte"));
 const LogisticaPage = lazy(() => import("./pages/Logistica"));
 const MiRutaPage = lazy(() => import("./pages/MiRuta"));
 const FlujoCajaPage = lazy(() => import("./pages/FlujoCaja"));
+const ConciliacionPage = lazy(() => import("./pages/Conciliacion"));
 const TableroGerenciaPage = lazy(() => import("./pages/TableroGerencia"));
 const SaludSistemaPage = lazy(() => import("./pages/SaludSistema"));
 // Solo en desarrollo: vista previa de componentes móviles con datos de ejemplo (no existe en producción).
@@ -403,6 +404,14 @@ const App = () => (
               element={
                 <ProtectedRoute allowedRoles={ACCESO.gerenciaFinanciera}>
                   <TableroGerenciaPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/conciliacion"
+              element={
+                <ProtectedRoute allowedRoles={ACCESO.gerenciaFinanciera}>
+                  <ConciliacionPage />
                 </ProtectedRoute>
               }
             />
