@@ -34,6 +34,8 @@ import {
   savePersonalAsignaciones,
 } from "@/integrations/supabase/apiCotizador";
 import { menajeCatalogoList } from "@/integrations/supabase/apiMenaje";
+import { aplicarMenajeIncluido } from "@/lib/menajeIncluido";
+import { MenajeIncluidoSwitch } from "@/components/Cotizador/MenajeIncluidoSwitch";
 
 import type {
   CotizacionWithVersionsDraft,
@@ -479,10 +481,22 @@ export default function Cotizador() {
         ...it,
         menaje: [
           ...menaje,
-          { menaje_id: m.id, nombre: m.nombre, precio_alquiler: precio("menaje", m.id, Number(m.precio_alquiler)), cantidad: 1 },
+          {
+            menaje_id: m.id,
+            nombre: m.nombre,
+            precio_alquiler: it.menaje_incluido ? 0 : precio("menaje", m.id, Number(m.precio_alquiler)),
+            cantidad: 1,
+          },
         ],
       };
     });
+
+  const cambiarMenajeIncluido = (incluido: boolean) =>
+    mutateAdd((it) =>
+      aplicarMenajeIncluido(it, incluido, (id) =>
+        precio("menaje", id, Number((menajeCatalogo ?? []).find((x) => x.id === id)?.precio_alquiler ?? 0))
+      )
+    );
 
   const updateQty = (tipo: keyof CotizacionItemsState, id: string, qty: number) =>
     mutateAdd((it) => {
@@ -1319,6 +1333,7 @@ export default function Cotizador() {
         {currentStep === 5 && (
           <div>
             {renderOptionTabs()}
+            <MenajeIncluidoSwitch incluido={current.items.menaje_incluido === true} onChange={cambiarMenajeIncluido} />
             <MenajeSelector
               data={menajeCatalogo ?? []}
               onAdd={addMenaje}

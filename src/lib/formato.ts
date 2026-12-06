@@ -18,6 +18,12 @@ export function formatCOP(valor: number | string | null | undefined): string {
   return cop.format(Number.isFinite(n) ? n : 0).replace(/\u00a0/g, " ");
 }
 
+/** Precio de una línea de la propuesta: en $0 dice "Incluido" (p. ej. el menaje de una opción con menaje incluido). */
+export function formatPrecioLinea(valor: number | string | null | undefined): string {
+  const n = Number(valor);
+  return Number.isFinite(n) && n > 0 ? formatCOP(n) : "Incluido";
+}
+
 /** 12.066 · 1,5 */
 export function formatNumero(valor: number | string | null | undefined): string {
   const n = Number(valor);

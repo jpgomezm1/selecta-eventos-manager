@@ -2,7 +2,7 @@
  * Plantilla Cóctel: visual y compacta, de noche. Pasabocas en cuadrícula, la
  * barra destacada sobre foto y el resto en listas cortas a dos columnas.
  */
-import { formatCOP } from "@/lib/formato";
+import { formatCOP, formatPrecioLinea } from "@/lib/formato";
 import { fotoElegida, fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
 import { nombreLegible, type SeccionPropuesta } from "@/lib/propuestaSecciones";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,7 @@ function Encabezado({ titulo, subtotal, clave }: { titulo: string; subtotal: num
         <Ilustracion nombre={ILUSTRACION_SECCION[clave]} className="h-9 w-9 text-selecta-petalo" />
         {titulo}
       </h2>
-      <span className="pb-1 text-sm tabular-nums text-sidebar-foreground">{formatCOP(subtotal)}</span>
+      <span className="pb-1 text-sm tabular-nums text-sidebar-foreground">{formatPrecioLinea(subtotal)}</span>
     </div>
   );
 }
@@ -48,7 +48,7 @@ function Cuadricula({ vista, seccion }: { vista: VistaPropuesta; seccion: Seccio
             <div className="mt-3">
               <p className="text-xs tabular-nums text-sidebar-foreground">
                 {it.cantidad > 1 ? `${it.cantidad} u · ` : ""}
-                {formatCOP(it.total)}
+                {formatPrecioLinea(it.total)}
               </p>
               <BotonPedirCambio tono="oscuro" compacto item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
             </div>
@@ -77,7 +77,7 @@ function Barra({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
                   <span className="text-xl font-semibold text-sidebar-primary sm:text-2xl" style={{ fontFamily: F.titulo }}>
                     {nombreLegible(it.nombre)}
                   </span>
-                  <span className="shrink-0 text-sm tabular-nums text-sidebar-foreground">{formatCOP(it.total)}</span>
+                  <span className="shrink-0 text-sm tabular-nums text-sidebar-foreground">{formatPrecioLinea(it.total)}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3">
                   {it.cantidad > 1 && <span className="text-xs tabular-nums text-sidebar-foreground">× {it.cantidad}</span>}
@@ -104,7 +104,7 @@ function Lista({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
                 {nombreLegible(it.nombre)}
                 {it.cantidad > 1 && <span className="ml-1.5 text-xs tabular-nums text-sidebar-foreground">× {it.cantidad}</span>}
               </span>
-              <span className="shrink-0 tabular-nums text-sidebar-foreground">{formatCOP(it.total)}</span>
+              <span className="shrink-0 tabular-nums text-sidebar-foreground">{formatPrecioLinea(it.total)}</span>
             </div>
             <BotonPedirCambio tono="oscuro" item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
           </li>

@@ -258,6 +258,8 @@ export interface IngredienteCatalogo {
     transportes: CotizacionTransporteLocal[];
     personal: CotizacionPersonalLocal[];
     menaje: CotizacionMenajeLocal[];
+    /** El menaje va incluido en el precio (sus líneas en $0) en vez de cobrarse aparte. */
+    menaje_incluido?: boolean;
   }
   
   export type Alcance = "solo_alimentos" | "alimentos_personal" | "completo" | "con_lugar";

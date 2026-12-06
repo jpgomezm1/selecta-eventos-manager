@@ -207,6 +207,7 @@ export async function getCotizacionDetalle(cotizacion_id: string): Promise<{
         precio_alquiler: Number(x.precio_alquiler) || 0,
         cantidad: x.cantidad,
       })),
+      menaje_incluido: (v as { menaje_incluido?: boolean }).menaje_incluido === true,
     };
 
     return {
@@ -318,6 +319,7 @@ export async function createCotizacionWithVersions(
           cantidad: m.cantidad,
           precio_alquiler: m.precio_alquiler,
         })),
+        menaje_incluido: v.items.menaje_incluido === true,
       },
     })),
   };
@@ -345,7 +347,9 @@ export async function addVersionToCotizacion(
       total: version.total,
       estado: version.estado,
       is_definitiva: version.is_definitiva ?? false,
-    })
+      // Columna nueva (no está en types.ts): el trigger deja en $0 las líneas de menaje si va incluido.
+      menaje_incluido: version.items.menaje_incluido === true,
+    } as never)
     .select("id")
     .single();
   if (error) throw error;
@@ -404,6 +408,7 @@ export async function updateVersionCotizacion(
       personal: items.personal,
       transportes: items.transportes.map(transporteParaGuardar),
       menaje: items.menaje ?? [],
+      menaje_incluido: items.menaje_incluido === true,
     },
   };
   if (nombre_opcion !== undefined) payload.nombre_opcion = nombre_opcion;
