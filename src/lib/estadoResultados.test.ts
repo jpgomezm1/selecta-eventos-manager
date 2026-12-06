@@ -48,6 +48,26 @@ describe("estado de resultados (F3.3.4)", () => {
     expect(estado.meta?.cumplimiento).toBe(75);
   });
 
+  it("los anticipos retenidos de eventos cancelados suman al resultado, no a las ventas ni a la meta", () => {
+    const estado = armarEstadoResultados(
+      {
+        eventos: [evento({})],
+        gastos: [{ categoria: "Arriendo", centro_costo: "Administración", monto: 1_000_000 }],
+        meta_mensual: 20_000_000,
+        cancelaciones: [
+          { id: "c1", nombre: "Boda cancelada", fecha: "2026-12-10", cliente: "Cliente C", retenido: 3_000_000 },
+          { id: "c2", nombre: "Sin pagos", fecha: "2026-12-11", cliente: "Cliente D", retenido: 0 },
+        ],
+      },
+      costoPorPlato, "2026-12-01", "2026-12-31"
+    );
+    expect(estado.ventas).toBe(10_000_000);
+    expect(estado.ingresosCancelacion).toBe(3_000_000);
+    expect(estado.cancelaciones).toHaveLength(1);
+    expect(estado.resultado).toBe(estado.margenBruto + 3_000_000 - 1_000_000);
+    expect(estado.meta?.cumplimiento).toBe(50);
+  });
+
   it("marca los eventos con costos sin cargar", () => {
     const estado = armarEstadoResultados(
       { eventos: [evento({ nombre: "Sin liquidar", pagos: [null] })], gastos: [], meta_mensual: 0 }, costoPorPlato, "2026-12-01", "2026-12-31"

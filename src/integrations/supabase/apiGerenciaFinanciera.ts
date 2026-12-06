@@ -21,6 +21,7 @@ export const datosResultados = (desde: string, hasta: string) =>
     eventos: d?.eventos ?? [],
     gastos: d?.gastos ?? [],
     meta_mensual: Number(d?.meta_mensual) || 0,
+    cancelaciones: d?.cancelaciones ?? [],
   }));
 
 /** F3.4 · indicadores de gerencia guardados (los refresca el cron cada hora). */
