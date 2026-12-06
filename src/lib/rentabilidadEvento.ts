@@ -124,7 +124,8 @@ export interface Rentabilidad {
 }
 
 /** Tipos de cargo que salen de "Cambiar el evento" (ya reflejados en los requerimientos). */
-export const TIPOS_CARGO_CAMBIO = ["cambio_tardio", "cambio_evento"];
+/** "baja_evento" es negativo: la baja que se descuenta, se pasa a otro evento o se devuelve. */
+export const TIPOS_CARGO_CAMBIO = ["cambio_tardio", "cambio_evento", "baja_evento"];
 
 export interface ConsumoAdicional {
   plato_id: string | null;

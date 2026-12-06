@@ -17,6 +17,45 @@ import { useCan } from "@/hooks/useCan";
 import { mensajeError } from "@/lib/errores";
 import { formatCOP, formatFecha } from "@/lib/formato";
 import { confirmar } from "@/lib/confirmar";
+import { rpc } from "@/integrations/supabase/rpc";
+
+/** Lo que se decidió cuando el evento bajó de precio después de tener plan de pagos. */
+type AjusteBaja = {
+  id: string;
+  destino: "retener" | "descontar" | "saldo_favor" | "devolver";
+  monto: number;
+  pagado_afectado: number;
+  estado: "aplicado" | "por_devolver" | "devuelto";
+  created_at: string;
+  destino_evento: { nombre_evento: string } | null;
+};
+
+async function listAjustes(eventoId: string): Promise<AjusteBaja[]> {
+  // La tabla no está en types.ts: consulta sin tipar.
+  const tabla = (supabase as unknown as {
+    from: (t: string) => {
+      select: (c: string) => {
+        eq: (k: string, v: string) => {
+          order: (c: string, o: { ascending: boolean }) => Promise<{ data: AjusteBaja[] | null; error: Error | null }>;
+        };
+      };
+    };
+  }).from("evento_ajustes_baja");
+  const { data, error } = await tabla
+    .select("id, destino, monto, pagado_afectado, estado, created_at, destino_evento:eventos!evento_ajustes_baja_evento_destino_id_fkey(nombre_evento)")
+    .eq("evento_id", eventoId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((a) => ({ ...a, monto: Number(a.monto), pagado_afectado: Number(a.pagado_afectado) }));
+}
+
+function textoAjuste(a: AjusteBaja) {
+  const x = formatCOP(a.pagado_afectado);
+  if (a.destino === "retener") return "no se devuelve: se cobra lo acordado";
+  if (a.pagado_afectado < 1) return "se descontó de lo que faltaba por pagar";
+  if (a.destino === "saldo_favor") return `${x} ya pagados pasaron a ${a.destino_evento?.nombre_evento ?? "otro evento"}`;
+  return a.estado === "devuelto" ? `se le devolvieron ${x} al cliente` : `hay que devolverle ${x} al cliente`;
+}
 
 type Cuota = {
   id: string;
@@ -59,6 +98,15 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
   const clave = ["evento-cuotas", eventoId];
   const { data: cuotas = [], isLoading } = useQuery({ queryKey: clave, queryFn: () => listCuotas(eventoId) });
   const [pagando, setPagando] = useState<Cuota | null>(null);
+  const { data: ajustes = [] } = useQuery({ queryKey: ["evento-ajustes-baja", eventoId], queryFn: () => listAjustes(eventoId) });
+  const marcarDevuelta = useMutation({
+    mutationFn: (id: string) => rpc("fn_marcar_devolucion", { p_ajuste_id: id }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["evento-ajustes-baja", eventoId] });
+      toast.success("Devolución marcada como hecha");
+    },
+    onError: (e) => toast.error("No se pudo marcar", { description: mensajeError(e) }),
+  });
   const [monto, setMonto] = useState("");
   const [referencia, setReferencia] = useState("");
 
@@ -175,6 +223,38 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
           ))}
         </ul>
       )}
+      {ajustes.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-[13px] font-medium text-foreground">Bajas de precio</p>
+          <ul className="divide-y divide-border border-y border-border text-[13px]">
+            {ajustes.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span>
+                  {formatFecha(a.created_at)} · bajó <span className="tabular-nums">{formatCOP(a.monto)}</span>: {textoAjuste(a)}
+                </span>
+                {a.estado === "por_devolver" && puedeRegenerar && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={marcarDevuelta.isPending}
+                    onClick={async () => {
+                      const ok = await confirmar({
+                        title: `¿Ya se le devolvieron ${formatCOP(a.pagado_afectado)} al cliente?`,
+                        description: "Sale del flujo de caja como pago pendiente.",
+                        confirmText: "Marcar devuelta",
+                      });
+                      if (ok) marcarDevuelta.mutate(a.id);
+                    }}
+                  >
+                    Marcar devuelta
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <Dialog open={pagando != null} onOpenChange={(o) => !o && setPagando(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>

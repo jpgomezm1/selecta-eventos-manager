@@ -16,6 +16,8 @@ export type Impacto = {
   delta_costo: number;
   orden_compra: string;
   produccion_iniciada: boolean;
+  /** Si el evento baja: qué se eligió hacer con la diferencia (lo agrega fn_solicitar_cambio_evento). */
+  diferencia?: string;
 };
 
 const OC: Record<string, string> = {
@@ -72,6 +74,7 @@ export function ImpactoCambio({ impacto: i }: { impacto: Impacto }) {
         <li className="text-muted-foreground">{OC[i.orden_compra] ?? i.orden_compra}</li>
         {i.produccion_iniciada && <li className="text-warning">La producción ya empezó (faltan {i.dias_al_evento} días).</li>}
         {i.delta_precio > 0 && <li className="text-muted-foreground">La diferencia se cobra como cargo del evento al cierre.</li>}
+        {i.delta_precio < 0 && i.diferencia && <li className="font-medium">Con la diferencia: {i.diferencia}</li>}
       </ul>
     </div>
   );

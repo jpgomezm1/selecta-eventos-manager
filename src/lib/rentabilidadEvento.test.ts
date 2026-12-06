@@ -179,6 +179,17 @@ describe("rentabilidad con cambios del evento y menaje roto (recorrido 2026-12-0
     expect(r.costos.alimentos).toBe(110 * 15_000);
   });
 
+  it("una baja que no se retiene resta del ingreso sin aparecer como descuento", () => {
+    // Cotizado 6 M para 100; bajan a 80: los platos quedan en 4 M y la baja es un cargo de −1 M.
+    const r = calcularRentabilidad({
+      ...base,
+      platos: [{ plato_id: "p1", cantidad: 80, subtotal: 4_000_000 }],
+      consumosAdicionales: [{ plato_id: null, tipo: "baja_evento", cantidad: 1, subtotal: -1_000_000 }],
+    });
+    expect(r.ingresos.ajuste).toBe(0);
+    expect(r.ingresos.total).toBe(5_000_000);
+  });
+
   it("un descuento real de la cotización sigue apareciendo aunque haya cambios", () => {
     const r = calcularRentabilidad({
       ...base,

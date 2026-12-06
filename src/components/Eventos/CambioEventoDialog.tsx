@@ -13,12 +13,29 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/integrations/supabase/rpc";
 import { mensajeError } from "@/lib/errores";
 import { formatCOP, formatFecha } from "@/lib/formato";
 import { ImpactoCambio, type Impacto } from "./ImpactoCambio";
 
 type PlatoReq = { plato_id: string; nombre: string; cantidad: number; precio_unitario: number };
+
+/** Datos para decidir qué se hace con la diferencia cuando el evento baja (fn_opciones_baja_evento). */
+type OpcionesBaja = {
+  tiene_cuotas: boolean;
+  diferencia: number;
+  pagado: number;
+  por_pagar: number;
+  pagado_de_mas: number;
+  facturado: boolean;
+  eventos_destino: { id: string; nombre: string; fecha: string; por_pagar: number }[];
+};
+type Destino = "retener" | "descontar" | "saldo_favor" | "devolver";
+
+const opcionesBaja = (eventoId: string, delta: number) =>
+  rpc<OpcionesBaja>("fn_opciones_baja_evento", { p_evento_id: eventoId, p_delta: delta });
 
 /**
  * Cambio del evento después de aprobado (F1.2.3): invitados, horario y
@@ -46,6 +63,15 @@ export function CambioEventoDialog({
   const [cantidades, setCantidades] = useState<Record<string, string>>({});
   const [motivo, setMotivo] = useState("");
   const [impacto, setImpacto] = useState<Impacto | null>(null);
+  // Si el evento baja de precio y ya tiene plan de pagos: qué se hace con la diferencia (decisión de JP).
+  const [destino, setDestino] = useState<Destino | "">("");
+  const [eventoDestino, setEventoDestino] = useState("");
+  const baja = impacto != null && impacto.delta_precio < 0;
+  const { data: opciones } = useQuery({
+    queryKey: ["opciones-baja", eventoId, impacto?.delta_precio],
+    enabled: abierto && baja,
+    queryFn: () => opcionesBaja(eventoId, impacto!.delta_precio),
+  });
 
   const { data: platos = [] } = useQuery({
     queryKey: ["evento-platos", eventoId],
@@ -82,6 +108,8 @@ export function CambioEventoDialog({
     setCantidades({});
     setMotivo("");
     setImpacto(null);
+    setDestino("");
+    setEventoDestino("");
   }, [abierto, invitados, horaInicio, horaFin]);
 
   const cambio = () => ({
@@ -91,6 +119,7 @@ export function CambioEventoDialog({
     platos: Object.entries(cantidades)
       .filter(([id, v]) => v !== "" && Number(v) !== platos.find((p) => p.plato_id === id)?.cantidad)
       .map(([plato_id, v]) => ({ plato_id, cantidad: Math.max(0, Number(v)) })),
+    ...(destino ? { destino_diferencia: destino, ...(destino === "saldo_favor" ? { evento_destino_id: eventoDestino } : {}) } : {}),
   });
 
   const verImpacto = useMutation({
@@ -105,6 +134,16 @@ export function CambioEventoDialog({
 
   const enviar = useMutation({
     mutationFn: async () => {
+      // Si baja de precio y no se ha elegido qué hacer con la diferencia, se muestra la elección primero.
+      if (!destino) {
+        const imp = await supabase.rpc("fn_impacto_cambio_evento", { p_evento_id: eventoId, p_cambio: cambio() });
+        if (imp.error) throw imp.error;
+        const i = imp.data as unknown as Impacto;
+        if (i.delta_precio < 0 && (await opcionesBaja(eventoId, i.delta_precio)).tiene_cuotas) {
+          setImpacto(i);
+          throw new Error("El evento baja de precio: elige abajo qué se hace con la diferencia.");
+        }
+      }
       const { data, error } = await supabase.rpc("fn_solicitar_cambio_evento", {
         p_evento_id: eventoId,
         p_cambio: cambio(),
@@ -188,6 +227,58 @@ export function CambioEventoDialog({
 
           {impacto && <ImpactoCambio impacto={impacto} />}
 
+          {baja && opciones?.tiene_cuotas && (
+            <div className="space-y-2 rounded-md border border-border p-3 text-sm">
+              <p className="font-medium">
+                El evento baja {formatCOP(opciones.diferencia)} con IVA. ¿Qué se hace con la diferencia?
+              </p>
+              <p className="text-xs text-muted-foreground">
+                El cliente ha pagado {formatCOP(opciones.pagado)} y le faltan {formatCOP(opciones.por_pagar)}.
+                {opciones.pagado_de_mas >= 1 && ` Con el precio nuevo, pagó ${formatCOP(opciones.pagado_de_mas)} de más.`}
+              </p>
+              <Select value={destino} onValueChange={(v) => setDestino(v as Destino)}>
+                <SelectTrigger aria-label="Qué se hace con la diferencia">
+                  <SelectValue placeholder="Elige una opción" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="retener">No se devuelve: se cobra lo acordado</SelectItem>
+                  <SelectItem value="descontar" disabled={opciones.pagado_de_mas >= 1}>
+                    Se descuenta de lo que falta por pagar
+                  </SelectItem>
+                  <SelectItem value="saldo_favor" disabled={opciones.pagado_de_mas < 1 || opciones.eventos_destino.length === 0}>
+                    Saldo a favor para otro evento del cliente
+                  </SelectItem>
+                  <SelectItem value="devolver" disabled={opciones.pagado_de_mas < 1}>
+                    Se le devuelve al cliente
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {opciones.pagado_de_mas >= 1
+                  ? "Lo que falta por pagar no alcanza para descontar toda la diferencia."
+                  : "El cliente no ha pagado de más: no hay nada que pasar a otro evento ni que devolver."}
+                {opciones.pagado_de_mas >= 1 && opciones.eventos_destino.length === 0 && " El cliente no tiene otro evento con saldo por pagar."}
+              </p>
+              {destino === "saldo_favor" && (
+                <Select value={eventoDestino} onValueChange={setEventoDestino}>
+                  <SelectTrigger aria-label="Evento que recibe el saldo">
+                    <SelectValue placeholder="Evento que recibe el saldo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {opciones.eventos_destino.map((e) => (
+                      <SelectItem key={e.id} value={e.id} disabled={e.por_pagar + 0.5 < opciones.pagado_de_mas}>
+                        {e.nombre} · {formatFecha(e.fecha)} · le faltan {formatCOP(e.por_pagar)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              {opciones.facturado && destino && destino !== "retener" && (
+                <p className="text-xs text-warning">El evento ya tiene factura: finanzas tendrá que hacer la nota crédito.</p>
+              )}
+            </div>
+          )}
+
           {versiones.length > 0 && (
             <details className="text-sm">
               <summary className="cursor-pointer text-muted-foreground">Historial de cambios ({versiones.length})</summary>
@@ -205,7 +296,10 @@ export function CambioEventoDialog({
             <Button variant="outline" disabled={!hayCambio || verImpacto.isPending} onClick={() => verImpacto.mutate()}>
               Ver impacto
             </Button>
-            <Button disabled={!hayCambio || !motivo.trim() || enviar.isPending} onClick={() => enviar.mutate()}>
+            <Button
+              disabled={!hayCambio || !motivo.trim() || enviar.isPending || (destino === "saldo_favor" && !eventoDestino)}
+              onClick={() => enviar.mutate()}
+            >
               {congelado ? "Pedir aprobación" : "Aplicar cambio"}
             </Button>
           </DialogFooter>
