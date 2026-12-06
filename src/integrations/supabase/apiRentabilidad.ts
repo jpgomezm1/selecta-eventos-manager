@@ -37,7 +37,7 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
     supabase.from("evento_requerimiento_personal").select("subtotal").eq("evento_id", eventoId),
     supabase.from("evento_requerimiento_menaje").select("subtotal").eq("evento_id", eventoId),
     supabase.from("evento_requerimiento_transporte").select("subtotal").eq("evento_id", eventoId),
-    supabase.from("evento_personal").select("pago_calculado").eq("evento_id", eventoId),
+    supabase.from("evento_personal").select("*").eq("evento_id", eventoId),
     supabase
       .from("evento_costos")
       .select("*")
@@ -118,7 +118,8 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
     personal: (personal.data ?? []).map((p) => ({ subtotal: Number(p.subtotal) })),
     menaje: (menaje.data ?? []).map((m) => ({ subtotal: Number(m.subtotal) })),
     transporte: (transporte.data ?? []).map((t) => ({ subtotal: Number(t.subtotal) })),
-    pagosPersonal: (pagos.data ?? []).map((p) => ({
+    // Los ausentes no tienen pago: no cuentan como personal sin liquidar (E7).
+    pagosPersonal: (pagos.data ?? []).filter((p) => !(p as { ausente?: boolean }).ausente).map((p) => ({
       pago_calculado: p.pago_calculado === null ? null : Number(p.pago_calculado),
     })),
     costosManuales: (costos.data ?? []).map((c) => ({
