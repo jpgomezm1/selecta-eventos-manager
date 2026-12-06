@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { FileText, FileUp, Loader2, Plus } from "lucide-react";
+import { FileText, FileUp, Plus } from "lucide-react";
 import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { EstadoPunto } from "@/components/Layout/EstadoPunto";
@@ -18,15 +18,16 @@ import {
   anularCxp,
   crearCxp,
   listarCxp,
-  pagarCxp,
   registrarGasto,
   subirFacturaGasto,
-  subirSoportePago,
   sugerenciasGasto,
   type CuentaPorPagar,
 } from "@/integrations/supabase/apiCuentasPorPagar";
 import { listEmpresasEmisoras } from "@/integrations/supabase/apiCartera";
 import { AgendaPagos } from "@/components/CuentasPorPagar/AgendaPagos";
+import PagoProveedorDialog from "@/components/CuentasPorPagar/PagoProveedorDialog";
+import MovimientosCxpDialog from "@/components/CuentasPorPagar/MovimientosCxpDialog";
+import RetencionesPracticadas from "@/components/CuentasPorPagar/RetencionesPracticadas";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { urlFacturaCompra } from "@/integrations/supabase/apiCompras";
 import { listProveedores } from "@/integrations/supabase/apiProveedores";
@@ -48,60 +49,6 @@ async function abrirArchivo(path: string) {
   } catch (e) {
     toast.error("No se pudo abrir el archivo", { description: mensajeError(e) });
   }
-}
-
-function PagarDialog({ c, onClose }: { c: CuentaPorPagar; onClose: () => void }) {
-  const qc = useQueryClient();
-  const [fecha, setFecha] = useState(hoyISO());
-  const [metodo, setMetodo] = useState("transferencia");
-  const [soporte, setSoporte] = useState<File | null>(null);
-  const pagar = useMutation({
-    mutationFn: async () => pagarCxp(c.id, fecha, metodo, soporte ? await subirSoportePago(soporte) : null),
-    onSuccess: () => {
-      toast.success(`Pago a ${c.proveedor} registrado`);
-      qc.invalidateQueries({ queryKey: ["cxp"] });
-      onClose();
-    },
-    onError: (e) => toast.error("No se pudo registrar el pago", { description: mensajeError(e) }),
-  });
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle className="text-base">Pagar {formatCOP(c.monto)} a {c.proveedor}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div className="space-y-1">
-            <Label htmlFor="cxp-fecha" className="text-xs">Fecha del pago</Label>
-            <Input id="cxp-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-xs">Método</Label>
-            <Select value={metodo} onValueChange={setMetodo}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="transferencia">Transferencia</SelectItem>
-                <SelectItem value="efectivo">Efectivo</SelectItem>
-                <SelectItem value="cheque">Cheque</SelectItem>
-                <SelectItem value="otro">Otro</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-3 py-2 text-sm hover:bg-muted/40">
-            <FileUp className="h-4 w-4" />
-            {soporte ? soporte.name : "Adjuntar soporte (opcional)"}
-            <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => setSoporte(e.target.files?.[0] ?? null)} />
-          </label>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button disabled={!fecha || pagar.isPending} onClick={() => pagar.mutate()}>
-            {pagar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Registrar pago
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
 }
 
 function AnularDialog({ c, onClose }: { c: CuentaPorPagar; onClose: () => void }) {
@@ -257,13 +204,14 @@ export default function CuentasPorPagarPage() {
   const [cerradas, setCerradas] = useState(false);
   const [pagando, setPagando] = useState<CuentaPorPagar | null>(null);
   const [anulando, setAnulando] = useState<CuentaPorPagar | null>(null);
+  const [viendo, setViendo] = useState<CuentaPorPagar | null>(null);
   const [nueva, setNueva] = useState(false);
   const { data = [], isLoading, error, refetch } = useQuery({ queryKey: ["cxp", cerradas], queryFn: () => listarCxp(cerradas) });
 
   const pendientes = data.filter((c) => c.estado === "pendiente");
   const vencidas = pendientes.filter((c) => c.dias_para_vencer < 0);
   const semana = pendientes.filter((c) => c.dias_para_vencer >= 0 && c.dias_para_vencer <= 7);
-  const suma = (l: CuentaPorPagar[]) => l.reduce((s, c) => s + c.monto, 0);
+  const suma = (l: CuentaPorPagar[]) => l.reduce((s, c) => s + c.saldo, 0);
 
   return (
     <div className="space-y-6">
@@ -282,14 +230,20 @@ export default function CuentasPorPagarPage() {
         <TabsList className={PESTANAS.lista}>
           <TabsTrigger value="lista" className={PESTANAS.pestana}>Lista</TabsTrigger>
           <TabsTrigger value="agenda" className={PESTANAS.pestana}>Programación de pagos</TabsTrigger>
+          {puedePagar && <TabsTrigger value="retenciones" className={PESTANAS.pestana}>Retenciones practicadas</TabsTrigger>}
         </TabsList>
         <TabsContent value="agenda" className="mt-5">
           {error ? (
             <EstadoError titulo="No se pudieron cargar las cuentas" error={error} onRetry={() => refetch()} />
           ) : (
-            <AgendaPagos cuentas={pendientes} hoy={hoyISO()} puedePagar={puedePagar} onPagar={setPagando} />
+            <AgendaPagos cuentas={pendientes.map((c) => ({ ...c, monto: c.saldo }))} hoy={hoyISO()} puedePagar={puedePagar} onPagar={setPagando} />
           )}
         </TabsContent>
+        {puedePagar && (
+          <TabsContent value="retenciones" className="mt-5">
+            <RetencionesPracticadas />
+          </TabsContent>
+        )}
         <TabsContent value="lista" className="mt-5 space-y-4">
       <div className="flex items-center gap-2">
         <Switch id="cxp-cerradas" checked={cerradas} onCheckedChange={setCerradas} />
@@ -347,7 +301,15 @@ export default function CuentasPorPagarPage() {
                       <Button size="sm" variant="link" className="block h-auto p-0 text-xs" onClick={() => abrirArchivo(c.soporte_path!)}>Soporte</Button>
                     )}
                   </td>
-                  <td className="px-2 py-2.5 text-right font-medium tabular-nums">{formatCOP(c.monto)}</td>
+                  <td className="px-2 py-2.5 text-right font-medium tabular-nums">
+                    {formatCOP(c.estado === "pendiente" ? c.saldo : c.monto)}
+                    {c.estado === "pendiente" && c.saldo < c.monto - 0.5 && (
+                      <span className="block text-[12px] font-normal text-muted-foreground">falta, de {formatCOP(c.monto)}</span>
+                    )}
+                    {(c.pagado > 0 || c.retenido > 0 || c.nota_credito > 0) && (
+                      <Button size="sm" variant="link" className="h-auto p-0 text-xs" onClick={() => setViendo(c)}>Ver pagos</Button>
+                    )}
+                  </td>
                   <td className="px-2 py-2.5 text-right">
                     {puedePagar && c.estado === "pendiente" && (
                       <div className="flex justify-end gap-1">
@@ -364,7 +326,10 @@ export default function CuentasPorPagarPage() {
       )}
         </TabsContent>
       </Tabs>
-      {pagando && <PagarDialog c={pagando} onClose={() => setPagando(null)} />}
+      {pagando && (
+        <PagoProveedorDialog proveedorId={pagando.proveedor_id} proveedor={pagando.proveedor} cxpInicial={pagando.id} onClose={() => setPagando(null)} />
+      )}
+      {viendo && <MovimientosCxpDialog c={viendo} puedeDeshacer={puedePagar} onClose={() => setViendo(null)} />}
       {anulando && <AnularDialog c={anulando} onClose={() => setAnulando(null)} />}
       {nueva && <NuevaDialog onClose={() => setNueva(false)} />}
     </div>
