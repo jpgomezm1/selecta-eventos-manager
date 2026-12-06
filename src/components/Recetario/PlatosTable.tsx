@@ -170,7 +170,12 @@ export default function PlatosTable() {
                   <TableCell className="text-right">{p.precio > 0 ? fmt(p.precio) : <span className="text-muted-foreground">—</span>}</TableCell>
                   <TableCell className="text-right">
                     {costo > 0 ? (
-                      fmt(costo)
+                      <>
+                        {fmt(costo)}
+                        {p.porciones_estimadas && (
+                          <span className="block text-[11px] text-warning" title="Porciones estimadas: confirmar con cocina">porciones estimadas</span>
+                        )}
+                      </>
                     ) : p.sin_insumos ? (
                       // Costo 0 con explicación: el cliente ya respondió que
                       // este plato no lleva insumos. Sin esta marca se ve igual
