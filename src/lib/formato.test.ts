@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { fechaLocal, formatCOP, formatFecha, formatFechaLarga, formatNumero } from "./formato";
+import { fechaLocal, formatCOP, formatFecha, formatFechaLarga, formatNumero, formatPrecioLinea } from "./formato";
 
 describe("formato (F0.7.3 / F0.7.4)", () => {
+  it("línea en $0 de la propuesta dice Incluido", () => {
+    expect(formatPrecioLinea(0)).toBe("Incluido");
+    expect(formatPrecioLinea(15000)).toBe("$ 15.000");
+  });
   it("dinero en pesos colombianos", () => {
     expect(formatCOP(12066000)).toBe("$ 12.066.000");
     expect(formatCOP("3864300.4")).toBe("$ 3.864.300");

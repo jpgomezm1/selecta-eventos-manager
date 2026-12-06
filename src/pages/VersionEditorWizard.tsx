@@ -18,6 +18,8 @@ import {
   getEventoIdDeVersion,
 } from "@/integrations/supabase/apiCotizador";
 import { menajeCatalogoList } from "@/integrations/supabase/apiMenaje";
+import { aplicarMenajeIncluido } from "@/lib/menajeIncluido";
+import { MenajeIncluidoSwitch } from "@/components/Cotizador/MenajeIncluidoSwitch";
 
 import type {
   CotizacionItemsState,
@@ -329,10 +331,17 @@ export default function VersionEditorWizard() {
         ...it,
         menaje: [
           ...menaje,
-          { menaje_id: m.id, nombre: m.nombre, precio_alquiler: Number(m.precio_alquiler), cantidad: 1 },
+          { menaje_id: m.id, nombre: m.nombre, precio_alquiler: it.menaje_incluido ? 0 : Number(m.precio_alquiler), cantidad: 1 },
         ],
       };
     });
+
+  const cambiarMenajeIncluido = (incluido: boolean) =>
+    mutate((it) =>
+      aplicarMenajeIncluido(it, incluido, (id) =>
+        Number((menajeCatalogo ?? []).find((x) => x.id === id)?.precio_alquiler ?? 0)
+      )
+    );
 
   const updateQty = (tipo: keyof CotizacionItemsState, itemId: string, qty: number) =>
     mutate((it) => {
@@ -624,6 +633,8 @@ export default function VersionEditorWizard() {
 
         {/* Step 4: Menaje */}
         {currentStep === 4 && (
+          <>
+          <MenajeIncluidoSwitch incluido={editingItems.menaje_incluido === true} onChange={cambiarMenajeIncluido} />
           <MenajeSelector
             data={menajeCatalogo ?? []}
             onAdd={addMenaje}
@@ -634,6 +645,7 @@ export default function VersionEditorWizard() {
             onQtyChange={(itemId, qty) => updateQty("menaje", itemId, qty)}
             fechaEvento={data.cotizacion.fecha_evento_estimada}
           />
+          </>
         )}
 
         {/* Step 5: Resumen */}

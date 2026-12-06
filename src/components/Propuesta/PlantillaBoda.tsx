@@ -3,7 +3,7 @@
  * aire, el menú como la carta de un restaurante (centrada, por tiempos).
  */
 import { ChevronDown } from "lucide-react";
-import { formatCOP } from "@/lib/formato";
+import { formatCOP, formatPrecioLinea } from "@/lib/formato";
 import { fotoElegida, fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
 import { nombreLegible, type ItemPropuesta, type SeccionPropuesta } from "@/lib/propuestaSecciones";
 import { cn } from "@/lib/utils";
@@ -41,7 +41,7 @@ function PlatoCarta({ vista, item }: { vista: VistaPropuesta; item: ItemPropuest
       </p>
       <p className="mt-1 text-sm tabular-nums text-muted-foreground">
         {item.cantidad > 1 && <>{item.cantidad} porciones · </>}
-        {formatCOP(item.total)}
+        {formatPrecioLinea(item.total)}
       </p>
       <BotonPedirCambio className="mt-1 justify-center" item={item} onClick={() => vista.pedirCambio(item)} pedidos={vista.pedidosDe(item)} />
     </li>
@@ -72,7 +72,7 @@ function Carta({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
         <div className="mt-12 border-t border-border pt-6">
           <span className="kicker">Subtotal de la carta</span>
           <p className="mt-1 text-2xl italic tabular-nums text-primary" style={{ fontFamily: F.titulo }}>
-            {formatCOP(seccion.subtotal)}
+            {formatPrecioLinea(seccion.subtotal)}
           </p>
         </div>
       </section>
@@ -97,14 +97,14 @@ function SeccionServicio({ vista, seccion }: { vista: VistaPropuesta; seccion: S
                 {nombreLegible(it.nombre)}
                 {it.cantidad > 1 && <span className="ml-2 text-sm italic text-muted-foreground">× {it.cantidad}</span>}
               </span>
-              <span className="shrink-0 text-sm tabular-nums text-foreground">{formatCOP(it.total)}</span>
+              <span className="shrink-0 text-sm tabular-nums text-foreground">{formatPrecioLinea(it.total)}</span>
             </div>
             <BotonPedirCambio item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
           </li>
         ))}
       </ul>
       <p className="mt-4 text-right text-sm text-muted-foreground">
-        Subtotal <span className="ml-2 tabular-nums text-foreground">{formatCOP(seccion.subtotal)}</span>
+        Subtotal <span className="ml-2 tabular-nums text-foreground">{formatPrecioLinea(seccion.subtotal)}</span>
       </p>
     </section>
   );
@@ -240,7 +240,7 @@ export function PlantillaBoda({ vista }: { vista: VistaPropuesta }) {
             {vista.secciones.map((s) => (
               <div key={s.clave} className="flex items-baseline justify-between gap-4 border-b border-border/60 py-3">
                 <dt className="text-sm text-muted-foreground">{s.titulo}</dt>
-                <dd className="text-sm tabular-nums text-foreground">{formatCOP(s.subtotal)}</dd>
+                <dd className="text-sm tabular-nums text-foreground">{formatPrecioLinea(s.subtotal)}</dd>
               </div>
             ))}
           </dl>

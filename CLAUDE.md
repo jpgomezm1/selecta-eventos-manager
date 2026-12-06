@@ -122,6 +122,8 @@ Roles: `admin`, `gerencia`, `comercial`, `finanzas`, `compras`, `produccion`, `b
 
 **Tentativos sin anticipo** (migración `20261206002100`, decisión de JP): `fn_liberar_tentativos` (cron `liberar-tentativos`, 6:10 a. m. Bogotá) cancela solo el tentativo sin anticipo pagado a `tentativo_liberar_dias` (7) del evento, lo que libera fecha, cuotas y menaje por los triggers de cancelación. No toca: eventos creados con menos de esos días de anticipación (los de última hora), los que tienen condiciones de pago aprobadas, ni los que tienen un pago parcial (solo avisa, porque cancelar retendría lo pagado). Avisa a comercial y admin 2 días antes.
 
+**Menaje incluido o cobrado aparte** (A9, migración `20261206002400`, decisión de JP): cada opción tiene `cotizacion_versiones.menaje_incluido`. Encendido, el trigger `tg_menaje_incluido` deja en $0 sus líneas de `cotizacion_menaje_items`, así que no suman al total ni al anticipo, el evento las hereda en $0 y lo no despachado no se descuenta; lo perdido o roto se cobra igual al costo de reposición. El interruptor está en el paso de menaje del cotizador (`MenajeIncluidoSwitch`, `aplicarMenajeIncluido`) y viaja en `items.menaje_incluido`. La propuesta y el PDF muestran "Incluido" en las líneas en $0 (`formatPrecioLinea`). El menaje que se pide como consumo adicional durante el evento se cobra al precio del catálogo.
+
 **Margen en dos lugares**: `calcularRentabilidad` (TS) y `_fn_rentabilidad_evento` (SQL, para el tablero y el correo) deben dar lo mismo; hay una prueba con el mismo caso en `rentabilidadEvento.test.ts`. Si cambia la regla, cambiar las dos.
 
 ### Bulk Personal upload

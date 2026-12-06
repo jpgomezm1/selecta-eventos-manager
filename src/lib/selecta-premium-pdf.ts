@@ -302,11 +302,9 @@ export async function generateSelectaPremiumPDF(
           pdf.text(`x${itemData.qty}`, 130, itemY);
 
           // Precio
-          const priceText = new Intl.NumberFormat('es-CO', {
-            style: 'currency',
-            currency: 'COP',
-            minimumFractionDigits: 0
-          }).format(subtotal);
+          const priceText = subtotal > 0
+            ? new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(subtotal)
+            : 'Incluido';
 
           pdf.setFont(FUENTE, 'bold');
           pdf.setFontSize(9);

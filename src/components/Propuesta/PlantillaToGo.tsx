@@ -4,7 +4,7 @@
  * etiqueta "TO GO" pegada a mano (inclinada 3,3°), todo en Elms Sans y el patrón de
  * frutas. No hay invitados ni montaje: se muestra la entrega y las unidades.
  */
-import { formatCOP } from "@/lib/formato";
+import { formatCOP, formatPrecioLinea } from "@/lib/formato";
 import { fotoElegida, fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
 import { nombreLegible, type ClaveSeccion, type SeccionPropuesta } from "@/lib/propuestaSecciones";
 import { cn } from "@/lib/utils";
@@ -56,7 +56,7 @@ function Encabezado({ seccion }: { seccion: SeccionPropuesta }) {
         <Ilustracion nombre={ILUSTRACION_TOGO[seccion.clave]} className="h-9 w-9 text-selecta-oliva" />
         {seccion.titulo}
       </h2>
-      <span className="pb-1 text-sm tabular-nums text-selecta-magenta/70">{formatCOP(seccion.subtotal)}</span>
+      <span className="pb-1 text-sm tabular-nums text-selecta-magenta/70">{formatPrecioLinea(seccion.subtotal)}</span>
     </div>
   );
 }
@@ -81,9 +81,9 @@ function Productos({ vista, seccion }: { vista: VistaPropuesta; seccion: Seccion
             </p>
             <div className="mt-4 flex items-end justify-between gap-3">
               <p className="text-xs tabular-nums text-selecta-magenta/70">
-                {it.cantidad > 1 ? `${formatCOP(it.unitario)} c/u` : "1 unidad"}
+                {it.cantidad > 1 ? `${formatPrecioLinea(it.unitario)} c/u` : "1 unidad"}
               </p>
-              <p className="text-base font-bold tabular-nums text-selecta-magenta">{formatCOP(it.total)}</p>
+              <p className="text-base font-bold tabular-nums text-selecta-magenta">{formatPrecioLinea(it.total)}</p>
             </div>
             <BotonPedirCambio item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
           </li>
@@ -105,7 +105,7 @@ function Lista({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
                 {nombreLegible(it.nombre)}
                 {it.cantidad > 1 && <span className="ml-1.5 text-xs tabular-nums text-selecta-magenta/60">× {it.cantidad}</span>}
               </span>
-              <span className="shrink-0 tabular-nums text-selecta-magenta/80">{formatCOP(it.total)}</span>
+              <span className="shrink-0 tabular-nums text-selecta-magenta/80">{formatPrecioLinea(it.total)}</span>
             </div>
             <BotonPedirCambio item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
           </li>
