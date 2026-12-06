@@ -276,10 +276,70 @@ export interface PagoClienteInput {
   reteica: number;
   reteiva: number;
   certificado_path: string | null;
+  /** Si el pago pasa el saldo: el sobrante queda como saldo a favor o por devolver (B1). */
+  exceso?: "saldo_favor" | "devolver";
 }
 
 /** Un pago de una vez: lo recibido y lo que retuvo el cliente (mismo pago_grupo). */
 export const registrarPagoCliente = (p: PagoClienteInput) => rpc<string>("fn_registrar_pago_cliente", { p });
+
+/**
+ * Recaudos (B1): plata que llegó y todavía no se aplica a una factura o cuota. Sin cliente = por
+ * identificar; con cliente = saldo a favor (o por devolver). Al aplicarlo se crea un abono que no
+ * vuelve a conciliar con el banco. Tabla nueva: se lee sin tipar.
+ */
+export interface Recaudo {
+  id: string;
+  empresa_emisora_id: string;
+  emisora: string;
+  cliente_id: string | null;
+  cliente_nombre: string | null;
+  fecha: string;
+  monto: number;
+  metodo: string;
+  referencia: string | null;
+  notas: string | null;
+  pago_grupo: string;
+  estado: "pendiente" | "devolver" | "devuelto";
+  aplicado: number;
+  disponible: number;
+}
+
+const recaudosSinTipar = supabase as unknown as {
+  from: (t: string) => {
+    select: (c: string) => {
+      order: (k: string, o: { ascending: boolean }) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>;
+    };
+  };
+};
+
+export async function listRecaudos(): Promise<Recaudo[]> {
+  const { data, error } = await recaudosSinTipar.from("v_recaudos").select("*").order("fecha", { ascending: false });
+  if (error) throw error;
+  return ((data ?? []) as Recaudo[]).map((r) => ({
+    ...r,
+    monto: Number(r.monto),
+    aplicado: Number(r.aplicado),
+    disponible: Number(r.disponible),
+  }));
+}
+
+/** Devuelve el pago_grupo del recaudo (la conciliación lo amarra al movimiento con él). */
+export const registrarRecaudo = (p: {
+  empresa_emisora_id: string;
+  cliente_id: string | null;
+  fecha: string;
+  monto: number;
+  metodo: string;
+  referencia: string | null;
+  notas: string | null;
+}) => rpc<string>("fn_registrar_recaudo", { p });
+
+export const actualizarRecaudo = (id: string, clienteId: string | null, estado: Recaudo["estado"] | null) =>
+  rpc<null>("fn_actualizar_recaudo", { p_recaudo: id, p_cliente: clienteId, p_estado: estado });
+
+export const aplicarRecaudo = (id: string, facturaId: string, monto: number) =>
+  rpc<null>("fn_aplicar_recaudo", { p_recaudo: id, p_factura: facturaId, p_cuota: null, p_monto: monto });
 
 /**
  * Anular una factura (B1). Con `reemplazo`, sus pagos y retenciones pasan a esa factura (mismo cliente

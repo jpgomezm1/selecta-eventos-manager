@@ -53,6 +53,7 @@ export interface MovimientoBanco {
   cxp_ids: string[];
   liquidacion_id: string | null;
   registro_pago_ids: string[];
+  recaudo_ids?: string[];
   notas: string | null;
 }
 
@@ -64,10 +65,12 @@ export interface Candidato {
   etiqueta: string;
   exacto: boolean;
   puntaje: number;
+  /** Pagos de cliente: el grupo del pago (incluye el saldo a favor o recaudo que dejó). */
+  pago_grupo?: string | null;
 }
 
 export interface SinBanco {
-  tipo: "pago" | "liquidacion" | "cxp";
+  tipo: "pago" | "liquidacion" | "cxp" | "recaudo";
   ids: string[];
   fecha: string;
   valor: number;
@@ -126,7 +129,8 @@ export const conciliar = (p: ConciliarInput) => rpc<void>("fn_conciliar_movimien
 export const conciliarCon = (movimientoId: string, c: Candidato) =>
   conciliar({
     movimiento_id: movimientoId,
-    abono_ids: c.tipo === "pago" ? c.ids : undefined,
+    pago_grupo: c.tipo === "pago" && c.pago_grupo ? c.pago_grupo : undefined,
+    abono_ids: c.tipo === "pago" && !c.pago_grupo ? c.ids : undefined,
     cxp_ids: c.tipo === "cxp" ? c.ids : undefined,
     liquidacion_id: c.tipo === "liquidacion" ? c.ids[0] : undefined,
     registro_pago_ids: c.tipo === "registro" ? c.ids : undefined,
