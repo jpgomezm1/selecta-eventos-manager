@@ -282,6 +282,13 @@ export interface PagoClienteInput {
 export const registrarPagoCliente = (p: PagoClienteInput) => rpc<string>("fn_registrar_pago_cliente", { p });
 
 /**
+ * Anular una factura (B1). Con `reemplazo`, sus pagos y retenciones pasan a esa factura (mismo cliente
+ * y empresa); sin reemplazo, los pagos que vinieron de cuotas vuelven a su cuota. Solo admin y finanzas.
+ */
+export const anularFacturaVenta = (facturaId: string, motivo: string, reemplazoId: string | null) =>
+  rpc<null>("fn_anular_factura_venta", { p_factura: facturaId, p_motivo: motivo, p_reemplazo: reemplazoId });
+
+/**
  * Un pago que cubre varias facturas del mismo cliente (B1): un solo pago_grupo, que la conciliación
  * suma contra el movimiento del banco. Solo lo que llegó; las retenciones van factura por factura.
  */

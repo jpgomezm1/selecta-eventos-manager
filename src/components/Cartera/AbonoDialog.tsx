@@ -21,6 +21,8 @@ import {
   borrarAbono,
   guardarBaseFactura,
   listAbonos,
+  anularFacturaVenta,
+  listFacturas,
   registrarNotaCreditoVenta,
   registrarPagoCliente,
   subirCertificadoRetencion,
@@ -100,6 +102,7 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
     setBaseEdit(null);
     setConRetenciones(false);
     setNc(null);
+    setAnulando(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- se reinicia solo al cambiar de factura
   }, [factura?.id]);
 
@@ -176,6 +179,25 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
       toast({ title: "Nota crédito registrada" });
     },
     onError: (e: Error) => toast({ title: "No se pudo registrar", description: mensajeError(e), variant: "destructive" }),
+  });
+
+  // Anular la factura (B1): los pagos pasan a la que la reemplaza o vuelven a sus cuotas.
+  const [anulando, setAnulando] = useState<{ motivo: string; reemplazo: string } | null>(null);
+  const { data: hermanas = [] } = useQuery({
+    queryKey: ["cartera-facturas", factura?.empresa_emisora_id],
+    queryFn: () => listFacturas(factura!.empresa_emisora_id),
+    enabled: Boolean(factura) && Boolean(anulando),
+  });
+  const reemplazos = hermanas.filter((x) => x.cliente_id === factura?.cliente_id && x.id !== factura?.id && !x.anulada);
+  const anular = useMutation({
+    mutationFn: () => anularFacturaVenta(factura!.id, anulando!.motivo.trim(), anulando!.reemplazo || null),
+    onSuccess: () => {
+      refrescar();
+      setAnulando(null);
+      toast({ title: `Factura ${factura!.numero} anulada` });
+      onClose();
+    },
+    onError: (e: Error) => toast({ title: "No se pudo anular", description: mensajeError(e), variant: "destructive" }),
   });
 
   const eliminar = useMutation({
@@ -453,7 +475,60 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
           )}
         </div>
 
+        {puedeBorrar && anulando && (
+          <div className="space-y-3 rounded-md border border-destructive/40 p-3">
+            <p className="text-sm font-medium">Anular la factura {factura.numero}</p>
+            <div>
+              <Label htmlFor="anular-motivo" className="text-xs text-muted-foreground">Motivo</Label>
+              <Input id="anular-motivo" value={anulando.motivo} onChange={(e) => setAnulando({ ...anulando, motivo: e.target.value })} placeholder="Error en el NIT, valor mal escrito…" />
+            </div>
+            <div>
+              <Label htmlFor="anular-reemplazo" className="text-xs text-muted-foreground">Factura que la reemplaza</Label>
+              <select
+                id="anular-reemplazo"
+                value={anulando.reemplazo}
+                onChange={(e) => setAnulando({ ...anulando, reemplazo: e.target.value })}
+                className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+              >
+                <option value="">Ninguna todavía</option>
+                {reemplazos.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.numero} · {fechaCorta(x.fecha_emision)} · {money(x.valor_total)}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-[12px] text-muted-foreground">
+                Los pagos registrados pasan a la que la reemplaza. Sin reemplazo, los pagos que vinieron de cuotas del evento vuelven a su cuota y la próxima factura los toma sola. Las notas crédito se quedan en esta.
+              </p>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setAnulando(null)}>Cancelar</Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={!anulando.motivo.trim() || anular.isPending}
+                onClick={async () => {
+                  const nueva = reemplazos.find((x) => x.id === anulando.reemplazo);
+                  const ok = await confirm({
+                    title: `¿Anular la factura ${factura.numero} de ${money(factura.valor_total)}?`,
+                    description: nueva ? `Sus pagos pasan a la ${nueva.numero}.` : "No se puede deshacer desde la app.",
+                    destructive: true,
+                  });
+                  if (ok) anular.mutate();
+                }}
+              >
+                Anular factura
+              </Button>
+            </div>
+          </div>
+        )}
+
         <DialogFooter>
+          {puedeBorrar && !anulando && (
+            <Button variant="ghost" className="mr-auto text-destructive" onClick={() => setAnulando({ motivo: "", reemplazo: "" })}>
+              Anular factura
+            </Button>
+          )}
           <Button variant="ghost" onClick={onClose}>
             Cerrar
           </Button>
