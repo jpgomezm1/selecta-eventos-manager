@@ -16,6 +16,7 @@ import { formatCOP, formatFecha, formatNumero } from "@/lib/formato";
 import { cruzarFactura, itemsDesdeCorreo, notaExtras, type EstadoRenglon, type ItemFactura } from "@/lib/recepcionFactura";
 import { cn } from "@/lib/utils";
 import { useCan } from "@/hooks/useCan";
+import { getIngredientesCatalogo } from "@/integrations/supabase/apiCotizador";
 
 interface Fila {
   pedido_item_id: string;
@@ -28,6 +29,8 @@ interface Fila {
   ingrediente_id: string;
   estado: EstadoRenglon;
   comoViene: string | null;
+  /** Insumo que llegó en lugar del pedido (sustituto); vacío = el mismo. */
+  sustituto: string;
 }
 
 const ESTADO_RENGLON: Record<EstadoRenglon, { texto: string; clase: string } | null> = {
@@ -72,6 +75,7 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
           estimadoUnitario: unit,
           estado: "sin_leer" as EstadoRenglon,
           comoViene: null,
+          sustituto: "",
         };
       })
       .filter((f) => f.pendiente > 0)
@@ -91,7 +95,9 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
   const [delCorreo, setDelCorreo] = useState<FacturaCorreo | null>(null);
   const correo = useQuery({ queryKey: ["facturas-correo-pedido", pedido.id], queryFn: () => facturasCorreoPedido(pedido.id) });
 
-  const set = (id: string, k: "cantidad" | "costo", v: string) => setFilas((fs) => fs.map((f) => (f.pedido_item_id === id ? { ...f, [k]: v } : f)));
+  const catalogo = useQuery({ queryKey: ["ingredientes-catalogo"], queryFn: getIngredientesCatalogo, staleTime: 5 * 60_000 });
+  const unidadDe = (id: string) => catalogo.data?.find((i) => i.id === id)?.unidad ?? null;
+  const set = (id: string, k: "cantidad" | "costo" | "sustituto", v: string) => setFilas((fs) => fs.map((f) => (f.pedido_item_id === id ? { ...f, [k]: v } : f)));
 
   const elegirArchivo = async (f: File | null) => {
     setArchivo(f);
@@ -185,7 +191,12 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
   const guardar = useMutation({
     mutationFn: async () => {
       const items = filas
-        .map((f) => ({ pedido_item_id: f.pedido_item_id, cantidad: aNumero(f.cantidad), costo_total: aNumero(f.costo) }))
+        .map((f) => ({
+          pedido_item_id: f.pedido_item_id,
+          cantidad: aNumero(f.cantidad),
+          costo_total: aNumero(f.costo),
+          ...(f.sustituto ? { ingrediente_id: f.sustituto } : {}),
+        }))
         .filter((i) => i.cantidad > 0);
       if (items.length === 0) throw new Error("Escribe la cantidad recibida de al menos un insumo.");
       const path = archivo ? await subirFacturaCompra(pedido.id, archivo) : delCorreo?.archivo ?? null;
@@ -293,7 +304,7 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
               {filas.map((f) => {
                 const cant = aNumero(f.cantidad);
                 const unit = cant > 0 ? aNumero(f.costo) / cant : 0;
-                const desvio = f.estimadoUnitario > 0 && cant > 0 ? unit / f.estimadoUnitario - 1 : 0;
+                const desvio = !f.sustituto && f.estimadoUnitario > 0 && cant > 0 ? unit / f.estimadoUnitario - 1 : 0;
                 return (
                   <tr key={f.pedido_item_id}>
                     <td className="py-2 pr-2">
@@ -302,12 +313,26 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
                         <span className={cn("block text-xs", ESTADO_RENGLON[f.estado]!.clase)}>{ESTADO_RENGLON[f.estado]!.texto}</span>
                       )}
                       {f.comoViene && <span className="block text-[11px] text-muted-foreground">Factura: {f.comoViene}</span>}
+                      <select
+                        className="mt-1 block h-7 max-w-[14rem] rounded-md border border-input bg-background px-1 text-[12px]"
+                        aria-label={`Qué llegó en lugar de ${f.insumo}`}
+                        value={f.sustituto}
+                        onChange={(e) => set(f.pedido_item_id, "sustituto", e.target.value)}
+                      >
+                        <option value="">Llegó este insumo</option>
+                        {(catalogo.data ?? [])
+                          .filter((i) => i.id !== f.ingrediente_id)
+                          .map((i) => (
+                            <option key={i.id} value={i.id}>Llegó otro: {i.nombre}</option>
+                          ))}
+                      </select>
+                      {f.sustituto && <span className="block text-[11px] text-muted-foreground">Cubre el renglón; el costo del evento queda en {f.insumo}.</span>}
                     </td>
                     <td className="py-2 pr-2 text-right tabular-nums text-muted-foreground">{formatNumero(f.pendiente)} {f.unidad}</td>
                     <td className="py-2 pr-2">
                       <span className="inline-flex items-center gap-1">
                         <Input className="h-8 w-24 text-right" inputMode="decimal" value={f.cantidad} aria-label={`Cantidad recibida de ${f.insumo}`} onChange={(e) => set(f.pedido_item_id, "cantidad", e.target.value)} />
-                        <span className="text-xs text-muted-foreground">{f.unidad}</span>
+                        <span className="text-xs text-muted-foreground">{f.sustituto ? unidadDe(f.sustituto) : f.unidad}</span>
                       </span>
                     </td>
                     <td className="py-2">
