@@ -22,7 +22,8 @@ import { rpc } from "@/integrations/supabase/rpc";
 /** Lo que se decidió cuando el evento bajó de precio después de tener plan de pagos. */
 type AjusteBaja = {
   id: string;
-  destino: "retener" | "descontar" | "saldo_favor" | "devolver";
+  sentido: "baja" | "alza";
+  destino: "retener" | "descontar" | "saldo_favor" | "devolver" | "cierre" | "sumar_cuota" | "cuota_aparte" | "cortesia";
   monto: number;
   pagado_afectado: number;
   estado: "aplicado" | "por_devolver" | "devuelto";
@@ -42,7 +43,7 @@ async function listAjustes(eventoId: string): Promise<AjusteBaja[]> {
     };
   }).from("evento_ajustes_baja");
   const { data, error } = await tabla
-    .select("id, destino, monto, pagado_afectado, estado, created_at, destino_evento:eventos!evento_ajustes_baja_evento_destino_id_fkey(nombre_evento)")
+    .select("id, sentido, destino, monto, pagado_afectado, estado, created_at, destino_evento:eventos!evento_ajustes_baja_evento_destino_id_fkey(nombre_evento)")
     .eq("evento_id", eventoId)
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -51,6 +52,10 @@ async function listAjustes(eventoId: string): Promise<AjusteBaja[]> {
 
 function textoAjuste(a: AjusteBaja) {
   const x = formatCOP(a.pagado_afectado);
+  if (a.destino === "cierre") return "se cobra al cierre";
+  if (a.destino === "sumar_cuota") return "se sumó a la próxima cuota pendiente";
+  if (a.destino === "cuota_aparte") return "se cobra en una cuota aparte";
+  if (a.destino === "cortesia") return "cortesía: no se le cobra";
   if (a.destino === "retener") return "no se devuelve: se cobra lo acordado";
   if (a.pagado_afectado < 1) return "se descontó de lo que faltaba por pagar";
   if (a.destino === "saldo_favor") return `${x} ya pagados pasaron a ${a.destino_evento?.nombre_evento ?? "otro evento"}`;
@@ -225,12 +230,12 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
       )}
       {ajustes.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[13px] font-medium text-foreground">Bajas de precio</p>
+          <p className="text-[13px] font-medium text-foreground">Cambios de precio</p>
           <ul className="divide-y divide-border border-y border-border text-[13px]">
             {ajustes.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>
-                  {formatFecha(a.created_at)} · bajó <span className="tabular-nums">{formatCOP(a.monto)}</span>: {textoAjuste(a)}
+                  {formatFecha(a.created_at)} · {a.sentido === "alza" ? "subió" : "bajó"} <span className="tabular-nums">{formatCOP(a.monto)}</span>: {textoAjuste(a)}
                 </span>
                 {a.estado === "por_devolver" && puedeRegenerar && (
                   <Button
