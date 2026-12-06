@@ -118,6 +118,8 @@ Roles: `admin`, `gerencia`, `comercial`, `finanzas`, `compras`, `produccion`, `b
 
 **Aprobar exige cliente y comercial** (A6, migración `20261206002300`): `ensure_event_from_version` rechaza la aprobación si la cotización no tiene `cliente_id` o `comercial_id` (el texto `comercial_encargado` no basta si no coincide con un usuario). `ApprovalDialog` los pide cuando faltan y `CotizacionEditor` los guarda en la cotización antes de llamar a `set_version_definitiva`.
 
+**Pedir aprobación desde el bloqueo** (A5): cuando la base rechaza confirmar sin anticipo (`condiciones_pago`), despachar con deuda (`levantar_bloqueo_despacho`) o aprobar una cotización vencida (`aprobar_vencida`), `bloqueoQueSePide` (`src/lib/bloqueosAprobacion.ts`) reconoce el mensaje y se abre `PedirAprobacionDialog` en vez del error. Si cambias el texto de esos `raise` en la base, actualiza las expresiones y su prueba.
+
 **Tentativos sin anticipo** (migración `20261206002100`, decisión de JP): `fn_liberar_tentativos` (cron `liberar-tentativos`, 6:10 a. m. Bogotá) cancela solo el tentativo sin anticipo pagado a `tentativo_liberar_dias` (7) del evento, lo que libera fecha, cuotas y menaje por los triggers de cancelación. No toca: eventos creados con menos de esos días de anticipación (los de última hora), los que tienen condiciones de pago aprobadas, ni los que tienen un pago parcial (solo avisa, porque cancelar retendría lo pagado). Avisa a comercial y admin 2 días antes.
 
 **Margen en dos lugares**: `calcularRentabilidad` (TS) y `_fn_rentabilidad_evento` (SQL, para el tablero y el correo) deben dar lo mismo; hay una prueba con el mismo caso en `rentabilidadEvento.test.ts`. Si cambia la regla, cambiar las dos.

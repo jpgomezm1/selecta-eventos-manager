@@ -26,6 +26,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { rpc } from "@/integrations/supabase/rpc";
 import { useCan } from "@/hooks/useCan";
 import { confirmar } from "@/lib/confirmar";
+import { PedirAprobacionDialog } from "@/components/Aprobaciones/PedirAprobacionDialog";
+import { bloqueoQueSePide, type PedidoAprobacion } from "@/lib/bloqueosAprobacion";
 import { mensajeError } from "@/lib/errores";
 import { cn } from "@/lib/utils";
 import {
@@ -112,6 +114,8 @@ export function EstadoEventoAcciones({
   const qc = useQueryClient();
   const can = useCan();
   const [cancelando, setCancelando] = useState(false);
+  // A5 · si la base bloquea por falta de una aprobación, se ofrece pedirla.
+  const [pedido, setPedido] = useState<PedidoAprobacion | null>(null);
   const [motivo, setMotivo] = useState("");
   // F0.5.7 · reprogramar
   const [reprogramando, setReprogramando] = useState(false);
@@ -151,7 +155,12 @@ export function EstadoEventoAcciones({
       setCancelando(false);
       setMotivo("");
     },
-    onError: (e) => toast.error("No se pudo cambiar el estado", { description: mensajeError(e) }),
+    onError: (e) => {
+      const msg = mensajeError(e);
+      const b = bloqueoQueSePide(msg, eventoId);
+      if (b) return setPedido({ ...b, bloqueo: msg });
+      toast.error("No se pudo cambiar el estado", { description: msg });
+    },
   });
 
   const pasos = (TRANSICIONES[estado] ?? []).filter((p) => can(ROLES_PARA[p]));
@@ -285,6 +294,7 @@ export function EstadoEventoAcciones({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <PedirAprobacionDialog pedido={pedido} onClose={() => setPedido(null)} />
     </div>
   );
 }
