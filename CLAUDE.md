@@ -126,6 +126,8 @@ Roles: `admin`, `gerencia`, `comercial`, `finanzas`, `compras`, `produccion`, `b
 
 **Nota crédito de venta** (B1, migración `20261206002500`): es un abono de tipo `nota_credito` (`fn_registrar_nota_credito_venta`, solo admin y finanzas; número único por emisora). Baja el saldo con las reglas de los abonos, pero no es plata que entró ni retención: las funciones que separan retenciones nombran `retefuente`, `reteica`, `reteiva` (no "todo lo que no es pago"), la conciliación solo toma `pago` y la comisión la excluye. La vista `v_cartera_facturas` trae `nota_credito`. Se registra desde el diálogo de pagos de la factura.
 
+**Pago de varias facturas** (B1, migración `20261206002600`): `fn_registrar_pago_varias` reparte una sola transferencia entre facturas del mismo cliente y la misma emisora con un único `pago_grupo` (solo lo que llegó; las retenciones van factura por factura). `fn_conciliacion_sugerencias` ya suma por `pago_grupo`, así que el movimiento concilia exacto. Pantalla: `PagoVariasFacturasDialog` (Cartera y, para entradas, Conciliación), reparto por defecto de la más vieja a la más nueva (`src/lib/repartirPago.ts`).
+
 **Margen en dos lugares**: `calcularRentabilidad` (TS) y `_fn_rentabilidad_evento` (SQL, para el tablero y el correo) deben dar lo mismo; hay una prueba con el mismo caso en `rentabilidadEvento.test.ts`. Si cambia la regla, cambiar las dos.
 
 ### Bulk Personal upload

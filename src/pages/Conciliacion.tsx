@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EstadoError } from "@/components/EstadoError";
 import AbonoDialog from "@/components/Cartera/AbonoDialog";
+import PagoVariasFacturasDialog from "@/components/Cartera/PagoVariasFacturasDialog";
 import { listEmpresasEmisoras, listFacturas } from "@/integrations/supabase/apiCartera";
 import {
   CLASE_LABEL,
@@ -56,6 +57,8 @@ export default function ConciliacionPage() {
   const [soloPendientes, setSoloPendientes] = useState(true);
   const [nueva, setNueva] = useState<{ empresa: string; numero: string; nombre: string } | null>(null);
   const [registrando, setRegistrando] = useState<{ mov: MovimientoBanco; factura: FacturaCartera } | null>(null);
+  // B1: una entrada del banco que paga varias facturas del mismo cliente.
+  const [pagoVarias, setPagoVarias] = useState<MovimientoBanco | null>(null);
   const [explicando, setExplicando] = useState<{ id: string; clase: ClaseMovimiento; notas: string } | null>(null);
 
   const { data: emisoras = [] } = useQuery({ queryKey: ["cartera-emisoras"], queryFn: listEmpresasEmisoras });
@@ -319,6 +322,11 @@ export default function ConciliacionPage() {
                             </span>
                           </Button>
                         ))}
+                        {m.valor > 0 && !exp && (
+                          <Button size="sm" variant="ghost" className="h-7 text-[12px]" onClick={() => setPagoVarias(m)}>
+                            Pago de varias facturas
+                          </Button>
+                        )}
                         {!exp ? (
                           <Button size="sm" variant="ghost" className="h-7 text-[12px]" onClick={() => setExplicando({ id: m.id, clase: "traslado", notas: "" })}>
                             Explicar a mano
@@ -370,6 +378,20 @@ export default function ConciliacionPage() {
           </section>
         </>
       )}
+
+      <PagoVariasFacturasDialog
+        abierto={Boolean(pagoVarias)}
+        facturas={facturas.data ?? []}
+        prellenar={pagoVarias ? { fecha: pagoVarias.fecha, recibido: pagoVarias.valor, referencia: pagoVarias.descripcion } : undefined}
+        onClose={() => setPagoVarias(null)}
+        onRegistrado={(grupo) => {
+          const mov = pagoVarias!;
+          setPagoVarias(null);
+          accion.mutate(() => conciliar({ movimiento_id: mov.id, pago_grupo: grupo }), {
+            onSuccess: () => toast.success("Pago registrado en varias facturas y conciliado"),
+          });
+        }}
+      />
 
       <AbonoDialog
         factura={registrando?.factura ?? null}
