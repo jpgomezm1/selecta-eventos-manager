@@ -19,6 +19,11 @@ export function RendimientoReceta({ recetaId }: { recetaId: string }) {
         {data.merma_pct != null ? `${String(data.merma_pct).replace(".", ",")}%` : "—"}
         {data.minutos_prom != null && ` · ${data.minutos_prom} min por tanda`}
       </p>
+      <p className="text-muted-foreground">
+        {data.minutos_mo_por_unidad != null
+          ? `Mano de obra medida: ${String(data.minutos_mo_por_unidad).replace(".", ",")} min por porción (${data.tandas_cronometradas} ${data.tandas_cronometradas === 1 ? "tanda" : "tandas"} con cronómetro)`
+          : "Mano de obra: sin tandas con cronómetro todavía."}
+      </p>
       {data.porciones_aprendidas && <p className="text-xs text-primary">Las porciones de la receta se calcularon con la primera producción.</p>}
       {data.consumo_sin_stock > 0 && (
         <p className="text-xs text-warning">{data.consumo_sin_stock} consumo(s) de insumos sin stock en el inventario: revisar entradas.</p>

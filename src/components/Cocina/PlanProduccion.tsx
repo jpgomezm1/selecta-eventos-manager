@@ -1,14 +1,16 @@
-import { useMemo, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Play, Square, X } from "lucide-react";
+import { toast } from "sonner";
+import { mensajeError } from "@/lib/errores";
 import { Button } from "@/components/ui/button";
 import { useCan } from "@/hooks/useCan";
 import { RegistroProduccionDialog } from "@/components/Cocina/RegistroProduccionDialog";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { Layers, UtensilsCrossed } from "lucide-react";
 import { EstadoError } from "@/components/EstadoError";
-import { planProduccion, type LineaPlan } from "@/integrations/supabase/apiCocina";
+import { cancelarCronometro, iniciarProduccion, minutosDesde, planProduccion, type LineaPlan } from "@/integrations/supabase/apiCocina";
 import { useParametro } from "@/hooks/useParametro";
 import { formatNumero } from "@/lib/formato";
 
@@ -23,7 +25,7 @@ export default function PlanProduccion({
 }: {
   fechaInicio: string;
   fechaFin: string;
-  onOpen: (recetaId: string, cantidad: number, nombre: string, unidad: string) => void;
+  onOpen: (recetaId: string, cantidad: number, nombre: string, unidad: string, base?: number) => void;
 }) {
   const can = useCan();
   const puedeRegistrar = can(["admin", "produccion", "cocina"]);
@@ -34,6 +36,8 @@ export default function PlanProduccion({
   const { data = [], isLoading, error, refetch } = useQuery({
     queryKey: ["plan-produccion", fechaInicio, fechaFin],
     queryFn: () => planProduccion(fechaInicio, fechaFin),
+    // Varias tablets en la cocina: el cronómetro de otro aparece solo.
+    refetchInterval: 60_000,
   });
 
   const porDia = useMemo(() => {
@@ -69,7 +73,7 @@ export default function PlanProduccion({
                 </p>
               </div>
               <div className="grid gap-x-10 gap-y-5 md:grid-cols-2">
-                <Seccion titulo="Sub-recetas primero" icono={<Layers className="h-4 w-4" />} lineas={subs} vacio="Sin sub-recetas" onOpen={onOpen} onRegistrar={puedeRegistrar ? setRegistrando : undefined} />
+                <Seccion titulo="Preparaciones primero" icono={<Layers className="h-4 w-4" />} lineas={subs} vacio="Sin preparaciones" onOpen={onOpen} onRegistrar={puedeRegistrar ? setRegistrando : undefined} />
                 <Seccion titulo="Platos" icono={<UtensilsCrossed className="h-4 w-4" />} lineas={platos} vacio="Sin platos" onOpen={onOpen} onRegistrar={puedeRegistrar ? setRegistrando : undefined} />
               </div>
             </section>
@@ -93,7 +97,7 @@ function Seccion({
   icono: React.ReactNode;
   lineas: LineaPlan[];
   vacio: string;
-  onOpen: (recetaId: string, cantidad: number, nombre: string, unidad: string) => void;
+  onOpen: (recetaId: string, cantidad: number, nombre: string, unidad: string, base?: number) => void;
   onRegistrar?: (l: LineaPlan) => void;
 }) {
   return (
@@ -102,29 +106,88 @@ function Seccion({
       {lineas.length === 0 ? (
         <p className="border-t border-border py-3 text-[12.5px] text-muted-foreground">{vacio}</p>
       ) : (
-        lineas.map((l) => {
-          const listo = l.producido >= l.cantidad * 0.98;
-          return (
-            <div key={l.receta_id} className="flex items-center gap-2 border-t border-border">
-              <button
-                type="button"
-                className="flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-3 px-1 py-2 text-left text-sm hover:bg-muted/40 active:bg-muted/60"
-                onClick={() => onOpen(l.receta_id, l.cantidad, l.nombre, l.unidad)}
-              >
-                <span className="min-w-0">
-                  {listo && <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-primary" aria-label="Producido" />}
-                  {l.nombre}
-                  {l.eventos.length > 1 && <span className="ml-2 text-[12px] text-muted-foreground">{l.eventos.length} eventos</span>}
-                  {l.producido > 0 && !listo && <span className="block text-[12px] text-warning">van {formatNumero(l.producido)} de {formatNumero(l.cantidad)}</span>}
-                </span>
-                <span className="shrink-0 tabular-nums">{formatNumero(l.cantidad)} {l.unidad}</span>
-              </button>
-              {onRegistrar && !listo && (
-                <Button size="sm" variant="ghost" className="h-11 shrink-0 text-primary sm:h-8" onClick={() => onRegistrar(l)}>Registrar</Button>
-              )}
-            </div>
-          );
-        })
+        lineas.map((l) => <FilaPlan key={`${l.receta_id}-${l.unidad}`} l={l} onOpen={onOpen} onRegistrar={onRegistrar} />)
+      )}
+    </div>
+  );
+}
+
+/** Una línea del plan: Empezar arranca el cronómetro; Terminar abre el registro con los minutos medidos. */
+function FilaPlan({
+  l,
+  onOpen,
+  onRegistrar,
+}: {
+  l: LineaPlan;
+  onOpen: (recetaId: string, cantidad: number, nombre: string, unidad: string, base?: number) => void;
+  onRegistrar?: (l: LineaPlan) => void;
+}) {
+  const qc = useQueryClient();
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    if (!l.iniciado_at) return;
+    const t = setInterval(() => setAhora(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, [l.iniciado_at]);
+  const refrescar = () => qc.invalidateQueries({ queryKey: ["plan-produccion"] });
+  const empezar = useMutation({
+    mutationFn: () => iniciarProduccion(l, 1),
+    onSuccess: refrescar,
+    onError: (e) => toast.error("No se pudo empezar", { description: mensajeError(e) }),
+  });
+  const cancelar = useMutation({
+    mutationFn: () => cancelarCronometro(l),
+    onSuccess: refrescar,
+    onError: (e) => toast.error("No se pudo cancelar", { description: mensajeError(e) }),
+  });
+
+  const listo = l.producido >= l.cantidad * 0.98;
+  const nevera = l.en_nevera != null && l.en_nevera > 0 ? l.en_nevera : 0;
+  const falta = Math.max(0, l.cantidad - l.producido - nevera);
+  return (
+    <div className="flex items-center gap-1 border-t border-border">
+      <button
+        type="button"
+        className="flex min-h-[52px] min-w-0 flex-1 items-center justify-between gap-3 px-1 py-2 text-left text-sm hover:bg-muted/40 active:bg-muted/60"
+        onClick={() => onOpen(l.receta_id, l.cantidad, l.nombre, l.unidad, l.unidad === "porciones" ? undefined : l.base)}
+      >
+        <span className="min-w-0">
+          {listo && <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-primary" aria-label="Producido" />}
+          {l.nombre}
+          {l.eventos.length > 1 && <span className="ml-2 text-[12px] text-muted-foreground">{l.eventos.length} eventos</span>}
+          {l.producido > 0 && !listo && <span className="block text-[12px] text-warning">van {formatNumero(l.producido)} de {formatNumero(l.cantidad)}</span>}
+          {l.en_nevera != null && !listo && (
+            <span className="block text-[12px] text-muted-foreground">
+              En nevera {formatNumero(nevera)} {l.unidad}
+              {nevera > 0 && (falta > 0 ? ` · hacer ${formatNumero(falta)}` : " · alcanza")}
+            </span>
+          )}
+          {l.iniciado_at && (
+            <span className="block text-[12px] font-medium text-primary">
+              En curso · {minutosDesde(l.iniciado_at, ahora)} min
+            </span>
+          )}
+        </span>
+        <span className="shrink-0 tabular-nums">{formatNumero(l.cantidad)} {l.unidad}</span>
+      </button>
+      {onRegistrar && !listo && (
+        l.iniciado_at ? (
+          <>
+            <Button size="sm" className="h-11 shrink-0 gap-1 sm:h-9" onClick={() => onRegistrar(l)}>
+              <Square className="h-3.5 w-3.5" />Terminar
+            </Button>
+            <Button size="sm" variant="ghost" className="h-11 w-11 shrink-0 p-0 text-muted-foreground sm:h-9 sm:w-9" aria-label="Cancelar cronómetro" disabled={cancelar.isPending} onClick={() => cancelar.mutate()}>
+              <X className="h-4 w-4" />
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button size="sm" variant="outline" className="h-11 shrink-0 gap-1 sm:h-9" disabled={empezar.isPending} onClick={() => empezar.mutate()}>
+              <Play className="h-3.5 w-3.5" />Empezar
+            </Button>
+            <Button size="sm" variant="ghost" className="h-11 shrink-0 text-primary sm:h-9" onClick={() => onRegistrar(l)}>Registrar</Button>
+          </>
+        )
       )}
     </div>
   );

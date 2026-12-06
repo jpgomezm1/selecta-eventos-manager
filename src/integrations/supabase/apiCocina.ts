@@ -133,7 +133,9 @@ export async function getProduccionPorRango(
  */
 export async function getRecetaEscalada(
   platoId: string,
-  cantidadPedida: number
+  cantidadPedida: number,
+  /** Cuánto sale de una receta completa, si no son sus porciones (una preparación en g o ml). */
+  base?: number | null
 ): Promise<RecetaEscalada> {
   const [{ data: plato, error: plErr }, { data: ingredientes, error: ingErr }] = await Promise.all([
     supabase
@@ -151,7 +153,7 @@ export async function getRecetaEscalada(
   if (ingErr) throw ingErr;
   if (!plato) throw new Error("Plato no encontrado");
 
-  const porciones = plato.porciones_receta && plato.porciones_receta > 0 ? plato.porciones_receta : 1;
+  const porciones = base && base > 0 ? base : plato.porciones_receta && plato.porciones_receta > 0 ? plato.porciones_receta : 1;
   const factor = cantidadPedida / porciones;
 
   type IngRow = {
@@ -213,12 +215,36 @@ export interface LineaPlan {
   eventos: { evento_id: string; evento: string; fecha: string }[];
   /** F2.3.4 · ya registrado ese día. */
   producido: number;
+  /** Cuánto sale de una receta completa en esta unidad (porciones, o g/ml si es una preparación). */
+  base: number;
+  /** Si es una preparación que se guarda: cuánto hay en nevera. */
+  en_nevera: number | null;
+  /** Cronómetro corriendo. */
+  iniciado_at: string | null;
+  personas: number | null;
 }
 
 export const planProduccion = (desde: string, hasta: string) =>
   rpc<LineaPlan[]>("fn_plan_produccion", { p_desde: desde, p_hasta: hasta }).then((d) =>
-    (d ?? []).map((l) => ({ ...l, cantidad: Number(l.cantidad), producido: Number(l.producido ?? 0), eventos: l.eventos ?? [] }))
+    (d ?? []).map((l) => ({
+      ...l,
+      cantidad: Number(l.cantidad),
+      producido: Number(l.producido ?? 0),
+      base: Number(l.base ?? 1) || 1,
+      en_nevera: l.en_nevera == null ? null : Number(l.en_nevera),
+      eventos: l.eventos ?? [],
+    }))
   );
+
+/** Cronómetro de una tanda: los minutos salen medidos, nunca supuestos. */
+export const iniciarProduccion = (l: Pick<LineaPlan, "receta_id" | "fecha_produccion" | "unidad">, personas: number) =>
+  rpc<string>("fn_iniciar_produccion", { p_receta: l.receta_id, p_fecha: l.fecha_produccion, p_unidad: l.unidad, p_personas: personas });
+
+export const cancelarCronometro = (l: Pick<LineaPlan, "receta_id" | "fecha_produccion" | "unidad">) =>
+  rpc<null>("fn_cancelar_cronometro", { p_receta: l.receta_id, p_fecha: l.fecha_produccion, p_unidad: l.unidad });
+
+/** Minutos desde que arrancó el cronómetro. */
+export const minutosDesde = (iso: string, ahora = Date.now()) => Math.max(1, Math.round((ahora - new Date(iso).getTime()) / 60000));
 
 /** F2.3.4 · registrar una tanda de producción. */
 export const registrarProduccion = (a: {
@@ -229,6 +255,7 @@ export const registrarProduccion = (a: {
   unidad: string;
   merma: number;
   minutos: number | null;
+  personas?: number | null;
   insumos: { ingrediente_id: string; cantidad_teorica: number; cantidad_usada: number }[];
   eventos: string[];
   notas: string;
@@ -244,6 +271,7 @@ export const registrarProduccion = (a: {
     p_insumos: a.insumos,
     p_eventos: a.eventos,
     p_notas: a.notas,
+    p_personas: a.personas ?? null,
   });
 
 /** F2.3.5 · rendimiento y merma aprendidos de las producciones. */
@@ -255,6 +283,9 @@ export interface RendimientoReceta {
   ultima: string | null;
   porciones_aprendidas: boolean;
   consumo_sin_stock: number;
+  /** Tandas con cronómetro y minutos de mano de obra (minutos × personas) por porción. */
+  tandas_cronometradas: number;
+  minutos_mo_por_unidad: number | null;
 }
 
 export const rendimientoReceta = (recetaId: string) =>
@@ -269,5 +300,106 @@ export const rendimientoReceta = (recetaId: string) =>
       merma_pct: n(r.merma_pct),
       minutos_prom: n(r.minutos_prom),
       consumo_sin_stock: Number(r.consumo_sin_stock ?? 0),
+      tandas_cronometradas: Number(r.tandas_cronometradas ?? 0),
+      minutos_mo_por_unidad: n(r.minutos_mo_por_unidad),
     } as RendimientoReceta;
   });
+
+/* ── Mermas y consumo interno (almuerzos del equipo) ─────────────────────── */
+
+export const MOTIVOS_MERMA = [
+  ["vencido", "Vencido"],
+  ["danado", "Dañado"],
+  ["quemado", "Se quemó"],
+  ["se_cayo", "Se cayó"],
+  ["sobrante_evento", "Sobró del evento"],
+  ["otro", "Otro"],
+] as const;
+export type MotivoMerma = (typeof MOTIVOS_MERMA)[number][0];
+export const motivoMermaTxt = (m: string) => MOTIVOS_MERMA.find(([k]) => k === m)?.[1] ?? m;
+
+/** Algo de cocina: un insumo (o preparación) o un plato del recetario. */
+export interface ItemCocina {
+  tipo: "insumo" | "plato";
+  id: string;
+  nombre: string;
+  unidad: string;
+}
+
+export async function buscarItemsCocina(): Promise<ItemCocina[]> {
+  const [ins, pla] = await Promise.all([
+    supabase.from("ingredientes_catalogo").select("id, nombre, unidad").order("nombre"),
+    supabase.from("platos_catalogo").select("id, nombre").order("nombre"),
+  ]);
+  if (ins.error) throw ins.error;
+  if (pla.error) throw pla.error;
+  return [
+    ...(pla.data ?? []).map((p) => ({ tipo: "plato" as const, id: p.id, nombre: p.nombre, unidad: "porciones" })),
+    ...(ins.data ?? []).map((i) => ({ tipo: "insumo" as const, id: i.id, nombre: i.nombre, unidad: i.unidad })),
+  ];
+}
+
+export const registrarMerma = (a: { item: ItemCocina; cantidad: number; motivo: MotivoMerma; notas?: string; eventoId?: string | null }) =>
+  rpc<string>("fn_registrar_merma", {
+    p_ingrediente: a.item.tipo === "insumo" ? a.item.id : null,
+    p_receta: a.item.tipo === "plato" ? a.item.id : null,
+    p_cantidad: a.cantidad,
+    p_motivo: a.motivo,
+    p_notas: a.notas ?? null,
+    p_evento: a.eventoId ?? null,
+  });
+
+export const registrarConsumoInterno = (a: { personalId: string | null; persona: string; item: ItemCocina; cantidad: number; notas?: string }) =>
+  rpc<string>("fn_registrar_consumo_interno", {
+    p_personal: a.personalId,
+    p_persona: a.persona,
+    p_receta: a.item.tipo === "plato" ? a.item.id : null,
+    p_ingrediente: a.item.tipo === "insumo" ? a.item.id : null,
+    p_cantidad: a.cantidad,
+    p_notas: a.notas ?? null,
+  });
+
+export interface RegistroCocina {
+  tipo: "merma" | "consumo";
+  id: string;
+  fecha: string;
+  created_at: string;
+  que: string;
+  cantidad: number;
+  unidad: string;
+  costo: number;
+  detalle: string | null;
+  persona: string | null;
+  estado: "por_descontar" | "descontado" | null;
+  sin_stock: boolean;
+}
+
+export const registrosCocina = (desde: string, hasta: string) =>
+  rpc<RegistroCocina[]>("fn_registros_cocina", { p_desde: desde, p_hasta: hasta }).then((d) =>
+    (d ?? []).map((r) => ({ ...r, cantidad: Number(r.cantidad), costo: Number(r.costo) }))
+  );
+
+export const eliminarRegistroCocina = (tipo: RegistroCocina["tipo"], id: string) =>
+  rpc<null>("fn_eliminar_registro_cocina", { p_tipo: tipo, p_id: id });
+
+export interface ConsumoPersona {
+  persona: string;
+  personal_id: string | null;
+  consumos: number;
+  costo: number;
+  por_descontar: number;
+}
+
+export const consumosPorPersona = (desde: string, hasta: string) =>
+  rpc<ConsumoPersona[]>("fn_consumos_por_persona", { p_desde: desde, p_hasta: hasta }).then((d) =>
+    (d ?? []).map((r) => ({ ...r, consumos: Number(r.consumos), costo: Number(r.costo), por_descontar: Number(r.por_descontar) }))
+  );
+
+export const marcarConsumosDescontados = (persona: string, desde: string, hasta: string) =>
+  rpc<number>("fn_marcar_consumos_descontados", { p_persona: persona, p_desde: desde, p_hasta: hasta });
+
+export async function personalParaConsumo(): Promise<{ id: string; nombre: string }[]> {
+  const { data, error } = await supabase.from("personal").select("id, nombre_completo").order("nombre_completo");
+  if (error) throw error;
+  return (data ?? []).map((p) => ({ id: p.id, nombre: p.nombre_completo }));
+}
