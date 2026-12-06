@@ -212,3 +212,100 @@ export const retencionesPracticadas = (desde: string, hasta: string) =>
   rpc<RetencionPracticada[]>("fn_retenciones_practicadas", { p_desde: desde, p_hasta: hasta }).then((d) =>
     (d ?? []).map((r) => ({ ...r, valor: Number(r.valor), base: n(r.base), tarifa: n(r.tarifa) }))
   );
+
+/* ---------- B2 · Caja menor (tablas nuevas: se leen sin tipar, se escriben por RPC) ---------- */
+
+export interface CajaMenor {
+  id: string;
+  nombre: string;
+  empresa_emisora_id: string | null;
+  empresa: string | null;
+  responsable: string | null;
+  fondo: number;
+  activo: boolean;
+  saldo: number;
+  ultimo_arqueo: string | null;
+}
+
+export interface MovimientoCaja {
+  id: string;
+  caja_id: string;
+  fecha: string;
+  tipo: "recarga" | "gasto" | "ajuste";
+  monto: number;
+  descripcion: string | null;
+  categoria: string | null;
+  evento_id: string | null;
+  numero_factura: string | null;
+  soporte_path: string | null;
+  anulado: boolean;
+  anulado_motivo: string | null;
+}
+
+type Resp = PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>;
+const sinTipar = supabase as unknown as {
+  from: (t: string) => {
+    select: (c: string) => {
+      order: (k: string, o?: { ascending: boolean }) => Resp;
+      eq: (k: string, v: string) => { order: (k: string, o?: { ascending: boolean }) => { order: (k: string, o?: { ascending: boolean }) => { limit: (n: number) => Resp } } };
+      gte: (k: string, v: string) => { neq: (k: string, v: string) => { order: (k: string, o?: { ascending: boolean }) => { limit: (n: number) => Resp } } };
+    };
+  };
+};
+
+export async function listarCajas(): Promise<CajaMenor[]> {
+  const { data, error } = await sinTipar.from("v_cajas_menores").select("*").order("nombre");
+  if (error) throw error;
+  return ((data ?? []) as CajaMenor[]).map((k) => ({ ...k, fondo: Number(k.fondo), saldo: Number(k.saldo) }));
+}
+
+export async function movimientosCaja(cajaId: string): Promise<MovimientoCaja[]> {
+  const { data, error } = await sinTipar
+    .from("caja_movimientos")
+    .select("id, caja_id, fecha, tipo, monto, descripcion, categoria, evento_id, numero_factura, soporte_path, anulado, anulado_motivo")
+    .eq("caja_id", cajaId)
+    .order("fecha", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(300);
+  if (error) throw error;
+  return ((data ?? []) as MovimientoCaja[]).map((m) => ({ ...m, monto: Number(m.monto) }));
+}
+
+/** Eventos para asociar un gasto de caja (los de los últimos 60 días en adelante). */
+export async function eventosParaGasto(): Promise<{ id: string; nombre_evento: string; fecha_evento: string }[]> {
+  const desde = new Date(Date.now() - 60 * 864e5);
+  const iso = `${desde.getFullYear()}-${String(desde.getMonth() + 1).padStart(2, "0")}-${String(desde.getDate()).padStart(2, "0")}`;
+  const { data, error } = await sinTipar
+    .from("eventos")
+    .select("id, nombre_evento, fecha_evento")
+    .gte("fecha_evento", iso)
+    .neq("estado", "cancelado")
+    .order("fecha_evento")
+    .limit(200);
+  if (error) throw error;
+  return (data ?? []) as { id: string; nombre_evento: string; fecha_evento: string }[];
+}
+
+export const crearCaja = (nombre: string, empresaId: string | null, responsable: string, fondo: number) =>
+  rpc<string>("fn_crear_caja_menor", { p_nombre: nombre, p_empresa: empresaId, p_responsable: responsable, p_fondo: fondo });
+
+export const recargarCaja = (cajaId: string, fecha: string, monto: number, descripcion: string) =>
+  rpc<string>("fn_recargar_caja", { p_caja: cajaId, p_fecha: fecha, p_monto: monto, p_descripcion: descripcion });
+
+export const gastoCaja = (p: {
+  caja_id: string;
+  fecha: string;
+  monto: number;
+  descripcion: string;
+  categoria: string;
+  proveedor_id: string | null;
+  evento_id: string | null;
+  numero_factura: string | null;
+  soporte_path: string | null;
+}) => rpc<string>("fn_gasto_caja", { p });
+
+/** Devuelve la diferencia (contado − lo que debería haber): negativo = faltante. */
+export const arqueoCaja = (cajaId: string, fecha: string, contado: number, notas: string) =>
+  rpc<number>("fn_arqueo_caja", { p_caja: cajaId, p_fecha: fecha, p_contado: contado, p_notas: notas }).then(Number);
+
+export const anularMovimientoCaja = (id: string, motivo: string) => rpc("fn_anular_movimiento_caja", { p_mov: id, p_motivo: motivo });

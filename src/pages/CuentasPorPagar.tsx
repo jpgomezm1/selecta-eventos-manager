@@ -28,6 +28,7 @@ import { AgendaPagos } from "@/components/CuentasPorPagar/AgendaPagos";
 import PagoProveedorDialog from "@/components/CuentasPorPagar/PagoProveedorDialog";
 import MovimientosCxpDialog from "@/components/CuentasPorPagar/MovimientosCxpDialog";
 import RetencionesPracticadas from "@/components/CuentasPorPagar/RetencionesPracticadas";
+import CajaMenorPanel from "@/components/CuentasPorPagar/CajaMenorPanel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { urlFacturaCompra } from "@/integrations/supabase/apiCompras";
 import { listProveedores } from "@/integrations/supabase/apiProveedores";
@@ -200,6 +201,7 @@ function NuevaDialog({ onClose }: { onClose: () => void }) {
 export default function CuentasPorPagarPage() {
   const can = useCan();
   const puedePagar = can(["admin", "finanzas"]);
+  const veCaja = can(["admin", "finanzas", "compras"]);
   const puedeCrear = can(["admin", "finanzas", "compras"]);
   const [cerradas, setCerradas] = useState(false);
   const [pagando, setPagando] = useState<CuentaPorPagar | null>(null);
@@ -231,6 +233,7 @@ export default function CuentasPorPagarPage() {
           <TabsTrigger value="lista" className={PESTANAS.pestana}>Lista</TabsTrigger>
           <TabsTrigger value="agenda" className={PESTANAS.pestana}>Programación de pagos</TabsTrigger>
           {puedePagar && <TabsTrigger value="retenciones" className={PESTANAS.pestana}>Retenciones practicadas</TabsTrigger>}
+          {veCaja && <TabsTrigger value="caja" className={PESTANAS.pestana}>Caja menor</TabsTrigger>}
         </TabsList>
         <TabsContent value="agenda" className="mt-5">
           {error ? (
@@ -242,6 +245,11 @@ export default function CuentasPorPagarPage() {
         {puedePagar && (
           <TabsContent value="retenciones" className="mt-5">
             <RetencionesPracticadas />
+          </TabsContent>
+        )}
+        {veCaja && (
+          <TabsContent value="caja" className="mt-5">
+            <CajaMenorPanel />
           </TabsContent>
         )}
         <TabsContent value="lista" className="mt-5 space-y-4">
