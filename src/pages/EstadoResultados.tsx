@@ -140,6 +140,14 @@ export default function EstadoResultadosPage() {
               <Linea nombre="Otros costos del evento" valor={e.costos.otros} negativo sangria />
               <Linea nombre="Imprevistos" valor={e.costos.imprevistos} negativo sangria />
               <Linea nombre="Margen bruto" valor={e.margenBruto} fuerte />
+              {e.ingresosCancelacion > 0 && (
+                <>
+                  <Linea nombre="Anticipos retenidos por cancelación" valor={e.ingresosCancelacion} />
+                  {e.cancelaciones.map((c) => (
+                    <Linea key={c.id} nombre={`${c.nombre} · cancelado el ${formatFecha(c.fecha)}`} valor={c.retenido} sangria />
+                  ))}
+                </>
+              )}
               {e.gastosPorCategoria.map((g) => <Linea key={g.categoria} nombre={g.categoria} valor={g.monto} negativo sangria />)}
               {e.gastosPorCategoria.length === 0 && <p className="py-1.5 pl-4 text-[13px] text-muted-foreground">Sin gastos generales registrados en el periodo.</p>}
               <Linea nombre="Resultado operativo" valor={e.resultado} fuerte />
@@ -159,7 +167,7 @@ export default function EstadoResultadosPage() {
             </section>
           </div>
           <p className="text-xs text-muted-foreground">
-            Eventos del periodo por fecha del evento (sin tentativos ni cancelados), calculados igual que su panel de rentabilidad. Gastos generales por fecha de factura, sin los anulados. Es un estado de gestión, no contable.
+            Eventos del periodo por fecha del evento (sin tentativos ni cancelados), calculados igual que su panel de rentabilidad. Lo que pagaron los clientes de eventos cancelados no se devuelve: suma por la fecha en que se canceló. Gastos generales por fecha de factura, sin los anulados. Es un estado de gestión, no contable.
           </p>
         </>
       )}

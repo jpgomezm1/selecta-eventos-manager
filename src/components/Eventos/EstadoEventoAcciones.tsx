@@ -257,8 +257,8 @@ export function EstadoEventoAcciones({
             <DialogTitle>¿Cancelar el evento?</DialogTitle>
             <DialogDescription>
               Se libera el menaje, se cancelan las compras pendientes y los tramos de transporte, sale de las rutas
-              y se avisa a cada área. Si el cliente ya pagó algo, finanzas recibe el aviso. El motivo queda en el
-              historial.
+              y se avisa a cada área. Lo que el cliente ya pagó no se devuelve: queda como ingreso por cancelación.
+              El motivo queda en el historial.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">

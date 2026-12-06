@@ -29,10 +29,21 @@ export interface EventoResultado {
   transporte: { costo: number; fuente: "rutas" | "estimado" | "sin_datos" } | null;
 }
 
+/** Evento cancelado en el periodo con lo que el cliente ya había pagado (no se devuelve: política de JP). */
+export interface CancelacionResultado {
+  id: string;
+  nombre: string;
+  /** Fecha en que se canceló. */
+  fecha: string;
+  cliente: string;
+  retenido: number;
+}
+
 export interface DatosResultados {
   eventos: EventoResultado[];
   gastos: { categoria: string; centro_costo: string; monto: number }[];
   meta_mensual: number;
+  cancelaciones?: CancelacionResultado[];
 }
 
 export interface FilaGrupo {
@@ -121,6 +132,11 @@ export function armarEstadoResultados(datos: DatosResultados, costoPorPlato: Map
       .sort((a, b) => b.ventas - a.ventas);
   };
 
+  // Lo retenido de eventos cancelados no es venta de un evento (no entra a la meta ni al margen bruto),
+  // pero sí es ingreso del periodo.
+  const cancelaciones = (datos.cancelaciones ?? []).map((c) => ({ ...c, retenido: n(c.retenido) })).filter((c) => c.retenido > 0);
+  const ingresosCancelacion = cancelaciones.reduce((s, c) => s + c.retenido, 0);
+
   const meta = n(datos.meta_mensual) * mesesDelPeriodo(desde, hasta);
   return {
     ventas,
@@ -130,7 +146,9 @@ export function armarEstadoResultados(datos: DatosResultados, costoPorPlato: Map
     margenBrutoPct: ventas > 0 ? (margenBruto / ventas) * 100 : null,
     gastosPorCategoria,
     gastosGenerales,
-    resultado: margenBruto - gastosGenerales,
+    cancelaciones,
+    ingresosCancelacion,
+    resultado: margenBruto + ingresosCancelacion - gastosGenerales,
     porTipo: agrupar((e) => e.tipo_evento),
     porCliente: agrupar((e) => e.cliente),
     porComercial: agrupar((e) => e.comercial),
