@@ -1,11 +1,12 @@
 import { ComisionesPanel } from "@/components/Cartera/ComisionesPanel";
+import { RetencionesPanel } from "@/components/Cartera/RetencionesPanel";
 import { BandejaCobranza } from "@/components/Cartera/BandejaCobranza";
 import { BandejaFacturasCorreo } from "@/components/Cartera/BandejaFacturasCorreo";
 import { CarteraPorComercial, SIN_COMERCIAL } from "@/components/Cartera/CarteraPorComercial";
 import { EstadoError } from "@/components/EstadoError";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FileSpreadsheet, Inbox, LayoutList, Mail, Percent, Plus, Send, Table2, Upload } from "lucide-react";
+import { FileSpreadsheet, Inbox, Landmark, LayoutList, Mail, Percent, Plus, Send, Table2, Upload } from "lucide-react";
 
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -177,6 +178,11 @@ export default function CarteraPage() {
               <Send className="h-3.5 w-3.5" strokeWidth={1.75} /> Cobranza
             </TabsTrigger>
           )}
+          {puedeGestionar && (
+            <TabsTrigger value="retenciones" className={TAB}>
+              <Landmark className="h-3.5 w-3.5" strokeWidth={1.75} /> Retenciones
+            </TabsTrigger>
+          )}
           <TabsTrigger
             value="comisiones"
             className={TAB}
@@ -243,6 +249,13 @@ export default function CarteraPage() {
         {puedeCobrar && (
           <TabsContent value="cobranza" className="mt-6">
             <BandejaCobranza />
+          </TabsContent>
+        )}
+
+        {/* Retenciones que hicieron los clientes, por cliente y con sus certificados (2026-12-06) */}
+        {puedeGestionar && (
+          <TabsContent value="retenciones" className="mt-6">
+            <RetencionesPanel emisoraId={emisoraId} />
           </TabsContent>
         )}
 

@@ -1,5 +1,5 @@
 import { mensajeError } from "@/lib/errores";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Trash2 } from "lucide-react";
 
@@ -15,13 +15,25 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { borrarAbono, listAbonos, registrarAbono, subirCertificadoRetencion, urlCertificado } from "@/integrations/supabase/apiCartera";
-import { TIPO_ABONO_LABEL, type FacturaCartera, type TipoAbono } from "@/types/cartera";
+import {
+  baseFactura,
+  borrarAbono,
+  guardarBaseFactura,
+  listAbonos,
+  registrarPagoCliente,
+  subirCertificadoRetencion,
+  tarifasRetencionCliente,
+  urlCertificado,
+  type TipoRetencion,
+} from "@/integrations/supabase/apiCartera";
+import { Switch } from "@/components/ui/switch";
+import { TIPO_ABONO_LABEL, type FacturaCartera } from "@/types/cartera";
 import { fechaCorta, hoyISO, money } from "./formato";
 import { useConfirm } from "@/hooks/useConfirm";
 
 /**
- * Registrar un abono contra una factura.
+ * Registrar un pago contra una factura: lo que llegó al banco y lo que retuvo el
+ * cliente (ReteFuente, ReteICA, ReteIVA), de una vez y con sus bases.
  *
  * Muestra los abonos ya registrados en la misma pantalla a propósito: el error
  * caro acá es cargar dos veces el mismo pago, y eso pasa cuando quien registra
@@ -35,16 +47,26 @@ interface Props {
 
 const METODOS = ["Transferencia", "Consignación", "Efectivo", "Cheque", "Otro"];
 
+const RETENCIONES: { tipo: TipoRetencion; label: string; sobre: "subtotal" | "iva" }[] = [
+  { tipo: "retefuente", label: "ReteFuente", sobre: "subtotal" },
+  { tipo: "reteica", label: "ReteICA", sobre: "subtotal" },
+  { tipo: "reteiva", label: "ReteIVA", sobre: "iva" },
+];
+const num = (s: string) => Number(String(s).replace(/[^\d.]/g, "")) || 0;
+const pctTxt = (n: number) => `${n.toLocaleString("es-CO", { maximumFractionDigits: 3 })} %`;
+
 export default function AbonoDialog({ factura, onClose }: Props) {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [fecha, setFecha] = useState(hoyISO());
-  const [monto, setMonto] = useState("");
+  const [recibido, setRecibido] = useState("");
   const [metodo, setMetodo] = useState(METODOS[0]);
   const [referencia, setReferencia] = useState("");
-  // F1.5.5 · retenciones como forma de abono, con su certificado
-  const [tipo, setTipo] = useState<TipoAbono>("pago");
+  // Retenciones que hizo el cliente en este mismo pago (2026-12-06).
+  const [conRetenciones, setConRetenciones] = useState(false);
+  const [ret, setRet] = useState<Record<TipoRetencion, string>>({ retefuente: "", reteica: "", reteiva: "" });
   const [certificado, setCertificado] = useState<File | null>(null);
+  const [baseEdit, setBaseEdit] = useState<{ subtotal: string; iva: string } | null>(null);
   const { confirm, dialog } = useConfirm();
 
   const { data: abonos = [], isLoading } = useQuery({
@@ -52,32 +74,71 @@ export default function AbonoDialog({ factura, onClose }: Props) {
     queryFn: () => listAbonos(factura!.id),
     enabled: Boolean(factura),
   });
+  const { data: bases } = useQuery({
+    queryKey: ["factura-base", factura?.id],
+    queryFn: () => baseFactura(factura!.id),
+    enabled: Boolean(factura),
+  });
+  const { data: tarifas = {} } = useQuery({
+    queryKey: ["tarifas-retencion", factura?.cliente_id],
+    queryFn: () => tarifasRetencionCliente(factura!.cliente_id),
+    enabled: Boolean(factura),
+  });
+
+  useEffect(() => {
+    setRecibido("");
+    setReferencia("");
+    setRet({ retefuente: "", reteica: "", reteiva: "" });
+    setCertificado(null);
+    setBaseEdit(null);
+    setConRetenciones(false);
+  }, [factura?.id]);
+
+  // Si el cliente ya ha retenido antes, se abre con las retenciones visibles.
+  useEffect(() => {
+    if (Object.keys(tarifas).length > 0) setConRetenciones(true);
+  }, [tarifas]);
 
   const refrescar = () => {
     qc.invalidateQueries({ queryKey: ["cartera-abonos", factura?.id] });
     qc.invalidateQueries({ queryKey: ["cartera-facturas"] });
     qc.invalidateQueries({ queryKey: ["cartera-resumen"] });
+    qc.invalidateQueries({ queryKey: ["tarifas-retencion", factura?.cliente_id] });
+    qc.invalidateQueries({ queryKey: ["retenciones-periodo"] });
   };
+
+  const guardarBase = useMutation({
+    mutationFn: () => guardarBaseFactura(factura!.id, num(baseEdit!.subtotal), num(baseEdit!.iva)),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["factura-base", factura?.id] });
+      setBaseEdit(null);
+    },
+    onError: (e: Error) => toast({ title: "No se pudo guardar", description: mensajeError(e), variant: "destructive" }),
+  });
 
   const crear = useMutation({
     mutationFn: async () => {
-      const certificado_path = tipo !== "pago" && certificado ? await subirCertificadoRetencion(factura!.id, certificado) : null;
-      await registrarAbono({
+      const hayRet = conRetenciones && RETENCIONES.some((r) => num(ret[r.tipo]) > 0);
+      const certificado_path = hayRet && certificado ? await subirCertificadoRetencion(factura!.id, certificado) : null;
+      await registrarPagoCliente({
         factura_id: factura!.id,
         fecha,
-        monto: Number(monto),
-        metodo: tipo === "pago" ? metodo : "Retención",
+        recibido: num(recibido),
+        metodo,
         referencia: referencia.trim() || null,
-        tipo,
+        retefuente: conRetenciones ? num(ret.retefuente) : 0,
+        reteica: conRetenciones ? num(ret.reteica) : 0,
+        reteiva: conRetenciones ? num(ret.reteiva) : 0,
         certificado_path,
       });
     },
     onSuccess: () => {
       refrescar();
-      setMonto("");
+      setRecibido("");
       setReferencia("");
+      setRet({ retefuente: "", reteica: "", reteiva: "" });
       setCertificado(null);
-      toast({ title: tipo === "pago" ? "Abono registrado" : `${TIPO_ABONO_LABEL[tipo]} registrada` });
+      toast({ title: "Pago registrado" });
     },
     onError: (e: Error) =>
       toast({ title: "No se pudo registrar", description: mensajeError(e), variant: "destructive" }),
@@ -95,7 +156,9 @@ export default function AbonoDialog({ factura, onClose }: Props) {
 
   if (!factura) return null;
 
-  const valor = Number(monto) || 0;
+  const baseDe = (sobre: "subtotal" | "iva") => (sobre === "iva" ? bases?.iva : bases?.subtotal) ?? null;
+  const retenido = conRetenciones ? RETENCIONES.reduce((a, r) => a + num(ret[r.tipo]), 0) : 0;
+  const valor = num(recibido) + retenido;
   // Saldo en vivo: la factura que llega por props es una foto de cuando se
   // abrió el diálogo y no cambia al registrar abonos. Antes eso dejaba pasar un
   // segundo abono sobre el saldo viejo (prueba E2E: saldo quedó negativo).
@@ -103,33 +166,32 @@ export default function AbonoDialog({ factura, onClose }: Props) {
     ? factura.saldo
     : Number(factura.valor_total) - abonos.reduce((a, x) => a + (Number(x.monto) || 0), 0);
   const saldoResultante = saldoActual - valor;
-  const excede = valor > saldoActual + 0.005;
+  const excede = valor > saldoActual + 0.5;
+
+  /** Llena las retenciones con las tarifas de este cliente y lo recibido con el resto del saldo. */
+  const sugerir = () => {
+    const nuevo = { ...ret };
+    for (const r of RETENCIONES) {
+      const t = tarifas[r.tipo];
+      const b = baseDe(r.sobre);
+      if (t && b) nuevo[r.tipo] = String(Math.round((b * t) / 100));
+    }
+    setRet(nuevo);
+    const r2 = RETENCIONES.reduce((a, r) => a + num(nuevo[r.tipo]), 0);
+    if (!recibido) setRecibido(String(Math.max(0, Math.round(saldoActual - r2))));
+  };
+  const puedeSugerir = RETENCIONES.some((r) => tarifas[r.tipo] && baseDe(r.sobre));
 
   return (
     <Dialog open={Boolean(factura)} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Abonos de {factura.numero}</DialogTitle>
+          <DialogTitle>Pagos de {factura.numero}</DialogTitle>
           <DialogDescription>
             {factura.cliente_nombre} · facturado {money(factura.valor_total)} · saldo actual{" "}
             <strong className="text-foreground">{money(saldoActual)}</strong>
           </DialogDescription>
         </DialogHeader>
-
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tipo de abono">
-          {(Object.keys(TIPO_ABONO_LABEL) as TipoAbono[]).map((t) => (
-            <Button key={t} type="button" size="sm" variant={tipo === t ? "secondary" : "outline"} aria-pressed={tipo === t} onClick={() => setTipo(t)}>
-              {TIPO_ABONO_LABEL[t]}
-            </Button>
-          ))}
-        </div>
-        {tipo !== "pago" && (
-          <div>
-            <Label htmlFor="abono-cert" className="text-xs text-muted-foreground">Certificado de retención (PDF o foto)</Label>
-            <Input id="abono-cert" type="file" accept="application/pdf,image/*" onChange={(e) => setCertificado(e.target.files?.[0] ?? null)} />
-            <p className="mt-1 text-xs text-muted-foreground">La retención cuenta como abono: baja el saldo del cliente que retiene.</p>
-          </div>
-        )}
 
         <div className="grid gap-3 sm:grid-cols-[130px_minmax(0,1fr)_150px]">
           <div>
@@ -137,19 +199,13 @@ export default function AbonoDialog({ factura, onClose }: Props) {
             <Input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
           </div>
           <div>
-            <Label className="text-xs text-muted-foreground">Monto</Label>
-            <Input
-              value={monto}
-              onChange={(e) => setMonto(e.target.value)}
-              placeholder="1500000"
-              inputMode="numeric"
-            />
+            <Label htmlFor="pago-recibido" className="text-xs text-muted-foreground">Llegó al banco</Label>
+            <Input id="pago-recibido" value={recibido} onChange={(e) => setRecibido(e.target.value)} placeholder="1500000" inputMode="numeric" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">Método</Label>
             <select
               value={metodo}
-              disabled={tipo !== "pago"}
               onChange={(e) => setMetodo(e.target.value)}
               className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
             >
@@ -164,25 +220,90 @@ export default function AbonoDialog({ factura, onClose }: Props) {
 
         <div>
           <Label className="text-xs text-muted-foreground">Referencia (opcional)</Label>
-          <Input
-            value={referencia}
-            onChange={(e) => setReferencia(e.target.value)}
-            placeholder="Número de transferencia, comprobante…"
-          />
+          <Input value={referencia} onChange={(e) => setReferencia(e.target.value)} placeholder="Número de transferencia, comprobante…" />
+        </div>
+
+        <div className="space-y-3 rounded-md border border-border p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <Switch checked={conRetenciones} onCheckedChange={setConRetenciones} aria-label="El cliente hizo retenciones" />
+              El cliente retuvo impuestos en este pago
+            </label>
+            {conRetenciones && puedeSugerir && (
+              <Button type="button" size="sm" variant="outline" onClick={sugerir}>
+                Usar las tarifas de este cliente
+              </Button>
+            )}
+          </div>
+          {conRetenciones && (
+            <>
+              <p className="text-[12px] text-muted-foreground">
+                {bases?.subtotal != null ? (
+                  <>
+                    Bases: subtotal {money(bases.subtotal)} · IVA {money(bases.iva ?? 0)}{" "}
+                    <button type="button" className="underline underline-offset-2" onClick={() => setBaseEdit({ subtotal: String(bases.subtotal ?? ""), iva: String(bases.iva ?? "") })}>
+                      cambiar
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    La factura no tiene subtotal e IVA: sin eso no se calcula la tarifa.{" "}
+                    <button type="button" className="underline underline-offset-2" onClick={() => setBaseEdit({ subtotal: "", iva: "" })}>
+                      Escribirlos
+                    </button>
+                  </>
+                )}
+              </p>
+              {baseEdit && (
+                <div className="flex flex-wrap items-end gap-2">
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Subtotal (antes de IVA)</Label>
+                    <Input className="h-9 w-36" inputMode="numeric" value={baseEdit.subtotal} onChange={(e) => setBaseEdit({ ...baseEdit, subtotal: e.target.value })} />
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">IVA</Label>
+                    <Input className="h-9 w-32" inputMode="numeric" value={baseEdit.iva} onChange={(e) => setBaseEdit({ ...baseEdit, iva: e.target.value })} />
+                  </div>
+                  <Button size="sm" disabled={!num(baseEdit.subtotal) || guardarBase.isPending} onClick={() => guardarBase.mutate()}>Guardar</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setBaseEdit(null)}>Cancelar</Button>
+                </div>
+              )}
+              <div className="grid gap-3 sm:grid-cols-3">
+                {RETENCIONES.map((r) => {
+                  const v = num(ret[r.tipo]);
+                  const b = baseDe(r.sobre);
+                  const t = tarifas[r.tipo];
+                  return (
+                    <div key={r.tipo}>
+                      <Label htmlFor={`ret-${r.tipo}`} className="text-xs text-muted-foreground">{r.label}</Label>
+                      <Input id={`ret-${r.tipo}`} inputMode="numeric" value={ret[r.tipo]} placeholder="0" onChange={(e) => setRet({ ...ret, [r.tipo]: e.target.value })} />
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        {v > 0 && b ? `${pctTxt((v / b) * 100)} sobre ${r.sobre === "iva" ? "el IVA" : "el subtotal"}` : t ? `Última vez: ${pctTxt(t)}` : " "}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+              <div>
+                <Label htmlFor="abono-cert" className="text-xs text-muted-foreground">Certificado de retención (opcional, también se sube después)</Label>
+                <Input id="abono-cert" type="file" accept="application/pdf,image/*" onChange={(e) => setCertificado(e.target.files?.[0] ?? null)} />
+              </div>
+            </>
+          )}
         </div>
 
         {valor > 0 && (
           <p className={`text-sm ${excede ? "text-destructive" : "text-muted-foreground"}`}>
             {excede ? (
               <>
-                Este abono excede el saldo en{" "}
-                <strong>{money(valor - saldoActual)}</strong>. Revisa el monto o la factura.
+                Llegó {money(num(recibido))}{retenido > 0 && ` + retenciones ${money(retenido)}`}: excede el saldo en{" "}
+                <strong>{money(valor - saldoActual)}</strong>. Revisa los valores o la factura.
               </>
             ) : (
               <>
-                La factura quedaría en{" "}
+                Se aplican {money(valor)}{retenido > 0 && ` (${money(num(recibido))} al banco + ${money(retenido)} retenidos)`}. La factura quedaría en{" "}
                 <strong className="text-foreground">{money(saldoResultante)}</strong>
-                {saldoResultante < 0.005 && " — saldada"}
+                {saldoResultante < 0.5 && " — saldada"}
               </>
             )}
           </p>
@@ -208,7 +329,9 @@ export default function AbonoDialog({ factura, onClose }: Props) {
                       <span className="ml-2 text-muted-foreground">{fechaCorta(a.fecha)}</span>
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {a.tipo && a.tipo !== "pago" ? TIPO_ABONO_LABEL[a.tipo] : a.metodo ?? "sin método"}
+                      {a.tipo && a.tipo !== "pago"
+                        ? `${TIPO_ABONO_LABEL[a.tipo]}${a.tarifa ? ` · ${pctTxt(Number(a.tarifa))}` : ""}${a.certificado_path ? "" : " · sin certificado"}`
+                        : a.metodo ?? "sin método"}
                       {a.referencia && ` · ${a.referencia}`}
                       {a.certificado_path && (
                         <button
@@ -255,7 +378,7 @@ export default function AbonoDialog({ factura, onClose }: Props) {
             onClick={() => crear.mutate()}
           >
             {crear.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Registrar abono
+            Registrar pago
           </Button>
         </DialogFooter>
       </DialogContent>

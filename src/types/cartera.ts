@@ -84,6 +84,9 @@ export interface Abono {
   created_at: string;
   tipo?: TipoAbono;
   certificado_path?: string | null;
+  /** Retenciones: base y tarifa (%) con que se calcularon. */
+  base?: number | null;
+  tarifa?: number | null;
 }
 
 export interface TotalesCartera {
