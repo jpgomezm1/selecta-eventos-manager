@@ -161,7 +161,12 @@ export default function PlatosTable() {
               const costo = costByPlato.get(p.id) ?? 0;
               return (
                 <TableRow key={p.id} className="cursor-pointer border-border tabular-nums hover:bg-muted/40" onClick={() => openDetail(p.id)}>
-                  <TableCell className="py-2.5 font-medium">{p.nombre}</TableCell>
+                  <TableCell className="py-2.5 font-medium">
+                    {p.nombre}
+                    {p.receta_por_confirmar && (
+                      <span className="block text-[11px] font-normal text-warning">receta por confirmar (pedido de comercial)</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     {p.categoria ? (
                       <span className="text-[13px] text-muted-foreground">{p.categoria}</span>

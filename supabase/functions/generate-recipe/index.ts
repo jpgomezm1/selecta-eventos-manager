@@ -83,7 +83,8 @@ Deno.serve(async (req) => {
     .eq("user_id", user.id)
     // Roles por área (F0.3): producción y compras heredan lo que tenía cocina.
     // La bodega de alimentos lee la factura al recibir un pedido (2026-12-05).
-    .in("role", ["admin", "cocina", "produccion", "compras", "bodega_alimentos"]);
+    // Comercial pide platos que no están en el portafolio (2026-12-06).
+    .in("role", ["admin", "cocina", "produccion", "compras", "bodega_alimentos", "comercial"]);
 
   if (rolesError) {
     console.error("[role-check] failed:", rolesError.message);
@@ -97,7 +98,7 @@ Deno.serve(async (req) => {
     return new Response(
       JSON.stringify({
         error: "Forbidden",
-        message: "Esta función requiere rol Producción, Compras, Bodega de alimentos o Administración.",
+        message: "Esta función requiere rol Producción, Compras, Bodega de alimentos, Comercial o Administración.",
       }),
       { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

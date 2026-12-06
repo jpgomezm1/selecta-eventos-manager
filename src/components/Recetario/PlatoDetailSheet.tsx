@@ -3,6 +3,7 @@ import { SubrecetasEditor } from "@/components/Recetario/SubrecetasEditor";
 import { FichaCostoCard } from "@/components/Recetario/FichaCostoCard";
 import { OrigenCostoPlato } from "@/components/Recetario/OrigenCostoPlato";
 import { RendimientoReceta } from "@/components/Recetario/RendimientoReceta";
+import { RecetaPorConfirmar } from "@/components/Recetario/RecetaPorConfirmar";
 import { EquipoSitioEditor } from "@/components/Recetario/EquipoSitioEditor";
 import { Switch } from "@/components/ui/switch";
 import { useState, useEffect, useMemo } from "react";
@@ -487,6 +488,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
               <p className="text-xs text-muted-foreground">Las sub-recetas se agregan después de crear el plato.</p>
             )}
 
+            {effectiveId && platoData?.receta_por_confirmar && <RecetaPorConfirmar platoId={effectiveId} nombre={platoData.nombre} />}
             {/* Ficha de costo completa (F2.3.2) */}
             <FichaCostoCard
               entrada={{
