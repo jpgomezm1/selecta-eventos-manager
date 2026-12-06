@@ -72,7 +72,7 @@ import { cn } from "@/lib/utils";
 import type { CotizacionItemsState } from "@/types/cotizador";
 import { ResumenCotizacionReadOnly } from "@/components/Cotizador/ResumenCotizacionReadOnly";
 import { LugaresSelector } from "@/components/Cotizador/LugaresSelector";
-import { ApprovalDialog } from "@/components/Cotizador/ApprovalDialog";
+import { ApprovalDialog, type FaltantesAprobacion } from "@/components/Cotizador/ApprovalDialog";
 import { CotizacionChecklist } from "@/components/Cotizador/CotizacionChecklist";
 import { ShareDialog } from "@/components/Cotizador/ShareDialog";
 import { AuditTimeline } from "@/components/Cotizador/AuditTimeline";
@@ -127,7 +127,20 @@ export default function CotizacionEditorPage() {
   });
 
   const { mutate: marcarDef, isPending: aprobando } = useMutation({
-    mutationFn: (version_id: string) => setVersionDefinitiva(id!, version_id),
+    mutationFn: async ({ version_id, faltantes }: { version_id: string; faltantes: FaltantesAprobacion }) => {
+      // Lo que faltaba (cliente, comercial) se guarda antes de aprobar (A6).
+      const cambios: Record<string, string> = {};
+      if (faltantes.clienteId) cambios.cliente_id = faltantes.clienteId;
+      if (faltantes.comercialId) {
+        cambios.comercial_id = faltantes.comercialId;
+        if (faltantes.comercialNombre) cambios.comercial_encargado = faltantes.comercialNombre;
+      }
+      if (Object.keys(cambios).length > 0) {
+        const { error } = await supabase.from("cotizaciones").update(cambios).eq("id", id!);
+        if (error) throw error;
+      }
+      await setVersionDefinitiva(id!, version_id);
+    },
     onSuccess: async () => {
       toast({
         title: "Cotización aprobada",
@@ -781,7 +794,9 @@ export default function CotizacionEditorPage() {
             return v ? totalDe(v) : 0;
           })()}
           items={versiones.find((v) => v.id === approvalVersionId)?.items}
-          onConfirm={() => marcarDef(approvalVersionId)}
+          onConfirm={(faltantes) => marcarDef({ version_id: approvalVersionId, faltantes })}
+          clienteId={(cotizacion as { cliente_id?: string | null }).cliente_id}
+          comercialId={(cotizacion as { comercial_id?: string | null }).comercial_id}
           isPending={aprobando}
         />
       )}

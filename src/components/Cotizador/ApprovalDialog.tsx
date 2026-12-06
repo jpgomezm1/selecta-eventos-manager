@@ -19,6 +19,13 @@ import {
   Package,
 } from "lucide-react";
 import type { CotizacionItemsState } from "@/types/cotizador";
+import { useQuery } from "@tanstack/react-query";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ClienteSelector } from "@/components/Cotizador/ClienteSelector";
+import { listComerciales } from "@/integrations/supabase/apiUsuarios";
+
+/** Lo que faltaba y se eligió en el diálogo: se guarda en la cotización antes de aprobar. */
+export type FaltantesAprobacion = { clienteId?: string; comercialId?: string; comercialNombre?: string };
 
 type Props = {
   open: boolean;
@@ -26,8 +33,11 @@ type Props = {
   versionName: string;
   versionTotal: number;
   items?: CotizacionItemsState;
-  onConfirm: () => void;
+  onConfirm: (faltantes: FaltantesAprobacion) => void;
   isPending: boolean;
+  /** Sin cliente o sin comercial registrado no se aprueba (A6): el diálogo los pide. */
+  clienteId?: string | null;
+  comercialId?: string | null;
 };
 
 export function ApprovalDialog({
@@ -38,11 +48,27 @@ export function ApprovalDialog({
   items,
   onConfirm,
   isPending,
+  clienteId,
+  comercialId,
 }: Props) {
   const [confirmed, setConfirmed] = useState(false);
+  const [cliente, setCliente] = useState<string | null>(null);
+  const [comercial, setComercial] = useState("");
+  const faltaCliente = !clienteId;
+  const faltaComercial = !comercialId;
+  const { data: comerciales = [] } = useQuery({
+    queryKey: ["comerciales"],
+    queryFn: listComerciales,
+    enabled: open && faltaComercial,
+  });
+  const completo = (!faltaCliente || !!cliente) && (!faltaComercial || !!comercial);
 
   const handleOpenChange = (val: boolean) => {
-    if (!val) setConfirmed(false);
+    if (!val) {
+      setConfirmed(false);
+      setCliente(null);
+      setComercial("");
+    }
     onOpenChange(val);
   };
 
@@ -109,6 +135,35 @@ export function ApprovalDialog({
             </p>
           </div>
 
+          {(faltaCliente || faltaComercial) && (
+            <div className="space-y-3 rounded-md border border-border p-3">
+              <p className="text-sm font-medium text-foreground">Para aprobar, completa:</p>
+              {faltaCliente && (
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Cliente (a quién se le cobra)</p>
+                  <ClienteSelector value={cliente} onChange={(id) => setCliente(id)} />
+                </div>
+              )}
+              {faltaComercial && (
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Comercial encargado (recibe avisos de cobro y comisión)</p>
+                  <Select value={comercial} onValueChange={setComercial}>
+                    <SelectTrigger aria-label="Comercial encargado">
+                      <SelectValue placeholder="Elige el comercial" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {comerciales.map((c) => (
+                        <SelectItem key={c.user_id} value={c.user_id}>
+                          {c.nombre}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Confirmation checkbox */}
           <div className="flex items-center space-x-3 p-3 bg-card rounded-md border border-border">
             <Checkbox
@@ -134,8 +189,15 @@ export function ApprovalDialog({
             Cancelar
           </Button>
           <Button
-            onClick={onConfirm}
-            disabled={!confirmed || isPending}
+            onClick={() =>
+              onConfirm({
+                ...(faltaCliente && cliente ? { clienteId: cliente } : {}),
+                ...(faltaComercial && comercial
+                  ? { comercialId: comercial, comercialNombre: comerciales.find((c) => c.user_id === comercial)?.nombre }
+                  : {}),
+              })
+            }
+            disabled={!confirmed || !completo || isPending}
           >
             {isPending ? (
               <>
