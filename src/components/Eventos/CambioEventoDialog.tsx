@@ -21,6 +21,8 @@ import { formatCOP, formatFecha } from "@/lib/formato";
 import { ImpactoCambio, type Impacto } from "./ImpactoCambio";
 
 type PlatoReq = { plato_id: string; nombre: string; cantidad: number; precio_unitario: number };
+type PlatoCatalogo = { id: string; nombre: string; precio: number | null; categoria: string | null };
+type PersonalReq = { id: string; rol: string; cantidad: number; subtotal: number | null };
 
 /** Datos para decidir qué se hace con la diferencia cuando el evento baja (fn_opciones_baja_evento). */
 type OpcionesBaja = {
@@ -48,8 +50,9 @@ const opcionesAlza = (eventoId: string, delta: number) =>
   rpc<OpcionesAlza>("fn_opciones_alza_evento", { p_evento_id: eventoId, p_delta: delta });
 
 /**
- * Cambio del evento después de aprobado (F1.2.3): invitados, horario y
- * cantidades de platos. Antes del congelamiento se aplica; congelado, va a
+ * Cambio del evento después de aprobado (F1.2.3): invitados, horario,
+ * cantidades de platos, platos nuevos y personal (B4: el personal que escala con los invitados se
+ * ajusta solo en la base; aquí se puede corregir). Antes del congelamiento se aplica; congelado, va a
  * aprobación con el impacto calculado.
  */
 export function CambioEventoDialog({
@@ -71,6 +74,9 @@ export function CambioEventoDialog({
   const [hIni, setHIni] = useState("");
   const [hFin, setHFin] = useState("");
   const [cantidades, setCantidades] = useState<Record<string, string>>({});
+  const [personal, setPersonal] = useState<Record<string, string>>({});
+  const [nuevoPlato, setNuevoPlato] = useState("");
+  const [nuevos, setNuevos] = useState<{ plato_id: string; nombre: string; precio: number }[]>([]);
   const [motivo, setMotivo] = useState("");
   const [impacto, setImpacto] = useState<Impacto | null>(null);
   // Si el evento baja de precio y ya tiene plan de pagos: qué se hace con la diferencia (decisión de JP).
@@ -105,6 +111,30 @@ export function CambioEventoDialog({
       return (data ?? []) as PlatoReq[];
     },
   });
+  const { data: catalogo = [] } = useQuery({
+    queryKey: ["platos-catalogo-cambio"],
+    enabled: abierto,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("platos_catalogo").select("id, nombre, precio, categoria, es_subreceta").order("nombre");
+      if (error) throw error;
+      // Las subrecetas no se venden solas.
+      return ((data ?? []) as unknown as (PlatoCatalogo & { es_subreceta: boolean | null })[]).filter((p) => !p.es_subreceta);
+    },
+  });
+  const { data: reqPersonal = [] } = useQuery({
+    queryKey: ["evento-personal-req", eventoId],
+    enabled: abierto,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("evento_requerimiento_personal")
+        .select("id, rol, cantidad, subtotal")
+        .eq("evento_id", eventoId)
+        .order("rol");
+      if (error) throw error;
+      return (data ?? []) as PersonalReq[];
+    },
+  });
   const { data: versiones = [] } = useQuery({
     queryKey: ["evento-versiones", eventoId],
     enabled: abierto,
@@ -125,6 +155,9 @@ export function CambioEventoDialog({
     setHIni(horaInicio?.slice(0, 5) ?? "");
     setHFin(horaFin?.slice(0, 5) ?? "");
     setCantidades({});
+    setPersonal({});
+    setNuevoPlato("");
+    setNuevos([]);
     setMotivo("");
     setImpacto(null);
     setDestino("");
@@ -136,8 +169,11 @@ export function CambioEventoDialog({
     ...(hIni && hIni !== horaInicio?.slice(0, 5) ? { hora_inicio: hIni } : {}),
     ...(hFin && hFin !== horaFin?.slice(0, 5) ? { hora_fin: hFin } : {}),
     platos: Object.entries(cantidades)
-      .filter(([id, v]) => v !== "" && Number(v) !== platos.find((p) => p.plato_id === id)?.cantidad)
+      .filter(([id, v]) => v !== "" && Number(v) !== (platos.find((p) => p.plato_id === id)?.cantidad ?? 0))
       .map(([plato_id, v]) => ({ plato_id, cantidad: Math.max(0, Number(v)) })),
+    personal: Object.entries(personal)
+      .filter(([, v]) => v !== "")
+      .map(([requerimiento_id, v]) => ({ requerimiento_id, cantidad: Math.max(0, Number(v)) })),
     ...(destinoValido ? { destino_diferencia: destino, ...(destino === "saldo_favor" ? { evento_destino_id: eventoDestino } : {}) } : {}),
   });
 
@@ -184,7 +220,15 @@ export function CambioEventoDialog({
   });
 
   const c = cambio();
-  const hayCambio = !!(c.invitados || c.hora_inicio || c.hora_fin || c.platos.length);
+  const hayCambio = !!(c.invitados || c.hora_inicio || c.hora_fin || c.platos.length || c.personal.length);
+  const disponibles = catalogo.filter((p) => !platos.some((x) => x.plato_id === p.id) && !nuevos.some((x) => x.plato_id === p.id));
+  const agregarPlato = (id: string) => {
+    const p = catalogo.find((x) => x.id === id);
+    if (!p) return;
+    setNuevos((n) => [...n, { plato_id: p.id, nombre: p.nombre, precio: Number(p.precio ?? 0) }]);
+    setCantidades((c) => ({ ...c, [p.id]: nInvitados || String(invitados ?? "") }));
+    setNuevoPlato("");
+  };
   const congelado = estado === "congelado";
 
   return (
@@ -240,8 +284,77 @@ export function CambioEventoDialog({
                 ))}
               </ul>
             )}
-            <p className="text-xs text-muted-foreground">Escribe solo las cantidades que cambian (0 = quitar el plato).</p>
+            {nuevos.length > 0 && (
+              <ul className="divide-y divide-border rounded-md border border-primary/30">
+                {nuevos.map((p) => (
+                  <li key={p.plato_id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                    <span className="flex-1">
+                      {p.nombre} <span className="text-xs text-muted-foreground">(nuevo)</span>
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{formatCOP(p.precio)} c/u</span>
+                    <Input
+                      aria-label={`Cantidad de ${p.nombre}`}
+                      inputMode="numeric"
+                      className="h-8 w-20 text-right tabular-nums"
+                      value={cantidades[p.plato_id] ?? ""}
+                      onChange={(e) => setCantidades((c) => ({ ...c, [p.plato_id]: e.target.value }))}
+                    />
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8 px-2 text-xs"
+                      onClick={() => {
+                        setNuevos((n) => n.filter((x) => x.plato_id !== p.plato_id));
+                        setCantidades(({ [p.plato_id]: _quitado, ...resto }) => resto);
+                      }}
+                    >
+                      Quitar
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Select value={nuevoPlato} onValueChange={agregarPlato}>
+              <SelectTrigger aria-label="Agregar un plato nuevo" className="h-9">
+                <SelectValue placeholder="Agregar un plato que el evento no tiene…" />
+              </SelectTrigger>
+              <SelectContent>
+                {disponibles.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.nombre} · {formatCOP(Number(p.precio ?? 0))}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Escribe solo las cantidades que cambian (0 = quitar el plato). Un plato nuevo entra al precio del catálogo.
+            </p>
           </div>
+
+          {reqPersonal.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Personal</p>
+              <ul className="divide-y divide-border rounded-md border border-border">
+                {reqPersonal.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                    <span className="flex-1">{p.rol}</span>
+                    <Input
+                      aria-label={`Cantidad de ${p.rol}`}
+                      inputMode="numeric"
+                      className="h-8 w-20 text-right tabular-nums"
+                      placeholder={String(p.cantidad)}
+                      value={personal[p.id] ?? ""}
+                      onChange={(e) => setPersonal((c) => ({ ...c, [p.id]: e.target.value }))}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted-foreground">
+                Si cambian los invitados, meseros, barman, parrilleros, servicio de alimentos y stewards se ajustan solos en la misma proporción
+                (mira el impacto). Escribe una cantidad solo para corregirla.
+              </p>
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <Label htmlFor="cambio-motivo">Motivo *</Label>

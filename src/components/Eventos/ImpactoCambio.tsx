@@ -10,6 +10,10 @@ export type Impacto = {
   lineas: Array<{ nombre: string; antes: number; despues: number; delta_precio: number; delta_costo: number }>;
   /** Menaje por persona que sube o baja con los invitados (platos, copas, cubiertos, sillas…). */
   menaje?: Array<{ nombre: string; antes: number; despues: number; delta_precio: number }>;
+  /** Personal que cambia (B4): el que escala con los invitados o el que corrigió quien pide el cambio. */
+  personal?: Array<{ nombre: string; antes: number; despues: number; delta_precio: number; manual: boolean }>;
+  /** Tramos de logística activos: se recalculan al aplicar. */
+  tramos?: number;
   /** true si bodega ya despachó: lo que sube sale como envío adicional. */
   menaje_despachado?: boolean;
   delta_precio: number;
@@ -59,6 +63,22 @@ export function ImpactoCambio({ impacto: i }: { impacto: Impacto }) {
             </span>
           </li>
         ))}
+        {(i.personal ?? []).map((p) => (
+          <li key={`personal-${p.nombre}`}>
+            {p.nombre} <span className="text-muted-foreground">(personal{p.manual ? "" : ", en proporción a los invitados"})</span>: {p.antes} →{" "}
+            {p.despues}{" "}
+            <span className="text-muted-foreground tabular-nums">
+              ({p.delta_precio >= 0 ? "+" : ""}
+              {formatCOP(p.delta_precio)})
+            </span>
+          </li>
+        ))}
+        {(i.personal ?? []).length > 0 && (
+          <li className="text-muted-foreground">Los cupos de personal se ajustan solos y el área de personal recibe el aviso.</li>
+        )}
+        {(i.tramos ?? 0) > 0 && (i.invitados_antes !== i.invitados_despues || i.horario_antes !== i.horario_despues || (i.menaje ?? []).length > 0) && (
+          <li className="text-muted-foreground">Logística: los tramos se recalculan con la carga y el horario nuevos, y logística recibe el aviso.</li>
+        )}
         {(i.menaje ?? []).length > 0 && (
           <li className="text-muted-foreground">
             {i.menaje_despachado
