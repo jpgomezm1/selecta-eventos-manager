@@ -15,7 +15,13 @@ describe("menú por rol", () => {
   it("finanzas", () => {
     expect(menu(["finanzas"])).toEqual(
       ["Cartera", "Clientes", "Compras", "Conciliación bancaria", "Cuentas por pagar", "Estado de resultados", "Eventos", "Flujo de caja",
-        "Liquidación quincenal", "Parámetros", "Proveedores", "Tablero de gerencia"].sort()
+        "Gerencia", "Liquidación quincenal", "Parámetros", "Proveedores"].sort()
+    );
+  });
+  it("gerencia: ve lo relevante, sin la operación", () => {
+    expect(menu(["gerencia"])).toEqual(
+      ["Cartera", "Clientes", "Compras", "Cuentas por pagar", "Estado de resultados", "Eventos", "Flujo de caja", "Gerencia",
+        "Insumos", "Recetario"].sort()
     );
   });
   it("producción", () => {

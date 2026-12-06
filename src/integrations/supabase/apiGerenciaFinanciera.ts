@@ -51,3 +51,30 @@ export const indicadoresGerencia = (lunes: string, refrescar = false) =>
     p_lunes: lunes,
     p_refrescar: refrescar,
   });
+
+/** Panorama de gerencia (2026-12-06): series y listas del inicio de gerencia. */
+export interface PanoramaGerencia {
+  hoy: string;
+  meses: { mes: string; vendido: number; facturado: number; cobrado: number; gastado: number }[];
+  margen: { mes: string; eventos: number; ventas: number; margen: number; pct: number | null }[];
+  gastos_categoria: { categoria: string; monto: number }[];
+  cartera: {
+    total: number;
+    vencida: number;
+    mas_de_30: number;
+    tramos: Record<string, number>;
+    deudores: { cliente: string; saldo: number; vencido: number | null; facturas: number; mora_max: number }[];
+  };
+  pagos: {
+    vencido: number;
+    n_vencido: number;
+    semana: number;
+    mes: number;
+    total: number;
+    proximos: { proveedor: string; monto: number; fecha: string | null; vencimiento: string | null; categoria: string | null; programado: boolean }[];
+  };
+  comercial: { abiertas: number; abiertas_monto: number; aceptadas_mes: number; aceptadas_mes_monto: number };
+  eventos: { id: string; fecha: string; nombre: string; cliente: string | null; invitados: number | null; valor: number | null; estado: string }[];
+}
+
+export const panoramaGerencia = (meses = 12) => rpc<PanoramaGerencia>("fn_panorama_gerencia", { p_meses: meses });

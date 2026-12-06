@@ -57,13 +57,13 @@ export type NavItem = {
  */
 const MENU = {
   panorama: ["admin"],
-  eventos: ["admin", "comercial", "finanzas", "produccion", "bodega", "logistica", "personal"],
+  eventos: ["admin", "comercial", "finanzas", "produccion", "bodega", "logistica", "personal", "gerencia"],
   cotizaciones: ["admin", "comercial"],
   personal: ["admin", "personal"],
   transporte: ["admin", "logistica"],
   produccion: ["admin", "produccion", "bodega_alimentos"],
   // Finanzas revisa las facturas de compra y los proveedores (NIT) para causar (2026-12-06).
-  compras: ["admin", "compras", "produccion", "finanzas"],
+  compras: ["admin", "compras", "produccion", "finanzas", "gerencia"],
   proveedores: ["admin", "compras", "finanzas"],
   bodega: ["admin", "bodega"],
   recepcion: ["admin", "bodega_alimentos"],
@@ -100,8 +100,8 @@ export const navSections: NavSection[] = [
     items: [
       { title: "Cartera", url: "/cartera", icon: Wallet, match: /^\/cartera/, roles: ACCESO.cartera },
       { title: "Cuentas por pagar", url: "/cuentas-por-pagar", icon: Receipt, match: /^\/cuentas-por-pagar/, roles: ACCESO.cuentasPorPagar },
-      { title: "Tablero de gerencia", url: "/gerencia", icon: Gauge, match: /^\/gerencia/, roles: ACCESO.gerenciaFinanciera },
-      { title: "Conciliación bancaria", url: "/conciliacion", icon: Scale, match: /^\/conciliacion/, roles: ACCESO.gerenciaFinanciera },
+      { title: "Gerencia", url: "/gerencia", icon: Gauge, match: /^\/gerencia/, roles: ACCESO.gerenciaFinanciera },
+      { title: "Conciliación bancaria", url: "/conciliacion", icon: Scale, match: /^\/conciliacion/, roles: ACCESO.conciliacion },
       { title: "Flujo de caja", url: "/flujo-caja", icon: Landmark, match: /^\/flujo-caja/, roles: ACCESO.gerenciaFinanciera },
       { title: "Estado de resultados", url: "/resultados", icon: LineChart, match: /^\/resultados/, roles: ACCESO.gerenciaFinanciera },
     ],
