@@ -128,6 +128,8 @@ Roles: `admin`, `gerencia`, `comercial`, `finanzas`, `compras`, `produccion`, `b
 
 **Pago de varias facturas** (B1, migración `20261206002600`): `fn_registrar_pago_varias` reparte una sola transferencia entre facturas del mismo cliente y la misma emisora con un único `pago_grupo` (solo lo que llegó; las retenciones van factura por factura). `fn_conciliacion_sugerencias` ya suma por `pago_grupo`, así que el movimiento concilia exacto. Pantalla: `PagoVariasFacturasDialog` (Cartera y, para entradas, Conciliación), reparto por defecto de la más vieja a la más nueva (`src/lib/repartirPago.ts`).
 
+**Anular y reemitir una factura** (B1, migración `20261206002700`): `fn_anular_factura_venta(factura, motivo, reemplazo)`, solo admin y finanzas. Con reemplazo (mismo cliente y emisora) los pagos y retenciones pasan a esa factura y las cuotas del evento también; sin reemplazo, los pagos que vinieron de cuotas vuelven a su cuota (la próxima factura del evento los toma con `trg_factura_toma_abonos_de_cuotas`) y si hay pagos sueltos se exige reemplazo. Las notas crédito se quedan en la anulada. Botón "Anular factura" en el diálogo de pagos (también para facturas saldadas: "Ver pagos").
+
 **Margen en dos lugares**: `calcularRentabilidad` (TS) y `_fn_rentabilidad_evento` (SQL, para el tablero y el correo) deben dar lo mismo; hay una prueba con el mismo caso en `rentabilidadEvento.test.ts`. Si cambia la regla, cambiar las dos.
 
 ### Bulk Personal upload

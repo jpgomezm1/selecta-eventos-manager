@@ -148,9 +148,9 @@ export default function TablaFacturas({ facturas, onAbonar, puedeAbonar }: Props
                 </TableCell>
                 {puedeAbonar && (
                   <TableCell className={TABLA.td}>
-                    {f.saldo > 0.005 && !f.anulada && (
+                    {!f.anulada && (
                       <Button variant="ghost" size="sm" className="h-8" onClick={() => onAbonar(f)}>
-                        Abonar
+                        {f.saldo > 0.005 ? "Abonar" : "Ver pagos"}
                       </Button>
                     )}
                   </TableCell>
