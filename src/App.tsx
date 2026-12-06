@@ -53,6 +53,7 @@ const MiRutaPage = lazy(() => import("./pages/MiRuta"));
 const FlujoCajaPage = lazy(() => import("./pages/FlujoCaja"));
 const ConciliacionPage = lazy(() => import("./pages/Conciliacion"));
 const GerenciaPage = lazy(() => import("./pages/Gerencia"));
+const FichaEventoGerenciaPage = lazy(() => import("./pages/FichaEventoGerencia"));
 const SaludSistemaPage = lazy(() => import("./pages/SaludSistema"));
 // Solo en desarrollo: vista previa de componentes móviles con datos de ejemplo (no existe en producción).
 const VistaPreviaMovil = import.meta.env.DEV ? lazy(() => import("./pages/dev/VistaPreviaMovil")) : null;
@@ -404,6 +405,14 @@ const App = () => (
               element={
                 <ProtectedRoute allowedRoles={ACCESO.gerenciaFinanciera}>
                   <GerenciaPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/gerencia/eventos/:id"
+              element={
+                <ProtectedRoute allowedRoles={ACCESO.gerenciaFinanciera}>
+                  <FichaEventoGerenciaPage />
                 </ProtectedRoute>
               }
             />

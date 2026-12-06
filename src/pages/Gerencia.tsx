@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, TriangleAlert } from "lucide-react";
 import { format, parseISO } from "date-fns";
@@ -19,10 +19,14 @@ import {
   YAxis,
 } from "recharts";
 import { PageHeader } from "@/components/Layout/PageHeader";
+import { Bloque, Tile, TooltipCOP } from "@/components/Gerencia/piezas";
+import { EJE, REJILLA, SERIE, UNA, corto, mesCorto } from "@/components/Gerencia/escala";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { EstadoError } from "@/components/EstadoError";
 import TableroGerenciaPage from "@/pages/TableroGerencia";
+import { EventosGerencia } from "@/components/Gerencia/EventosGerencia";
+import { StatsGerencia } from "@/components/Gerencia/StatsGerencia";
 import { flujoCaja, panoramaGerencia, type PanoramaGerencia } from "@/integrations/supabase/apiGerenciaFinanciera";
 import { proyectarFlujo } from "@/lib/flujoCaja";
 import { formatCOP, formatFecha } from "@/lib/formato";
@@ -37,89 +41,36 @@ import { cn } from "@/lib/utils";
  * Colores (validados con la guía de visualización contra la superficie #fdfcf6, todos pasan):
  * oliva, azul, pétalo, ocre en ese orden fijo. Una sola serie va en oliva. Las cifras van en tinta de texto.
  */
-const SERIE = { vendido: "#6e6604", facturado: "#1a7fb8", cobrado: "#b2437e", gastado: "#a96d0c" } as const;
-const UNA = "#6e6604";
-const EJE = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
-const REJILLA = "hsl(var(--border))";
-
-/** $12,3 M · $850 mil: para ejes y etiquetas cortas. */
-function corto(n: number): string {
-  const a = Math.abs(n);
-  const s = n < 0 ? "−" : "";
-  if (a >= 1e9) return `${s}$${(a / 1e9).toLocaleString("es-CO", { maximumFractionDigits: 1 })} mil M`;
-  if (a >= 1e6) return `${s}$${(a / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 1 })} M`;
-  if (a >= 1e3) return `${s}$${Math.round(a / 1e3).toLocaleString("es-CO")} mil`;
-  return `${s}$${Math.round(a)}`;
-}
-const mesCorto = (iso: string) => format(parseISO(iso), "MMM yy", { locale: es });
-
-function Tile({ titulo, valor, detalle, alerta, to }: { titulo: string; valor: string; detalle?: string; alerta?: boolean; to?: string }) {
-  const cuerpo = (
-    <div className="h-full rounded-md border border-border bg-card px-4 py-3 transition-colors hover:border-input">
-      <p className="text-[12px] text-muted-foreground">{titulo}</p>
-      <p className={cn("mt-1 font-serif text-[22px] leading-tight tabular-nums", alerta && "text-destructive")}>{valor}</p>
-      {detalle && (
-        <p className={cn("mt-0.5 flex items-center gap-1 text-[12px]", alerta ? "text-destructive" : "text-muted-foreground")}>
-          {alerta && <TriangleAlert className="h-3.5 w-3.5 shrink-0" />}
-          {detalle}
-        </p>
-      )}
-    </div>
-  );
-  return to ? <Link to={to} className="block">{cuerpo}</Link> : cuerpo;
-}
-
-function Bloque({ titulo, detalle, to, children, accion }: { titulo: string; detalle?: string; to?: string; children: ReactNode; accion?: ReactNode }) {
-  return (
-    <section className="space-y-3 rounded-md border border-border bg-card p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="text-[15px] font-semibold">{titulo}</h2>
-          {detalle && <p className="text-[12px] text-muted-foreground">{detalle}</p>}
-        </div>
-        <div className="flex items-center gap-1">
-          {accion}
-          {to && (
-            <Button asChild size="sm" variant="ghost" className="h-7 text-[12px]">
-              <Link to={to}>
-                Ver detalle <ArrowRight className="ml-1 h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          )}
-        </div>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function TooltipCOP({ active, payload, label, titulo }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string; titulo?: (l: string) => string }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="rounded-md border border-border bg-popover px-3 py-2 text-[12px] shadow-sm">
-      <p className="mb-1 font-medium">{titulo ? titulo(String(label)) : label}</p>
-      {payload.map((p) => (
-        <p key={p.name} className="flex items-center gap-2 tabular-nums">
-          <span className="inline-block h-2 w-2 rounded-full" style={{ background: p.color }} />
-          <span className="text-muted-foreground">{p.name}</span>
-          <span className="ml-auto pl-3">{formatCOP(p.value)}</span>
-        </p>
-      ))}
-    </div>
-  );
-}
+const TABS = ["resumen", "eventos", "estadisticas", "semana"] as const;
 
 export default function GerenciaPage() {
+  const [sp, setSp] = useSearchParams();
+  const tab = TABS.find((t) => t === sp.get("tab")) ?? "resumen";
   return (
     <div className="space-y-6">
-      <PageHeader kicker="Gerencia" title="Cómo va la empresa" description="Caja, ventas, cobros, gastos, cartera y lo que hay que pagar, en una sola pantalla." />
-      <Tabs defaultValue="resumen">
+      <PageHeader kicker="Gerencia" title="Cómo va la empresa" description="Caja, ventas, cobros, gastos, cartera, cada evento por dentro y las estadísticas del negocio." />
+      <Tabs
+        value={tab}
+        onValueChange={(v) => {
+          const n = new URLSearchParams(sp);
+          n.set("tab", v);
+          setSp(n, { replace: true });
+        }}
+      >
         <TabsList>
           <TabsTrigger value="resumen">Resumen</TabsTrigger>
+          <TabsTrigger value="eventos">Eventos</TabsTrigger>
+          <TabsTrigger value="estadisticas">Estadísticas</TabsTrigger>
           <TabsTrigger value="semana">La semana</TabsTrigger>
         </TabsList>
         <TabsContent value="resumen" className="mt-6">
           <Resumen />
+        </TabsContent>
+        <TabsContent value="eventos" className="mt-6">
+          <EventosGerencia />
+        </TabsContent>
+        <TabsContent value="estadisticas" className="mt-6">
+          <StatsGerencia />
         </TabsContent>
         <TabsContent value="semana" className="mt-6">
           <TableroGerenciaPage embebido />
@@ -245,14 +196,14 @@ function Resumen() {
           </p>
         </Bloque>
 
-        <Bloque titulo="Eventos de los próximos 30 días" to="/eventos">
+        <Bloque titulo="Eventos de los próximos 30 días" to="/gerencia?tab=eventos&periodo=proximos">
           {d.eventos.length === 0 ? (
             <p className="text-[13px] text-muted-foreground">No hay eventos en los próximos 30 días.</p>
           ) : (
             <ul className="divide-y divide-border text-[13px]">
               {d.eventos.map((e) => (
                 <li key={e.id}>
-                  <Link to={`/eventos/${e.id}`} className="flex items-baseline gap-3 py-2 hover:underline">
+                  <Link to={`/gerencia/eventos/${e.id}`} className="flex items-baseline gap-3 py-2 hover:underline">
                     <span className="w-20 shrink-0 tabular-nums text-muted-foreground">{formatFecha(e.fecha)}</span>
                     <span className="min-w-0 flex-1 truncate">
                       {e.nombre}
@@ -404,7 +355,7 @@ function Cartera({ cartera }: { cartera: PanoramaGerencia["cartera"] }) {
 
 function Margen({ margen }: { margen: PanoramaGerencia["margen"] }) {
   return (
-    <Bloque titulo="Margen de los eventos cerrados" detalle="Por mes del evento, con el mismo cálculo del panel de rentabilidad de cada evento." to="/resultados">
+    <Bloque titulo="Margen de los eventos cerrados" detalle="Por mes del evento, con el mismo cálculo del panel de rentabilidad de cada evento." to="/gerencia?tab=eventos&filtro=cerrados">
       {margen.length === 0 ? (
         <p className="text-[13px] text-muted-foreground">
           Aún no hay eventos cerrados en los últimos 12 meses. El margen aparece cuando un evento pasa a cerrado, facturado o pagado.
