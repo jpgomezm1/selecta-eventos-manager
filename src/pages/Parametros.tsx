@@ -10,6 +10,30 @@ import { actualizarParametro, listParametros, type Parametro } from "@/integrati
 import { mensajeError } from "@/lib/errores";
 import { formatFecha } from "@/lib/formato";
 
+/** Los que se editan en su propia pantalla (saldo en bancos: Flujo de caja; corte de compras: decisión fija). */
+const OCULTOS = new Set(["caja_saldo_inicial", "caja_saldo_fecha", "compras_pagadas_hasta", "proveedor_fuentes_precio"]);
+
+type Tipo = "numero" | "correos" | "hora" | "fecha";
+const tipoDe = (p: Parametro): Tipo =>
+  p.unidad === "correos" ? "correos" : p.unidad === "HH:MM" ? "hora" : p.unidad === "fecha" ? "fecha" : "numero";
+const texto = (v: unknown) => (v == null ? "" : String(v));
+const CORREO = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+
+/** Valida lo escrito según el tipo y devuelve el valor a guardar (o null si no sirve). */
+function aValor(tipo: Tipo, s: string): number | string | null {
+  const t = s.trim();
+  if (tipo === "numero") {
+    const n = Number(t);
+    return t !== "" && Number.isFinite(n) && n >= 0 ? n : null;
+  }
+  if (tipo === "correos") {
+    const lista = t.split(/[,;\s]+/).filter(Boolean);
+    return lista.every((c) => CORREO.test(c)) ? lista.join(", ") : null;
+  }
+  if (tipo === "hora") return /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : null;
+}
+
 /**
  * Parámetros del negocio (F0.4.2): plazos, porcentajes y márgenes que la app
  * usa por defecto. Solo administración y finanzas los editan. Cada cambio
@@ -21,7 +45,7 @@ export default function ParametrosPage() {
   const [borrador, setBorrador] = useState<Record<string, string>>({});
 
   const guardar = useMutation({
-    mutationFn: ({ id, valor }: { id: string; valor: number }) => actualizarParametro(id, valor),
+    mutationFn: ({ id, valor }: { id: string; valor: number | string }) => actualizarParametro(id, valor),
     onSuccess: (_, { id }) => {
       qc.invalidateQueries({ queryKey: ["parametros"] });
       setBorrador((b) => {
@@ -35,7 +59,7 @@ export default function ParametrosPage() {
 
   const porArea = useMemo(() => {
     const m = new Map<string, Parametro[]>();
-    for (const p of data.filter((x) => x.alcance === "global")) {
+    for (const p of data.filter((x) => x.alcance === "global" && !OCULTOS.has(x.clave))) {
       m.set(p.area, [...(m.get(p.area) ?? []), p]);
     }
     return [...m.entries()];
@@ -58,10 +82,11 @@ export default function ParametrosPage() {
             <h2 className="text-[15px] font-semibold first-letter:uppercase">{area}</h2>
             <div className="mt-2 divide-y divide-border border-y border-border">
               {params.map((p) => {
-                const actual = String(p.valor);
+                const tipo = tipoDe(p);
+                const actual = texto(p.valor);
                 const valor = borrador[p.id] ?? actual;
-                const n = Number(valor);
-                const valido = valor.trim() !== "" && Number.isFinite(n) && n >= 0;
+                const nuevo = aValor(tipo, valor);
+                const valido = nuevo !== null;
                 const cambiado = valor !== actual;
                 return (
                   <div key={p.id} className="flex flex-col gap-2 px-2 py-3 sm:flex-row sm:items-center sm:gap-4">
@@ -76,20 +101,22 @@ export default function ParametrosPage() {
                     <div className="flex items-center gap-2">
                       <Input
                         id={`param-${p.id}`}
-                        inputMode="decimal"
-                        className="h-9 w-24 text-right tabular-nums"
+                        type={tipo === "hora" ? "time" : tipo === "fecha" ? "date" : "text"}
+                        inputMode={tipo === "numero" ? "decimal" : tipo === "correos" ? "email" : undefined}
+                        placeholder={tipo === "correos" ? "gerencia@…, socio@…" : undefined}
+                        className={tipo === "correos" ? "h-9 w-72" : tipo === "numero" ? "h-9 w-24 text-right tabular-nums" : "h-9 w-36"}
                         value={valor}
                         onChange={(e) => setBorrador((b) => ({ ...b, [p.id]: e.target.value }))}
                         aria-invalid={!valido}
                       />
                       <span className="w-12 text-[13px] text-muted-foreground">{p.unidad}</span>
-                      {String(p.valor) !== String(p.valor_por_defecto) && !cambiado && (
+                      {texto(p.valor) !== texto(p.valor_por_defecto) && !cambiado && (
                         <Button
                           variant="ghost"
                           size="icon"
                           aria-label="Volver al valor por defecto"
                           title="Volver al valor por defecto"
-                          onClick={() => setBorrador((b) => ({ ...b, [p.id]: String(p.valor_por_defecto) }))}
+                          onClick={() => setBorrador((b) => ({ ...b, [p.id]: texto(p.valor_por_defecto) }))}
                         >
                           <RotateCcw className="h-4 w-4" />
                         </Button>
@@ -98,7 +125,7 @@ export default function ParametrosPage() {
                         size="sm"
                         variant={cambiado ? "default" : "ghost"}
                         disabled={!cambiado || !valido || guardar.isPending}
-                        onClick={() => guardar.mutate({ id: p.id, valor: n })}
+                        onClick={() => nuevo !== null && guardar.mutate({ id: p.id, valor: nuevo })}
                       >
                         Guardar
                       </Button>

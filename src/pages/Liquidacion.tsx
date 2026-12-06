@@ -16,6 +16,7 @@ import { EstadoError } from "@/components/EstadoError";
 import {
   ajustarLinea,
   crearLiquidacion,
+  descuentosLiquidacion,
   detalleLiquidacion,
   eliminarLiquidacion,
   listLiquidaciones,
@@ -25,6 +26,8 @@ import {
 } from "@/integrations/supabase/apiLiquidacion";
 import { agruparPorPersona, filasDetalle, filasListaPagos, quincenaAnterior, quincenaDe, type LineaLiquidacion, type PersonaLiquidacion } from "@/lib/liquidacion";
 import { generarComprobantesPDF } from "@/lib/comprobante-pago-pdf";
+import { ConsumosDelMes } from "@/components/Cocina/MermasAlmuerzos";
+import { useCan } from "@/hooks/useCan";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
 import { formatCOP, formatFecha } from "@/lib/formato";
@@ -106,6 +109,12 @@ function Persona({ p, editable, liquidacionId }: { p: PersonaLiquidacion; editab
       {abierto && (
         <div className="divide-y divide-border px-2 pb-2 pl-9">
           {p.lineas.map((l) => <LineaFila key={l.linea_id} l={l} editable={editable} liquidacionId={liquidacionId} />)}
+          {p.descuentos.map((d) => (
+            <div key={d.id} className="flex items-baseline justify-between gap-2 py-2 text-sm">
+              <span className="text-muted-foreground">{formatFecha(d.fecha)} · Descuento · {d.concepto}</span>
+              <span className="tabular-nums">− {formatCOP(d.monto)}</span>
+            </div>
+          ))}
         </div>
       )}
     </div>
@@ -173,7 +182,8 @@ function Detalle({ liq, onVolver }: { liq: Liquidacion; onVolver: () => void }) 
   const [pagando, setPagando] = useState(false);
   const [soloAvisos, setSoloAvisos] = useState(false);
   const det = useQuery({ queryKey: ["liquidacion", liq.id], queryFn: () => detalleLiquidacion(liq.id) });
-  const personas = useMemo(() => agruparPorPersona(det.data ?? []), [det.data]);
+  const desc = useQuery({ queryKey: ["liquidacion-descuentos", liq.id], queryFn: () => descuentosLiquidacion(liq.id) });
+  const personas = useMemo(() => agruparPorPersona(det.data ?? [], desc.data ?? []), [det.data, desc.data]);
   const visibles = soloAvisos ? personas.filter((p) => p.avisos > 0) : personas;
   const total = personas.reduce((s, p) => s + p.total, 0);
   const avisos = personas.reduce((s, p) => s + p.avisos, 0);
@@ -184,6 +194,7 @@ function Detalle({ liq, onVolver }: { liq: Liquidacion; onVolver: () => void }) 
     onSuccess: (n) => {
       toast.success(`Recalculada: ${n} turnos`);
       qc.invalidateQueries({ queryKey: ["liquidacion", liq.id] });
+      qc.invalidateQueries({ queryKey: ["liquidacion-descuentos", liq.id] });
       qc.invalidateQueries({ queryKey: ["liquidaciones"] });
     },
     onError: (e) => toast.error("No se pudo recalcular", { description: mensajeError(e) }),
@@ -292,6 +303,8 @@ export default function LiquidacionPage() {
   const qc = useQueryClient();
   const [abierta, setAbierta] = useState<string | null>(null);
   const lista = useQuery({ queryKey: ["liquidaciones"], queryFn: listLiquidaciones });
+  const can = useCan();
+  const puedeMarcar = can(["admin", "finanzas"]);
   const actual = quincenaDe(new Date());
   const anterior = quincenaAnterior(new Date());
 
@@ -354,6 +367,12 @@ export default function LiquidacionPage() {
           ))}
         </div>
       )}
+      <div className="space-y-1 pt-4">
+        <ConsumosDelMes esFinanzas={puedeMarcar} />
+        <p className="text-[12px] text-muted-foreground">
+          Quien está en el personal de eventos se descuenta solo en su liquidación. A los de planta se les descuenta en la nómina y aquí se marca.
+        </p>
+      </div>
     </div>
   );
 }

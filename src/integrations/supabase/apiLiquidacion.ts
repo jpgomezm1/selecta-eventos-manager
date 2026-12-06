@@ -1,5 +1,5 @@
 import { rpc } from "./rpc";
-import type { LineaLiquidacion } from "@/lib/liquidacion";
+import type { DescuentoLiquidacion, LineaLiquidacion } from "@/lib/liquidacion";
 
 /** F2.1.9 · liquidación quincenal única. */
 export interface Liquidacion {
@@ -37,6 +37,10 @@ export const detalleLiquidacion = (id: string) =>
       recargos_detalle: l.recargos_detalle ?? [],
     }))
   );
+
+/** Almuerzos del equipo que se descuentan en la quincena. */
+export const descuentosLiquidacion = (id: string) =>
+  rpc<DescuentoLiquidacion[]>("fn_descuentos_liquidacion", { p_id: id }).then((d) => (d ?? []).map((x) => ({ ...x, monto: Number(x.monto) })));
 
 export const crearLiquidacion = (desde: string, hasta: string) => rpc<string>("fn_crear_liquidacion", { p_desde: desde, p_hasta: hasta });
 export const recalcularLiquidacion = (id: string) => rpc<number>("fn_recalcular_liquidacion", { p_id: id });

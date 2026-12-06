@@ -25,6 +25,15 @@ export interface LineaLiquidacion {
   numero_comprobante: string | null;
 }
 
+/** Almuerzo del equipo que se descuenta en la quincena (consumos internos por descontar). */
+export interface DescuentoLiquidacion {
+  id: string;
+  personal_id: string;
+  fecha: string;
+  concepto: string;
+  monto: number;
+}
+
 export interface PersonaLiquidacion {
   personal_id: string;
   nombre: string;
@@ -32,6 +41,10 @@ export interface PersonaLiquidacion {
   telefono: string | null;
   numero_comprobante: string | null;
   lineas: LineaLiquidacion[];
+  /** Lo trabajado (suma de los turnos). */
+  bruto: number;
+  descuentos: DescuentoLiquidacion[];
+  /** Lo que se paga: bruto menos descuentos. */
   total: number;
   avisos: number;
 }
@@ -54,16 +67,23 @@ export function quincenaAnterior(fecha: Date): { desde: string; hasta: string } 
   return quincenaDe(new Date(y, m - 1, d - 1));
 }
 
-export function agruparPorPersona(lineas: LineaLiquidacion[]): PersonaLiquidacion[] {
+export function agruparPorPersona(lineas: LineaLiquidacion[], descuentos: DescuentoLiquidacion[] = []): PersonaLiquidacion[] {
   const m = new Map<string, PersonaLiquidacion>();
   for (const l of lineas) {
     const p =
       m.get(l.personal_id) ??
-      { personal_id: l.personal_id, nombre: l.nombre, cedula: l.cedula, telefono: l.telefono, numero_comprobante: l.numero_comprobante, lineas: [], total: 0, avisos: 0 };
+      { personal_id: l.personal_id, nombre: l.nombre, cedula: l.cedula, telefono: l.telefono, numero_comprobante: l.numero_comprobante, lineas: [], bruto: 0, descuentos: [], total: 0, avisos: 0 };
     p.lineas.push(l);
+    p.bruto += l.total;
     p.total += l.total;
     p.avisos += l.avisos.length;
     m.set(l.personal_id, p);
+  }
+  for (const d of descuentos) {
+    const p = m.get(d.personal_id);
+    if (!p) continue;
+    p.descuentos.push(d);
+    p.total -= d.monto;
   }
   return [...m.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 }
@@ -76,6 +96,8 @@ export function filasListaPagos(personas: PersonaLiquidacion[]) {
     Nombre: p.nombre,
     Celular: p.telefono ?? "",
     Turnos: p.lineas.length,
+    Trabajado: Math.round(p.bruto),
+    "Almuerzos descontados": Math.round(p.bruto - p.total),
     "Total a pagar": Math.round(p.total),
   }));
 }

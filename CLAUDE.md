@@ -102,6 +102,8 @@ Roles: `admin`, `comercial`, `finanzas`, `compras`, `produccion`, `bodega`, `bod
 
 **Plato a pedido de comercial** (migración `20261206000700`): en el cotizador, "Pedir plato nuevo" (`PedirPlatoDialog`) manda la descripción a la IA (`generate-recipe`, ahora también para `comercial`) con la lista de insumos de `fn_insumos_para_receta`; la IA responde insumos **por número de la lista**, nunca por id (`src/lib/recetaIA.ts`). El precosteo usa `calcularFicha` con el costo de las facturas, sin mano de obra (se mide en cocina). `fn_crear_plato_solicitado` crea el plato vendible con `receta_por_confirmar` y avisa a producción; `fn_confirmar_receta_plato` (admin, produccion) apaga la marca.
 
+**Nómina en finanzas** (migraciones `20261206000800`–`0820`): los almuerzos del equipo de quien está en el personal de eventos se descuentan solos en su liquidación (`liquidacion_descuentos`, `_fn_llenar_descuentos` al crear/recalcular/pagar; al pagar quedan `descontado` y el comprobante es neto). Los de planta se marcan a mano en `ConsumosDelMes`, que ahora vive también en `/personal/liquidacion`. `fn_flujo_caja` incluye la nómina: liquidaciones en borrador, turnos sin liquidar estimados con `fn_calcular_linea_liquidacion` (pago = cierre de quincena + `nomina_dias_pago`) y `nomina_fija_mensual` (parámetro, en dos quincenas). Finanzas registra abonos, retenciones, facturas e importa cartera; concilia soportes; no borra clientes.
+
 **Margen en dos lugares**: `calcularRentabilidad` (TS) y `_fn_rentabilidad_evento` (SQL, para el tablero y el correo) deben dar lo mismo; hay una prueba con el mismo caso en `rentabilidadEvento.test.ts`. Si cambia la regla, cambiar las dos.
 
 ### Bulk Personal upload

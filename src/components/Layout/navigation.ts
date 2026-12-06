@@ -61,12 +61,14 @@ const MENU = {
   personal: ["admin", "personal"],
   transporte: ["admin", "logistica"],
   produccion: ["admin", "produccion", "bodega_alimentos"],
-  compras: ["admin", "compras", "produccion"],
-  proveedores: ["admin", "compras"],
+  // Finanzas revisa las facturas de compra y los proveedores (NIT) para causar (2026-12-06).
+  compras: ["admin", "compras", "produccion", "finanzas"],
+  proveedores: ["admin", "compras", "finanzas"],
   bodega: ["admin", "bodega"],
   recepcion: ["admin", "bodega_alimentos"],
   hoy: ["admin", "produccion", "bodega", "personal"],
-  aprobaciones: ["admin", "finanzas"],
+  // Finanzas la ve solo si tiene el permiso de aprobadora (sin él la pantalla le sale vacía).
+  aprobaciones: ["admin"],
   listasPrecio: ["admin", "comercial"],
 } satisfies Record<string, UserRole[]>;
 
