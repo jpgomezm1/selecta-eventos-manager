@@ -64,12 +64,13 @@ export interface FacturaCartera {
   comercial_nombre?: string | null;
 }
 
-export type TipoAbono = "pago" | "retefuente" | "reteica" | "reteiva";
+export type TipoAbono = "pago" | "retefuente" | "reteica" | "reteiva" | "nota_credito";
 export const TIPO_ABONO_LABEL: Record<TipoAbono, string> = {
   pago: "Pago",
   retefuente: "ReteFuente",
   reteica: "ReteICA",
   reteiva: "ReteIVA",
+  nota_credito: "Nota crédito",
 };
 
 export interface Abono {

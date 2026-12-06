@@ -124,6 +124,8 @@ Roles: `admin`, `gerencia`, `comercial`, `finanzas`, `compras`, `produccion`, `b
 
 **Menaje incluido o cobrado aparte** (A9, migración `20261206002400`, decisión de JP): cada opción tiene `cotizacion_versiones.menaje_incluido`. Encendido, el trigger `tg_menaje_incluido` deja en $0 sus líneas de `cotizacion_menaje_items`, así que no suman al total ni al anticipo, el evento las hereda en $0 y lo no despachado no se descuenta; lo perdido o roto se cobra igual al costo de reposición. El interruptor está en el paso de menaje del cotizador (`MenajeIncluidoSwitch`, `aplicarMenajeIncluido`) y viaja en `items.menaje_incluido`. La propuesta y el PDF muestran "Incluido" en las líneas en $0 (`formatPrecioLinea`). El menaje que se pide como consumo adicional durante el evento se cobra al precio del catálogo.
 
+**Nota crédito de venta** (B1, migración `20261206002500`): es un abono de tipo `nota_credito` (`fn_registrar_nota_credito_venta`, solo admin y finanzas; número único por emisora). Baja el saldo con las reglas de los abonos, pero no es plata que entró ni retención: las funciones que separan retenciones nombran `retefuente`, `reteica`, `reteiva` (no "todo lo que no es pago"), la conciliación solo toma `pago` y la comisión la excluye. La vista `v_cartera_facturas` trae `nota_credito`. Se registra desde el diálogo de pagos de la factura.
+
 **Margen en dos lugares**: `calcularRentabilidad` (TS) y `_fn_rentabilidad_evento` (SQL, para el tablero y el correo) deben dar lo mismo; hay una prueba con el mismo caso en `rentabilidadEvento.test.ts`. Si cambia la regla, cambiar las dos.
 
 ### Bulk Personal upload

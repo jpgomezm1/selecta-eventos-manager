@@ -281,6 +281,13 @@ export interface PagoClienteInput {
 /** Un pago de una vez: lo recibido y lo que retuvo el cliente (mismo pago_grupo). */
 export const registrarPagoCliente = (p: PagoClienteInput) => rpc<string>("fn_registrar_pago_cliente", { p });
 
+/**
+ * Nota crédito de venta (B1): baja el saldo de la factura como un abono de tipo `nota_credito`,
+ * pero no es plata que entró (no concilia, no paga comisión) ni retención. Solo admin y finanzas.
+ */
+export const registrarNotaCreditoVenta = (p: { factura_id: string; numero: string; fecha: string; valor: number; motivo: string }) =>
+  rpc<string>("fn_registrar_nota_credito_venta", { p });
+
 /** Tarifas (%) que el cliente retuvo la última vez; vacío si nunca ha retenido. */
 export const tarifasRetencionCliente = (clienteId: string) =>
   rpc<Partial<Record<TipoRetencion, number>>>("fn_tarifas_retencion_cliente", { p_cliente: clienteId }).then((d) => {
