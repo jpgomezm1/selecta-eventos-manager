@@ -6,10 +6,10 @@ import { useToast } from "@/hooks/use-toast";
 import {
   listPersonal,
   listEventoPersonal,
-  addEventoPersonal,
   updateEventoPersonal,
   removeEventoPersonal,
 } from "@/integrations/supabase/apiPersonal";
+import { asignarCupo, listBandejaCupos, type CupoBandeja } from "@/integrations/supabase/apiCupos";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
@@ -36,6 +36,9 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
   const [catalogo, setCatalogo] = useState<Personal[]>([]);
   const [asignados, setAsignados] = useState<PersonalAsignado[]>([]);
   const [selectToAdd, setSelectToAdd] = useState<string>("");
+  // E10: se asigna siempre a un cupo (cargo cotizado), igual que en Asignación de personal.
+  const [cupos, setCupos] = useState<CupoBandeja[]>([]);
+  const [cupoSel, setCupoSel] = useState<string>("");
   const [loading, setLoading] = useState(true);
 
 
@@ -47,12 +50,14 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [catalog, assigned] = await Promise.all([
+      const [catalog, assigned, cuposDia] = await Promise.all([
         listPersonal(),
         listEventoPersonal(eventoId),
+        listBandejaCupos(fechaEvento, fechaEvento).catch(() => [] as CupoBandeja[]),
       ]);
       setCatalogo(catalog);
       setAsignados(assigned);
+      setCupos(cuposDia.filter((c) => c.evento_id === eventoId));
     } catch (err) {
       toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
     } finally {
@@ -83,23 +88,20 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
     [asignados]
   );
 
+  const cuposLibres = useMemo(
+    () => cupos.map((c) => ({ ...c, libres: c.cantidad - c.asignados.length })).filter((c) => c.libres > 0),
+    [cupos]
+  );
+
   const handleAdd = async () => {
-    if (!selectToAdd) return;
+    if (!selectToAdd || !cupoSel) return;
     try {
       const persona = catalogo.find(p => p.id === selectToAdd);
       if (!persona) return;
-      // Pre-calculate pago for fixed-rate workers (jornada, por_evento)
-      const tarifa = Number(persona.tarifa) || 0;
-      const pagoInicial = !requiereRegistroHoras(persona.modalidad_cobro) && tarifa > 0
-        ? calcularPagoPersonal(persona.modalidad_cobro, tarifa)
-        : null;
-      await addEventoPersonal({
-        evento_id: eventoId,
-        personal_id: persona.id,
-        estado_pago: "pendiente",
-        ...(pagoInicial != null ? { pago_calculado: pagoInicial } : {}),
-      });
+      // Por el cupo: toma el horario del cargo y deja el pago para la liquidación (una sola fórmula).
+      await asignarCupo(cupoSel, [persona.id]);
       setSelectToAdd("");
+      setCupoSel("");
       await fetchData();
       onChanged?.();
       toast({ title: "Personal asignado", description: `${persona.nombre_completo} agregado al evento.` });
@@ -215,7 +217,25 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
       </div>
 
       {/* Add personnel */}
-      <div className="flex gap-2">
+      {cuposLibres.length === 0 && !loading ? (
+        <p className="text-[13px] text-muted-foreground">
+          {cupos.length === 0 ? "Este evento no tiene cargos cotizados." : "Todos los cargos cotizados están completos."} Para un cargo extra,
+          créalo en <Link to="/personal/asignacion" className="underline underline-offset-2">Asignación de personal</Link>.
+        </p>
+      ) : (
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Select value={cupoSel} onValueChange={setCupoSel}>
+          <SelectTrigger className="h-10 sm:w-64">
+            <SelectValue placeholder="Cargo" />
+          </SelectTrigger>
+          <SelectContent>
+            {cuposLibres.map((c) => (
+              <SelectItem key={c.cupo_id} value={c.cupo_id}>
+                {c.cargo} · {c.hora_inicio?.slice(0, 5) ?? "—"}–{c.hora_fin?.slice(0, 5) ?? "—"} · {c.libres} libre{c.libres === 1 ? "" : "s"}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Select value={selectToAdd} onValueChange={setSelectToAdd}>
           <SelectTrigger className="h-10 flex-1">
             <SelectValue placeholder="Selecciona personal para asignar al evento" />
@@ -232,11 +252,12 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
             )}
           </SelectContent>
         </Select>
-        <Button onClick={handleAdd} disabled={!selectToAdd} size="sm" className="h-10">
+        <Button onClick={handleAdd} disabled={!selectToAdd || !cupoSel} size="sm" className="h-10">
           <Plus className="mr-1.5 h-4 w-4" />
           Asignar
         </Button>
       </div>
+      )}
 
       {/* Celular: una fila apilada por persona (la tabla es para computador) */}
       <ul className="divide-y divide-border border-y border-border md:hidden">

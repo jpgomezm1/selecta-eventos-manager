@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { useCan } from "@/hooks/useCan";
 import {
   baseFactura,
   borrarAbono,
@@ -154,6 +155,8 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
       toast({ title: "No se pudo registrar", description: mensajeError(e), variant: "destructive" }),
   });
 
+  // Solo administración y finanzas corrigen o borran pagos (E9); comercial los registra.
+  const puedeBorrar = useCan()(["admin", "finanzas"]);
   const eliminar = useMutation({
     mutationFn: (id: string) => borrarAbono(id),
     onSuccess: () => {
@@ -357,7 +360,7 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
                       )}
                     </p>
                   </div>
-                  <Button
+                  {puedeBorrar && <Button
                     variant="ghost"
                     size="icon"
                     aria-label="Eliminar abono"
@@ -372,7 +375,7 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
                     }}
                   >
                     <Trash2 className="h-4 w-4" />
-                  </Button>
+                  </Button>}
                 </li>
               ))}
             </ul>
