@@ -260,3 +260,84 @@ export async function getFacturacionEvento(eventoId: string): Promise<Facturacio
 export async function definirFacturacion(eventoId: string, emisoraId: string): Promise<void> {
   await rpc("fn_definir_facturacion", { p_evento_id: eventoId, p_emisora_id: emisoraId });
 }
+
+/* ── Retenciones de clientes (2026-12-06) ──────────────────────────────── */
+
+export type TipoRetencion = "retefuente" | "reteica" | "reteiva";
+
+export interface PagoClienteInput {
+  factura_id: string;
+  fecha: string;
+  /** Lo que llegó al banco. */
+  recibido: number;
+  metodo: string;
+  referencia: string | null;
+  retefuente: number;
+  reteica: number;
+  reteiva: number;
+  certificado_path: string | null;
+}
+
+/** Un pago de una vez: lo recibido y lo que retuvo el cliente (mismo pago_grupo). */
+export const registrarPagoCliente = (p: PagoClienteInput) => rpc<string>("fn_registrar_pago_cliente", { p });
+
+/** Tarifas (%) que el cliente retuvo la última vez; vacío si nunca ha retenido. */
+export const tarifasRetencionCliente = (clienteId: string) =>
+  rpc<Partial<Record<TipoRetencion, number>>>("fn_tarifas_retencion_cliente", { p_cliente: clienteId }).then((d) => {
+    const out: Partial<Record<TipoRetencion, number>> = {};
+    for (const [k, v] of Object.entries(d ?? {})) out[k as TipoRetencion] = Number(v);
+    return out;
+  });
+
+/** Columnas nuevas de facturas_venta (subtotal, iva): sin tipar, convención de types.ts. */
+const facturasSinTipar = supabase as unknown as {
+  from: (t: string) => {
+    select: (c: string) => {
+      eq: (k: string, v: string) => { single: () => PromiseLike<{ data: { subtotal: number | null; iva: number | null } | null; error: { message: string } | null }> };
+    };
+    update: (v: Record<string, unknown>) => { eq: (k: string, v: string) => PromiseLike<{ error: { message: string } | null }> };
+  };
+};
+
+/** Subtotal e IVA de la factura: las bases de las retenciones. */
+export async function baseFactura(id: string): Promise<{ subtotal: number | null; iva: number | null }> {
+  const { data, error } = await facturasSinTipar.from("facturas_venta").select("subtotal, iva").eq("id", id).single();
+  if (error) throw error;
+  return { subtotal: data?.subtotal == null ? null : Number(data.subtotal), iva: data?.iva == null ? null : Number(data.iva) };
+}
+
+export async function guardarBaseFactura(id: string, subtotal: number, iva: number): Promise<void> {
+  const { error } = await facturasSinTipar.from("facturas_venta").update({ subtotal, iva }).eq("id", id);
+  if (error) throw error;
+}
+
+export interface RetencionCliente {
+  id: string;
+  fecha: string;
+  tipo: TipoRetencion;
+  monto: number;
+  base: number | null;
+  tarifa: number | null;
+  certificado_path: string | null;
+  factura_id: string;
+  factura: string;
+  cliente_id: string;
+  cliente: string;
+  cliente_documento: string | null;
+  emisora: string;
+}
+
+export const retencionesPeriodo = (desde: string, hasta: string, empresaId: string | null) =>
+  rpc<RetencionCliente[]>("fn_retenciones_periodo", { p_desde: desde, p_hasta: hasta, p_empresa: empresaId }).then((d) =>
+    (d ?? []).map((r) => ({
+      ...r,
+      monto: Number(r.monto),
+      base: r.base == null ? null : Number(r.base),
+      tarifa: r.tarifa == null ? null : Number(r.tarifa),
+    }))
+  );
+
+export async function adjuntarCertificado(ids: string[], archivo: File, clienteId: string): Promise<number> {
+  const ruta = await subirCertificadoRetencion(`cliente-${clienteId}`, archivo);
+  return rpc<number>("fn_adjuntar_certificado", { p_abonos: ids, p_path: ruta });
+}

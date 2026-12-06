@@ -104,6 +104,8 @@ Roles: `admin`, `comercial`, `finanzas`, `compras`, `produccion`, `bodega`, `bod
 
 **Nómina en finanzas** (migraciones `20261206000800`–`0820`): los almuerzos del equipo de quien está en el personal de eventos se descuentan solos en su liquidación (`liquidacion_descuentos`, `_fn_llenar_descuentos` al crear/recalcular/pagar; al pagar quedan `descontado` y el comprobante es neto). Los de planta se marcan a mano en `ConsumosDelMes`, que ahora vive también en `/personal/liquidacion`. `fn_flujo_caja` incluye la nómina: liquidaciones en borrador, turnos sin liquidar estimados con `fn_calcular_linea_liquidacion` (pago = cierre de quincena + `nomina_dias_pago`) y `nomina_fija_mensual` (parámetro, en dos quincenas). Finanzas registra abonos, retenciones, facturas e importa cartera; concilia soportes; no borra clientes.
 
+**Retenciones de clientes** (migración `20261206000900`): un pago se registra de una vez con `fn_registrar_pago_cliente` (lo que llegó al banco + ReteFuente/ReteICA/ReteIVA, filas de `factura_abonos` con el mismo `pago_grupo`; cada retención guarda `base` y `tarifa`). Bases: `facturas_venta.subtotal` e `iva` (del XML del correo o escritas a mano en el diálogo). La tarifa se sugiere con la última que usó ese cliente (`fn_tarifas_retencion_cliente`), no hay tarifas fijas. Pestaña Cartera → Retenciones (admin, finanzas): por cliente, certificados faltantes, un certificado para varias retenciones (`fn_adjuntar_certificado`), Excel.
+
 **Margen en dos lugares**: `calcularRentabilidad` (TS) y `_fn_rentabilidad_evento` (SQL, para el tablero y el correo) deben dar lo mismo; hay una prueba con el mismo caso en `rentabilidadEvento.test.ts`. Si cambia la regla, cambiar las dos.
 
 ### Bulk Personal upload
