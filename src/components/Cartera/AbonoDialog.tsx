@@ -43,6 +43,10 @@ import { useConfirm } from "@/hooks/useConfirm";
 interface Props {
   factura: FacturaCartera | null;
   onClose: () => void;
+  /** Desde la conciliación: lo que dice el banco (fecha, lo que llegó, descripción). */
+  prellenar?: { fecha: string; recibido: number; referencia: string };
+  /** Se llama con el pago_grupo recién registrado (la conciliación lo amarra al movimiento). */
+  onRegistrado?: (pagoGrupo: string) => void;
 }
 
 const METODOS = ["Transferencia", "Consignación", "Efectivo", "Cheque", "Otro"];
@@ -55,7 +59,7 @@ const RETENCIONES: { tipo: TipoRetencion; label: string; sobre: "subtotal" | "iv
 const num = (s: string) => Number(String(s).replace(/[^\d.]/g, "")) || 0;
 const pctTxt = (n: number) => `${n.toLocaleString("es-CO", { maximumFractionDigits: 3 })} %`;
 
-export default function AbonoDialog({ factura, onClose }: Props) {
+export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado }: Props) {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [fecha, setFecha] = useState(hoyISO());
@@ -86,12 +90,14 @@ export default function AbonoDialog({ factura, onClose }: Props) {
   });
 
   useEffect(() => {
-    setRecibido("");
-    setReferencia("");
+    setRecibido(prellenar ? String(Math.round(prellenar.recibido)) : "");
+    setReferencia(prellenar?.referencia ?? "");
+    if (prellenar) setFecha(prellenar.fecha);
     setRet({ retefuente: "", reteica: "", reteiva: "" });
     setCertificado(null);
     setBaseEdit(null);
     setConRetenciones(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- se reinicia solo al cambiar de factura
   }, [factura?.id]);
 
   // Si el cliente ya ha retenido antes, se abre con las retenciones visibles.
@@ -120,7 +126,7 @@ export default function AbonoDialog({ factura, onClose }: Props) {
     mutationFn: async () => {
       const hayRet = conRetenciones && RETENCIONES.some((r) => num(ret[r.tipo]) > 0);
       const certificado_path = hayRet && certificado ? await subirCertificadoRetencion(factura!.id, certificado) : null;
-      await registrarPagoCliente({
+      return registrarPagoCliente({
         factura_id: factura!.id,
         fecha,
         recibido: num(recibido),
@@ -132,8 +138,12 @@ export default function AbonoDialog({ factura, onClose }: Props) {
         certificado_path,
       });
     },
-    onSuccess: () => {
+    onSuccess: (grupo) => {
       refrescar();
+      if (onRegistrado && grupo) {
+        onRegistrado(grupo);
+        return;
+      }
       setRecibido("");
       setReferencia("");
       setRet({ retefuente: "", reteica: "", reteiva: "" });
