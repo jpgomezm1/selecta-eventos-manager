@@ -41,7 +41,8 @@ export type TipoAprobacion =
   | "override_total"
   | "no_cobrar_faltante"
   | "pausar_cobranza"
-  | "cambio_emisora";
+  | "cambio_emisora"
+  | "reprogramar";
 
 export const TIPO_APROBACION_LABEL: Record<TipoAprobacion, string> = {
   condiciones_pago: "Condiciones de pago especiales",
@@ -53,6 +54,7 @@ export const TIPO_APROBACION_LABEL: Record<TipoAprobacion, string> = {
   no_cobrar_faltante: "No cobrar un faltante",
   pausar_cobranza: "Pausar la cobranza",
   cambio_emisora: "Cambio de empresa que factura",
+  reprogramar: "Cambiar la fecha de un evento congelado",
 };
 
 export type Aprobacion = {

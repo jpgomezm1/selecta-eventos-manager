@@ -25,6 +25,7 @@ const TIPO_APROBACION: Record<string, string> = {
   pausar_cobranza: "Pausar cobranza",
   cambio_emisora: "Cambio de empresa emisora",
   aprobar_vencida: "Aprobar cotización vencida",
+  reprogramar: "Reprogramar evento congelado",
 };
 const CAUSA: Record<string, string> = { error_despacho: "error de despacho", calculo_corto: "cálculo corto", pedido_cliente: "pedido del cliente" };
 

@@ -29,7 +29,7 @@ const ESTADO: Record<Aprobacion["estado"], { label: string; tono: TonoEstado }> 
 
 /** Muestra el impacto de forma legible: los montos como pesos. */
 function Impacto({ a }: { a: Aprobacion }) {
-  const filas = Object.entries({ ...a.payload, ...a.impacto }).filter(([k]) => !k.endsWith("_id"));
+  const filas = Object.entries({ ...a.payload, ...a.impacto }).filter(([k]) => !k.endsWith("_id") && k !== "nueva_fecha"); // la fecha ya va legible en el impacto
   if (filas.length === 0) return null;
   const ROTULOS: Record<string, string> = {
     total_override: "Total propuesto",
@@ -37,6 +37,13 @@ function Impacto({ a }: { a: Aprobacion }) {
     diferencia: "Diferencia",
     item: "Artículo",
     valor: "Valor que no se cobraría",
+    fecha_actual: "Fecha actual",
+    fecha_nueva: "Fecha nueva",
+    menaje: "Menaje",
+    personal_asignado: "Personal asignado",
+    con_otro_evento_ese_dia: "Con otro evento ese día",
+    rutas_aprobadas_que_cambian: "Rutas ya aprobadas que cambian",
+    traslados_directos_que_se_quitan: "Traslados directos que se quitan",
   };
   const DINERO = new Set(["total_override", "total_actual", "diferencia", "valor", "delta_precio", "delta_costo"]);
   const etiqueta = (k: string) => ROTULOS[k] ?? k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ");
