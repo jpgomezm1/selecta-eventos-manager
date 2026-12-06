@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { endOfMonth, format, startOfMonth } from "date-fns";
+import { addMonths, endOfMonth, format, startOfMonth } from "date-fns";
 import { es } from "date-fns/locale";
 import { toast } from "sonner";
-import { Loader2, Trash2, UtensilsCrossed, Trash } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Trash2, UtensilsCrossed, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -114,11 +114,15 @@ export default function MermasAlmuerzos() {
   );
 }
 
-/** Lo que cada persona consumió en el mes, para descontarlo de la nómina. */
-function ConsumosDelMes({ esFinanzas }: { esFinanzas: boolean }) {
+/**
+ * Lo que cada persona consumió en el mes, para descontarlo de la nómina. Quien está en el personal de
+ * eventos se descuenta solo en su liquidación quincenal; finanzas marca aquí a mano los de planta.
+ */
+export function ConsumosDelMes({ esFinanzas }: { esFinanzas: boolean }) {
   const qc = useQueryClient();
-  const desde = format(startOfMonth(new Date()), "yyyy-MM-dd");
-  const hasta = format(endOfMonth(new Date()), "yyyy-MM-dd");
+  const [mes, setMes] = useState(() => startOfMonth(new Date()));
+  const desde = format(mes, "yyyy-MM-dd");
+  const hasta = format(endOfMonth(mes), "yyyy-MM-dd");
   const { data = [], error, refetch } = useQuery({ queryKey: ["consumos-persona", desde], queryFn: () => consumosPorPersona(desde, hasta) });
   const marcar = useMutation({
     mutationFn: (persona: string) => marcarConsumosDescontados(persona, desde, hasta),
@@ -134,15 +138,21 @@ function ConsumosDelMes({ esFinanzas }: { esFinanzas: boolean }) {
   return (
     <section className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-[15px] font-semibold text-foreground first-letter:uppercase">
-          Almuerzos de {format(new Date(), "MMMM", { locale: es })} · por descontar de nómina
+        <h2 className="flex items-center gap-1 text-[15px] font-semibold text-foreground">
+          <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Mes anterior" onClick={() => setMes((m) => addMonths(m, -1))}>
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <span className="first-letter:uppercase">Almuerzos de {format(mes, "MMMM yyyy", { locale: es })}</span>
+          <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Mes siguiente" onClick={() => setMes((m) => addMonths(m, 1))}>
+            <ChevronRight className="h-4 w-4" />
+          </Button>
         </h2>
-        {total > 0 && <span className="tabular-nums text-[13px] font-medium">{pesos(total)}</span>}
+        {total > 0 && <span className="tabular-nums text-[13px] font-medium">{pesos(total)} por descontar</span>}
       </div>
       {error ? (
         <EstadoError titulo="No se pudo cargar" error={error} onRetry={() => refetch()} />
       ) : data.length === 0 ? (
-        <p className="border-t border-border py-3 text-[13px] text-muted-foreground">Nadie ha pedido almuerzo este mes.</p>
+        <p className="border-t border-border py-3 text-[13px] text-muted-foreground">Nadie pidió almuerzo en este mes.</p>
       ) : (
         data.map((p) => (
           <div key={p.persona} className="flex items-center gap-3 border-t border-border py-2 text-[13px]">
@@ -153,7 +163,11 @@ function ConsumosDelMes({ esFinanzas }: { esFinanzas: boolean }) {
             {p.por_descontar > 0 ? (
               <>
                 <span className="shrink-0 tabular-nums">{pesos(p.por_descontar)}</span>
-                {esFinanzas && (
+                {p.personal_id ? (
+                  <span className="shrink-0 text-[12px] text-muted-foreground" title="Está en el personal de eventos: se descuenta solo en su liquidación quincenal">
+                    sale en la liquidación
+                  </span>
+                ) : esFinanzas && (
                   <Button size="sm" variant="ghost" className="h-11 shrink-0 text-primary sm:h-8" disabled={marcar.isPending} onClick={() => marcar.mutate(p.persona)}>
                     Ya se descontó
                   </Button>

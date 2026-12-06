@@ -14,6 +14,7 @@ import { proyectarFlujo, type MovimientoCaja } from "@/lib/flujoCaja";
 import { mensajeError } from "@/lib/errores";
 import { formatCOP, formatFecha } from "@/lib/formato";
 import { cn } from "@/lib/utils";
+import { useParametro } from "@/hooks/useParametro";
 
 const FUENTE: Record<string, string> = {
   cuota: "Cuota por facturar",
@@ -21,6 +22,8 @@ const FUENTE: Record<string, string> = {
   recepcion: "Compra de insumos",
   vehiculo_apoyo: "Vehículo de apoyo",
   gasto: "Gasto",
+  nomina: "Nómina del personal de eventos",
+  nomina_fija: "Nómina fija (parámetro)",
 };
 
 function Movimientos({ lista }: { lista: MovimientoCaja[] }) {
@@ -47,6 +50,7 @@ function Movimientos({ lista }: { lista: MovimientoCaja[] }) {
 export default function FlujoCajaPage() {
   const qc = useQueryClient();
   const [semanas, setSemanas] = useState(6);
+  const dias = Number(useParametro("nomina_dias_pago", 3));
   const [conAtrasados, setConAtrasados] = useState(false);
   const [abierta, setAbierta] = useState<string | null>(null);
   const [saldo, setSaldo] = useState<string | null>(null);
@@ -166,7 +170,7 @@ export default function FlujoCajaPage() {
           )}
           <p className="text-[12px] text-muted-foreground">
             Cobros: cuotas aún sin facturar (en su fecha límite) y facturas con saldo (en su vencimiento o en la fecha que prometió el cliente).
-            Pagos: cuentas por pagar pendientes en su fecha programada. La nómina del personal no está incluida.
+            Pagos: cuentas por pagar pendientes en su fecha programada y la nómina: liquidaciones sin pagar, turnos aún sin liquidar (estimados con la regla de la liquidación, pagados {dias} días después del cierre de la quincena) y la nómina fija mensual que se escribe en Parámetros.
           </p>
         </>
       )}

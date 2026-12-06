@@ -48,7 +48,7 @@ export default function BandejaSoportes({ facturas }: Props) {
   const { toast } = useToast();
   const qc = useQueryClient();
   const can = useCan();
-  const puedeConciliar = can(["admin"]);
+  const puedeConciliar = can(["admin", "finanzas"]);
 
   const [filtro, setFiltro] = useState<EstadoSoporte>("pendiente");
   const [abierto, setAbierto] = useState<SoportePago | null>(null);

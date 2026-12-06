@@ -109,6 +109,20 @@ export async function generarComprobantesPDF(d: ComprobantesPDFData): Promise<vo
       pdf.line(15, y - 3.5, W - 15, y - 3.5);
     }
 
+    for (const d of p.descuentos ?? []) {
+      if (y > H - 50) {
+        pdf.addPage();
+        y = 20;
+      }
+      pdf.setTextColor(...olive);
+      pdf.text(formatFecha(d.fecha), cols[0], y);
+      pdf.text(`Descuento · ${d.concepto}`, cols[1], y);
+      pdf.text(`− ${formatCOP(d.monto)}`, cols[5], y);
+      y += 7;
+      pdf.setDrawColor(...borde);
+      pdf.line(15, y - 3.5, W - 15, y - 3.5);
+    }
+
     y += 4;
     pdf.setFont(FUENTE, "bold");
     pdf.setFontSize(12);

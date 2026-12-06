@@ -32,4 +32,13 @@ describe("agrupar por persona", () => {
     expect(g[0].avisos).toBe(1);
     expect(filasListaPagos(g)[0]).toMatchObject({ Nombre: "Ana", Turnos: 2, "Total a pagar": 130 });
   });
+  it("descuenta los almuerzos de cada persona", () => {
+    const base = { linea_id: "x", evento_personal_id: "e", nombre: "Ana", cedula: null, telefono: null, evento_id: "ev", evento: "Boda", fecha: "2026-12-03", cargo: "Mesero", modalidad: "por_evento", horas: 8, horas_base: 8, base: 100000, pago_extra: 0, recargos: 0, recargos_detalle: [], ajuste: 0, motivo_ajuste: null, avisos: [], numero_comprobante: null };
+    const g = agruparPorPersona(
+      [{ ...base, personal_id: "a", total: 100000 } as LineaLiquidacion],
+      [{ id: "d1", personal_id: "a", fecha: "2026-12-04", concepto: "Almuerzo", monto: 8000 }, { id: "d2", personal_id: "otra", fecha: "2026-12-04", concepto: "Almuerzo", monto: 5000 }]
+    );
+    expect(g[0]).toMatchObject({ bruto: 100000, total: 92000 });
+    expect(filasListaPagos(g)[0]).toMatchObject({ Trabajado: 100000, "Almuerzos descontados": 8000, "Total a pagar": 92000 });
+  });
 });

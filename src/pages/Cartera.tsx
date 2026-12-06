@@ -46,8 +46,9 @@ const TAB =
 
 export default function CarteraPage() {
   const can = useCan();
-  const puedeGestionar = can(["admin"]);
-  const puedeAbonar = can(["admin", "comercial"]);
+  // Finanzas registra facturas, importa la cartera y registra pagos y retenciones (2026-12-06).
+  const puedeGestionar = can(["admin", "finanzas"]);
+  const puedeAbonar = can(["admin", "comercial", "finanzas"]);
   const puedeCobrar = can(["admin", "finanzas"]);
 
   const [emisoraId, setEmisoraId] = useState<string | null>(null);

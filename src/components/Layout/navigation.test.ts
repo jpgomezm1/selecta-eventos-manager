@@ -14,8 +14,8 @@ describe("menú por rol", () => {
   });
   it("finanzas", () => {
     expect(menu(["finanzas"])).toEqual(
-      ["Aprobaciones", "Cartera", "Clientes", "Cuentas por pagar", "Estado de resultados", "Eventos", "Flujo de caja",
-        "Liquidación quincenal", "Parámetros", "Tablero de gerencia"].sort()
+      ["Cartera", "Clientes", "Compras", "Cuentas por pagar", "Estado de resultados", "Eventos", "Flujo de caja",
+        "Liquidación quincenal", "Parámetros", "Proveedores", "Tablero de gerencia"].sort()
     );
   });
   it("producción", () => {

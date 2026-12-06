@@ -404,7 +404,7 @@ export default function ClientesPage() {
                     >
                       <Edit className="h-4 w-4 text-muted-foreground" />
                     </Button>
-                    <AlertDialog>
+                    {puedeGestionar && <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button aria-label="Eliminar" variant="ghost" size="sm" className="h-8 w-8 p-0">
                           <Trash2 className="h-4 w-4 text-muted-foreground" />
@@ -428,7 +428,7 @@ export default function ClientesPage() {
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
-                    </AlertDialog>
+                    </AlertDialog>}
                   </div>
                 </li>
               );
