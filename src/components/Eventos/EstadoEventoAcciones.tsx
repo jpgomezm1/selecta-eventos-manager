@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/integrations/supabase/rpc";
 import { useCan } from "@/hooks/useCan";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
@@ -118,16 +119,23 @@ export function EstadoEventoAcciones({
   const [motivoRepro, setMotivoRepro] = useState("");
   const reprogramar = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("fn_reprogramar_evento", {
+      return rpc<"aplicado" | "pendiente" | "sin_cambio">("fn_reprogramar_evento", {
         p_evento_id: eventoId,
         p_nueva_fecha: nuevaFecha,
         p_motivo: motivoRepro,
       });
-      if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (resultado) => {
       qc.invalidateQueries();
-      toast.success("Evento reprogramado", { description: "Se movieron la reserva de menaje y las fechas de pago." });
+      if (resultado === "pendiente") {
+        toast.success("Cambio de fecha enviado a aprobación", {
+          description: "El evento está congelado: se mueve cuando una aprobadora lo acepte.",
+        });
+      } else {
+        toast.success("Evento reprogramado", {
+          description: "Se movieron menaje, pagos, compras y logística, y se avisó a cada área.",
+        });
+      }
       setReprogramando(false);
       setMotivoRepro("");
     },
@@ -214,8 +222,9 @@ export function EstadoEventoAcciones({
           <DialogHeader>
             <DialogTitle>Reprogramar el evento</DialogTitle>
             <DialogDescription>
-              Se mueven la reserva de menaje y las fechas de pago. Si en la nueva fecha no alcanza el menaje, te
-              decimos qué falta.
+              Se mueven el menaje, las fechas de pago, las compras pendientes y los tramos de transporte, y se
+              avisa a logística, bodega, compras, cocina y personal. Si en la nueva fecha no alcanza el menaje, te
+              decimos qué falta.{estado === "congelado" ? " Como el evento está congelado, el cambio pasa por aprobación." : ""}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -247,7 +256,9 @@ export function EstadoEventoAcciones({
           <DialogHeader>
             <DialogTitle>¿Cancelar el evento?</DialogTitle>
             <DialogDescription>
-              Sale de producción, compras y del panorama. El motivo queda en el historial.
+              Se libera el menaje, se cancelan las compras pendientes y los tramos de transporte, sale de las rutas
+              y se avisa a cada área. Si el cliente ya pagó algo, finanzas recibe el aviso. El motivo queda en el
+              historial.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
