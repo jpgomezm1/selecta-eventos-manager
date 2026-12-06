@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, addWeeks, endOfWeek, format, isSameDay, startOfWeek } from "date-fns";
 import { es } from "date-fns/locale";
-import { CalendarRange, ChefHat, ChevronLeft, ChevronRight, LayoutList, ListChecks } from "lucide-react";
+import { CalendarRange, ChefHat, ChevronLeft, ChevronRight, LayoutList, ListChecks, Trash } from "lucide-react";
+import MermasAlmuerzos from "@/components/Cocina/MermasAlmuerzos";
 import PlanProduccion from "@/components/Cocina/PlanProduccion";
 import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
 import { VacioPlano } from "@/components/Layout/SeccionPlana";
@@ -19,7 +20,7 @@ import PlatosConsolidadosTable from "@/components/Cocina/PlatosConsolidadosTable
 import RecetaEscaladaSheet from "@/components/Cocina/RecetaEscaladaSheet";
 
 type Rango = "dia" | "semana";
-type Vista = "por_evento" | "consolidado" | "plan";
+type Vista = "por_evento" | "consolidado" | "plan" | "registros";
 
 interface SheetState {
   open: boolean;
@@ -27,6 +28,7 @@ interface SheetState {
   cantidad: number;
   nombre: string;
   unidad?: string;
+  base?: number;
 }
 
 export default function CocinaProduccionPage() {
@@ -90,6 +92,7 @@ export default function CocinaProduccionPage() {
           ["por_evento", "Por evento", LayoutList],
           ["consolidado", "Consolidado", ListChecks],
           ["plan", "Plan de producción", CalendarRange],
+          ["registros", "Mermas y almuerzos", Trash],
         ] as const).map(([k, t, Icono]) => (
           <button
             key={k}
@@ -107,8 +110,8 @@ export default function CocinaProduccionPage() {
         ))}
       </div>
 
-      {/* Rango + navegación */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      {/* Rango + navegación (mermas y almuerzos son siempre de hoy) */}
+      <div className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2", vista === "registros" && "hidden")}>
         <ToggleGroup
           type="single"
           value={rango}
@@ -144,7 +147,7 @@ export default function CocinaProduccionPage() {
       )}
 
       {/* Pruebas de menú del rango: también se cocinan, en porciones de prueba */}
-      {pruebas.length > 0 && (
+      {pruebas.length > 0 && vista !== "registros" && (
         <section className="space-y-3" aria-labelledby="pruebas-menu-cocina">
           <h2 id="pruebas-menu-cocina" className="text-[15px] font-semibold text-foreground">Pruebas de menú</h2>
           {pruebas.map((p) => (
@@ -179,8 +182,10 @@ export default function CocinaProduccionPage() {
         <PlanProduccion
           fechaInicio={fechaInicio}
           fechaFin={fechaFin}
-          onOpen={(platoId, cantidad, nombre, unidad) => setSheet({ open: true, platoId, cantidad, nombre, unidad })}
+          onOpen={(platoId, cantidad, nombre, unidad, base) => setSheet({ open: true, platoId, cantidad, nombre, unidad, base })}
         />
+      ) : vista === "registros" ? (
+        <MermasAlmuerzos />
       ) : isLoading ? (
         <div className="flex flex-col items-center justify-center gap-3 py-20">
           <div className="h-10 w-10 animate-pulse rounded-full bg-muted/70" />
@@ -213,6 +218,7 @@ export default function CocinaProduccionPage() {
         cantidad={sheet.cantidad}
         nombre={sheet.nombre}
         unidad={sheet.unidad}
+        base={sheet.base}
       />
     </div>
   );

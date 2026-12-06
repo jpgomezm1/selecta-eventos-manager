@@ -99,7 +99,8 @@ export const ACCESO = {
   recetario: ["admin", "produccion", "compras"],
   recetarioCrearPlato: ["admin", "produccion"],
   /** La bodega de alimentos lo consulta para despachar a los eventos lo que sale de cocina. */
-  produccion: ["admin", "produccion", "compras", "bodega_alimentos"],
+  /** Finanzas entra a Mermas y almuerzos para descontar de nómina. */
+  produccion: ["admin", "produccion", "compras", "bodega_alimentos", "finanzas"],
   catalogos: ["admin"],
   parametros: ["admin", "finanzas"],
   listasPrecio: ["admin", "comercial", "finanzas"],

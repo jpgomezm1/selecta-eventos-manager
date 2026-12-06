@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { getRecetaEscalada, registrarProduccion, type LineaPlan } from "@/integrations/supabase/apiCocina";
+import { getRecetaEscalada, minutosDesde, registrarProduccion, type LineaPlan } from "@/integrations/supabase/apiCocina";
 import { mensajeError } from "@/lib/errores";
 import { formatNumero } from "@/lib/formato";
 import { cn } from "@/lib/utils";
@@ -17,15 +17,18 @@ const num = (s: string) => Number(s.replace(",", ".")) || 0;
 
 /**
  * Registro de una tanda (F2.3.4): la receta escalada llega precargada; si todo salió
- * como se planeó, basta "Confirmar". Si no, se corrige la cantidad, la merma, el tiempo
- * o los insumos usados.
+ * como se planeó, basta "Confirmar". Si no, se corrige la cantidad, la merma o los insumos.
+ * Los minutos vienen del cronómetro (Empezar → Terminar); sin cronómetro quedan vacíos:
+ * nunca se suponen.
  */
 export function RegistroProduccionDialog({ linea, onClose }: { linea: LineaPlan; onClose: () => void }) {
   const qc = useQueryClient();
   const pendiente = Math.max(0, Math.round((linea.cantidad - linea.producido) * 100) / 100);
   const [producida, setProducida] = useState(String(pendiente || linea.cantidad));
   const [merma, setMerma] = useState("");
-  const [minutos, setMinutos] = useState("");
+  const [minutos, setMinutos] = useState(linea.iniciado_at ? String(minutosDesde(linea.iniciado_at)) : "");
+  const [personas, setPersonas] = useState(linea.personas ?? 1);
+  const esPreparacion = linea.unidad !== "porciones";
   const [notas, setNotas] = useState("");
   const [verInsumos, setVerInsumos] = useState(false);
   const [usados, setUsados] = useState<Record<string, string>>({});
@@ -34,7 +37,7 @@ export function RegistroProduccionDialog({ linea, onClose }: { linea: LineaPlan;
   const desviacionMax = Number(useParametro("produccion_desviacion_pct", 15));
   const base = pendiente || linea.cantidad;
   const desviacion = base > 0 && num(producida) > 0 ? (num(producida) / base - 1) * 100 : 0;
-  const receta = useQuery({ queryKey: ["receta-escalada", linea.receta_id, planeada], queryFn: () => getRecetaEscalada(linea.receta_id, planeada) });
+  const receta = useQuery({ queryKey: ["receta-escalada", linea.receta_id, planeada], queryFn: () => getRecetaEscalada(linea.receta_id, planeada, linea.base) });
   useEffect(() => {
     if (receta.data) setUsados(Object.fromEntries(receta.data.ingredientes.map((i) => [i.ingrediente_id, String(i.cantidad_total)])));
   }, [receta.data]);
@@ -49,6 +52,7 @@ export function RegistroProduccionDialog({ linea, onClose }: { linea: LineaPlan;
         unidad: linea.unidad,
         merma: num(merma),
         minutos: minutos ? num(minutos) : null,
+        personas,
         insumos: (receta.data?.ingredientes ?? []).map((i) => ({
           ingrediente_id: i.ingrediente_id,
           cantidad_teorica: i.cantidad_total,
@@ -60,6 +64,7 @@ export function RegistroProduccionDialog({ linea, onClose }: { linea: LineaPlan;
     onSuccess: () => {
       toast.success(`${linea.nombre}: ${formatNumero(num(producida))} ${linea.unidad} registradas`);
       qc.invalidateQueries({ queryKey: ["plan-produccion"] });
+      qc.invalidateQueries({ queryKey: ["rendimiento-receta", linea.receta_id] });
       onClose();
     },
     onError: (e) => toast.error("No se pudo registrar", { description: mensajeError(e) }),
@@ -85,10 +90,25 @@ export function RegistroProduccionDialog({ linea, onClose }: { linea: LineaPlan;
             <Input id="rp-merma" className="h-11" inputMode="decimal" placeholder="0" value={merma} onChange={(e) => setMerma(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="rp-min" className="text-xs">Minutos</Label>
+            <Label htmlFor="rp-min" className="text-xs">Minutos{linea.iniciado_at ? " (medidos)" : ""}</Label>
             <Input id="rp-min" className="h-11" inputMode="numeric" placeholder="—" value={minutos} onChange={(e) => setMinutos(e.target.value)} />
           </div>
         </div>
+        {esPreparacion && (
+          <p className="text-xs text-muted-foreground">Pesa lo que salió: entra a la nevera y con eso se aprende cuánto rinde la receta.</p>
+        )}
+        {minutos ? (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span>Personas en la tanda</span>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Button key={n} type="button" size="sm" variant={personas === n ? "default" : "outline"} className="h-11 w-11 p-0 sm:h-8 sm:w-8" onClick={() => setPersonas(n)}>
+                {n}
+              </Button>
+            ))}
+          </div>
+        ) : (
+          <p className="text-[11px] text-muted-foreground">Sin cronómetro no se guardan minutos. Para medir el tiempo, usa «Empezar» antes de cocinar.</p>
+        )}
 
         {Math.abs(desviacion) > desviacionMax && (
           <p className="text-xs text-warning">
