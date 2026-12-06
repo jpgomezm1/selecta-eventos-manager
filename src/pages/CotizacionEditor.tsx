@@ -797,6 +797,11 @@ export default function CotizacionEditorPage() {
           onConfirm={(faltantes) => marcarDef({ version_id: approvalVersionId, faltantes })}
           clienteId={(cotizacion as { cliente_id?: string | null }).cliente_id}
           comercialId={(cotizacion as { comercial_id?: string | null }).comercial_id}
+          opcionAceptadaDistinta={
+            cotizacion.aceptada_version_id && cotizacion.aceptada_version_id !== approvalVersionId
+              ? (versiones.find((v) => v.id === cotizacion.aceptada_version_id)?.nombre_opcion ?? "otra opción")
+              : null
+          }
           isPending={aprobando}
         />
       )}
