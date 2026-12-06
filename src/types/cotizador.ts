@@ -74,6 +74,8 @@ export interface IngredienteCatalogo {
     /** F2.3.9 · producto de reventa (vino, gaseosa): receta de un insumo, la botella. */
     es_reventa?: boolean;
     recetario_oficial?: string | null;
+    /** Porciones estimadas (2026-12-05) que cocina debe confirmar; se apaga al escribirlas a mano. */
+    porciones_estimadas?: boolean;
     ingredientes?: PlatoIngrediente[];
   }
   

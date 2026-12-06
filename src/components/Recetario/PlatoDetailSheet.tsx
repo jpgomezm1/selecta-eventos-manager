@@ -1,6 +1,7 @@
 import { mensajeError } from "@/lib/errores";
 import { SubrecetasEditor } from "@/components/Recetario/SubrecetasEditor";
 import { FichaCostoCard } from "@/components/Recetario/FichaCostoCard";
+import { OrigenCostoPlato } from "@/components/Recetario/OrigenCostoPlato";
 import { RendimientoReceta } from "@/components/Recetario/RendimientoReceta";
 import { EquipoSitioEditor } from "@/components/Recetario/EquipoSitioEditor";
 import { Switch } from "@/components/ui/switch";
@@ -147,6 +148,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["platos-catalogo"] });
       queryClient.invalidateQueries({ queryKey: ["plato-detail", effectiveId] });
+      queryClient.invalidateQueries({ queryKey: ["origen-costo-plato", effectiveId] });
       toast({ title: "Plato actualizado" });
     },
     onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),
@@ -157,6 +159,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
       upsertPlatoIngredientes(effectiveId!, items),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["plato-detail", effectiveId] });
+      queryClient.invalidateQueries({ queryKey: ["origen-costo-plato", effectiveId] });
       queryClient.invalidateQueries({ queryKey: ["plato-ingredientes-all"] });
       toast({ title: "Ingredientes guardados" });
     },
@@ -497,6 +500,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
               }}
               onUsarSugerido={form.es_subreceta ? undefined : (precio) => setForm({ ...form, precio })}
             />
+            {effectiveId && <OrigenCostoPlato platoId={effectiveId} porcionesEstimadas={platoData?.porciones_estimadas} porciones={form.porciones_receta} />}
             {effectiveId && <RendimientoReceta recetaId={effectiveId} />}
 
             {/* Botón principal de guardar/crear */}
