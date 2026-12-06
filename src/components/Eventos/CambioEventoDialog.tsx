@@ -32,10 +32,20 @@ type OpcionesBaja = {
   facturado: boolean;
   eventos_destino: { id: string; nombre: string; fecha: string; por_pagar: number }[];
 };
-type Destino = "retener" | "descontar" | "saldo_favor" | "devolver";
+/** Datos para decidir cómo se cobra la diferencia cuando el evento sube (fn_opciones_alza_evento). */
+type OpcionesAlza = {
+  diferencia: number;
+  tiene_cuotas: boolean;
+  proxima_cuota: { tipo: string; fecha: string; monto: number } | null;
+  fecha_cuota_aparte: string;
+};
+type Destino = "retener" | "descontar" | "saldo_favor" | "devolver" | "cierre" | "sumar_cuota" | "cuota_aparte" | "cortesia";
+const DESTINOS_ALZA: Destino[] = ["cierre", "sumar_cuota", "cuota_aparte", "cortesia"];
 
 const opcionesBaja = (eventoId: string, delta: number) =>
   rpc<OpcionesBaja>("fn_opciones_baja_evento", { p_evento_id: eventoId, p_delta: delta });
+const opcionesAlza = (eventoId: string, delta: number) =>
+  rpc<OpcionesAlza>("fn_opciones_alza_evento", { p_evento_id: eventoId, p_delta: delta });
 
 /**
  * Cambio del evento después de aprobado (F1.2.3): invitados, horario y
@@ -72,6 +82,15 @@ export function CambioEventoDialog({
     enabled: abierto && baja,
     queryFn: () => opcionesBaja(eventoId, impacto!.delta_precio),
   });
+  // Si sube: cómo se cobra la diferencia (decisión de JP).
+  const alza = impacto != null && impacto.delta_precio > 0;
+  const { data: opcAlza } = useQuery({
+    queryKey: ["opciones-alza", eventoId, impacto?.delta_precio],
+    enabled: abierto && alza,
+    queryFn: () => opcionesAlza(eventoId, impacto!.delta_precio),
+  });
+  // Una opción de bajada no sirve si el cambio ahora sube, y al revés.
+  const destinoValido = destino && (alza ? DESTINOS_ALZA.includes(destino) : baja ? !DESTINOS_ALZA.includes(destino) : true);
 
   const { data: platos = [] } = useQuery({
     queryKey: ["evento-platos", eventoId],
@@ -119,7 +138,7 @@ export function CambioEventoDialog({
     platos: Object.entries(cantidades)
       .filter(([id, v]) => v !== "" && Number(v) !== platos.find((p) => p.plato_id === id)?.cantidad)
       .map(([plato_id, v]) => ({ plato_id, cantidad: Math.max(0, Number(v)) })),
-    ...(destino ? { destino_diferencia: destino, ...(destino === "saldo_favor" ? { evento_destino_id: eventoDestino } : {}) } : {}),
+    ...(destinoValido ? { destino_diferencia: destino, ...(destino === "saldo_favor" ? { evento_destino_id: eventoDestino } : {}) } : {}),
   });
 
   const verImpacto = useMutation({
@@ -134,14 +153,18 @@ export function CambioEventoDialog({
 
   const enviar = useMutation({
     mutationFn: async () => {
-      // Si baja de precio y no se ha elegido qué hacer con la diferencia, se muestra la elección primero.
-      if (!destino) {
+      // Si el precio cambia y no se ha elegido qué hacer con la diferencia, se muestra la elección primero.
+      if (!destinoValido) {
         const imp = await supabase.rpc("fn_impacto_cambio_evento", { p_evento_id: eventoId, p_cambio: cambio() });
         if (imp.error) throw imp.error;
         const i = imp.data as unknown as Impacto;
         if (i.delta_precio < 0 && (await opcionesBaja(eventoId, i.delta_precio)).tiene_cuotas) {
           setImpacto(i);
           throw new Error("El evento baja de precio: elige abajo qué se hace con la diferencia.");
+        }
+        if (i.delta_precio > 0) {
+          setImpacto(i);
+          throw new Error("El evento sube de precio: elige abajo cómo se cobra la diferencia.");
         }
       }
       const { data, error } = await supabase.rpc("fn_solicitar_cambio_evento", {
@@ -275,6 +298,34 @@ export function CambioEventoDialog({
               )}
               {opciones.facturado && destino && destino !== "retener" && (
                 <p className="text-xs text-warning">El evento ya tiene factura: finanzas tendrá que hacer la nota crédito.</p>
+              )}
+            </div>
+          )}
+
+          {alza && opcAlza && (
+            <div className="space-y-2 rounded-md border border-border p-3 text-sm">
+              <p className="font-medium">El evento sube {formatCOP(opcAlza.diferencia)} con IVA. ¿Cómo se cobra la diferencia?</p>
+              <Select value={DESTINOS_ALZA.includes(destino as Destino) ? destino : ""} onValueChange={(v) => setDestino(v as Destino)}>
+                <SelectTrigger aria-label="Cómo se cobra la diferencia">
+                  <SelectValue placeholder="Elige una opción" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cierre">Se cobra al cierre</SelectItem>
+                  <SelectItem value="sumar_cuota" disabled={!opcAlza.proxima_cuota}>
+                    Se suma a lo que falta por pagar
+                    {opcAlza.proxima_cuota && ` (cuota del ${formatFecha(opcAlza.proxima_cuota.fecha)})`}
+                  </SelectItem>
+                  <SelectItem value="cuota_aparte" disabled={!opcAlza.tiene_cuotas}>
+                    Cuota aparte que vence el {formatFecha(opcAlza.fecha_cuota_aparte)}
+                  </SelectItem>
+                  <SelectItem value="cortesia">Cortesía: no se cobra</SelectItem>
+                </SelectContent>
+              </Select>
+              {!opcAlza.proxima_cuota && (
+                <p className="text-xs text-muted-foreground">No queda una cuota pendiente sin factura a la cual sumarlo.</p>
+              )}
+              {destino === "cortesia" && (
+                <p className="text-xs text-warning">No se le cobra al cliente: en el margen sale como descuento y finanzas recibe el aviso.</p>
               )}
             </div>
           )}
