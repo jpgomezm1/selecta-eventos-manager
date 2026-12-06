@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
-import { Minus, Plus, Search, X } from "lucide-react";
+import { Minus, Plus, Search, Sparkles, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { PlatoCatalogo } from "@/types/cotizador";
 import { armarCarta, filtrarCarta } from "@/lib/cartaPlatos";
 import { formatCOP } from "@/lib/formato";
 import { cn } from "@/lib/utils";
+import { PedirPlatoDialog } from "./PedirPlatoDialog";
 
 type Props = {
   data: PlatoCatalogo[];
@@ -24,6 +25,11 @@ type Props = {
 export function PlatosSelector({ data, onAdd, itemsSeleccionados, onQtyChange }: Props) {
   const [q, setQ] = useState("");
   const [soloElegidos, setSoloElegidos] = useState(false);
+  const [pedir, setPedir] = useState(false);
+  const categorias = useMemo(
+    () => [...new Set(data.map((p) => p.categoria).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, "es")),
+    [data]
+  );
 
   const cantidad = useCallback(
     (id: string) => itemsSeleccionados.find((x) => x.plato_id === id)?.cantidad ?? 0,
@@ -67,6 +73,10 @@ export function PlatosSelector({ data, onAdd, itemsSeleccionados, onQtyChange }:
               </button>
             )}
           </div>
+          <Button type="button" variant="outline" onClick={() => setPedir(true)} className="h-10 shrink-0">
+            <Sparkles className="mr-1.5 h-4 w-4" />
+            Pedir plato nuevo
+          </Button>
           <button
             type="button"
             onClick={() => setSoloElegidos((v) => !v)}
@@ -103,6 +113,12 @@ export function PlatosSelector({ data, onAdd, itemsSeleccionados, onQtyChange }:
       {carta.length === 0 ? (
         <div className="py-12 text-center">
           <p className="font-serif text-lg">No hay platos {soloElegidos ? "elegidos" : "con esa búsqueda"}</p>
+          {!soloElegidos && q.trim() && (
+            <Button variant="outline" className="mt-3" onClick={() => setPedir(true)}>
+              <Sparkles className="mr-1.5 h-4 w-4" />
+              Pedir «{q.trim()}» como plato nuevo
+            </Button>
+          )}
           <Button
             variant="link"
             onClick={() => {
@@ -128,7 +144,14 @@ export function PlatosSelector({ data, onAdd, itemsSeleccionados, onQtyChange }:
                   return (
                     <li key={plato.id} className={cn("flex items-center gap-3 py-2.5", qty > 0 && "bg-primary/5 -mx-2 px-2 rounded-md")}>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[14px] text-foreground">{plato.nombre}</p>
+                        <p className="truncate text-[14px] text-foreground">
+                          {plato.nombre}
+                          {plato.receta_por_confirmar && (
+                            <span className="ml-1.5 text-[11px] text-warning" title="Plato a pedido: cocina aún no confirma la receta">
+                              receta por confirmar
+                            </span>
+                          )}
+                        </p>
                         <p className="text-[12px] text-muted-foreground">
                           {plato.categoria ?? "Sin categoría"}
                           {plato.tipo_menu !== "Menu General" ? " · personalizable" : ""}
@@ -190,6 +213,16 @@ export function PlatosSelector({ data, onAdd, itemsSeleccionados, onQtyChange }:
           ))}
         </div>
       )}
+      <PedirPlatoDialog
+        open={pedir}
+        onOpenChange={setPedir}
+        sugerencia={q.trim()}
+        categorias={categorias}
+        onCreado={(p) => {
+          setQ("");
+          onAdd(p);
+        }}
+      />
     </div>
   );
 }

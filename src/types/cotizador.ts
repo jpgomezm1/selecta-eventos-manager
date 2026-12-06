@@ -76,6 +76,8 @@ export interface IngredienteCatalogo {
     recetario_oficial?: string | null;
     /** Porciones estimadas (2026-12-05) que cocina debe confirmar; se apaga al escribirlas a mano. */
     porciones_estimadas?: boolean;
+    /** Plato a pedido de comercial: receta armada con IA, falta que cocina la confirme. */
+    receta_por_confirmar?: boolean;
     ingredientes?: PlatoIngrediente[];
   }
   
