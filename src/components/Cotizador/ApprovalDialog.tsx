@@ -38,6 +38,8 @@ type Props = {
   /** Sin cliente o sin comercial registrado no se aprueba (A6): el diálogo los pide. */
   clienteId?: string | null;
   comercialId?: string | null;
+  /** Si el cliente aceptó por el enlace otra opción distinta a la que se aprueba, su nombre. */
+  opcionAceptadaDistinta?: string | null;
 };
 
 export function ApprovalDialog({
@@ -50,6 +52,7 @@ export function ApprovalDialog({
   isPending,
   clienteId,
   comercialId,
+  opcionAceptadaDistinta,
 }: Props) {
   const [confirmed, setConfirmed] = useState(false);
   const [cliente, setCliente] = useState<string | null>(null);
@@ -134,6 +137,16 @@ export function ApprovalDialog({
               Las demás opciones quedarán como referencia.
             </p>
           </div>
+
+          {opcionAceptadaDistinta && (
+            <div className="flex items-start gap-3 rounded-md border border-warning/40 bg-warning/10 p-3">
+              <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-warning" strokeWidth={1.75} />
+              <p className="text-sm text-foreground">
+                El cliente aceptó por el enlace la <strong>{opcionAceptadaDistinta}</strong>, no esta. Apruébala solo si
+                el cliente cambió de opción.
+              </p>
+            </div>
+          )}
 
           {(faltaCliente || faltaComercial) && (
             <div className="space-y-3 rounded-md border border-border p-3">
