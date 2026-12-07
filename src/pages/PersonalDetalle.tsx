@@ -17,6 +17,8 @@ import { parseLocalDate, formatLocalDate } from "@/lib/dateLocal";
 import { KPI, KPIFila } from "@/components/Layout/PageHeader";
 import { PageSkeleton } from "@/components/ui/skeletons";
 import * as XLSX from "xlsx";
+import { AnticiposPanel, CorregirPagoDialog, PagarTurnoDialog } from "@/components/Personal/PlanBPersonal";
+import { useCan } from "@/hooks/useCan";
 
 interface TrabajoConEvento extends EventoPersonal {
   evento: Evento;
@@ -33,6 +35,10 @@ export default function PersonalDetalle() {
   const [trabajos, setTrabajos] = useState<TrabajoConEvento[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtroEstado, setFiltroEstado] = useState<string>("todos");
+  // B6: pagar un turno suelto o corregir uno pagado.
+  const [accion, setAccion] = useState<{ tipo: "pagar" | "corregir"; t: TrabajoConEvento } | null>(null);
+  const can = useCan();
+  const puedePagar = can(["admin", "personal", "finanzas"]);
   const [currentPage, setCurrentPage] = useState(1);
   useEffect(() => {
     setCurrentPage(1);
@@ -308,6 +314,7 @@ export default function PersonalDetalle() {
                     <TableHead className="hidden h-9 text-[12px] font-medium text-muted-foreground sm:table-cell">Horas</TableHead>
                     <TableHead className="h-9 text-right text-[12px] font-medium text-muted-foreground">Pago</TableHead>
                     <TableHead className="hidden h-9 text-[12px] font-medium text-muted-foreground sm:table-cell">Estado</TableHead>
+                    {puedePagar && <TableHead className="h-9" />}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -343,6 +350,19 @@ export default function PersonalDetalle() {
                       <TableCell className="hidden py-2.5 sm:table-cell">
                         {estadoTrabajo(trabajo.estado_pago, trabajo.evento.fecha_evento)}
                       </TableCell>
+                      {puedePagar && (
+                        <TableCell className="py-2.5 text-right" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                          {trabajo.estado_pago === "pagado" ? (
+                            <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setAccion({ tipo: "corregir", t: trabajo })}>
+                              Corregir pago
+                            </Button>
+                          ) : !(trabajo as { ausente?: boolean }).ausente && parseLocalDate(trabajo.evento.fecha_evento) <= new Date() ? (
+                            <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setAccion({ tipo: "pagar", t: trabajo })}>
+                              Pagar este turno
+                            </Button>
+                          ) : null}
+                        </TableCell>
+                      )}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -407,7 +427,10 @@ export default function PersonalDetalle() {
 
         {/* Tab: Pagos */}
         <TabsContent value="pagos" className="mt-6">
-          <RegistroPagos empleadoId={id!} empleadoNombre={personal.nombre_completo} />
+          <div className="space-y-8">
+            <AnticiposPanel personalId={id!} />
+            <RegistroPagos empleadoId={id!} empleadoNombre={personal.nombre_completo} />
+          </div>
         </TabsContent>
 
         {/* Tab: Estadísticas */}
@@ -419,6 +442,23 @@ export default function PersonalDetalle() {
           </div>
         </TabsContent>
       </Tabs>
+      {accion?.tipo === "pagar" && (
+        <PagarTurnoDialog
+          abierto
+          eventoPersonalId={accion.t.id}
+          evento={`${accion.t.evento.nombre_evento} · ${formatLocalDate(accion.t.evento.fecha_evento, "es-CO")}`}
+          onCerrar={() => { setAccion(null); fetchTrabajos(); }}
+        />
+      )}
+      {accion?.tipo === "corregir" && (
+        <CorregirPagoDialog
+          abierto
+          eventoPersonalId={accion.t.id}
+          evento={`${accion.t.evento.nombre_evento} · ${formatLocalDate(accion.t.evento.fecha_evento, "es-CO")}`}
+          pagado={Number(accion.t.pago_calculado ?? 0)}
+          onCerrar={() => { setAccion(null); fetchTrabajos(); }}
+        />
+      )}
     </div>
   );
 }

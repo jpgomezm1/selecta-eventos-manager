@@ -30,6 +30,7 @@ import { ConsumosDelMes } from "@/components/Cocina/MermasAlmuerzos";
 import { useCan } from "@/hooks/useCan";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
+import { ReversarLiquidacionButton } from "@/components/Personal/PlanBPersonal";
 import { formatCOP, formatFecha } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
@@ -242,6 +243,15 @@ function Detalle({ liq, onVolver }: { liq: Liquidacion; onVolver: () => void }) 
             >
               <FileText className="mr-2 h-4 w-4" />Comprobantes
             </Button>
+          )}
+          {!borrador && (
+            <ReversarLiquidacionButton
+              liquidacionId={liq.id}
+              onListo={() => {
+                qc.invalidateQueries();
+                onVolver();
+              }}
+            />
           )}
           <MasAcciones
             acciones={[
