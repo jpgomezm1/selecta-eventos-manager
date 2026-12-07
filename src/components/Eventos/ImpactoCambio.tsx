@@ -7,7 +7,7 @@ export type Impacto = {
   invitados_despues: number | null;
   horario_antes: string;
   horario_despues: string;
-  lineas: Array<{ nombre: string; antes: number; despues: number; delta_precio: number; delta_costo: number }>;
+  lineas: Array<{ nombre: string; antes: number; despues: number; delta_precio: number; delta_costo: number; manual?: boolean }>;
   /** Menaje por persona que sube o baja con los invitados (platos, copas, cubiertos, sillas…). */
   menaje?: Array<{ nombre: string; antes: number; despues: number; delta_precio: number }>;
   /** Personal que cambia (B4): el que escala con los invitados o el que corrigió quien pide el cambio. */
@@ -47,7 +47,8 @@ export function ImpactoCambio({ impacto: i }: { impacto: Impacto }) {
         {i.horario_antes !== i.horario_despues && <li>Horario: {i.horario_antes || "—"} → {i.horario_despues}</li>}
         {i.lineas.map((l) => (
           <li key={l.nombre}>
-            {l.nombre}: {l.antes} → {l.despues}{" "}
+            {l.nombre}
+            {l.manual === false && <span className="text-muted-foreground"> (en proporción a los invitados)</span>}: {l.antes} → {l.despues}{" "}
             <span className="text-muted-foreground tabular-nums">
               ({l.delta_precio >= 0 ? "+" : ""}
               {formatCOP(l.delta_precio)})

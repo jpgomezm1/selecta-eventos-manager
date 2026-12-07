@@ -327,7 +327,7 @@ export function CambioEventoDialog({
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              Escribe solo las cantidades que cambian (0 = quitar el plato). Un plato nuevo entra al precio del catálogo.
+              Si cambian los invitados, los platos por persona se ajustan solos en la misma proporción (mira el impacto). Escribe una cantidad solo para corregirla (0 = quitar el plato). Un plato nuevo entra al precio del catálogo.
             </p>
           </div>
 
