@@ -250,9 +250,13 @@ export default function Cotizador() {
   }, [platos, menajeCatalogo, current.items.platos, current.items.menaje]);
 
   // Helpers cantidades + totales
-  const lugarCosto = lugares
-    .filter((l) => l.es_seleccionado && (l.precio_referencia ?? 0) > 0)
-    .reduce((a, l) => a + (l.precio_referencia ?? 0), 0);
+  // Si el cliente paga el lugar directamente, no entra al total de la cotización.
+  const [lugarPagado, setLugarPagado] = useState(false);
+  const lugarCosto = lugarPagado
+    ? 0
+    : lugares
+        .filter((l) => l.es_seleccionado && (l.precio_referencia ?? 0) > 0)
+        .reduce((a, l) => a + (l.precio_referencia ?? 0), 0);
 
   const calcSubtotales = (it: CotizacionItemsState) => {
     const platos = it.platos.reduce((a, p) => a + p.precio_unitario * p.cantidad, 0);
@@ -779,7 +783,6 @@ export default function Cotizador() {
   // F1.1.1 / F1.1.2 · tipo, alcance, lugar pagado y empresa que factura
   const [tipoEvento, setTipoEvento] = useState<string>("");
   const [alcance, setAlcance] = useState<Alcance>("completo");
-  const [lugarPagado, setLugarPagado] = useState(false);
   // La empresa que factura la define Finanzas en el evento; aquí solo se sugiere (empresa → Selecta).
   // IVA: vacío = el modo del cliente (o "solo indicado")
   const [modoIva, setModoIva] = useState<ModoIva | "">("");
