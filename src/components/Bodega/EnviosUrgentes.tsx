@@ -101,10 +101,15 @@ function DespacharDialog({ envio, onCerrar }: { envio: EnvioUrgente; onCerrar: (
             <Select value={cobro} onValueChange={setCobro}>
               <SelectTrigger aria-label="¿Se le cobra al cliente?"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="si">Sí: alquiler de las piezas y transporte urgente, como cargo del evento</SelectItem>
-                <SelectItem value="no">No: corre por cuenta de Selecta</SelectItem>
+                <SelectItem value="si">Sí, se le cobra</SelectItem>
+                <SelectItem value="no">No, lo asume Selecta</SelectItem>
               </SelectContent>
             </Select>
+            <p className="text-xs text-muted-foreground">
+              {cobro === "si"
+                ? "Queda como cargo del evento: alquiler de las piezas al precio del catálogo más el transporte urgente."
+                : "No se le cobra nada al cliente; el viaje entra al costo del evento."}
+            </p>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
