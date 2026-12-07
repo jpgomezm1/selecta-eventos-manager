@@ -78,3 +78,29 @@ export type CausaEnvio = "error_despacho" | "pedido_cliente" | "otro";
 export async function pedirEnvioUrgente(eventoId: string, items: Array<{ menaje_id: string; cantidad: number }>, causa: CausaEnvio) {
   await rpc("fn_pedir_envio_urgente", { p_evento_id: eventoId, p_items: items, p_causa: causa });
 }
+
+/** B7 · despacha el envío urgente con remisión complementaria firmada; con cobro crea los cargos al cliente. */
+export const despacharEnvioUrgente = (p: {
+  id: string;
+  items: { menaje_id: string; cantidad: number }[];
+  entregaNombre: string;
+  recibeNombre: string;
+  recibeDocumento: string;
+  placa: string;
+  firmaEntrega: string;
+  firmaRecibe: string;
+  observaciones: string;
+  cobrar: boolean;
+}) =>
+  rpc<{ id: string; numero: string; cargos: number; transporte: number | null }>("fn_despachar_envio_urgente", {
+    p_id: p.id,
+    p_items: p.items,
+    p_entrega_nombre: p.entregaNombre,
+    p_recibe_nombre: p.recibeNombre,
+    p_recibe_documento: p.recibeDocumento,
+    p_placa: p.placa,
+    p_firma_entrega: p.firmaEntrega,
+    p_firma_recibe: p.firmaRecibe,
+    p_observaciones: p.observaciones,
+    p_cobrar: p.cobrar,
+  });
