@@ -219,6 +219,7 @@ export default function VersionEditorWizard() {
       cotizacionId: c.id,
       nombre: c.nombre_cotizacion,
       clienteNombre: c.cliente?.nombre || c.cliente_nombre,
+      lugarPagado: (c as { lugar_pagado_por_cliente?: boolean | null }).lugar_pagado_por_cliente,
       invitados: c.numero_invitados,
       fechaEvento: c.fecha_evento_estimada,
       horaInicio: c.hora_inicio,

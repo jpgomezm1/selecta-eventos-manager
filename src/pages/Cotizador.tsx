@@ -804,6 +804,7 @@ export default function Cotizador() {
     ? propuestaDesdeBorrador({
         nombre: valoresForm.nombre_cotizacion ?? "",
         clienteNombre: selectedCliente?.nombre || valoresForm.cliente_nombre,
+        lugarPagado,
         invitados: Number(valoresForm.numero_invitados) || 0,
         fechaEvento: valoresForm.fecha_evento_estimada,
         horaInicio: valoresForm.hora_inicio,
