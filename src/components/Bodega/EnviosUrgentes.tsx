@@ -1,8 +1,16 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Siren } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { enviosUrgentes, marcarEnvioUrgente } from "@/integrations/supabase/apiEncargado";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FirmaPad } from "@/components/FirmaPad";
+import { despacharEnvioUrgente, enviosUrgentes, marcarEnvioUrgente, type EnvioUrgente } from "@/integrations/supabase/apiEncargado";
+import { formatCOP } from "@/lib/formato";
 import { useCan } from "@/hooks/useCan";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
@@ -11,6 +19,128 @@ const hace = (iso: string) => {
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   return min < 60 ? `hace ${Math.max(min, 1)} min` : `hace ${Math.round(min / 60)} h`;
 };
+
+const CAUSA: Record<string, string> = {
+  error_despacho: "error de despacho",
+  pedido_cliente: "lo pidió el cliente",
+  cambio_invitados: "cambio de invitados",
+  otro: "otro motivo",
+};
+
+/** B7 · despacho real: remisión complementaria firmada, salida de menaje y, si aplica, cargo al cliente. */
+function DespacharDialog({ envio, onCerrar }: { envio: EnvioUrgente; onCerrar: () => void }) {
+  const qc = useQueryClient();
+  const [cant, setCant] = useState<Record<string, string>>({});
+  const [entrega, setEntrega] = useState("");
+  const [recibe, setRecibe] = useState("");
+  const [doc, setDoc] = useState("");
+  const [placa, setPlaca] = useState("");
+  const [obs, setObs] = useState("");
+  const [cobro, setCobro] = useState(envio.causa === "pedido_cliente" ? "si" : "no");
+  const [firmaEntrega, setFirmaEntrega] = useState<string | null>(null);
+  const [firmaRecibe, setFirmaRecibe] = useState<string | null>(null);
+  const cantidad = (i: EnvioUrgente["items"][number]) => (cant[i.menaje_id] === undefined || cant[i.menaje_id] === "" ? i.cantidad : Number(cant[i.menaje_id]) || 0);
+  const algo = envio.items.some((i) => cantidad(i) > 0);
+
+  const despachar = useMutation({
+    mutationFn: () =>
+      despacharEnvioUrgente({
+        id: envio.id,
+        items: envio.items.map((i) => ({ menaje_id: i.menaje_id, cantidad: cantidad(i) })),
+        entregaNombre: entrega,
+        recibeNombre: recibe,
+        recibeDocumento: doc,
+        placa,
+        firmaEntrega: firmaEntrega!,
+        firmaRecibe: firmaRecibe!,
+        observaciones: obs,
+        cobrar: cobro === "si",
+      }),
+    onSuccess: (r) => {
+      toast.success(`Remisión ${r.numero}: el envío salió de bodega`, {
+        description:
+          r.cargos > 0
+            ? `Se le cobra al cliente${r.transporte ? `, incluido el transporte (${formatCOP(r.transporte)})` : ""}.`
+            : "Lo enviado vuelve con la recogida del evento y se cuenta con la remisión principal.",
+      });
+      qc.invalidateQueries({ queryKey: ["envios-urgentes"] });
+      qc.invalidateQueries({ queryKey: ["bodega-bandeja"] });
+      onCerrar();
+    },
+    onError: (e) => toast.error("No se pudo despachar", { description: mensajeError(e) }),
+  });
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && onCerrar()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Despachar envío urgente</DialogTitle>
+          <DialogDescription>
+            {envio.nombre_evento} · {CAUSA[envio.causa] ?? envio.causa}. Sale con remisión firmada y queda en lo que debe volver.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <ul className="divide-y divide-border rounded-md border border-border">
+            {envio.items.map((i) => (
+              <li key={i.menaje_id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                <span className="flex-1">{i.nombre}</span>
+                <span className="text-xs text-muted-foreground">pedido {i.cantidad}</span>
+                <Input
+                  aria-label={`Cantidad que sale de ${i.nombre}`}
+                  inputMode="numeric"
+                  className="h-9 w-20 text-right tabular-nums"
+                  placeholder={String(i.cantidad)}
+                  value={cant[i.menaje_id] ?? ""}
+                  onChange={(e) => setCant((c) => ({ ...c, [i.menaje_id]: e.target.value }))}
+                />
+              </li>
+            ))}
+          </ul>
+          <div className="space-y-1.5">
+            <Label>¿Se le cobra al cliente?</Label>
+            <Select value={cobro} onValueChange={setCobro}>
+              <SelectTrigger aria-label="¿Se le cobra al cliente?"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="si">Sí: alquiler de las piezas y transporte urgente, como cargo del evento</SelectItem>
+                <SelectItem value="no">No: corre por cuenta de Selecta</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="urg-entrega">Entrega (bodega)</Label>
+              <Input id="urg-entrega" value={entrega} onChange={(e) => setEntrega(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="urg-recibe">Recibe (conductor)</Label>
+              <Input id="urg-recibe" value={recibe} onChange={(e) => setRecibe(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="urg-doc">Documento de quien recibe</Label>
+              <Input id="urg-doc" inputMode="numeric" value={doc} onChange={(e) => setDoc(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="urg-placa">Placa</Label>
+              <Input id="urg-placa" value={placa} onChange={(e) => setPlaca(e.target.value)} />
+            </div>
+          </div>
+          <Textarea rows={2} placeholder="Observaciones (opcional)" value={obs} onChange={(e) => setObs(e.target.value)} />
+          <FirmaPad etiqueta="Firma de quien entrega" onChange={setFirmaEntrega} />
+          <FirmaPad etiqueta="Firma de quien recibe" onChange={setFirmaRecibe} />
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onCerrar}>Cancelar</Button>
+          <Button
+            disabled={!algo || !entrega.trim() || !recibe.trim() || !firmaEntrega || !firmaRecibe || despachar.isPending}
+            onClick={() => despachar.mutate()}
+          >
+            Emitir remisión y despachar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 /**
  * Envíos urgentes (F1.3.11): lo que no llegó al evento según la recepción del
@@ -21,12 +151,13 @@ export function EnviosUrgentes() {
   const can = useCan();
   const puede = can(["admin", "bodega", "logistica"]);
   const { data = [] } = useQuery({ queryKey: ["envios-urgentes"], queryFn: enviosUrgentes, refetchInterval: 60_000 });
+  const [despachando, setDespachando] = useState<EnvioUrgente | null>(null);
 
   const marcar = useMutation({
-    mutationFn: (p: { id: string; estado: "enviado" | "cancelado" }) => marcarEnvioUrgente(p.id, p.estado),
-    onSuccess: (_d, p) => {
+    mutationFn: (p: { id: string; estado: "cancelado" }) => marcarEnvioUrgente(p.id, p.estado),
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["envios-urgentes"] });
-      toast.success(p.estado === "enviado" ? "Envío urgente marcado como enviado" : "Envío urgente cancelado");
+      toast.success("Envío urgente cancelado");
     },
     onError: (e) => toast.error("No se pudo actualizar", { description: mensajeError(e) }),
   });
@@ -43,7 +174,7 @@ export function EnviosUrgentes() {
           <li key={u.id} className="flex flex-wrap items-center gap-3 border-b border-border py-2.5 text-[13px] last:border-b-0">
             <div className="min-w-0 flex-1">
               <p className="font-medium">
-                {u.nombre_evento} <span className="text-xs font-normal text-muted-foreground">· {hace(u.created_at)} · error de despacho</span>
+                {u.nombre_evento} <span className="text-xs font-normal text-muted-foreground">· {hace(u.created_at)} · {CAUSA[u.causa] ?? u.causa}</span>
               </p>
               <p className="text-muted-foreground">
                 {u.items
@@ -56,8 +187,8 @@ export function EnviosUrgentes() {
             </div>
             {puede && (
               <div className="flex w-full gap-2 sm:w-auto">
-                <Button size="sm" className="h-11 flex-1 sm:h-9 sm:flex-none" disabled={marcar.isPending} onClick={() => marcar.mutate({ id: u.id, estado: "enviado" })}>
-                  Marcar enviado
+                <Button size="sm" className="h-11 flex-1 sm:h-9 sm:flex-none" disabled={marcar.isPending} onClick={() => setDespachando(u)}>
+                  Despachar
                 </Button>
                 <Button
                   size="sm"
@@ -76,6 +207,7 @@ export function EnviosUrgentes() {
           </li>
         ))}
       </ul>
+      {despachando && <DespacharDialog envio={despachando} onCerrar={() => setDespachando(null)} />}
     </section>
   );
 }
