@@ -20,6 +20,7 @@ import {
   getOrdenMenaje,
   generateOrdenMenaje,
   regenerateOrdenMenaje,
+  reintentarReservaMenaje,
   saveReservaItems,
   setReservaEstado,
 } from "@/integrations/supabase/apiMenaje";
@@ -92,6 +93,24 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
       setReserva(result.reserva);
       setItems(result.items);
       toast({ title: "Orden regenerada" });
+      onChanged?.();
+    } catch (err) {
+      toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleReintentar = async () => {
+    setGenerating(true);
+    try {
+      const faltan = await reintentarReservaMenaje(eventoId);
+      await loadOrden(true);
+      toast(
+        (faltan ?? []).length === 0
+          ? { title: "Reserva completa", description: "Ya está reservado todo lo cotizado." }
+          : { title: "Sigue faltando menaje", description: `${faltan.length} ${faltan.length === 1 ? "artículo" : "artículos"} sin completar.` }
+      );
       onChanged?.();
     } catch (err) {
       toast({ title: "Error", description: mensajeError(err), variant: "destructive" });
@@ -227,7 +246,7 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
         <UtensilsCrossed className="mx-auto mb-3 h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
         <p className="text-[15px] font-semibold text-foreground">Sin orden de menaje</p>
         <p className="mb-4 mt-0.5 max-w-xs text-[13px] text-muted-foreground">
-          Genera una orden automáticamente desde el requerimiento del evento.
+          Se reserva sola cuando el evento se confirma. También puedes generarla ahora desde el requerimiento del evento.
         </p>
         <Button onClick={handleGenerate} disabled={generating} size="sm">
           <UtensilsCrossed className="mr-1.5 h-4 w-4" />
@@ -296,6 +315,27 @@ export default function MenajePanel({ eventoId, fechaEvento, eventoInfo, onChang
           )}
         </div>
       </div>
+
+      {(reserva.faltantes ?? []).length > 0 && (
+        <div role="alert" className="space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-[13px]">
+          <p className="font-medium text-foreground">La reserva quedó incompleta: no alcanza el menaje para estas fechas.</p>
+          <ul className="space-y-0.5 text-muted-foreground">
+            {(reserva.faltantes ?? []).map((f) => (
+              <li key={f.menaje_id}>
+                {f.nombre}: reservados {formatNumero(f.reservado)} de {formatNumero(f.requerido)} (faltan{" "}
+                {formatNumero(f.requerido - f.reservado)})
+              </li>
+            ))}
+          </ul>
+          <p className="text-muted-foreground">
+            Consigue lo que falta (traslado desde otro evento o subalquiler) o habla con el cliente. Bodega y el comercial recibieron el aviso.
+          </p>
+          <Button variant="outline" size="sm" onClick={handleReintentar} disabled={generating}>
+            <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${generating ? "animate-spin" : ""}`} />
+            Volver a intentar con lo que haya libre
+          </Button>
+        </div>
+      )}
 
       {/* Table */}
       {items.length === 0 ? (

@@ -60,6 +60,8 @@ export type MenajeCatalogo = {
     fecha_fin: string;
     estado: "borrador" | "confirmado" | "devuelto" | "cancelado";
     notas?: string | null;
+    /** B5: lo cotizado que no alcanzó a reservarse al confirmar el evento. */
+    faltantes?: Array<{ menaje_id: string; nombre: string; requerido: number; reservado: number }> | null;
     created_at?: string;
     updated_at?: string;
   };
