@@ -52,6 +52,7 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
          cotizacion_versiones (
            cotizaciones:cotizaciones!cotizacion_versiones_cotizacion_id_fkey (
              total_cotizado,
+             lugar_pagado_por_cliente,
              cotizacion_lugares ( precio_referencia, es_seleccionado, orden )
            )
          )`
@@ -83,7 +84,7 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
   type EventoRow = {
     imprevisto_pct?: number | null;
     cotizacion_versiones?: {
-      cotizaciones?: { total_cotizado?: number | null; cotizacion_lugares?: LugarRow[] };
+      cotizaciones?: { total_cotizado?: number | null; lugar_pagado_por_cliente?: boolean | null; cotizacion_lugares?: LugarRow[] };
     };
   };
   const cot = (evento.data as EventoRow | null)?.cotizacion_versiones?.cotizaciones;
@@ -109,7 +110,8 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
       ? { teorico: Number(cc.costo_teorico), real: Number(cc.costo_real), insumos: Number(cc.insumos), insumosConCompra: Number(cc.insumos_con_compra) }
       : null,
     totalCotizado: Number(cot?.total_cotizado ?? 0),
-    precioLugar: Number(lugarSel?.precio_referencia ?? 0),
+    // Si el cliente paga el lugar directamente, no es ingreso de Selecta.
+    precioLugar: cot?.lugar_pagado_por_cliente ? 0 : Number(lugarSel?.precio_referencia ?? 0),
     platos: (platos.data ?? []).map((p) => ({
       plato_id: p.plato_id,
       cantidad: Number(p.cantidad),

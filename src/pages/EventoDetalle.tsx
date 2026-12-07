@@ -337,7 +337,9 @@ export default function EventoDetallePage() {
                 icon={Building2}
                 rows={req.lugar
                   ? [{
-                      nombre: [req.lugar.nombre, req.lugar.ciudad].filter(Boolean).join(", "),
+                      nombre:
+                        [req.lugar.nombre, req.lugar.ciudad].filter(Boolean).join(", ") +
+                        ((req.lugar as { pagadoPorCliente?: boolean }).pagadoPorCliente ? " · lo paga el cliente directamente" : ""),
                       precio: req.lugar.precio,
                       cantidad: 1,
                       subtotal: req.lugar.precio,
