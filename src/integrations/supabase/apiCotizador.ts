@@ -462,6 +462,7 @@ export async function getEventoRequerimiento(evento_id: string): Promise<EventoR
       cotizacion_versiones (
         cotizaciones:cotizaciones!cotizacion_versiones_cotizacion_id_fkey (
           total_cotizado,
+          lugar_pagado_por_cliente,
           cotizacion_lugares ( nombre, direccion, ciudad, precio_referencia, es_seleccionado, orden )
         )
       )
@@ -494,6 +495,7 @@ export async function getEventoRequerimiento(evento_id: string): Promise<EventoR
     cotizacion_versiones?: {
       cotizaciones?: {
         total_cotizado?: number;
+        lugar_pagado_por_cliente?: boolean | null;
         cotizacion_lugares?: LugarRow[];
       };
     };
@@ -510,7 +512,9 @@ export async function getEventoRequerimiento(evento_id: string): Promise<EventoR
         nombre: lugarSel.nombre,
         direccion: lugarSel.direccion ?? null,
         ciudad: lugarSel.ciudad ?? null,
-        precio: Number(lugarSel.precio_referencia ?? 0),
+        // Si el cliente paga el lugar directamente, Selecta no lo cobra.
+        pagadoPorCliente: !!cot?.lugar_pagado_por_cliente,
+        precio: cot?.lugar_pagado_por_cliente ? 0 : Number(lugarSel.precio_referencia ?? 0),
       }
     : null;
 
