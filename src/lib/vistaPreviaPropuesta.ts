@@ -71,6 +71,8 @@ export function datosPropuesta(
     : resolverPlantilla(cotizacion.plantilla_propuesta, cotizacion.tipo_evento);
   const actual = versiones[opciones.indice ?? 0] ?? versiones[0];
   const lugar = lugares.find((l) => l.es_seleccionado);
+  // Si el cliente paga el lugar directamente, se muestra pero no se cobra.
+  const lugarPagado = !!(cotizacion as { lugar_pagado_por_cliente?: boolean | null }).lugar_pagado_por_cliente;
   const lugarTexto = lugar ? [lugar.nombre, lugar.ciudad].filter(Boolean).join(", ") : cotizacion.ubicacion_evento ?? null;
 
   const secciones = actual
@@ -78,7 +80,7 @@ export function datosPropuesta(
         plantilla,
         actual.items,
         lugar
-          ? { id: lugar.id ?? "lugar", nombre: lugar.nombre, ciudad: lugar.ciudad, precio_referencia: Number(lugar.precio_referencia) || 0 }
+          ? { id: lugar.id ?? "lugar", nombre: lugar.nombre, ciudad: lugar.ciudad, precio_referencia: lugarPagado ? 0 : Number(lugar.precio_referencia) || 0 }
           : null
       )
     : [];
@@ -150,6 +152,8 @@ export interface BorradorPropuesta {
   /** Base de la validez cuando no hay vencimiento ni envío (en una nueva: hoy). */
   creadaEn?: string | null;
   lugares: LugarOption[];
+  /** El cliente paga el lugar directamente (cotizaciones.lugar_pagado_por_cliente). */
+  lugarPagado?: boolean | null;
   /** Texto del lugar cuando no hay uno elegido en la lista. */
   ubicacion?: string | null;
   opciones: OpcionBorrador[];
@@ -231,6 +235,7 @@ export function propuestaDesdeBorrador(b: BorradorPropuesta): DatosPublicos {
     aceptada_at: null,
     aceptada_version_id: null,
   };
+  (cotizacion as { lugar_pagado_por_cliente?: boolean }).lugar_pagado_por_cliente = !!b.lugarPagado;
 
   return { cotizacion, versiones, lugares, condiciones: [] };
 }

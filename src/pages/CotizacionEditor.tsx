@@ -375,6 +375,7 @@ export default function CotizacionEditorPage() {
         cotizacionId: cotizacion.id,
         nombre: cotizacion.nombre_cotizacion,
         clienteNombre,
+        lugarPagado: (cotizacion as { lugar_pagado_por_cliente?: boolean | null }).lugar_pagado_por_cliente,
         invitados: cotizacion.numero_invitados,
         fechaEvento: cotizacion.fecha_evento_estimada,
         horaInicio: cotizacion.hora_inicio,
