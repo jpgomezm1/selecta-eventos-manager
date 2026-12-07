@@ -169,11 +169,14 @@ export default function VersionEditorWizard() {
   // El lugar vive a nivel cotización (no versión); aplica a todas. El total
   // sugerido del Resumen DEBE incluirlo para que el override del admin sea
   // contra el monto que el cliente ve, no contra "items sin lugar".
+  // Si el cliente paga el lugar directamente, no entra al total.
+  const lugarPagadoPorCliente = !!(data?.cotizacion as { lugar_pagado_por_cliente?: boolean } | undefined)?.lugar_pagado_por_cliente;
   const lugarCosto = useMemo(() => {
+    if (lugarPagadoPorCliente) return 0;
     const lugares = data?.lugares ?? [];
     const sel = lugares.find((l) => l.es_seleccionado) ?? lugares[0];
     return Number(sel?.precio_referencia ?? 0);
-  }, [data?.lugares]);
+  }, [data?.lugares, lugarPagadoPorCliente]);
 
   // Subtotals
   const calcSubtotales = (it: CotizacionItemsState) => {
