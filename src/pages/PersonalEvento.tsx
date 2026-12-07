@@ -9,6 +9,7 @@ import { EstadoPunto } from "@/components/Layout/EstadoPunto";
 import { Input } from "@/components/ui/input";
 import { EstadoError } from "@/components/EstadoError";
 import { HorasExtraCard } from "@/components/Personal/HorasExtraCard";
+import { ReemplazoForm } from "@/components/Personal/PlanBPersonal";
 import { marcarAusente, marcarCapitan, personalDelEvento, type PersonaEvento } from "@/integrations/supabase/apiAsistencia";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
@@ -77,9 +78,12 @@ function Fila({ p, eventoId }: { p: PersonaEvento; eventoId: string }) {
       </div>
 
       {p.ausente ? (
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <EstadoPunto tono="destructive">No vino</EstadoPunto>
-          <Button size="sm" variant="ghost" className="h-11" disabled={ocupado} onClick={() => ausente.mutate(false)}>Deshacer</Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="ghost" className="h-11" disabled={ocupado} onClick={() => ausente.mutate(false)}>Deshacer</Button>
+          </div>
+          <ReemplazoForm eventoPersonalId={p.evento_personal_id} nombreAusente={p.nombre} onListo={refrescar} />
         </div>
       ) : corrigiendo ? (
         <div className="space-y-2">
