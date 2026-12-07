@@ -1,5 +1,6 @@
 import type { TipoBodega } from "@/types/menaje";
 import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/integrations/supabase/rpc";
 import type {
   MenajeCatalogo,
   MenajeDisponible,
@@ -552,6 +553,7 @@ export async function getOrdenMenaje(
   const disponibles = await menajeDisponiblePorRango(fecha, fecha, eventoId);
   const dispMap = new Map(disponibles.map((d) => [d.id, d]));
 
+  const enReserva = new Set(rf.items.map((it) => it.menaje_id));
   const items: OrdenMenajeItem[] = rf.items.map((it) => {
     const req = reqMap.get(it.menaje_id);
     const disp = dispMap.get(it.menaje_id);
@@ -565,8 +567,29 @@ export async function getOrdenMenaje(
       precio_alquiler: Number(req?.precio_alquiler) || Number(it.menaje?.precio_alquiler) || 0,
     };
   });
+  // Lo cotizado que no alcanzó ni una unidad también se muestra (en 0), para que se vea qué falta.
+  for (const req of reqs ?? []) {
+    if (!req.menaje_id || enReserva.has(req.menaje_id) || !(Number(req.cantidad) > 0)) continue;
+    const disp = dispMap.get(req.menaje_id);
+    items.push({
+      menaje_id: req.menaje_id,
+      nombre: req.nombre ?? disp?.nombre ?? "",
+      unidad: disp?.unidad ?? "und",
+      cantidad_requerida: Number(req.cantidad) || 0,
+      disponible: Number(disp?.disponible ?? 0),
+      cantidad_reservar: 0,
+      precio_alquiler: Number(req.precio_alquiler) || 0,
+    });
+  }
 
   return { reserva: reserva as MenajeReserva, items };
+}
+
+/** B5 · Vuelve a intentar completar la reserva con lo que haya libre; devuelve lo que sigue faltando. */
+export async function reintentarReservaMenaje(eventoId: string) {
+  return rpc<{ menaje_id: string; nombre: string; requerido: number; reservado: number }[]>("fn_reservar_menaje_evento", {
+    p_evento_id: eventoId,
+  });
 }
 
 /** Auto-generate menaje order (reservation) from event requirements */
