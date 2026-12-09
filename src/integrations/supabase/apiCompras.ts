@@ -23,7 +23,13 @@ export interface LineaBandeja {
   precio_presentacion: number | null;
   costo_estimado: number;
   fecha_requerida: string;
-  eventos: { evento_id: string; evento: string; fecha: string }[];
+  eventos: { evento_id: string | null; evento: string; fecha: string }[];
+  /** Recorrido #28 · 'ahora' entra al pedido; 'despues' se necesita más adelante. */
+  ventana: "ahora" | "despues";
+  /** Recorrido #32 · de dónde sale la merma: tenor inicial, medida en cocina o puesta a mano. */
+  merma_origen: "tenor" | "medida" | "manual";
+  /** Recorrido #31 · proveedores que venden el insumo. */
+  alternos: { proveedor_id: string; proveedor: string; precio_presentacion: number | null; presentacion_cantidad: number | null; presentacion_unidad: string | null; es_principal: boolean }[];
 }
 
 export interface ItemPedido {
@@ -91,6 +97,7 @@ export const bandejaCompras = () =>
       precio_presentacion: n(l.precio_presentacion),
       costo_estimado: Number(l.costo_estimado),
       eventos: l.eventos ?? [],
+      alternos: l.alternos ?? [],
     }))
   );
 
@@ -117,7 +124,46 @@ export const pedidosCompra = (incluirCerrados: boolean) =>
 export const asignarProveedorBandeja = (ingredienteId: string, proveedorId: string, principal: boolean) =>
   rpc<number>("fn_asignar_proveedor_bandeja", { p_ingrediente_id: ingredienteId, p_proveedor_id: proveedorId, p_principal: principal });
 export const setMermaInsumo = (ingredienteId: string, merma: number) => rpc("fn_set_merma_insumo", { p_ingrediente_id: ingredienteId, p_merma: merma });
-export const generarPedidos = (proveedores: string[] | null) => rpc<number>("fn_generar_pedidos_compra", { p_proveedores: proveedores });
+export const generarPedidos = (proveedores: string[] | null, incluirDespues = false) =>
+  rpc<number>("fn_generar_pedidos_compra", { p_proveedores: proveedores, p_incluir_despues: incluirDespues });
+/** Recorrido #31 · pasa los renglones pendientes de un insumo de un proveedor a otro que también lo vende. */
+export const cambiarProveedorLinea = (ingredienteId: string, de: string | null, a: string) =>
+  rpc<number>("fn_cambiar_proveedor_linea", { p_ingrediente_id: ingredienteId, p_de: de, p_a: a });
+
+/** Recorrido #33 · para qué evento(s) y qué receta(s) se pide un insumo. */
+export interface OrigenInsumo {
+  solicitud_id: string;
+  tipo: "evento" | "complemento" | "prueba_menu" | "general";
+  evento_id: string | null;
+  evento: string;
+  fecha: string | null;
+  invitados: number | null;
+  notas: string | null;
+  cantidad: number;
+  unidad: string | null;
+  recetas: { plato: string; porciones: number; cantidad: number }[];
+}
+export const origenInsumoCompra = (ingredienteId: string, proveedorId: string | null, pedidoId: string | null) =>
+  rpc<OrigenInsumo[]>("fn_origen_insumo_compra", { p_ingrediente_id: ingredienteId, p_proveedor_id: proveedorId, p_pedido_id: pedidoId }).then((d) => d ?? []);
+
+/** Recorrido #43 · compra por fuera de los eventos (reposición, insumos generales). */
+export const crearCompraGeneral = (items: { ingrediente_id: string; cantidad: number }[], fecha: string, notas: string) =>
+  rpc<string>("fn_crear_compra_general", { p_items: items, p_fecha: fecha, p_notas: notas });
+
+/** Recorrido #30 · insumos sin ningún proveedor (Insumos → Sin proveedor). */
+export interface InsumoSinProveedor {
+  ingrediente_id: string;
+  insumo: string;
+  unidad: string | null;
+  pedido_en_eventos: number;
+  eventos: { evento: string; fecha: string }[];
+}
+export const insumosSinProveedor = () =>
+  rpc<InsumoSinProveedor[]>("fn_insumos_sin_proveedor").then((d) => (d ?? []).map((x) => ({ ...x, pedido_en_eventos: Number(x.pedido_en_eventos), eventos: x.eventos ?? [] })));
+export const agregarProveedorInsumo = (a: { ingredienteId: string; proveedorId: string; cantidad: number; unidad: string; precio: number }) =>
+  rpc<number>("fn_agregar_proveedor_insumo", {
+    p_ingrediente_id: a.ingredienteId, p_proveedor_id: a.proveedorId, p_presentacion_cantidad: a.cantidad, p_presentacion_unidad: a.unidad, p_precio: a.precio,
+  });
 export const ajustarItemPedido = (itemId: string, paquetes: number | null, cantidad: number | null) =>
   rpc("fn_ajustar_item_pedido", { p_item_id: itemId, p_paquetes: paquetes, p_cantidad: cantidad });
 export const quitarItemPedido = (itemId: string) => rpc("fn_quitar_item_pedido", { p_item_id: itemId });

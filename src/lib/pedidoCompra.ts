@@ -1,6 +1,7 @@
 /** Pedido por proveedor (F2.2.5): texto listo para WhatsApp o correo. Lógica pura. */
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
+import { formatCantidad } from "./formato";
 
 export interface ItemPedidoTexto {
   insumo: string;
@@ -31,7 +32,7 @@ export function lineaPedido(i: ItemPedidoTexto): string {
   // A granel en gramos o mililitros: se expresa en kilos o litros cuando pasa de 1.000.
   if ((u === "gr" || u === "g") && i.cantidad_pedida >= 1000) return `${num(i.cantidad_pedida / 1000)} kg de ${i.insumo}`;
   if (u === "ml" && i.cantidad_pedida >= 1000) return `${num(i.cantidad_pedida / 1000)} lt de ${i.insumo}`;
-  return `${num(i.cantidad_pedida)} ${u} de ${i.insumo}`.replace(/\s+/g, " ");
+  return `${formatCantidad(i.cantidad_pedida, u)} ${u} de ${i.insumo}`.replace(/\s+/g, " ");
 }
 
 export function textoPedido(p: PedidoTexto): string {

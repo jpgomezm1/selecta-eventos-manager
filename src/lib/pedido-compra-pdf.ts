@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import type { PedidoCompra } from "@/integrations/supabase/apiCompras";
-import { formatCOP, formatFecha } from "@/lib/formato";
+import { formatCantidad, formatCOP, formatFecha } from "@/lib/formato";
 import { usarFuenteMarca } from "@/lib/pdfMarca";
 
 /**
@@ -33,9 +33,9 @@ export function cantidadPedido(i: PedidoCompra["items"][number]): string {
   const unidad = i.unidad ?? "";
   if (i.paquetes && i.presentacion_cantidad) {
     const pres = `${i.presentacion_cantidad.toLocaleString("es-CO")} ${i.presentacion_unidad ?? unidad}`.trim();
-    return `${i.paquetes} × ${pres} (${i.cantidad_pedida.toLocaleString("es-CO")} ${unidad})`.trim();
+    return `${i.paquetes} × ${pres} (${formatCantidad(i.cantidad_pedida, unidad)} ${unidad})`.trim();
   }
-  return `${i.cantidad_pedida.toLocaleString("es-CO")} ${unidad}`.trim();
+  return `${formatCantidad(i.cantidad_pedida, unidad)} ${unidad}`.trim();
 }
 
 export async function generarPedidoCompraPDF(p: PedidoCompra, empresa = "Selecta Eventos"): Promise<void> {
