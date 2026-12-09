@@ -13,9 +13,9 @@ import { formatFecha } from "@/lib/formato";
 /** Los que se editan en su propia pantalla (saldo en bancos: Flujo de caja; corte de compras: decisión fija). */
 const OCULTOS = new Set(["caja_saldo_inicial", "caja_saldo_fecha", "compras_pagadas_hasta", "proveedor_fuentes_precio"]);
 
-type Tipo = "numero" | "correos" | "hora" | "fecha";
+type Tipo = "numero" | "correos" | "hora" | "fecha" | "texto" | "telefono";
 const tipoDe = (p: Parametro): Tipo =>
-  p.unidad === "correos" ? "correos" : p.unidad === "HH:MM" ? "hora" : p.unidad === "fecha" ? "fecha" : "numero";
+  p.unidad === "correos" ? "correos" : p.unidad === "HH:MM" ? "hora" : p.unidad === "fecha" ? "fecha" : p.unidad === "texto" ? "texto" : p.unidad === "telefono" ? "telefono" : "numero";
 const texto = (v: unknown) => (v == null ? "" : String(v));
 const CORREO = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
@@ -30,6 +30,9 @@ function aValor(tipo: Tipo, s: string): number | string | null {
     const lista = t.split(/[,;\s]+/).filter(Boolean);
     return lista.every((c) => CORREO.test(c)) ? lista.join(", ") : null;
   }
+  // Recorrido #62 · textos del enlace de turno y teléfono de contacto.
+  if (tipo === "texto") return t.length > 0 ? t : null;
+  if (tipo === "telefono") return t === "" || /^[+\d][\d\s-]{6,}$/.test(t) ? t : null;
   if (tipo === "hora") return /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : null;
   return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : null;
 }
@@ -95,21 +98,21 @@ export default function ParametrosPage() {
                         {p.descripcion}
                       </label>
                       <p className="text-[12px] text-muted-foreground">
-                        Por defecto: {String(p.valor_por_defecto)} {p.unidad} · Último cambio: {formatFecha(p.updated_at)}
+                        {tipo === "texto" || tipo === "telefono" ? "" : `Por defecto: ${String(p.valor_por_defecto)} ${p.unidad} · `}Último cambio: {formatFecha(p.updated_at)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Input
                         id={`param-${p.id}`}
                         type={tipo === "hora" ? "time" : tipo === "fecha" ? "date" : "text"}
-                        inputMode={tipo === "numero" ? "decimal" : tipo === "correos" ? "email" : undefined}
+                        inputMode={tipo === "numero" ? "decimal" : tipo === "correos" ? "email" : tipo === "telefono" ? "tel" : undefined}
                         placeholder={tipo === "correos" ? "gerencia@…, socio@…" : undefined}
-                        className={tipo === "correos" ? "h-9 w-72" : tipo === "numero" ? "h-9 w-24 text-right tabular-nums" : "h-9 w-36"}
+                        className={tipo === "texto" ? "h-9 w-full sm:w-[28rem]" : tipo === "correos" ? "h-9 w-72" : tipo === "numero" ? "h-9 w-24 text-right tabular-nums" : "h-9 w-36"}
                         value={valor}
                         onChange={(e) => setBorrador((b) => ({ ...b, [p.id]: e.target.value }))}
                         aria-invalid={!valido}
                       />
-                      <span className="w-12 text-[13px] text-muted-foreground">{p.unidad}</span>
+                      {tipo !== "texto" && tipo !== "telefono" && <span className="w-12 text-[13px] text-muted-foreground">{p.unidad}</span>}
                       {texto(p.valor) !== texto(p.valor_por_defecto) && !cambiado && (
                         <Button
                           variant="ghost"

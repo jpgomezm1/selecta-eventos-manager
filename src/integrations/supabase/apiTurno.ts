@@ -42,6 +42,10 @@ export interface TurnoPublico {
   ubicacion: string | null;
   lugar: { nombre: string | null; direccion: string | null; ciudad: string | null; lat: number | null; lng: number | null; notas_logistica: string | null } | null;
   encargado: { nombre: string | null; telefono: string | null } | null;
+  /** Recorrido #62 · a quién llamar: encargado, capitán/coordinador del evento o el teléfono de Parámetros. */
+  contacto?: { nombre: string | null; telefono: string | null; rol: string | null } | null;
+  /** Qué ponerse y qué llevar según el cargo (Parámetros). */
+  indicaciones?: string | null;
   confirmado_at: string | null;
   vencido: boolean;
   puede_marcar: boolean;
