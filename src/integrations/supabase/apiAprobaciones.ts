@@ -73,6 +73,8 @@ export type Aprobacion = {
   resuelto_por: string | null;
   resuelto_at: string | null;
   comentario: string | null;
+  /** Recorrido #89 · de qué evento es (cuando la entidad es un evento). */
+  evento?: { nombre: string; fecha: string } | null;
 };
 
 export async function listAprobaciones(): Promise<Aprobacion[]> {
@@ -82,7 +84,12 @@ export async function listAprobaciones(): Promise<Aprobacion[]> {
     .order("solicitado_at", { ascending: false })
     .limit(200);
   if (error) throw error;
-  return (data ?? []) as unknown as Aprobacion[];
+  const lista = (data ?? []) as unknown as Aprobacion[];
+  const ids = [...new Set(lista.filter((a) => a.entidad === "evento").map((a) => a.entidad_id))];
+  if (ids.length === 0) return lista;
+  const { data: evs } = await supabase.from("eventos").select("id, nombre_evento, fecha_evento").in("id", ids);
+  const porId = new Map((evs ?? []).map((e) => [e.id as string, { nombre: e.nombre_evento as string, fecha: e.fecha_evento as string }]));
+  return lista.map((a) => ({ ...a, evento: a.entidad === "evento" ? porId.get(a.entidad_id) ?? null : null }));
 }
 
 export async function aprobacionesDe(entidad: string, entidadId: string): Promise<Aprobacion[]> {

@@ -18,7 +18,9 @@ import {
 } from "@/integrations/supabase/apiAprobaciones";
 import { listPerfiles } from "@/integrations/supabase/apiUsuarios";
 import { mensajeError } from "@/lib/errores";
-import { formatCOP } from "@/lib/formato";
+import { formatCOP, formatFecha } from "@/lib/formato";
+import { confirmar } from "@/lib/confirmar";
+import { Link } from "react-router-dom";
 
 const ESTADO: Record<Aprobacion["estado"], { label: string; tono: TonoEstado }> = {
   pendiente: { label: "Pendiente", tono: "warning" },
@@ -97,6 +99,12 @@ export default function AprobacionesPage() {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-medium text-foreground">{TIPO_APROBACION_LABEL[a.tipo] ?? a.tipo}</p>
+          {a.evento && (
+            <p className="text-[13px] text-foreground">
+              <Link to={`/eventos/${a.entidad_id}`} className="underline-offset-2 hover:underline">{a.evento.nombre}</Link>
+              <span className="text-muted-foreground"> · {formatFecha(a.evento.fecha)}</span>
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             {nombre(a.solicitado_por)} · hace {formatDistanceToNow(new Date(a.solicitado_at), { locale: es })}
           </p>
@@ -128,7 +136,16 @@ export default function AprobacionesPage() {
             <Button
               size="sm"
               disabled={resolver.isPending}
-              onClick={() => resolver.mutate({ id: a.id, decision: "aprobada" })}
+              onClick={async () => {
+                // Recorrido #90 · aprobar confirma y nombra el evento y la plata
+                const delta = Number((a.impacto as { delta_precio?: number })?.delta_precio ?? 0);
+                const ok = await confirmar({
+                  title: `¿Aprobar ${a.evento ? `el cambio de ${a.evento.nombre}` : "la solicitud"}?`,
+                  description: delta ? `El evento ${delta > 0 ? "sube" : "baja"} ${formatCOP(Math.abs(delta))} antes de IVA. Se aplica en el acto.` : "Se aplica en el acto.",
+                  confirmText: "Aprobar",
+                });
+                if (ok) resolver.mutate({ id: a.id, decision: "aprobada" });
+              }}
             >
               Aprobar
             </Button>

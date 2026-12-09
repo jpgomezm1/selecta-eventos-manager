@@ -339,12 +339,13 @@ export default function LiquidacionPage() {
         actions={
           <div className="flex items-center gap-1">
             <Button size="sm" disabled={crear.isPending} onClick={() => crear.mutate(actual)}>
-              <Plus className="mr-1 h-4 w-4" />Quincena actual
+              {/* Recorrido #108 · el botón dice que crea y de qué fechas */}
+              <Plus className="mr-1 h-4 w-4" />Crear liquidación {formatFecha(actual.desde).slice(0, 5)}–{formatFecha(actual.hasta).slice(0, 5)}
             </Button>
             <MasAcciones
               acciones={[
                 {
-                  label: `Quincena ${formatFecha(anterior.desde)} – ${formatFecha(anterior.hasta)}`,
+                  label: `Crear la de la quincena anterior (${formatFecha(anterior.desde)} – ${formatFecha(anterior.hasta)})`,
                   icon: Plus,
                   disabled: crear.isPending,
                   onSelect: () => crear.mutate(anterior),

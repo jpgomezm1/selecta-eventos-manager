@@ -22,6 +22,7 @@ import { mensajeError } from "@/lib/errores";
 import { formatCOP, formatFecha } from "@/lib/formato";
 import { confirmar } from "@/lib/confirmar";
 import { rpc } from "@/integrations/supabase/rpc";
+import { getReporteFacturacion } from "@/integrations/supabase/apiFacturacionEvento";
 
 /** Lo que se decidió cuando el evento bajó de precio después de tener plan de pagos. */
 type AjusteBaja = {
@@ -95,7 +96,9 @@ async function listCuotas(eventoId: string): Promise<Cuota[]> {
     ...(q as unknown as Cuota),
     monto: Number(q.monto),
     pagado: ((q as unknown as { factura_abonos?: { monto: number }[] }).factura_abonos ?? []).reduce((s, a) => s + Number(a.monto), 0),
-  }));
+  }))
+    // Recorrido #104 · el anticipo va primero aunque su fecha quede después
+    .sort((a, b) => Number(b.tipo === "anticipo") - Number(a.tipo === "anticipo") || a.fecha_limite.localeCompare(b.fecha_limite));
 }
 
 /** Plan de pagos del evento (F0.5.4) y pagos contra cuotas, sin esperar la factura (F0.5.5). */
@@ -108,6 +111,7 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
   const { data: cuotas = [], isLoading } = useQuery({ queryKey: clave, queryFn: () => listCuotas(eventoId) });
   const [pagando, setPagando] = useState<Cuota | null>(null);
   const { data: ajustes = [] } = useQuery({ queryKey: ["evento-ajustes-baja", eventoId], queryFn: () => listAjustes(eventoId) });
+  const { data: reporte } = useQuery({ queryKey: ["reporte-facturacion", eventoId], queryFn: () => getReporteFacturacion(eventoId) });
   const marcarDevuelta = useMutation({
     mutationFn: (id: string) => rpc("fn_marcar_devolucion", { p_ajuste_id: id }),
     onSuccess: () => {
@@ -126,6 +130,8 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
   const invalidar = () => {
     qc.invalidateQueries({ queryKey: clave });
     qc.invalidateQueries({ queryKey: ["reporte-facturacion", eventoId] });
+    // Recorrido #104 · el "Por cobrar" de la cabecera del evento
+    qc.invalidateQueries({ queryKey: ["evento-valor", eventoId] });
   };
 
   const pagar = useMutation({
@@ -205,6 +211,20 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
           Este evento no tiene plan de pagos (el total cotizado es $ 0 o se creó antes de las cuotas).
         </p>
       ) : (
+        <>
+        {(() => {
+          // Recorrido #105 · lo que el cierre suma o resta y el plan de pagos todavía no tiene
+          const totalCuotas = cuotas.filter((q) => q.estado !== "anulada").reduce((s, q) => s + q.monto, 0);
+          const totalCierre = reporte?.prefactura?.total;
+          const dif = totalCierre == null ? 0 : Math.round(totalCierre - totalCuotas);
+          if (Math.abs(dif) < 1) return null;
+          return (
+            <p className="text-[12.5px] text-muted-foreground">
+              Al cierre {dif > 0 ? "se suman" : "se restan"} {formatCOP(Math.abs(dif))} con IVA (menaje roto o perdido, menaje que no salió,
+              consumos): el saldo real es el de la prefactura.
+            </p>
+          );
+        })()}
         <ul className="divide-y divide-border border-y border-border">
           {cuotas.map((q) => (
             <li key={q.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
@@ -237,6 +257,7 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
             </li>
           ))}
         </ul>
+        </>
       )}
       {ajustes.length > 0 && (
         <div className="space-y-1.5">

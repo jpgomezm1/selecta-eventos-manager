@@ -7,6 +7,7 @@ import { BandejaFacturasCorreo } from "@/components/Cartera/BandejaFacturasCorre
 import { CarteraPorComercial, SIN_COMERCIAL } from "@/components/Cartera/CarteraPorComercial";
 import { EstadoError } from "@/components/EstadoError";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { FileSpreadsheet, Inbox, Landmark, LayoutList, Mail, Percent, PiggyBank, Plus, Send, Table2, Upload } from "lucide-react";
 
@@ -59,7 +60,10 @@ export default function CarteraPage() {
   const [fechaCorte, setFechaCorte] = useState(hoyISO());
   const [abonando, setAbonando] = useState<FacturaCartera | null>(null);
   const [pagoVarias, setPagoVarias] = useState(false);
-  const [creando, setCreando] = useState(false);
+  // Recorrido #107 · desde el evento se llega con ?registrar=<evento>: el diálogo abre con todo elegido.
+  const [params, setParams] = useSearchParams();
+  const eventoARegistrar = params.get("registrar");
+  const [creando, setCreando] = useState(() => !!params.get("registrar"));
   const [importando, setImportando] = useState(false);
   // F1.5.6 · filtro por comercial (del evento facturado)
   const [comercialId, setComercialId] = useState<string | null>(null);
@@ -293,8 +297,16 @@ export default function CarteraPage() {
       <PagoVariasFacturasDialog abierto={pagoVarias} facturas={facturas} onClose={() => setPagoVarias(false)} />
       <FacturaDialog
         abierto={creando}
-        onClose={() => setCreando(false)}
+        onClose={() => {
+          setCreando(false);
+          if (eventoARegistrar) {
+            const p = new URLSearchParams(params);
+            p.delete("registrar");
+            setParams(p, { replace: true });
+          }
+        }}
         emisoras={emisoras}
+        eventoInicial={eventoARegistrar}
       />
       <ImportarCarteraDialog
         abierto={importando}

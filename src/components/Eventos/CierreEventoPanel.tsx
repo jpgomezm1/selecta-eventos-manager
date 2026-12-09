@@ -3,6 +3,7 @@ import { useCan } from "@/hooks/useCan";
 import { FaltanteEvidencia } from "./FaltanteEvidencia";
 import { mensajeError } from "@/lib/errores";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -277,6 +278,12 @@ export default function CierreEventoPanel({ eventoId }: Props) {
           />
           <Fila etiqueta="Factura emitida" listo={r.estado.ya_facturado} textoListo="Facturado" />
         </div>
+        {/* Recorrido #107 · la factura se registra desde aquí, con cliente, empresa y valores del cierre */}
+        {!r.estado.ya_facturado && can(["admin", "finanzas"]) && (
+          <Button asChild size="sm" variant="outline">
+            <Link to={`/cartera?registrar=${eventoId}`}>Registrar la factura</Link>
+          </Button>
+        )}
         <p className="text-[12px] text-muted-foreground">
           Los costos del evento y el margen están en la sección Rentabilidad de esta misma pestaña.
         </p>
