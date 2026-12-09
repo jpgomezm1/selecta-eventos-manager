@@ -103,6 +103,7 @@ export default function MiRutaPage() {
         <DetalleParada
           p={parada}
           puedeOperar={!ruta.es_apoyo || esLogistica}
+          aviso={!esLogistica && ruta.fecha > hoyJornada() ? `Esta ruta es del ${formatFechaLarga(ruta.fecha)}: las paradas se marcan ese día.` : null}
           puedeSaltar={esLogistica}
           onVolver={() => ir({ parada: null })}
           onAvanzar={(a) => avanzar(parada, a)}
