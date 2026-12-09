@@ -10,6 +10,10 @@ import { fichaEventoGerencia, type FichaEventoGerencia } from "@/integrations/su
 import { ESTADO_EVENTO_LABEL, ESTADO_EVENTO_TONO } from "@/lib/estadosEvento";
 import { DESVIO_ALIMENTOS, MARGEN_BAJO, leerSenales, partesCosto, pctTexto, type Senal } from "@/lib/senalesEvento";
 import { formatCOP, formatFecha, formatFechaLarga, formatNumero } from "@/lib/formato";
+
+/** Recorrido #112 · gramos y mililitros sin decimales; kilos y litros con uno. */
+const cantidadInsumo = (n: number, unidad: string | null | undefined) =>
+  formatNumero(/^(gr?|g|ml|und|unidad)$/i.test(unidad ?? "") ? Math.round(Number(n) || 0) : Math.round((Number(n) || 0) * 10) / 10);
 import { cn } from "@/lib/utils";
 
 /**
@@ -72,7 +76,7 @@ function Ficha({ f }: { f: FichaEventoGerencia }) {
         <Tile
           titulo="Margen"
           valor={pctTexto(pct)}
-          detalle={r.costos_faltantes > 0 ? `${formatCOP(r.margen)} · faltan costos` : formatCOP(r.margen)}
+          detalle={[formatCOP(r.margen), r.personal_estimado && "personal estimado", r.costos_faltantes > 0 && "faltan costos"].filter(Boolean).join(" · ")}
           alerta={(pct != null && pct < MARGEN_BAJO) || r.costos_faltantes > 0}
         />
         <Tile
@@ -266,8 +270,8 @@ function Alimentos({ f }: { f: FichaEventoGerencia }) {
           const malo = a.teorico > 0 && dif / a.teorico > DESVIO_ALIMENTOS;
           return [
             a.insumo,
-            `${formatNumero(a.necesario)} ${a.unidad}`,
-            a.comprado > 0 ? `${formatNumero(a.comprado)} ${a.unidad}` : "—",
+            `${cantidadInsumo(a.necesario, a.unidad)} ${a.unidad}`,
+            a.comprado > 0 ? `${cantidadInsumo(a.comprado, a.unidad)} ${a.unidad}` : "—",
             formatCOP(a.teorico),
             formatCOP(a.real),
             dif === 0 ? "—" : <span className={cn(malo ? "text-destructive" : dif < 0 && "text-primary")}>{dif > 0 ? "+" : "−"}{formatCOP(Math.abs(dif))}</span>,
@@ -285,7 +289,7 @@ function Compras({ f }: { f: FichaEventoGerencia }) {
       <Tabla
         vacio="No hay compras recibidas cargadas a este evento."
         cols={[{ t: "Fecha" }, { t: "Insumo" }, { t: "Proveedor" }, { t: "Cantidad", der: true }, { t: "Costo", der: true }]}
-        filas={f.compras.map((c) => [formatFecha(c.fecha), c.insumo ?? "—", c.proveedor ?? "—", `${formatNumero(c.cantidad)} ${c.unidad ?? ""}`, formatCOP(c.costo)])}
+        filas={f.compras.map((c) => [formatFecha(c.fecha), c.insumo ?? "—", c.proveedor ?? "—", `${cantidadInsumo(c.cantidad, c.unidad)} ${c.unidad ?? ""}`, formatCOP(c.costo)])}
       />
       {f.facturas_compra.length > 0 && (
         <p className="text-[12px] text-muted-foreground">

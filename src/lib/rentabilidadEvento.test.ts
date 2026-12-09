@@ -57,6 +57,25 @@ describe("rentabilidad del evento", () => {
   });
 });
 
+describe("recorrido #111 · personal sin liquidar", () => {
+  it("se estima con lo cotizado mientras nadie tenga pago calculado", () => {
+    const r = calcularRentabilidad({ ...base, pagosPersonal: [{ pago_calculado: null }], personalSinLiquidar: 1 });
+    expect(r.costos.personal).toBe(1_000_000);
+    expect(r.costos.personalEstimado).toBe(true);
+    expect(r.semaforo).toBe("parcial");
+  });
+  it("sin nadie asignado también se estima y queda como faltante", () => {
+    const r = calcularRentabilidad({ ...base, pagosPersonal: [] });
+    expect(r.costos.personal).toBe(1_000_000);
+    expect(r.costosFaltantes).toContain("Personal (nadie asignado todavía)");
+  });
+  it("con pagos calculados manda lo calculado", () => {
+    const r = calcularRentabilidad(base);
+    expect(r.costos.personal).toBe(600_000);
+    expect(r.costos.personalEstimado).toBe(false);
+  });
+});
+
 describe("rentabilidad cuadra con el cierre", () => {
   it("resta el menaje que no salió y marca el menaje sin costo como faltante", () => {
     const r = calcularRentabilidad({

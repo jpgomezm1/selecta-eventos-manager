@@ -5,7 +5,7 @@ import { PlanPagosPanel } from "@/components/Eventos/PlanPagosPanel";
 import { EstadoEventoAcciones, LineaEstados } from "@/components/Eventos/EstadoEventoAcciones";
 import type { EstadoEvento } from "@/lib/estadosEvento";
 import { useCan } from "@/hooks/useCan";
-import { formatCOP } from "@/lib/formato";
+import { formatCOP, hoyISO } from "@/lib/formato";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -217,7 +217,10 @@ export default function EventoDetallePage() {
 
           {verFinanzas && valor && (
             <div className="shrink-0 md:text-right">
-              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Valor del evento</p>
+              {/* Recorrido #100 · antes de IVA, con cambios y consumos: por eso no coincide con el total cotizado */}
+              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground" title="Total cotizado más cambios, consumos y menaje cobrado, antes de IVA">
+                A facturar · antes de IVA
+              </p>
               <p className="font-serif text-[28px] leading-none tracking-tight tabular-nums text-foreground md:text-[34px]">
                 {formatCOP(valor.total || totalRequerimiento)}
               </p>
@@ -263,9 +266,11 @@ export default function EventoDetallePage() {
           {head.cotizacion_id && (
             <PruebaMenuChip cotizacionId={head.cotizacion_id} onClick={() => setActiveTab("requerimientos")} />
           )}
-          <span className={cn("text-[12.5px]", head.estado_liquidacion === "liquidado" ? "text-muted-foreground" : "text-warning")}>
-            {head.estado_liquidacion === "liquidado" ? "Personal liquidado" : "Personal sin liquidar"}
-          </span>
+          {(head.estado_liquidacion === "liquidado" || head.fecha_evento < hoyISO()) && (
+            <span className={cn("text-[12.5px]", head.estado_liquidacion === "liquidado" ? "text-muted-foreground" : "text-warning")}>
+              {head.estado_liquidacion === "liquidado" ? "Personal liquidado" : "Personal sin liquidar"}
+            </span>
+          )}
         </div>
       </header>
 
@@ -363,7 +368,7 @@ export default function EventoDetallePage() {
               )}
 
               <div className="flex items-baseline justify-between border-t border-border pt-4">
-                <span className="text-[13px] font-medium text-foreground">Total cotizado</span>
+                <span className="text-[13px] font-medium text-foreground">Total cotizado <span className="font-normal text-muted-foreground">(sin cambios ni consumos)</span></span>
                 <span className="font-serif text-[24px] leading-none tracking-tight tabular-nums text-foreground">
                   {formatCOP(totalRequerimiento)}
                 </span>

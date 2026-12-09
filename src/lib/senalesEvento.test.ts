@@ -42,11 +42,17 @@ describe("leerSenales", () => {
     );
     const mal = textos(l, "mal");
     expect(mal).toContain("1 compra de urgencia");
-    expect(mal).toContain("1 por error de despacho");
+    expect(mal).toContain("1 envío urgente al evento por error de despacho");
     expect(mal).toContain("1 de 3 entregas");
     expect(mal).toContain("no llegó");
     expect(mal).toContain("horas extra");
     expect(mal).toContain("se recuperaron");
+  });
+
+  it("#112 · el envío urgente por el cliente no es 'salió mal'", () => {
+    const l = leerSenales(r(), s({ envios_urgentes: 1, envios_error_despacho: 0 }));
+    expect(textos(l, "mal")).not.toContain("envío urgente");
+    expect(textos(l, "ojo")).toContain("pedido o cambio del cliente");
   });
 
   it("cobro: pagado, en mora o por vencer", () => {

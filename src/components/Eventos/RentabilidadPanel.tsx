@@ -364,7 +364,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
             </div>
             <div className="flex justify-between border-b border-border pb-2">
               <dt className="text-muted-foreground">
-                Personal <span className="text-xs">· liquidación</span>
+                Personal <span className="text-xs">· {rent.costos.personalEstimado ? "estimado con lo cotizado, hasta liquidar" : "liquidación"}</span>
               </dt>
               <dd className="tabular-nums">{fmt(rent.costos.personal)}</dd>
             </div>

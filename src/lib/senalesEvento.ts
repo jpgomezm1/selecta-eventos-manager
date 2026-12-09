@@ -23,6 +23,8 @@ export interface RentabilidadGerencia {
   manuales: number;
   imprevisto: number;
   imprevisto_pct: number;
+  /** Recorrido #111 · el personal va con lo cotizado porque nadie tiene pago calculado. */
+  personal_estimado?: boolean;
 }
 
 export interface SenalesEvento {
@@ -76,6 +78,9 @@ export function leerSenales(r: RentabilidadGerencia, s: SenalesEvento): Senal[] 
   const out: Senal[] = [];
   const pct = r.margen_pct == null ? null : n(r.margen_pct);
 
+  if (r.personal_estimado) {
+    out.push({ tono: "ojo", texto: `El personal va estimado con lo cotizado (${formatCOP(r.personal)}) hasta que se liquide.` });
+  }
   if (n(r.costos_faltantes) > 0) {
     out.push({ tono: "ojo", texto: `${n(r.costos_faltantes) === 1 ? "Falta 1 costo" : `Faltan ${n(r.costos_faltantes)} costos`} por registrar: el margen real es menor al que se ve.` });
   }
@@ -96,9 +101,12 @@ export function leerSenales(r: RentabilidadGerencia, s: SenalesEvento): Senal[] 
   if (n(s.urgencias) > 0) {
     out.push({ tono: "mal", texto: `${n(s.urgencias)} ${n(s.urgencias) === 1 ? "compra" : "compras"} de urgencia por ${formatCOP(s.urgencias_monto)}.` });
   }
+  // Recorrido #112 · solo el error de despacho "salió mal"; lo que pidió o cambió el cliente es para tener en cuenta.
   if (n(s.envios_urgentes) > 0) {
     const err = n(s.envios_error_despacho);
-    out.push({ tono: "mal", texto: `${n(s.envios_urgentes)} ${n(s.envios_urgentes) === 1 ? "envío urgente" : "envíos urgentes"} al evento${err ? ` (${err} por error de despacho)` : ""}.` });
+    const otros = n(s.envios_urgentes) - err;
+    if (err > 0) out.push({ tono: "mal", texto: `${err} ${err === 1 ? "envío urgente" : "envíos urgentes"} al evento por error de despacho.` });
+    if (otros > 0) out.push({ tono: "ojo", texto: `${otros} ${otros === 1 ? "envío urgente" : "envíos urgentes"} al evento por pedido o cambio del cliente.` });
   }
   if (n(s.entregas) > 0) {
     if (n(s.entregas_tarde) > 0) out.push({ tono: "mal", texto: `${n(s.entregas_tarde)} de ${n(s.entregas)} entregas llegaron tarde.` });
