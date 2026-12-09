@@ -7,10 +7,11 @@ export interface RemisionPDFData {
   emitida: string;
   evento: { nombre: string; fecha: string; salida: string };
   entrega: string;
-  recibe: { nombre: string; documento: string; placa: string | null };
+  recibe: { nombre: string | null; documento: string | null; placa: string | null };
   items: Array<{ nombre: string; unidad: string; pedida: number; cantidad: number; nota: string | null }>;
-  firmaEntrega: string;
-  firmaRecibe: string;
+  /** Recorrido #69 · la remisión ya no lleva firmas; las antiguas sí. */
+  firmaEntrega: string | null;
+  firmaRecibe: string | null;
   observaciones: string | null;
 }
 
@@ -136,19 +137,21 @@ export async function generarRemisionPDF(d: RemisionPDFData): Promise<void> {
     pdf.text(`Observaciones: ${d.observaciones}`, 15, y, { maxWidth: W - 30 });
   }
 
-  // Firmas al pie
+  // Firmas al pie (solo las remisiones antiguas las tienen)
   const fy = H - 60;
   const fw = (W - 40) / 2;
   [
     { t: "Entrega (bodega)", n: d.entrega, img: d.firmaEntrega, x: 15 },
-    { t: "Recibe (conductor)", n: `${d.recibe.nombre} · CC ${d.recibe.documento}`, img: d.firmaRecibe, x: 25 + fw },
+    { t: "Recibe (conductor)", n: [d.recibe.nombre, d.recibe.documento ? `CC ${d.recibe.documento}` : null].filter(Boolean).join(" · ") || "—", img: d.firmaRecibe, x: 25 + fw },
   ].forEach((f) => {
-    pdf.setDrawColor(...borde);
-    pdf.roundedRect(f.x, fy, fw, 34, 2, 2, "S");
-    try {
-      pdf.addImage(f.img, "PNG", f.x + 4, fy + 2, fw - 8, 26, undefined, "FAST");
-    } catch {
-      /* firma ilegible */
+    if (f.img) {
+      pdf.setDrawColor(...borde);
+      pdf.roundedRect(f.x, fy, fw, 34, 2, 2, "S");
+      try {
+        pdf.addImage(f.img, "PNG", f.x + 4, fy + 2, fw - 8, 26, undefined, "FAST");
+      } catch {
+        /* firma ilegible */
+      }
     }
     pdf.setFontSize(8);
     pdf.setTextColor(...gris);
