@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -81,7 +81,8 @@ export default function NovedadesPanel({ eventoId, encargadoId }: { eventoId: st
   const puede = can(["admin", "comercial", "logistica"]) || (!!encargadoId && encargadoId === user?.id);
   const esFinanzas = can(["admin", "finanzas"]);
 
-  const [form, setForm] = useState<null | "compra" | "incidente">(null);
+  const [params] = useSearchParams();
+  const [form, setForm] = useState<null | "compra" | "incidente">(() => (params.get("nuevo") === "compra" ? "compra" : null));
   // compra
   const [desc, setDesc] = useState("");
   const [monto, setMonto] = useState("");
@@ -176,7 +177,7 @@ export default function NovedadesPanel({ eventoId, encargadoId }: { eventoId: st
       {form === "compra" && (
         <div className="space-y-3 rounded-lg border border-border p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[14px] font-semibold text-foreground">Compra de emergencia</span>
+            <span className="text-[14px] font-semibold text-foreground">Gasto en el sitio</span>
             <Button variant="ghost" size="icon" aria-label="Cerrar" onClick={cerrar}><X className="h-4 w-4" /></Button>
           </div>
           <div className="space-y-1">

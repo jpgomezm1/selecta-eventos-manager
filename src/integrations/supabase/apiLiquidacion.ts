@@ -55,6 +55,10 @@ export const pagarLiquidacion = (id: string, fechaPago: string, metodo: string, 
 /* ── B6 · Plan B del día del evento ── */
 
 /** Quien no llegó queda ausente y entra otra persona (de la base o nueva, por cédula) en su cupo. */
+/** Recorrido #98 · buscar en el personal por nombre o cédula para el reemplazo. */
+export const buscarPersonalReemplazo = (eventoId: string, q: string) =>
+  rpc<{ id: string; nombre: string; rol: string; cedula_fin: string }[]>("fn_buscar_personal_reemplazo", { p_evento_id: eventoId, p_q: q }).then((d) => d ?? []);
+
 export const reemplazarPersonal = (eventoPersonalId: string, p: { personalId?: string | null; nombre?: string; cedula?: string; telefono?: string }) =>
   rpc<string>("fn_reemplazar_personal", {
     p_evento_personal_id: eventoPersonalId,

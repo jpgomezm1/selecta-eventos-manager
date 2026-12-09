@@ -101,7 +101,9 @@ function TarjetaEvento({ e }: { e: EventoDelDia }) {
         {e.remision && <PedirEnvioUrgente eventoId={e.id} remisionId={e.remision.id} nombreEvento={e.nombre} />}
       </div>
       <div className="flex flex-wrap gap-x-1 text-[13.5px] font-medium">
-        <Link to={`/eventos/${e.id}?tab=consumos`} className="flex min-h-[44px] items-center rounded-md px-2 text-primary hover:bg-muted/40">Consumos, compras e incidentes</Link>
+        {/* Recorrido #99 · el gasto en el sitio (hielo, algo que faltó) se registra con foto del recibo */}
+        <Link to={`/eventos/${e.id}?tab=consumos&nuevo=compra`} className="flex min-h-[44px] items-center rounded-md px-2 text-primary hover:bg-muted/40">Registrar un gasto</Link>
+        <Link to={`/eventos/${e.id}?tab=consumos`} className="flex min-h-[44px] items-center rounded-md px-2 text-primary hover:bg-muted/40">Consumos e incidentes</Link>
         {actaActiva && (
           <Link to={`/acta/${e.id}`} className="flex min-h-[44px] items-center rounded-md px-2 text-primary hover:bg-muted/40">Reporte del encargado</Link>
         )}
