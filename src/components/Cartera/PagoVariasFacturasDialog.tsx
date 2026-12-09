@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -132,7 +133,7 @@ export default function PagoVariasFacturasDialog({
         <div className="grid gap-3 sm:grid-cols-[130px_minmax(0,1fr)_150px]">
           <div>
             <Label htmlFor="pv-fecha" className="text-xs text-muted-foreground">Fecha</Label>
-            <Input id="pv-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            <CampoFecha id="pv-fecha" value={fecha} onChange={(v) => setFecha(v)} />
           </div>
           <div>
             <Label htmlFor="pv-recibido" className="text-xs text-muted-foreground">Llegó al banco</Label>

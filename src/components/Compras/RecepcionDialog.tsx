@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, Camera, CheckCheck, FileUp, Loader2, Mail, Sparkles } from "lucide-react";
@@ -235,7 +236,7 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="space-y-1">
             <Label htmlFor="rc-fecha" className="text-xs">Fecha</Label>
-            <Input id="rc-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            <CampoFecha id="rc-fecha" value={fecha} onChange={(v) => setFecha(v)} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="rc-num" className="text-xs">N.º de factura</Label>

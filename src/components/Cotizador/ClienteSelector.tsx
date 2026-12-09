@@ -91,6 +91,8 @@ export function ClienteSelector({ value, onChange, selectedCliente }: Props) {
         tipo: newTipo,
       };
 
+      payload.direccion = newCliente.direccion?.trim() || null;
+      payload.ciudad = newCliente.ciudad?.trim() || null;
       if (newTipo === 'persona_natural') {
         payload.cedula = newCliente.cedula?.trim() || null;
         payload.telefono = newCliente.telefono?.trim() || null;
@@ -107,7 +109,7 @@ export function ClienteSelector({ value, onChange, selectedCliente }: Props) {
       onChange(created.id, created);
       setDialogOpen(false);
       setOpen(false);
-      setNewCliente({ nombre: "", telefono: "", correo: "", empresa: "", nit: "", cedula: "" });
+      setNewCliente({ nombre: "", telefono: "", correo: "", empresa: "", nit: "", cedula: "", direccion: "", ciudad: "" });
       setNewTipo('persona_natural');
     } catch (err) {
       toast({ title: "Error al crear cliente", description: err?.message || "Intenta de nuevo.", variant: "destructive" });
@@ -374,6 +376,28 @@ export function ClienteSelector({ value, onChange, selectedCliente }: Props) {
                 </div>
               </>
             )}
+
+            {/* Recorrido #7 · para facturar electrónicamente hacen falta dirección y ciudad */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Dirección</label>
+                <Input
+                  placeholder="Cra. 43A #1-50"
+                  value={newCliente.direccion || ""}
+                  onChange={(e) => setNewCliente((p) => ({ ...p, direccion: e.target.value }))}
+                  className="h-10"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Ciudad</label>
+                <Input
+                  placeholder="Medellín"
+                  value={newCliente.ciudad || ""}
+                  onChange={(e) => setNewCliente((p) => ({ ...p, ciudad: e.target.value }))}
+                  className="h-10"
+                />
+              </div>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>

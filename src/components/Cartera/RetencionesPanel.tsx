@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Download, FileCheck2, Upload } from "lucide-react";
 import { endOfMonth, endOfYear, format, startOfMonth, startOfYear, subMonths } from "date-fns";
@@ -185,9 +186,9 @@ export function RetencionesPanel({ emisoraId }: { emisoraId: string | null }) {
           </div>
           <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
             <Label htmlFor="ret-desde" className="font-normal">Desde</Label>
-            <input id="ret-desde" type="date" value={rango[0]} onChange={(e) => setRango([e.target.value, rango[1]])} className="h-9 rounded-md border border-input bg-background px-2 text-[13px] text-foreground" />
+            <CampoFecha id="ret-desde" value={rango[0]} onChange={(v) => setRango([v, rango[1]])} className="h-9 w-36" />
             <Label htmlFor="ret-hasta" className="font-normal">hasta</Label>
-            <input id="ret-hasta" type="date" value={rango[1]} onChange={(e) => setRango([rango[0], e.target.value])} className="h-9 rounded-md border border-input bg-background px-2 text-[13px] text-foreground" />
+            <CampoFecha id="ret-hasta" value={rango[1]} onChange={(v) => setRango([rango[0], v])} className="h-9 w-36" />
           </div>
         </div>
         <div className="flex items-center gap-3">

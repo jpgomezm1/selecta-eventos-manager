@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -283,7 +284,7 @@ function GastoDialog({ caja, onClose, onListo }: { caja: CajaMenor; onClose: () 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor="cg-fecha" className="text-xs text-muted-foreground">Fecha</Label>
-            <Input id="cg-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            <CampoFecha id="cg-fecha" value={fecha} onChange={(v) => setFecha(v)} />
           </div>
           <div>
             <Label htmlFor="cg-monto" className="text-xs text-muted-foreground">Valor</Label>
@@ -372,7 +373,7 @@ function RecargaDialog({ caja, onClose, onListo }: { caja: CajaMenor; onClose: (
         <div className="space-y-3">
           <div>
             <Label htmlFor="cr-fecha" className="text-xs text-muted-foreground">Fecha</Label>
-            <Input id="cr-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            <CampoFecha id="cr-fecha" value={fecha} onChange={(v) => setFecha(v)} />
           </div>
           <div>
             <Label htmlFor="cr-monto" className="text-xs text-muted-foreground">Valor</Label>
@@ -418,7 +419,7 @@ function ArqueoDialog({ caja, onClose, onListo }: { caja: CajaMenor; onClose: ()
         <div className="space-y-3">
           <div>
             <Label htmlFor="ca-fecha" className="text-xs text-muted-foreground">Fecha</Label>
-            <Input id="ca-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            <CampoFecha id="ca-fecha" value={fecha} onChange={(v) => setFecha(v)} />
           </div>
           <div>
             <Label htmlFor="ca-contado" className="text-xs text-muted-foreground">Contado</Label>

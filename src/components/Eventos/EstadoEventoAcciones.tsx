@@ -1,4 +1,5 @@
 import { Input } from "@/components/ui/input";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -239,7 +240,7 @@ export function EstadoEventoAcciones({
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="nueva-fecha">Nueva fecha *</Label>
-              <Input id="nueva-fecha" type="date" value={nuevaFecha} onChange={(e) => setNuevaFecha(e.target.value)} />
+              <CampoFecha id="nueva-fecha" value={nuevaFecha} onChange={(v) => setNuevaFecha(v)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="motivo-repro">Motivo *</Label>

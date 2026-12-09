@@ -63,6 +63,8 @@ import { LugaresSelector } from "@/components/Cotizador/LugaresSelector";
 import type { Cliente, ContactoCliente } from "@/integrations/supabase/apiClientes";
 import type { LugarOption, Alcance } from "@/types/cotizador";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
+import { cantidadInicialMenaje } from "@/lib/menajeSugerido";
 import { useAuth } from "@/hooks/useAuth";
 import { horasJornadaEvento } from "@/lib/horasTurno";
 import { cobraPorHora, totalPersonal } from "@/lib/cotizacionPersonal";
@@ -86,6 +88,9 @@ import {
   CheckCircle2,
   Eye,
 } from "lucide-react";
+
+/** Ejemplo del nombre con el mes y el año de hoy (antes decía "Diciembre 2024"). */
+const MES_EJEMPLO = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric" }).format(new Date()).replace(/^./, (c) => c.toUpperCase()).replace(" de ", " ");
 
 type FormValues = {
   nombre_cotizacion: string;
@@ -114,10 +119,11 @@ type OpcionState = {
 export default function Cotizador() {
   const nav = useNavigate();
   const { toast } = useToast();
-  const { roles } = useAuth();
+  const { roles, user } = useAuth();
+  const usuarioId = user?.id;
   const isAdmin = roles.includes("admin");
 
-  const { register, handleSubmit, watch, reset } = useForm<FormValues>({
+  const { register, handleSubmit, watch, reset, setValue } = useForm<FormValues>({
     defaultValues: {
       nombre_cotizacion: "",
       cliente_nombre: "",
@@ -157,6 +163,13 @@ export default function Cotizador() {
 
   // Catálogos
   const { data: comerciales } = useQuery({ queryKey: ["comerciales"], queryFn: listComerciales });
+  // Recorrido #5 · si quien cotiza es comercial, queda como encargado (se puede cambiar).
+  useEffect(() => {
+    if (!comerciales?.length || watch("comercial_encargado")) return;
+    const yo = comerciales.find((c) => c.user_id === usuarioId);
+    if (yo) setValue("comercial_encargado", yo.nombre);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comerciales, usuarioId]);
 
   const { data: platos } = useQuery({
     queryKey: ["platosCatalogo"],
@@ -190,12 +203,12 @@ export default function Cotizador() {
   const tieneContenido =
     !!valoresForm.nombre_cotizacion?.trim() ||
     opciones.some((o) => o.items.platos.length + o.items.personal.length + o.items.transportes.length + (o.items.menaje?.length ?? 0) > 0);
-  const [borradorPendiente, setBorradorPendiente] = useState<BorradorCotizador | null>(() => leerBorrador());
+  const [borradorPendiente, setBorradorPendiente] = useState<BorradorCotizador | null>(() => leerBorrador(usuarioId));
   useEffect(() => {
     if (borradorPendiente || !tieneContenido) return; // no pisar un borrador por decidir
     const t = setTimeout(
       () =>
-        guardarBorrador({
+        guardarBorrador(usuarioId, {
           ts: Date.now(),
           valores: valoresForm,
           opciones,
@@ -231,7 +244,7 @@ export default function Cotizador() {
     setBorradorPendiente(null);
   };
   const descartarBorrador = () => {
-    borrarBorrador();
+    borrarBorrador(usuarioId);
     setBorradorPendiente(null);
   };
   const [editingOption, setEditingOption] = useState<string | null>(null);
@@ -489,7 +502,7 @@ export default function Cotizador() {
             menaje_id: m.id,
             nombre: m.nombre,
             precio_alquiler: it.menaje_incluido ? 0 : precio("menaje", m.id, Number(m.precio_alquiler)),
-            cantidad: 1,
+            cantidad: cantidadInicialMenaje(m.categoria, Number(watch("numero_invitados"))),
           },
         ],
       };
@@ -575,7 +588,7 @@ export default function Cotizador() {
       return res;
     },
     onSuccess: (res) => {
-      borrarBorrador();
+      borrarBorrador(usuarioId);
       toast({
         title: "¡Cotización creada exitosamente!",
         description: `"${nombreCotizacion}" se guardó con todas sus opciones.`,
@@ -739,19 +752,19 @@ export default function Cotizador() {
       },
       {
         index: 4,
-        label: "Transporte",
-        icon: Truck,
-        isComplete: current.items.transportes.length > 0,
-        isSkippable: true,
-        itemCount: current.items.transportes.length,
-      },
-      {
-        index: 5,
         label: "Menaje",
         icon: Package,
         isComplete: (current.items.menaje ?? []).length > 0,
         isSkippable: true,
         itemCount: (current.items.menaje ?? []).length,
+      },
+      {
+        index: 5,
+        label: "Transporte",
+        icon: Truck,
+        isComplete: current.items.transportes.length > 0,
+        isSkippable: true,
+        itemCount: current.items.transportes.length,
       },
       {
         index: 6,
@@ -783,13 +796,13 @@ export default function Cotizador() {
   // F1.1.1 / F1.1.2 · tipo, alcance, lugar pagado y empresa que factura
   const [tipoEvento, setTipoEvento] = useState<string>("");
   const [alcance, setAlcance] = useState<Alcance>("completo");
-  // La empresa que factura la define Finanzas en el evento; aquí solo se sugiere (empresa → Selecta).
+  // La empresa que factura la define Finanzas en el evento; aquí solo se sugiere: Selecta, también a persona natural (recorrido #25, supuesto aprobado por JP).
   // IVA: vacío = el modo del cliente (o "solo indicado")
   const [modoIva, setModoIva] = useState<ModoIva | "">("");
   const modoIvaCliente = ((selectedCliente as { modo_iva?: ModoIva } | null)?.modo_iva ?? "sumado_indicado") as ModoIva;
   const { data: emisoras = [] } = useQuery({ queryKey: ["cartera-emisoras"], queryFn: listEmpresasEmisoras });
   const emisoraSugerida =
-    selectedCliente?.tipo === "empresa" ? emisoras.find((e) => e.nombre === "Selecta")?.id ?? "" : "";
+    selectedCliente ? emisoras.find((e) => e.nombre === "Selecta")?.id ?? "" : "";
   // El alcance decide qué pasos aplican.
   const pasosOmitidos: number[] =
     alcance === "solo_alimentos" ? [3, 4, 5] : alcance === "alimentos_personal" ? [4, 5] : [];
@@ -830,6 +843,8 @@ export default function Cotizador() {
     const inv = Number(watch("numero_invitados"));
     if (!Number.isFinite(inv) || inv < 1) e.invitados = "Debe haber al menos 1 invitado.";
     if (!watch("comercial_encargado")?.trim()) e.comercial = "Indica quién es el comercial encargado.";
+    // Recorrido #10 · del horario salen los turnos del personal, las horas cobradas y la logística.
+    if (!watch("hora_inicio") || !watch("hora_fin")) e.horario = "Indica a qué hora empieza y termina el evento: de ahí salen los turnos, las horas del personal y la logística.";
     return e;
   };
   const limpiarError = (k: string) =>
@@ -1033,7 +1048,7 @@ export default function Cotizador() {
                     id="campo-nombre"
                     aria-invalid={!!erroresPaso1.nombre}
                     aria-describedby={erroresPaso1.nombre ? "error-nombre" : undefined}
-                    placeholder="Ej: Boda María & Juan - Diciembre 2024"
+                    placeholder={`Ej: Boda María & Juan - ${MES_EJEMPLO}`}
                     {...register("nombre_cotizacion", { onChange: () => limpiarError("nombre") })}
                     className="h-12"
                   />
@@ -1083,9 +1098,10 @@ export default function Cotizador() {
                     <Calendar className="h-4 w-4 text-muted-foreground" />
                     <span>Fecha Estimada del Evento</span>
                   </label>
-                  <Input
-                    type="date"
-                    {...register("fecha_evento_estimada")}
+                  <CampoFecha
+                    value={watch("fecha_evento_estimada")}
+                    onChange={(v) => setValue("fecha_evento_estimada", v, { shouldDirty: true })}
+                    aria-label="Fecha estimada del evento"
                     className="h-12"
                   />
                 </div>
@@ -1096,22 +1112,43 @@ export default function Cotizador() {
                   <label className="text-sm font-medium text-foreground">
                     Comercial Encargado *
                   </label>
-                  <Input
-                    id="campo-comercial"
-                    aria-invalid={!!erroresPaso1.comercial}
-                    aria-describedby={erroresPaso1.comercial ? "error-comercial" : undefined}
-                    placeholder="Nombre del comercial responsable"
-                    list="comerciales-registrados"
-                    {...register("comercial_encargado", { onChange: () => limpiarError("comercial") })}
-                    className="h-12"
-                  />
+                  {/* Recorrido #5 · se elige de los comerciales registrados (lo exige la aprobación); viene puesto quien cotiza */}
+                  {(comerciales ?? []).length > 0 ? (
+                    <Select
+                      value={comercialEncargado || undefined}
+                      onValueChange={(v) => {
+                        setValue("comercial_encargado", v, { shouldDirty: true });
+                        limpiarError("comercial");
+                      }}
+                    >
+                      <SelectTrigger
+                        id="campo-comercial"
+                        className="h-12"
+                        aria-invalid={!!erroresPaso1.comercial}
+                        aria-describedby={erroresPaso1.comercial ? "error-comercial" : undefined}
+                      >
+                        <SelectValue placeholder="Elige el comercial responsable" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {comercialEncargado && !(comerciales ?? []).some((c) => c.nombre === comercialEncargado) && (
+                          <SelectItem value={comercialEncargado}>{comercialEncargado} (sin usuario)</SelectItem>
+                        )}
+                        {(comerciales ?? []).map((c) => (
+                          <SelectItem key={c.user_id} value={c.nombre}>{c.nombre}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input
+                      id="campo-comercial"
+                      aria-invalid={!!erroresPaso1.comercial}
+                      aria-describedby={erroresPaso1.comercial ? "error-comercial" : undefined}
+                      placeholder="Nombre del comercial responsable"
+                      {...register("comercial_encargado", { onChange: () => limpiarError("comercial") })}
+                      className="h-12"
+                    />
+                  )}
                   <ErrorCampo id="error-comercial" mensaje={erroresPaso1.comercial} />
-                  {/* F0.3.5 · elegir un comercial registrado liga la cotización a su usuario */}
-                  <datalist id="comerciales-registrados">
-                    {(comerciales ?? []).map((c) => (
-                      <option key={c.user_id} value={c.nombre} />
-                    ))}
-                  </datalist>
                 </div>
               </div>
 
@@ -1237,25 +1274,27 @@ export default function Cotizador() {
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center space-x-2">
                   <Clock className="h-4 w-4 text-muted-foreground" />
-                  <span>Horarios del Evento (opcional)</span>
+                  <span>Horario del evento *</span>
                 </label>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div className="space-y-1">
                     <label className="text-xs text-muted-foreground">Hora inicio</label>
-                    <Input type="time" {...register("hora_inicio")} className="h-12" />
+                    <Input id="campo-horario" type="time" aria-invalid={!!erroresPaso1.horario && !horaInicio} {...register("hora_inicio", { onChange: () => limpiarError("horario") })} className="h-12" />
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs text-muted-foreground">Hora fin</label>
-                    <Input type="time" {...register("hora_fin")} className="h-12" />
+                    <Input type="time" aria-invalid={!!erroresPaso1.horario && !horaFin} {...register("hora_fin", { onChange: () => limpiarError("horario") })} className="h-12" />
                   </div>
                 </div>
+                <ErrorCampo id="error-horario" mensaje={erroresPaso1.horario} />
               </div>
 
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center space-x-2">
                   <Clock className="h-4 w-4 text-muted-foreground" />
-                  <span>Horarios de Montaje (opcional)</span>
+                  <span>Horario de montaje</span>
                 </label>
+                <p className="text-xs text-muted-foreground">Si no lo sabes aún, la entrega del menaje se planea unas horas antes del inicio. Llénalo apenas lo confirmes: de aquí sale la hora de llegada del camión y del montaje.</p>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div className="space-y-1">
                     <label className="text-xs text-muted-foreground">Hora inicio montaje</label>
@@ -1310,8 +1349,26 @@ export default function Cotizador() {
           </div>
         )}
 
-        {/* ─── Step 4: Transporte ─── */}
+        {/* ─── Step 4: Menaje ─── */}
         {currentStep === 4 && (
+          <div>
+            {renderOptionTabs()}
+            <MenajeIncluidoSwitch incluido={current.items.menaje_incluido === true} onChange={cambiarMenajeIncluido} />
+            <MenajeSelector
+              data={menajeCatalogo ?? []}
+              onAdd={addMenaje}
+              itemsSeleccionados={(current.items.menaje ?? []).map((m) => ({
+                menaje_id: m.menaje_id,
+                cantidad: m.cantidad,
+              }))}
+              onQtyChange={(id, qty) => updateQty("menaje", id, qty)}
+              fechaEvento={watch("fecha_evento_estimada") || null}
+            />
+          </div>
+        )}
+
+        {/* ─── Step 5: Transporte (después del menaje: el camión depende de lo que se lleva, recorrido #12) ─── */}
+        {currentStep === 5 && (
           <div>
             {renderOptionTabs()}
             <TransporteCalculado
@@ -1329,24 +1386,6 @@ export default function Cotizador() {
                   onQtyChange={(id, qty) => updateQty("transportes", id, qty)}
                 />
               }
-            />
-          </div>
-        )}
-
-        {/* ─── Step 5: Menaje ─── */}
-        {currentStep === 5 && (
-          <div>
-            {renderOptionTabs()}
-            <MenajeIncluidoSwitch incluido={current.items.menaje_incluido === true} onChange={cambiarMenajeIncluido} />
-            <MenajeSelector
-              data={menajeCatalogo ?? []}
-              onAdd={addMenaje}
-              itemsSeleccionados={(current.items.menaje ?? []).map((m) => ({
-                menaje_id: m.menaje_id,
-                cantidad: m.cantidad,
-              }))}
-              onQtyChange={(id, qty) => updateQty("menaje", id, qty)}
-              fechaEvento={watch("fecha_evento_estimada") || null}
             />
           </div>
         )}
@@ -1440,7 +1479,7 @@ export default function Cotizador() {
             )}
 
             {renderOptionTabs()}
-            <AvisoTransporteDesactualizado entradas={entradasTransporte} items={current.items.transportes} onIr={() => setCurrentStep(4)} />
+            <AvisoTransporteDesactualizado entradas={entradasTransporte} items={current.items.transportes} onIr={() => setCurrentStep(5)} />
             <ResumenCotizacion
               invitados={invitados}
               items={current.items}

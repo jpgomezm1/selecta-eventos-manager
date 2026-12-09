@@ -3,6 +3,7 @@
  * redondeadas, secciones cortas (se despliegan si son largas) y fotos de ambiente.
  */
 import { useState } from "react";
+import { precioItem, precioSeccion } from "@/lib/propuestaSecciones";
 import { CalendarDays, MapPin, PartyPopper, Users } from "lucide-react";
 import { formatCOP, formatPrecioLinea } from "@/lib/formato";
 import { fotoElegida, fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
@@ -36,7 +37,7 @@ function FilaItem({ vista, item }: { vista: VistaPropuesta; item: ItemPropuesta 
             <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs tabular-nums text-accent-foreground">× {item.cantidad}</span>
           )}
         </span>
-        <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{formatPrecioLinea(item.total)}</span>
+        <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{precioItem(item)}</span>
       </div>
       <BotonPedirCambio item={item} onClick={() => vista.pedirCambio(item)} pedidos={vista.pedidosDe(item)} />
     </li>
@@ -65,7 +66,7 @@ function TarjetaSeccion({ vista, seccion, ancha }: { vista: VistaPropuesta; secc
           <Ilustracion nombre={ILUSTRACION_SECCION[seccion.clave]} className="h-9 w-9 text-selecta-petalo-oscuro" />
           {seccion.titulo}
         </h2>
-        <span className="text-sm tabular-nums text-primary">{formatPrecioLinea(seccion.subtotal)}</span>
+        <span className="text-sm tabular-nums text-primary">{precioSeccion(seccion)}</span>
       </div>
       <div className={cn("mt-3", ancha && "md:columns-2 md:gap-10")}>
         {recortados.map((g) => (

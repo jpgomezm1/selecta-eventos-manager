@@ -80,7 +80,7 @@ export function datosPropuesta(
         plantilla,
         actual.items,
         lugar
-          ? { id: lugar.id ?? "lugar", nombre: lugar.nombre, ciudad: lugar.ciudad, precio_referencia: lugarPagado ? 0 : Number(lugar.precio_referencia) || 0 }
+          ? { id: lugar.id ?? "lugar", nombre: lugar.nombre, ciudad: lugar.ciudad, precio_referencia: lugarPagado ? 0 : Number(lugar.precio_referencia) || 0, gestionaCliente: lugarPagado }
           : null
       )
     : [];

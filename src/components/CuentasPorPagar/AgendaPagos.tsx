@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CalendarClock, ChevronLeft, ChevronRight } from "lucide-react";
@@ -40,7 +41,7 @@ function ProgramarDialog({ c, onClose }: { c: CuentaPorPagar; onClose: () => voi
         <div className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor="prog-fecha" className="text-xs">Pagar el</Label>
-            <Input id="prog-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            <CampoFecha id="prog-fecha" value={fecha} onChange={(v) => setFecha(v)} />
           </div>
           <div className="space-y-1">
             <Label className="text-xs">Paga la empresa</Label>

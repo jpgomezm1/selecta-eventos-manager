@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { EstadoPunto } from "@/components/Layout/EstadoPunto";
@@ -51,11 +52,11 @@ export default function ListasPrecioTab({ puedeEditar = true }: { puedeEditar?: 
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="lp-desde">Desde *</Label>
-            <Input id="lp-desde" type="date" value={nueva.desde} onChange={(e) => setNueva({ ...nueva, desde: e.target.value })} />
+            <CampoFecha id="lp-desde" value={nueva.desde} onChange={(v) => setNueva({ ...nueva, desde: v })} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="lp-hasta">Hasta</Label>
-            <Input id="lp-hasta" type="date" value={nueva.hasta} onChange={(e) => setNueva({ ...nueva, hasta: e.target.value })} />
+            <CampoFecha id="lp-hasta" value={nueva.hasta} onChange={(v) => setNueva({ ...nueva, hasta: v })} />
           </div>
         </div>
         <Button

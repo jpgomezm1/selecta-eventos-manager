@@ -30,6 +30,8 @@ const emptyForm: ClienteInsert & { tipo: 'persona_natural' | 'empresa' } = {
   notas: "",
   tipo: "persona_natural",
   cedula: "",
+  direccion: "",
+  ciudad: "",
 };
 
 export default function ClientesPage() {
@@ -117,6 +119,8 @@ export default function ClientesPage() {
       notas: cliente.notas || "",
       tipo: cliente.tipo || "persona_natural",
       cedula: cliente.cedula || "",
+      direccion: cliente.direccion || "",
+      ciudad: cliente.ciudad || "",
     });
     setCondiciones(condicionesDesdeCliente(cliente as unknown as Record<string, unknown>));
     setIsDialogOpen(true);
@@ -156,6 +160,8 @@ export default function ClientesPage() {
         telefono: form.telefono?.trim() || null,
         correo: form.correo?.trim() || null,
         notas: form.notas?.trim() || null,
+        direccion: form.direccion?.trim() || null,
+        ciudad: form.ciudad?.trim() || null,
         ...condicionesAPayload(condiciones),
       };
 
@@ -635,6 +641,28 @@ export default function ClientesPage() {
                 </div>
               </>
             )}
+
+            {/* Recorrido #7 · para facturar electrónicamente hacen falta dirección y ciudad */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Dirección</label>
+                <Input
+                  placeholder="Cra. 43A #1-50"
+                  value={form.direccion || ""}
+                  onChange={(e) => setForm((p) => ({ ...p, direccion: e.target.value }))}
+                  className="h-10"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Ciudad</label>
+                <Input
+                  placeholder="Medellín"
+                  value={form.ciudad || ""}
+                  onChange={(e) => setForm((p) => ({ ...p, ciudad: e.target.value }))}
+                  className="h-10"
+                />
+              </div>
+            </div>
 
             <CondicionesPagoFields value={condiciones} onChange={setCondiciones} />
 

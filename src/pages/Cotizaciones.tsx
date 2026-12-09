@@ -264,11 +264,11 @@ export default function CotizacionesListPage() {
 
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Select value={filterStatus} onValueChange={setFilterStatus}>
-              <SelectTrigger aria-label="Estado" className="h-10 sm:w-40">
+              <SelectTrigger aria-label="Estado" className="h-10 sm:w-auto sm:min-w-40 [&>span]:whitespace-nowrap">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Todos los estados</SelectItem>
+                <SelectItem value="all">Estado: todos</SelectItem>
                 <SelectItem value="Pendiente por Aprobación">Pendientes</SelectItem>
                 <SelectItem value="Enviada">Enviadas</SelectItem>
                 <SelectItem value="Cotización Aprobada">Aprobadas</SelectItem>
@@ -277,11 +277,11 @@ export default function CotizacionesListPage() {
             </Select>
 
             <Select value={filterCliente} onValueChange={setFilterCliente}>
-              <SelectTrigger aria-label="Cliente" className="h-10 sm:w-44">
+              <SelectTrigger aria-label="Cliente" className="h-10 sm:w-auto sm:min-w-44 sm:max-w-64">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Todos los clientes</SelectItem>
+                <SelectItem value="all">Cliente: todos</SelectItem>
                 {clientes.map((cliente) => (
                   <SelectItem key={cliente} value={cliente}>
                     {cliente}
@@ -291,11 +291,11 @@ export default function CotizacionesListPage() {
             </Select>
 
             <Select value={filterComercial} onValueChange={setFilterComercial}>
-              <SelectTrigger aria-label="Comercial" className="h-10 sm:w-44">
+              <SelectTrigger aria-label="Comercial" className="h-10 sm:w-auto sm:min-w-44 sm:max-w-64">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Todos los comerciales</SelectItem>
+                <SelectItem value="all">Comercial: todos</SelectItem>
                 {comerciales.map((comercial) => (
                   <SelectItem key={comercial} value={comercial}>
                     {comercial}
@@ -305,7 +305,7 @@ export default function CotizacionesListPage() {
             </Select>
 
             <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger aria-label="Ordenar" className="h-10 sm:w-40">
+              <SelectTrigger aria-label="Ordenar" className="h-10 sm:w-auto sm:min-w-40">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

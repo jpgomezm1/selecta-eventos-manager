@@ -1,4 +1,5 @@
 import { mensajeError } from "@/lib/errores";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useState, useCallback, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -404,11 +405,9 @@ export default function FacturaIngresoDialog({ open, onOpenChange }: Props) {
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">Fecha</Label>
-                <Input
-                  type="date"
+                <CampoFecha
                   value={fecha}
-                  onChange={(e) => setFecha(e.target.value)}
-                />
+                  onChange={(v) => setFecha(v)} />
               </div>
             </div>
 

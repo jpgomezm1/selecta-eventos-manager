@@ -17,7 +17,8 @@ import {
 } from "@/components/ui/command";
 import { MapPin, Plus, Trash2, CheckCircle2, Circle, ChevronsUpDown, Check, PenLine, DollarSign } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { lugaresCatalogoList } from "@/integrations/supabase/apiCatalogos";
+import { lugaresCatalogoList, ubicarLugarCatalogo } from "@/integrations/supabase/apiCatalogos";
+import { useQueryClient } from "@tanstack/react-query";
 import type { LugarOption, LugarCatalogo } from "@/types/cotizador";
 
 interface Props {
@@ -35,6 +36,7 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
   });
 
   const activeCatalogo = catalogo.filter((l) => l.activo);
+  const qc = useQueryClient();
 
   const handleFieldChange = (index: number, field: keyof LugarOption, value) => {
     const updated = lugares.map((l, i) =>
@@ -75,18 +77,24 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
     setOpenPopoverIdx(null);
   };
 
+  // Recorrido #8 · si ya hay un lugar sin llenar, se usa ese en vez de agregar otro bloque vacío.
+  const idxVacio = lugares.findIndex((l) => !l.nombre?.trim());
   const handleAdd = () => {
-    onChange([
-      ...lugares,
-      { nombre: "", es_seleccionado: false },
-    ]);
+    if (idxVacio >= 0) {
+      setOpenPopoverIdx(idxVacio);
+      return;
+    }
+    onChange([...lugares, { nombre: "", es_seleccionado: false }]);
+    setOpenPopoverIdx(lugares.length);
   };
 
   const handleAddCustom = () => {
-    onChange([
-      ...lugares,
-      { nombre: "", es_seleccionado: false },
-    ]);
+    if (idxVacio >= 0) {
+      setOpenPopoverIdx(idxVacio);
+      return;
+    }
+    onChange([...lugares, { nombre: "", es_seleccionado: false }]);
+    setOpenPopoverIdx(lugares.length);
   };
 
   const handleRemove = (index: number) => {
@@ -268,8 +276,20 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
                         : l
                     );
                     onChange(updated);
+                    // Recorrido #12 · si es un lugar del catálogo sin ubicación, queda guardada para la próxima.
+                    const delCatalogo = activeCatalogo.find((c) => c.nombre === lugar.nombre && c.lat == null);
+                    if (delCatalogo && g.lat != null && g.lng != null) {
+                      ubicarLugarCatalogo(delCatalogo.id, { lat: g.lat, lng: g.lng, place_id: g.place_id ?? null, direccion_normalizada: g.direccion_normalizada ?? null })
+                        .then((ok) => ok && qc.invalidateQueries({ queryKey: ["lugares-catalogo"] }))
+                        .catch(() => { /* sin permiso: la cotización queda ubicada igual */ });
+                    }
                   }}
                 />
+                {lugar.nombre?.trim() && lugar.lat == null && activeCatalogo.some((c) => c.nombre === lugar.nombre) && (
+                  <p className="text-xs text-warning">
+                    Este lugar del catálogo aún no tiene ubicación: búscalo arriba en Google para calcular el transporte. Queda guardado en el catálogo.
+                  </p>
+                )}
                 {lugar.lat != null && (
                   <p className="text-xs text-muted-foreground">
                     Con ubicación: {lugar.direccion_normalizada ?? `${lugar.lat.toFixed(4)}, ${lugar.lng?.toFixed(4)}`}

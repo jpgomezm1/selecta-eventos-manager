@@ -10,6 +10,8 @@ export interface Cliente {
   notas: string | null;
   tipo: 'persona_natural' | 'empresa';
   cedula: string | null;
+  direccion?: string | null;
+  ciudad?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -32,6 +34,8 @@ export interface ClienteInsert {
   notas?: string | null;
   tipo?: 'persona_natural' | 'empresa';
   cedula?: string | null;
+  direccion?: string | null;
+  ciudad?: string | null;
 }
 
 export interface ContactoCliente {

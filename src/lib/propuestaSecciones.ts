@@ -7,6 +7,7 @@
  * de cóctel separa pasabocas y barra en secciones propias.
  */
 import type { CotizacionItemsState } from "@/types/cotizador";
+import { formatPrecioLinea } from "./formato";
 import type { Plantilla } from "./propuestaPlantillas";
 import { nombrePersonal, precioPorPersona, subtotalPersonal } from "./cotizacionPersonal";
 
@@ -24,6 +25,8 @@ export interface ItemPropuesta {
   /** Precio de una unidad (para el personal, por persona y jornada). */
   unitario: number;
   total: number;
+  /** Recorrido #19 · texto en lugar del precio (el lugar que paga el cliente). */
+  nota?: string;
 }
 
 export type CategoriaMenu = "pasaboca" | "entrada" | "fuerte" | "guarnicion" | "bebida" | "otro";
@@ -50,6 +53,8 @@ export interface LugarPropuesta {
   nombre: string;
   ciudad?: string | null;
   precio_referencia: number;
+  /** El cliente paga el lugar directamente: se muestra sin precio. */
+  gestionaCliente?: boolean;
 }
 
 type PlatoConCategoria = CotizacionItemsState["platos"][number] & { categoria?: string | null };
@@ -139,7 +144,8 @@ export function itemsDePropuesta(items: CotizacionItemsState, lugar?: LugarPropu
       total: unitario * cantidad,
     });
   });
-  if (lugar && lugar.precio_referencia > 0) {
+  if (lugar && (lugar.gestionaCliente || lugar.precio_referencia > 0)) {
+    const precioLugar = lugar.gestionaCliente ? 0 : lugar.precio_referencia;
     out.push({
       clave: `lugar:${lugar.id}`,
       tipo: "lugar",
@@ -147,8 +153,9 @@ export function itemsDePropuesta(items: CotizacionItemsState, lugar?: LugarPropu
       nombre: [lugar.nombre, lugar.ciudad].filter(Boolean).join(", "),
       categoria: null,
       cantidad: 1,
-      unitario: lugar.precio_referencia,
-      total: lugar.precio_referencia,
+      unitario: precioLugar,
+      total: precioLugar,
+      ...(lugar.gestionaCliente ? { nota: "Lo gestiona el cliente" } : {}),
     });
   }
   return out;
@@ -294,4 +301,15 @@ export function nombreLegible(s: string): string {
   const mayus = letras.split("").filter((ch) => ch === ch.toUpperCase()).length / letras.length;
   if (mayus < 0.7) return s;
   return s.toLowerCase().replace(/(^|[\s\-/])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toUpperCase());
+}
+
+/** Precio de una línea en la propuesta: la nota si la tiene ("Lo gestiona el cliente"), si no el precio o "Incluido". */
+export function precioItem(it: Pick<ItemPropuesta, "total" | "nota">): string {
+  return it.nota ?? formatPrecioLinea(it.total);
+}
+
+/** Subtotal de una sección: si todas sus líneas llevan nota y no suman, se muestra la nota. */
+export function precioSeccion(s: { subtotal: number; items: Pick<ItemPropuesta, "nota">[] }): string {
+  if (s.subtotal === 0 && s.items.length > 0 && s.items.every((i) => i.nota)) return s.items[0].nota!;
+  return formatPrecioLinea(s.subtotal);
 }

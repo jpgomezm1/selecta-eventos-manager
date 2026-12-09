@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CotizacionItemsState } from "@/types/cotizador";
-import { agruparMenu, armarSecciones, categoriaMenu, itemsDePropuesta, nombreLegible, totalesPropuesta } from "./propuestaSecciones";
+import { agruparMenu, armarSecciones, categoriaMenu, itemsDePropuesta, nombreLegible, precioItem, precioSeccion, totalesPropuesta } from "./propuestaSecciones";
 import { clavePedido, pedidosPorItem, pedidoValido, tiposPedidoPara, type PedidoCliente } from "./pedidosCliente";
 
 const items = {
@@ -126,5 +126,16 @@ describe("pedidos del cliente", () => {
     expect(m.get(clavePedido("v1", transporte.tipo, transporte.ref, transporte.nombre))!.map((p) => p.id)).toEqual(["b"]);
     expect(m.get(clavePedido("v2", ceviche.tipo, ceviche.ref, ceviche.nombre))).toBeUndefined();
     expect(m.size).toBe(2);
+  });
+});
+
+describe("lugar que paga el cliente (recorrido #19)", () => {
+  it("se muestra con la nota y no suma", () => {
+
+    const its = itemsDePropuesta(items, { ...lugar, precio_referencia: 0, gestionaCliente: true });
+    const l = its.find((i) => i.tipo === "lugar")!;
+    expect(l.total).toBe(0);
+    expect(precioItem(l)).toBe("Lo gestiona el cliente");
+    expect(precioSeccion({ subtotal: 0, items: [l] })).toBe("Lo gestiona el cliente");
   });
 });

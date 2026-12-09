@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
@@ -147,7 +148,7 @@ function PagarDialog({ liq, total, onClose }: { liq: Liquidacion; total: number;
           <p className="text-sm">{liq.personas} personas · {liq.turnos} turnos · <span className="font-semibold">{formatCOP(total)}</span></p>
           <div className="space-y-1">
             <Label htmlFor="pago-fecha" className="text-xs">Fecha de pago</Label>
-            <Input id="pago-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            <CampoFecha id="pago-fecha" value={fecha} onChange={(v) => setFecha(v)} />
           </div>
           <div className="space-y-1">
             <Label className="text-xs">Método</Label>

@@ -1,4 +1,5 @@
 import { mensajeError } from "@/lib/errores";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ExternalLink, Loader2, Mail, Sparkles, X } from "lucide-react";
@@ -354,7 +355,7 @@ function DetalleSoporte({
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">Fecha del pago</Label>
-              <Input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+              <CampoFecha value={fecha} onChange={(v) => setFecha(v)} />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">Método</Label>
