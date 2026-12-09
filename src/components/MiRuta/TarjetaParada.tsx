@@ -1,7 +1,7 @@
 import { ChevronRight, MapPin, Navigation, Phone, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EstadoPunto } from "@/components/Layout/EstadoPunto";
-import { enlaceGoogleMaps, enlaceTelefono, esRecogerEnEvento, etiquetaParada } from "@/lib/hojaRuta";
+import { direccionParada, enlaceGoogleMaps, enlaceTelefono, esRecogerEnEvento, etiquetaParada } from "@/lib/hojaRuta";
 import { ESTADO_PARADA, hora, resumenCarga } from "./formatoParada";
 import type { ParadaHoja } from "@/integrations/supabase/apiHojaRuta";
 
@@ -18,7 +18,7 @@ export function TarjetaParada({ p, actual, onAbrir }: { p: ParadaHoja; actual: b
   const tel = enlaceTelefono(p.contacto?.telefono) ?? enlaceTelefono(p.contacto?.encargado_telefono);
   const carga = resumenCarga(p);
   const restriccion = resumenRestriccion(p);
-  const destino = p.restricciones?.direccion ?? p.lugar;
+  const destino = direccionParada(p);
 
   return (
     <article className={cn("border-b border-border", actual && "border-l-2 border-l-primary", cerrada && "opacity-70")}>

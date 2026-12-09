@@ -23,9 +23,17 @@ export function etiquetaParada(tipo: TipoParada, tramoTipo?: string | null): str
   return esRecogerEnEvento(tipo, tramoTipo) ? "Recoger en el evento" : ETIQUETA_TIPO[tipo];
 }
 
-/** Entregas, envíos urgentes y la recogida en el evento: al cerrarla se pide foto o firma. */
-export const pideEvidencia = (tipo: TipoParada, tramoTipo?: string | null) =>
+/** La parada es en el lugar del evento (entregas, envíos urgentes y la recogida allá), no en bodega, cocina o la base. */
+export const esParadaEnEvento = (tipo: TipoParada, tramoTipo?: string | null) =>
   tipo === "entrega_bodega" || tipo === "entrega_cocina" || tipo === "urgente" || esRecogerEnEvento(tipo, tramoTipo);
+
+/** Entregas, envíos urgentes y la recogida en el evento: al cerrarla se pide foto o firma. */
+export const pideEvidencia = esParadaEnEvento;
+
+/** Dirección que ve el conductor: la del lugar del evento solo en las paradas allá; cargar o descargar en bodega muestra la bodega. */
+export function direccionParada(p: { tipo: TipoParada; tramo_tipo?: string | null; lugar: string; restricciones?: { direccion?: string | null } | null }): string {
+  return esParadaEnEvento(p.tipo, p.tramo_tipo) ? (p.restricciones?.direccion ?? p.lugar) : p.lugar;
+}
 
 /** Siguiente botón que ve el conductor según el tipo y el estado de la parada. */
 export function siguienteAccion(tipo: TipoParada, estado: EstadoParada, tramoTipo?: string | null): { estado: EstadoParada; etiqueta: string } | null {

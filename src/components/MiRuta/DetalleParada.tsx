@@ -7,7 +7,7 @@ import { FirmaPad } from "@/components/FirmaPad";
 import { BarraAccion } from "@/components/movil/BarraAccion";
 import { cn } from "@/lib/utils";
 import { formatNumero } from "@/lib/formato";
-import { cantidadEmbalaje, esRecogerEnEvento, etiquetaParada, enlaceGoogleMaps, enlaceTelefono, enlaceWaze, pideEvidencia, siguienteAccion, type EstadoParada } from "@/lib/hojaRuta";
+import { cantidadEmbalaje, direccionParada, esRecogerEnEvento, etiquetaParada, enlaceGoogleMaps, enlaceTelefono, enlaceWaze, pideEvidencia, siguienteAccion, type EstadoParada } from "@/lib/hojaRuta";
 import { claveParada, faltaParaCerrar, guardarBorrador, leerBorrador, borrarBorrador, type BorradorParada } from "@/lib/borradorMovil";
 import { comprimirFoto } from "@/lib/fotoMovil";
 import type { ParadaHoja } from "@/integrations/supabase/apiHojaRuta";
@@ -77,7 +77,7 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
   const cerrada = p.estado === "hecha" || p.estado === "omitida";
   const cierre = accion?.estado === "hecha" && pideEvidencia(p.tipo, p.tramo_tipo);
   const falta = cierre ? faltaParaCerrar(b) : [];
-  const destino = p.restricciones?.direccion ?? p.lugar;
+  const destino = direccionParada(p);
   const r = p.restricciones;
   const telCliente = enlaceTelefono(p.contacto?.telefono);
   const telEncargado = enlaceTelefono(p.contacto?.encargado_telefono);
