@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { despacharEnvioUrgente, enviosUrgentes, marcarEnvioUrgente, type EnvioUrgente } from "@/integrations/supabase/apiEncargado";
-import { formatCOP } from "@/lib/formato";
+import { formatCOP, formatFecha } from "@/lib/formato";
 import { useCan } from "@/hooks/useCan";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
@@ -52,9 +52,12 @@ function DespacharDialog({ envio, onCerrar }: { envio: EnvioUrgente; onCerrar: (
         cobrar: cobro === "si",
       }),
     onSuccess: (r) => {
-      toast.success(`Remisión ${r.numero}: el envío salió de bodega`, {
-        description:
-          r.cargos > 0
+      // Recorrido #103 · nombra la remisión y lo que no salió
+      const corto = envio.items.filter((i) => cantidad(i) < i.cantidad).map((i) => `${i.cantidad - cantidad(i)} de ${i.nombre}`);
+      toast.success(`Envío despachado con la remisión ${r.numero}`, {
+        description: corto.length > 0
+          ? `No salió ${corto.join(", ")}: logística y el comercial recibieron el aviso.`
+          : r.cargos > 0
             ? `Se le cobra al cliente${r.transporte ? `, incluido el transporte (${formatCOP(r.transporte)})` : ""}.`
             : "Lo enviado vuelve con la recogida del evento y se cuenta con la remisión principal.",
       });
@@ -71,7 +74,7 @@ function DespacharDialog({ envio, onCerrar }: { envio: EnvioUrgente; onCerrar: (
         <DialogHeader>
           <DialogTitle>Despachar envío urgente</DialogTitle>
           <DialogDescription>
-            {envio.nombre_evento} · {CAUSA[envio.causa] ?? envio.causa}. Sale con remisión firmada y queda en lo que debe volver.
+            {envio.nombre_evento} · {CAUSA[envio.causa] ?? envio.causa}. Sale con remisión complementaria (sin firmas) y vuelve con la recogida del evento.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -79,7 +82,10 @@ function DespacharDialog({ envio, onCerrar }: { envio: EnvioUrgente; onCerrar: (
             {envio.items.map((i) => (
               <li key={i.menaje_id} className="flex items-center gap-3 px-3 py-2 text-sm">
                 <span className="flex-1">{i.nombre}</span>
-                <span className="text-xs text-muted-foreground">pedido {i.cantidad}</span>
+                <span className="text-xs text-muted-foreground">
+                  pedido {i.cantidad}
+                  {i.libre != null && <span className={i.libre < i.cantidad ? "text-warning" : ""}> · hay {i.libre}</span>}
+                </span>
                 <Input
                   aria-label={`Cantidad que sale de ${i.nombre}`}
                   inputMode="numeric"
@@ -172,13 +178,16 @@ export function EnviosUrgentes() {
           <li key={u.id} className="flex flex-wrap items-center gap-3 border-b border-border py-2.5 text-[13px] last:border-b-0">
             <div className="min-w-0 flex-1">
               <p className="font-medium">
-                {u.nombre_evento} <span className="text-xs font-normal text-muted-foreground">· {hace(u.created_at)} · {CAUSA[u.causa] ?? u.causa}</span>
+                {u.nombre_evento}{" "}
+                <span className="text-xs font-normal text-muted-foreground">
+                  · evento {formatFecha(u.fecha_evento)} · pedido {hace(u.created_at)} · {CAUSA[u.causa] ?? u.causa}
+                </span>
               </p>
               <p className="text-muted-foreground">
                 {u.items
                   .map((i) => i.no_llego > 0 || i.llego_roto > 0
                     ? `${i.nombre}: ${[i.no_llego > 0 && `${i.no_llego} no llegaron`, i.llego_roto > 0 && `${i.llego_roto} llegaron rotos`].filter(Boolean).join(" y ")}`
-                    : `${i.cantidad} × ${i.nombre}`)
+                    : `${i.cantidad} × ${i.nombre}${i.libre != null && i.libre < i.cantidad ? ` (hay ${i.libre})` : ""}`)
                   .join(" · ")}
               </p>
               {u.ubicacion && <p className="text-xs text-muted-foreground">Llevar a: {u.ubicacion}</p>}
