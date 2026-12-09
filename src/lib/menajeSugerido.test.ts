@@ -11,6 +11,9 @@ describe("cantidadInicialMenaje", () => {
   it("mobiliario, decoración y sin invitados entran con 1", () => {
     expect(cantidadInicialMenaje("Mobiliario", 80)).toBe(1);
     expect(cantidadInicialMenaje("Candelabros", 80)).toBe(1);
+    expect(cantidadInicialMenaje("Base", 80)).toBe(1);
+    expect(cantidadInicialMenaje("Bases y niveles", 80)).toBe(1);
+    expect(cantidadInicialMenaje("Bowls", 80)).toBe(1);
     expect(cantidadInicialMenaje("Copas", 0)).toBe(1);
     expect(cantidadInicialMenaje(null, 80)).toBe(1);
   });
