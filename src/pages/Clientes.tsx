@@ -50,6 +50,8 @@ export default function ClientesPage() {
   const { toast } = useToast();
   const can = useCan();
   const puedeGestionar = can(["admin", "comercial"]);
+  // Editar: lo mismo que deja la base (política "editar"); gerencia solo mira.
+  const puedeEditar = can(["admin", "comercial", "finanzas"]);
 
   // Contactos state
   const [contactos, setContactos] = useState<ContactoCliente[]>([]);
@@ -402,14 +404,14 @@ export default function ClientesPage() {
                     onClick={(e) => e.stopPropagation()}
                     onKeyDown={(e) => e.stopPropagation()}
                   >
-                    <Button aria-label="Editar"
+                    {puedeEditar && <Button aria-label="Editar"
                       variant="ghost"
                       size="sm"
                       onClick={() => openEdit(cliente)}
                       className="hidden h-8 w-8 p-0 md:inline-flex"
                     >
                       <Edit className="h-4 w-4 text-muted-foreground" />
-                    </Button>
+                    </Button>}
                     {puedeGestionar && <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button aria-label="Eliminar" variant="ghost" size="sm" className="h-8 w-8 p-0">
@@ -506,10 +508,10 @@ export default function ClientesPage() {
       }}>
         <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{selectedCliente ? "Editar Cliente" : "Nuevo Cliente"}</DialogTitle>
+            <DialogTitle>{selectedCliente ? (puedeEditar ? "Editar Cliente" : "Cliente") : "Nuevo Cliente"}</DialogTitle>
             <DialogDescription>
               {selectedCliente
-                ? "Modifica los datos del cliente"
+                ? (puedeEditar ? "Modifica los datos del cliente" : "Solo lectura: tu rol no edita clientes.")
                 : "Ingresa la informacion del nuevo cliente"
               }
             </DialogDescription>
@@ -816,9 +818,9 @@ export default function ClientesPage() {
             <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
               Cancelar
             </Button>
-            <Button onClick={handleSave} disabled={saving}>
+            {(puedeEditar || !selectedCliente) && <Button onClick={handleSave} disabled={saving}>
               {saving ? "Guardando..." : selectedCliente ? "Guardar Cambios" : "Crear Cliente"}
-            </Button>
+            </Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>
