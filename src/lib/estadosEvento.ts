@@ -52,7 +52,8 @@ export const TRANSICIONES: Record<EstadoEvento, EstadoEvento[]> = {
 export const ROLES_PARA: Record<EstadoEvento, UserRole[]> = {
   confirmado: ["admin", "comercial", "finanzas"],
   tentativo: ["admin", "comercial", "finanzas"],
-  congelado: ["admin", "comercial"],
+  // Recorrido #58 · congelar (y descongelar) solo admin; el comercial pide los cambios tardíos con aprobación.
+  congelado: ["admin"],
   en_ejecucion: ["admin", "comercial", "bodega", "logistica", "personal", "produccion"],
   cerrado_operativo: ["admin", "comercial", "bodega", "logistica", "personal"],
   facturado: ["admin", "finanzas"],
@@ -74,4 +75,10 @@ export function accionHacia(desde: EstadoEvento, hacia: EstadoEvento): string {
     pagado: "Marcar pagado",
   };
   return verbo[hacia] ?? ESTADO_EVENTO_LABEL[hacia];
+}
+
+/** Roles que pueden hacer este paso concreto: devolver un congelado a confirmado es solo de admin (recorrido #58). */
+export function rolesParaPaso(desde: EstadoEvento, hacia: EstadoEvento): UserRole[] {
+  if (desde === "congelado" && hacia === "confirmado") return ["admin"];
+  return ROLES_PARA[hacia];
 }

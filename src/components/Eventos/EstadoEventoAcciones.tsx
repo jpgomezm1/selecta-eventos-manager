@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
 import {
   accionHacia,
   ESTADO_EVENTO_LABEL,
-  ROLES_PARA,
+  rolesParaPaso,
   TRANSICIONES,
   type EstadoEvento,
 } from "@/lib/estadosEvento";
@@ -178,7 +178,7 @@ export function EstadoEventoAcciones({
     },
   });
 
-  const pasos = (TRANSICIONES[estado] ?? []).filter((p) => can(ROLES_PARA[p]));
+  const pasos = (TRANSICIONES[estado] ?? []).filter((p) => can(rolesParaPaso(estado, p)));
   const adelante = pasos.find((p) => p !== "cancelado" && ETAPAS.indexOf(p) > ETAPAS.indexOf(estado));
   const atras = pasos.filter((p) => p !== "cancelado" && p !== adelante);
   const puedeCancelar = pasos.includes("cancelado");
