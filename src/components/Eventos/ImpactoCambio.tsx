@@ -95,7 +95,7 @@ export function ImpactoCambio({ impacto: i }: { impacto: Impacto }) {
         <li className="text-muted-foreground">{OC[i.orden_compra] ?? i.orden_compra}</li>
         {i.produccion_iniciada && <li className="text-warning">La producción ya empezó (faltan {i.dias_al_evento} días).</li>}
         {i.delta_precio > 0 && !i.diferencia && (
-          <li className="text-muted-foreground">La diferencia se cobra como cargo del evento al cierre.</li>
+          <li className="text-muted-foreground">Si no se elige otra forma, la diferencia se cobra al cierre del evento.</li>
         )}
         {i.delta_precio !== 0 && i.diferencia && <li className="font-medium">Con la diferencia: {i.diferencia}</li>}
       </ul>

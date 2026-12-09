@@ -124,6 +124,18 @@ export interface EventoFacturable {
 }
 
 /** Eventos de un cliente (vía la cotización aprobada), para ligar la factura. */
+/** Recorrido #107 · para registrar la factura desde el evento: su cliente y la empresa que factura. */
+export async function datosFacturaEvento(eventoId: string): Promise<{ cliente_id: string | null; empresa_emisora_id: string | null }> {
+  const { data, error } = await supabase
+    .from("eventos")
+    .select("empresa_emisora_id, cotizacion_versiones(cotizaciones!cotizacion_versiones_cotizacion_id_fkey(cliente_id))")
+    .eq("id", eventoId)
+    .single();
+  if (error) throw error;
+  const cv = data?.cotizacion_versiones as unknown as { cotizaciones: { cliente_id: string | null } | null } | null;
+  return { cliente_id: cv?.cotizaciones?.cliente_id ?? null, empresa_emisora_id: (data?.empresa_emisora_id as string | null) ?? null };
+}
+
 export async function listEventosDeCliente(clienteId: string): Promise<EventoFacturable[]> {
   const { data, error } = await supabase
     .from("eventos")

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -15,7 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { crearFactura, listEventosDeCliente } from "@/integrations/supabase/apiCartera";
+import { crearFactura, datosFacturaEvento, guardarBaseFactura, listEventosDeCliente } from "@/integrations/supabase/apiCartera";
+import { formatFecha } from "@/lib/formato";
 import { getReporteFacturacion } from "@/integrations/supabase/apiFacturacionEvento";
 import { listClientes } from "@/integrations/supabase/apiClientes";
 import type { EmpresaEmisora } from "@/types/cartera";
@@ -33,9 +34,11 @@ interface Props {
   abierto: boolean;
   onClose: () => void;
   emisoras: EmpresaEmisora[];
+  /** Recorrido #107 · abierta desde el evento: cliente, empresa y evento ya elegidos. */
+  eventoInicial?: string | null;
 }
 
-export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
+export default function FacturaDialog({ abierto, onClose, emisoras, eventoInicial }: Props) {
   const { toast } = useToast();
   const qc = useQueryClient();
 
@@ -45,7 +48,9 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
   const [numero, setNumero] = useState("");
   const [fecha, setFecha] = useState(hoyISO());
   const [diasCredito, setDiasCredito] = useState("30");
-  const [valor, setValor] = useState("");
+  // Recorrido #106 · la factura se registra con su base y su IVA; el valor es la suma.
+  const [subtotal, setSubtotal] = useState("");
+  const [iva, setIva] = useState("");
   const [notas, setNotas] = useState("");
   const [eventoId, setEventoId] = useState("");
 
@@ -82,7 +87,35 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
     queryFn: () => getReporteFacturacion(eventoId),
     enabled: abierto && Boolean(eventoId),
   });
-  const monto = Number(valor) || 0;
+  // Las emisoras llegan después de abrir: sin esto el selector mostraba una y el estado quedaba vacío.
+  useEffect(() => {
+    if (!emisoraId && emisoras[0]) setEmisoraId(emisoras[0].id);
+  }, [emisoras, emisoraId]);
+  useEffect(() => {
+    if (!abierto || !eventoInicial) return;
+    let vivo = true;
+    datosFacturaEvento(eventoInicial).then((d) => {
+      if (!vivo) return;
+      if (d.cliente_id) setClienteId(d.cliente_id);
+      if (d.empresa_emisora_id) setEmisoraId(d.empresa_emisora_id);
+      setEventoId(eventoInicial);
+    }).catch(() => undefined);
+    return () => { vivo = false; };
+  }, [abierto, eventoInicial]);
+
+  const base = Number(subtotal) || 0;
+  const montoIva = Number(iva) || 0;
+  const monto = base + montoIva;
+  const usarCierre = () => {
+    const p = reporteEvento?.prefactura;
+    if (p) {
+      setSubtotal(String(Math.round(p.subtotal)));
+      setIva(String(Math.round(p.iva)));
+    } else if (reporteEvento) {
+      setSubtotal(String(Math.round(reporteEvento.total_a_facturar)));
+      setIva("");
+    }
+  };
   const dias = Number(diasCredito) || 0;
 
   const vencimiento = useMemo(() => {
@@ -99,12 +132,12 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
     !clienteId && "cliente",
     !numero.trim() && "número de factura",
     !fecha && "fecha",
-    !(monto > 0) && "valor",
+    !(base > 0) && "subtotal",
   ].filter(Boolean) as string[];
 
   const guardar = useMutation({
-    mutationFn: () =>
-      crearFactura({
+    mutationFn: async () => {
+      const id = await crearFactura({
         empresa_emisora_id: emisoraId,
         cliente_id: clienteId,
         numero: numero.trim(),
@@ -113,13 +146,17 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
         valor_total: monto,
         evento_id: eventoId || null,
         notas: notas.trim() || null,
-      }),
+      });
+      await guardarBaseFactura(id, base, montoIva);
+      return id;
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["cartera-facturas"] });
       qc.invalidateQueries({ queryKey: ["cartera-resumen"] });
       toast({ title: `Factura ${numero.trim()} registrada` });
       setNumero("");
-      setValor("");
+      setSubtotal("");
+      setIva("");
       setNotas("");
       setClienteId("");
       setBuscaCliente("");
@@ -230,26 +267,29 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
               <option value="">Sin evento asociado</option>
               {eventosCliente.map((ev) => (
                 <option key={ev.id} value={ev.id}>
-                  {ev.nombre_evento} · {ev.fecha_evento}
+                  {ev.nombre_evento} · {formatFecha(ev.fecha_evento)}
                 </option>
               ))}
             </select>
             {reporteEvento && (
               <p className="mt-1 text-xs text-muted-foreground">
-                Total a facturar según el cierre del evento:{" "}
+                Según el cierre del evento:{" "}
                 <button
                   type="button"
                   className="font-semibold text-primary underline-offset-2 hover:underline"
-                  onClick={() => setValor(String(Math.round(reporteEvento.total_a_facturar)))}
+                  onClick={usarCierre}
                 >
-                  {money(reporteEvento.total_a_facturar)} (usar)
+                  {reporteEvento.prefactura
+                    ? `${money(reporteEvento.prefactura.subtotal)} + IVA ${money(reporteEvento.prefactura.iva)} = ${money(reporteEvento.prefactura.total)}`
+                    : money(reporteEvento.total_a_facturar)}{" "}
+                  (usar)
                 </button>
               </p>
             )}
           </div>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-4">
           <div>
             <Label className="text-xs text-muted-foreground">Fecha de emisión</Label>
             <CampoFecha value={fecha} onChange={(v) => setFecha(v)} />
@@ -263,11 +303,20 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
             />
           </div>
           <div>
-            <Label className="text-xs text-muted-foreground">Valor</Label>
+            <Label className="text-xs text-muted-foreground">Subtotal (antes de IVA)</Label>
             <Input
-              value={valor}
-              onChange={(e) => setValor(e.target.value)}
+              value={subtotal}
+              onChange={(e) => setSubtotal(e.target.value)}
               placeholder="2500000"
+              inputMode="numeric"
+            />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground">IVA</Label>
+            <Input
+              value={iva}
+              onChange={(e) => setIva(e.target.value)}
+              placeholder={base > 0 ? String(Math.round(base * 0.19)) : "0"}
               inputMode="numeric"
             />
           </div>
@@ -280,7 +329,8 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
 
         {monto > 0 && vencimiento && (
           <p className="text-sm text-muted-foreground">
-            <strong className="text-foreground">{money(monto)}</strong>, vence el{" "}
+            Total <strong className="text-foreground">{money(monto)}</strong>
+            {montoIva === 0 && " (sin IVA)"}, vence el{" "}
             <strong className="text-foreground">{vencimiento}</strong>.
           </p>
         )}
