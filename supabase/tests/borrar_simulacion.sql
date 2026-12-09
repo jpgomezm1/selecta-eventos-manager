@@ -45,6 +45,9 @@ begin
   delete from menaje_movimientos where id = any(v_menmov);
 
   -- 3. Personal y nómina
+  -- si se pagó: comprobantes por persona (registro_pagos queda con liquidacion_id null si no se borra)
+  delete from registro_pago_eventos where registro_pago_id in (select id from registro_pagos where liquidacion_id = any(v_liq));
+  delete from registro_pagos where liquidacion_id = any(v_liq);
   delete from liquidacion_descuentos where liquidacion_id = any(v_liq);
   delete from liquidacion_lineas where liquidacion_id = any(v_liq);
   delete from liquidaciones where id = any(v_liq);
