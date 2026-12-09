@@ -1,4 +1,8 @@
 import { useState } from "react";
+import { CuentaBancariaSelect } from "@/components/Cartera/CuentaBancariaSelect";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
+import { hoyISO } from "@/components/Cartera/formato";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -114,6 +118,10 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
   });
   const [monto, setMonto] = useState("");
   const [referencia, setReferencia] = useState("");
+  // Recorrido #22 · fecha real, método y cuenta: lo que necesita la conciliación
+  const [fechaPago, setFechaPago] = useState(() => hoyISO());
+  const [metodoPago, setMetodoPago] = useState("Transferencia");
+  const [cuentaId, setCuentaId] = useState<string | null>(null);
 
   const invalidar = () => {
     qc.invalidateQueries({ queryKey: clave });
@@ -124,11 +132,12 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
     mutationFn: async () => {
       const { error } = await supabase.from("factura_abonos").insert({
         cuota_id: pagando!.id,
-        fecha: new Date().toISOString().slice(0, 10),
+        fecha: fechaPago,
         monto: Number(monto.replace(/\D/g, "")),
-        metodo: "Transferencia",
+        metodo: metodoPago,
         referencia: referencia.trim() || null,
-      });
+        cuenta_bancaria_id: cuentaId,
+      } as never);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -137,6 +146,7 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
       setPagando(null);
       setMonto("");
       setReferencia("");
+      setFechaPago(hoyISO());
     },
     onError: (e) => toast.error("No se pudo registrar", { description: mensajeError(e) }),
   });
@@ -272,6 +282,27 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
             <div className="space-y-2">
               <Label htmlFor="pago-monto">Monto *</Label>
               <Input id="pago-monto" inputMode="numeric" value={monto} onChange={(e) => setMonto(e.target.value)} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="pago-fecha">Fecha del pago *</Label>
+                <CampoFecha id="pago-fecha" value={fechaPago} onChange={setFechaPago} max={hoyISO()} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pago-metodo">Método</Label>
+                <Select value={metodoPago} onValueChange={setMetodoPago}>
+                  <SelectTrigger id="pago-metodo" className="h-10"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {["Transferencia", "Consignación", "Efectivo", "Cheque", "Otro"].map((m) => (
+                      <SelectItem key={m} value={m}>{m}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pago-cuenta">Cuenta donde entró</Label>
+              <CuentaBancariaSelect id="pago-cuenta" value={cuentaId} onChange={setCuentaId} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="pago-ref">Referencia</Label>

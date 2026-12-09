@@ -35,7 +35,7 @@ export async function fetchChecklistData(eventoId: string): Promise<ChecklistDat
     rpc<{ evento_id: string; estado: string }[]>("fn_estado_compras_eventos", { p_eventos: [eventoId] }).then((d) => ({ data: d?.[0] ?? null })),
     supabase
       .from("menaje_reservas")
-      .select("estado")
+      .select("estado, faltantes" as "estado")
       .eq("evento_id", eventoId)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -72,7 +72,7 @@ export async function fetchChecklistData(eventoId: string): Promise<ChecklistDat
     personalAsignadoCount: personalAsignadoCount ?? 0,
     personalRequeridoCount,
     ordenCompra: ordenCompra as { estado: string } | null,
-    menajeReserva: menajeReserva as { estado: string } | null,
+    menajeReserva: menajeReserva as { estado: string; faltantes?: unknown[] | null } | null,
     transporteOrden: transporteOrden as { estado: string } | null,
     fechaEvento: (evento as { fecha_evento?: string } | null)?.fecha_evento ?? "",
     estadoLiquidacion: (evento as { estado_liquidacion?: string } | null)?.estado_liquidacion ?? "pendiente",
@@ -110,7 +110,7 @@ export async function fetchChecklistDataBatch(
     rpc<{ evento_id: string; estado: string }[]>("fn_estado_compras_eventos", { p_eventos: eventoIds }).then((d) => ({ data: d ?? [] })),
     supabase
       .from("menaje_reservas")
-      .select("evento_id, estado")
+      .select("evento_id, estado, faltantes" as "evento_id, estado")
       .in("evento_id", eventoIds),
     supabase
       .from("transporte_ordenes")
@@ -144,7 +144,7 @@ export async function fetchChecklistDataBatch(
       personalAsignadoCount: pCount,
       personalRequeridoCount: reqP,
       ordenCompra: orden ? { estado: orden.estado } : null,
-      menajeReserva: reserva ? { estado: reserva.estado } : null,
+      menajeReserva: reserva ? { estado: reserva.estado, faltantes: (reserva as { faltantes?: unknown[] | null }).faltantes ?? null } : null,
       transporteOrden: transporte ? { estado: transporte.estado } : null,
       fechaEvento: ev?.fecha_evento ?? "",
       estadoLiquidacion: ev?.estado_liquidacion ?? "pendiente",
