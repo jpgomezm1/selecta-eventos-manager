@@ -3,6 +3,7 @@
  * claras por sección y un bloque de logística y cumplimiento.
  */
 import { CalendarDays, Clock, MapPin, Users } from "lucide-react";
+import { precioItem, precioSeccion } from "@/lib/propuestaSecciones";
 import { formatCOP, formatNumero, formatPrecioLinea } from "@/lib/formato";
 import { fotoElegida, fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
 import { nombreLegible, type SeccionPropuesta } from "@/lib/propuestaSecciones";
@@ -32,7 +33,7 @@ function TablaSeccion({ vista, seccion, numero }: { vista: VistaPropuesta; secci
           <span className="font-mono text-sm text-muted-foreground">{String(numero).padStart(2, "0")}</span>
           {seccion.titulo}
         </h2>
-        <span className="text-sm font-semibold tabular-nums text-foreground">{formatPrecioLinea(seccion.subtotal)}</span>
+        <span className="text-sm font-semibold tabular-nums text-foreground">{precioSeccion(seccion)}</span>
       </div>
       <div className="overflow-hidden rounded-md border border-border bg-card">
         <table className="w-full text-sm">
@@ -50,13 +51,13 @@ function TablaSeccion({ vista, seccion, numero }: { vista: VistaPropuesta; secci
                 <td className="px-3 py-2.5">
                   <span className="block text-foreground">{nombreLegible(it.nombre)}</span>
                   <span className="block text-xs tabular-nums text-muted-foreground sm:hidden">
-                    {formatNumero(it.cantidad)} × {formatPrecioLinea(it.unitario)}
+                    {formatNumero(it.cantidad)} × {(it.nota ?? formatPrecioLinea(it.unitario))}
                   </span>
                   <BotonPedirCambio item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
                 </td>
                 <td className="hidden px-3 py-2.5 text-right tabular-nums text-foreground sm:table-cell">{formatNumero(it.cantidad)}</td>
-                <td className="hidden px-3 py-2.5 text-right tabular-nums text-muted-foreground md:table-cell">{formatPrecioLinea(it.unitario)}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums text-foreground">{formatPrecioLinea(it.total)}</td>
+                <td className="hidden px-3 py-2.5 text-right tabular-nums text-muted-foreground md:table-cell">{(it.nota ?? formatPrecioLinea(it.unitario))}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums text-foreground">{precioItem(it)}</td>
               </tr>
             ))}
           </tbody>
@@ -180,7 +181,7 @@ export function PlantillaCorporativo({ vista }: { vista: VistaPropuesta }) {
                     <li key={s.clave}>
                       <div className="flex items-baseline justify-between gap-3 text-sm">
                         <span className="text-foreground">{s.titulo}</span>
-                        <span className="tabular-nums text-foreground">{formatPrecioLinea(s.subtotal)}</span>
+                        <span className="tabular-nums text-foreground">{precioSeccion(s)}</span>
                       </div>
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
                         <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />

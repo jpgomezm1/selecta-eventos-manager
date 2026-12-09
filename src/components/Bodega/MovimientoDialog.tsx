@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -221,12 +222,10 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-foreground">Fecha</label>
-                  <Input
-                    type="date"
+                  <CampoFecha
                     value={mov.fecha}
-                    onChange={(e) => setMov({ ...mov, fecha: e.target.value })}
-                    className=""
-                  />
+                    onChange={(v) => setMov({ ...mov, fecha: v })}
+                    className="" />
                 </div>
 
                 <div className="space-y-2">

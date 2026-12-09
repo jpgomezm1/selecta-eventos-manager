@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -117,7 +118,7 @@ export default function MiRutaPage() {
         <h1 className="font-serif text-[26px] leading-tight tracking-[-0.015em] text-foreground md:text-[30px]">{esHoy ? "Tu ruta de hoy" : "Tu ruta"}</h1>
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
           <span className="first-letter:uppercase">{formatFechaLarga(fecha)}</span>
-          <Input type="date" aria-label="Cambiar día" className="h-11 w-auto text-base sm:h-9 sm:text-sm" value={fecha} onChange={(e) => ir({ fecha: e.target.value || null })} />
+          <CampoFecha aria-label="Cambiar día" className="h-11 w-40 text-base sm:h-9 sm:text-sm" value={fecha} onChange={(v) => ir({ fecha: v || null })} />
           {!esHoy && <Button size="sm" variant="ghost" className="h-11 sm:h-9" onClick={() => ir({ fecha: null })}>Hoy</Button>}
         </div>
       </header>

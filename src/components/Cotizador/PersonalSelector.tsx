@@ -60,7 +60,7 @@ type Props = {
 const ROLES_CONFIG: Record<string, {
   icon: React.ComponentType<{ className?: string }>;
   description: string;
-  category: "servicio" | "cocina" | "entretenimiento" | "tecnico" | "otro";
+  category: "servicio" | "cocina" | "montaje" | "entretenimiento" | "tecnico" | "otro";
 }> = {
   "Coordinador": {
     icon: Target,
@@ -104,10 +104,29 @@ const ROLES_CONFIG: Record<string, {
   },
 };
 
+/**
+ * Recorrido #11 · los perfiles del catálogo tienen nombres largos ("PERSONAL DE SERVICIO MESERO POR HORA"),
+ * no los cortos de arriba: la categoría y la descripción salen de palabras del nombre.
+ */
+function configRol(rol: string) {
+  if (ROLES_CONFIG[rol]) return ROLES_CONFIG[rol];
+  const r = rol.toUpperCase();
+  if (/COORDINADOR|CAPIT/.test(r)) return { ...ROLES_CONFIG["Coordinador"], category: "servicio" as const };
+  if (/BARMAN|BARTENDER/.test(r)) return { ...ROLES_CONFIG["Bartender"], category: "servicio" as const };
+  if (/MESERO|SERVICIO DE ALIMENTOS|STEWARD|WEDDING/.test(r))
+    return { icon: Coffee, description: /STEWARD/.test(r) ? "Lava el menaje durante el evento" : /WEDDING/.test(r) ? "Acompaña a los novios el día del evento" : ROLES_CONFIG["Mesero"].description, category: "servicio" as const };
+  if (/PARRILLER|CHEF|COCIN/.test(r)) return { icon: ChefHat, description: /PARRILLER/.test(r) ? "Atiende la parrilla en el evento" : ROLES_CONFIG["Chef"].description, category: "cocina" as const };
+  if (/MONTAJE|DECORA/.test(r)) return { icon: Palette, description: /DESMONTAJE/.test(r) ? "Desmonta mobiliario y decoración" : "Monta mobiliario y decoración", category: "montaje" as const };
+  if (/SONIDO|LUCES|T[EÉ]CNIC/.test(r)) return ROLES_CONFIG["Técnico de Sonido"];
+  if (/FOT[OÓ]GRAF|DJ|M[UÚ]SIC/.test(r)) return ROLES_CONFIG["Fotógrafo"];
+  return ROLES_CONFIG["Otro"];
+}
+
 const CATEGORIES = [
   { key: "todos", label: "Todos", icon: Users },
   { key: "servicio", label: "Servicio", icon: Coffee },
   { key: "cocina", label: "Cocina", icon: ChefHat },
+  { key: "montaje", label: "Montaje", icon: Palette },
   { key: "entretenimiento", label: "Entretenimiento", icon: Camera },
   { key: "tecnico", label: "Técnico", icon: Music },
   { key: "otro", label: "Otros", icon: Target },
@@ -213,12 +232,12 @@ export function PersonalSelector({
     return data
       .filter((p) => {
         if (selectedCategory === "todos") return true;
-        const config = ROLES_CONFIG[p.rol];
+        const config = configRol(p.rol);
         return config?.category === selectedCategory;
       })
       .filter((p) => 
         p.rol.toLowerCase().includes(q.toLowerCase()) ||
-        ROLES_CONFIG[p.rol]?.description.toLowerCase().includes(q.toLowerCase())
+        configRol(p.rol).description.toLowerCase().includes(q.toLowerCase())
       )
       .sort((a, b) => {
         // Ordenar por: seleccionados primero, luego por rol
@@ -243,10 +262,10 @@ export function PersonalSelector({
     }, 0);
     
     const byCategory = CATEGORIES.slice(1).map(category => {
-      const categoryData = data.filter(p => ROLES_CONFIG[p.rol]?.category === category.key);
+      const categoryData = data.filter(p => configRol(p.rol).category === category.key);
       const selectedInCategory = itemsSeleccionados.filter(item => {
         const person = data.find(p => p.id === item.personal_costo_id);
-        return person && ROLES_CONFIG[person.rol]?.category === category.key;
+        return person && configRol(person.rol).category === category.key;
       }).reduce((sum, item) => sum + item.cantidad, 0);
       
       return {
@@ -260,7 +279,7 @@ export function PersonalSelector({
   }, [itemsSeleccionados, data]);
 
   const renderPersonCard = (person: PersonalCosto) => {
-    const config = ROLES_CONFIG[person.rol] || ROLES_CONFIG["Otro"];
+    const config = configRol(person.rol);
     const qty = getQty(person.id);
     const suggested = suggestions[person.id];
     const Icon = config.icon;
@@ -424,7 +443,7 @@ export function PersonalSelector({
   };
 
   const renderPersonRow = (person: PersonalCosto) => {
-    const config = ROLES_CONFIG[person.rol] || ROLES_CONFIG["Otro"];
+    const config = configRol(person.rol);
     const qty = getQty(person.id);
     const suggested = suggestions[person.id];
     const Icon = config.icon;
@@ -581,8 +600,8 @@ export function PersonalSelector({
           </div>
 
           {/* Estadísticas por categoría */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-            {stats.byCategory.map((category) => {
+          <div className="flex flex-wrap gap-3 [&>*]:min-w-[7rem] [&>*]:flex-1">
+            {stats.byCategory.filter((c) => c.total > 0).map((category) => {
               const Icon = category.icon;
               return (
                 <div key={category.key} className="text-center p-3 bg-muted/40 rounded-md border border-border">
@@ -590,7 +609,7 @@ export function PersonalSelector({
                     <Icon className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
                   </div>
                   <div className="text-sm font-semibold text-foreground tabular-nums">
-                    {category.selected}/{category.total}
+                    {category.selected} {category.selected === 1 ? "persona" : "personas"}
                   </div>
                   <div className="kicker text-muted-foreground">{category.label}</div>
                 </div>
@@ -669,8 +688,8 @@ export function PersonalSelector({
             </div>
 
             <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
-              <TabsList className="grid grid-cols-6">
-                {CATEGORIES.map(({ key, label, icon: Icon }) => (
+              <TabsList className="flex h-auto flex-wrap justify-start">
+                {CATEGORIES.filter((c) => c.key === "todos" || data.some((p) => configRol(p.rol).category === c.key)).map(({ key, label, icon: Icon }) => (
                   <TabsTrigger key={key} value={key} className="text-xs">
                     <Icon className="h-3 w-3 mr-1" strokeWidth={1.75} />
                     {label}

@@ -1,4 +1,5 @@
 import { mensajeError } from "@/lib/errores";
+import { cantidadInicialMenaje } from "@/lib/menajeSugerido";
 import { useMemo, useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -335,7 +336,7 @@ export default function VersionEditorWizard() {
         ...it,
         menaje: [
           ...menaje,
-          { menaje_id: m.id, nombre: m.nombre, precio_alquiler: it.menaje_incluido ? 0 : Number(m.precio_alquiler), cantidad: 1 },
+          { menaje_id: m.id, nombre: m.nombre, precio_alquiler: it.menaje_incluido ? 0 : Number(m.precio_alquiler), cantidad: cantidadInicialMenaje(m.categoria, invitados) },
         ],
       };
     });
@@ -454,19 +455,19 @@ export default function VersionEditorWizard() {
       },
       {
         index: 3,
-        label: "Transporte",
-        icon: Truck,
-        isComplete: editingItems.transportes.length > 0,
-        isSkippable: true,
-        itemCount: editingItems.transportes.length,
-      },
-      {
-        index: 4,
         label: "Menaje",
         icon: Package,
         isComplete: (editingItems.menaje ?? []).length > 0,
         isSkippable: true,
         itemCount: (editingItems.menaje ?? []).length,
+      },
+      {
+        index: 4,
+        label: "Transporte",
+        icon: Truck,
+        isComplete: editingItems.transportes.length > 0,
+        isSkippable: true,
+        itemCount: editingItems.transportes.length,
       },
       {
         index: 5,
@@ -615,8 +616,25 @@ export default function VersionEditorWizard() {
           />
         )}
 
-        {/* Step 3: Transporte */}
+        {/* Step 3: Menaje */}
         {currentStep === 3 && (
+          <>
+          <MenajeIncluidoSwitch incluido={editingItems.menaje_incluido === true} onChange={cambiarMenajeIncluido} />
+          <MenajeSelector
+            data={menajeCatalogo ?? []}
+            onAdd={addMenaje}
+            itemsSeleccionados={(editingItems.menaje ?? []).map((m) => ({
+              menaje_id: m.menaje_id,
+              cantidad: m.cantidad,
+            }))}
+            onQtyChange={(itemId, qty) => updateQty("menaje", itemId, qty)}
+            fechaEvento={data.cotizacion.fecha_evento_estimada}
+          />
+          </>
+        )}
+
+        {/* Step 4 (después del menaje, recorrido #12): Transporte */}
+        {currentStep === 4 && (
           <TransporteCalculado
             entradas={entradasTransporte}
             items={editingItems.transportes}
@@ -635,25 +653,8 @@ export default function VersionEditorWizard() {
           />
         )}
 
-        {/* Step 4: Menaje */}
-        {currentStep === 4 && (
-          <>
-          <MenajeIncluidoSwitch incluido={editingItems.menaje_incluido === true} onChange={cambiarMenajeIncluido} />
-          <MenajeSelector
-            data={menajeCatalogo ?? []}
-            onAdd={addMenaje}
-            itemsSeleccionados={(editingItems.menaje ?? []).map((m) => ({
-              menaje_id: m.menaje_id,
-              cantidad: m.cantidad,
-            }))}
-            onQtyChange={(itemId, qty) => updateQty("menaje", itemId, qty)}
-            fechaEvento={data.cotizacion.fecha_evento_estimada}
-          />
-          </>
-        )}
-
         {/* Step 5: Resumen */}
-        {currentStep === 5 && <AvisoTransporteDesactualizado entradas={entradasTransporte} items={editingItems.transportes} onIr={() => setCurrentStep(3)} />}
+        {currentStep === 5 && <AvisoTransporteDesactualizado entradas={entradasTransporte} items={editingItems.transportes} onIr={() => setCurrentStep(4)} />}
         {currentStep === 5 && (
           <ResumenCotizacion
             invitados={invitados}

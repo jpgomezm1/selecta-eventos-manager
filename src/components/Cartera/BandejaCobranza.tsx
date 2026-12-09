@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CalendarClock, ChevronDown, Loader2, MailCheck, PauseCircle, RefreshCw, Send } from "lucide-react";
@@ -134,7 +135,7 @@ function Pendiente({ c, onListo }: { c: CorreoCobranza; onListo: () => void }) {
             <div className="space-y-1">
               <p className="text-xs font-medium">El cliente se comprometió a pagar</p>
               <div className="flex gap-2">
-                <Input type="date" aria-label="Fecha del compromiso" value={compromiso} onChange={(e) => setCompromiso(e.target.value)} />
+                <CampoFecha aria-label="Fecha del compromiso" value={compromiso} onChange={(v) => setCompromiso(v)} />
                 <Button variant="outline" size="sm" disabled={!compromiso || comprometer.isPending} onClick={() => comprometer.mutate()}>
                   <CalendarClock className="mr-1 h-4 w-4" />Registrar
                 </Button>

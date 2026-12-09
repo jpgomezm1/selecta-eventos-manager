@@ -1,4 +1,5 @@
 import { ComisionesPanel } from "@/components/Cartera/ComisionesPanel";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { RetencionesPanel } from "@/components/Cartera/RetencionesPanel";
 import RecaudosPanel from "@/components/Cartera/RecaudosPanel";
 import { BandejaCobranza } from "@/components/Cartera/BandejaCobranza";
@@ -141,13 +142,11 @@ export default function CarteraPage() {
 
         <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
           Corte
-          <input
-            type="date"
+          <CampoFecha
             aria-label="Fecha de corte"
             value={fechaCorte}
-            onChange={(e) => setFechaCorte(e.target.value)}
-            className="h-9 rounded-md border border-input bg-background px-2.5 text-[13px] text-foreground"
-          />
+            onChange={(v) => setFechaCorte(v)}
+            className="h-9 rounded-md border border-input bg-background px-2.5 text-[13px] text-foreground" />
         </label>
       </div>
 

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -118,7 +119,7 @@ export default function RecaudosPanel({ emisoras }: { emisoras: EmpresaEmisora[]
             </div>
             <div>
               <Label htmlFor="rec-fecha" className="text-xs text-muted-foreground">Fecha</Label>
-              <Input id="rec-fecha" type="date" value={nuevo.fecha} onChange={(e) => setNuevo({ ...nuevo, fecha: e.target.value })} />
+              <CampoFecha id="rec-fecha" value={nuevo.fecha} onChange={(v) => setNuevo({ ...nuevo, fecha: v })} />
             </div>
             <div>
               <Label htmlFor="rec-monto" className="text-xs text-muted-foreground">Valor</Label>

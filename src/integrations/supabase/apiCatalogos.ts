@@ -1,3 +1,4 @@
+import { rpc } from "./rpc";
 import { supabase } from "@/integrations/supabase/client";
 import type { TransporteTarifa, PersonalCosto, LugarCatalogo } from "@/types/cotizador";
 
@@ -137,4 +138,12 @@ export async function lugaresCatalogoDelete(id: string) {
   const { error } = await supabase.from("lugares_catalogo").delete().eq("id", id);
   if (error) throw error;
   return { ok: true };
+}
+
+/** Recorrido #12 · guarda en el catálogo la ubicación que el comercial encontró en Google (solo si el lugar no tenía). */
+export async function ubicarLugarCatalogo(id: string, g: { lat: number; lng: number; place_id: string | null; direccion_normalizada: string | null }) {
+  const hecho = await rpc<boolean>("fn_ubicar_lugar_catalogo", {
+    p_id: id, p_lat: g.lat, p_lng: g.lng, p_place_id: g.place_id, p_direccion_normalizada: g.direccion_normalizada,
+  });
+  return !!hecho;
 }

@@ -1,4 +1,5 @@
 import { mensajeError } from "@/lib/errores";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Trash2 } from "lucide-react";
@@ -259,7 +260,7 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
         <div className="grid gap-3 sm:grid-cols-[130px_minmax(0,1fr)_150px]">
           <div>
             <Label className="text-xs text-muted-foreground">Fecha</Label>
-            <Input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            <CampoFecha value={fecha} onChange={(v) => setFecha(v)} />
           </div>
           <div>
             <Label htmlFor="pago-recibido" className="text-xs text-muted-foreground">Llegó al banco</Label>
@@ -406,7 +407,7 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
                   </div>
                   <div>
                     <Label htmlFor="nc-fecha" className="text-xs text-muted-foreground">Fecha</Label>
-                    <Input id="nc-fecha" type="date" value={nc.fecha} onChange={(e) => setNc({ ...nc, fecha: e.target.value })} />
+                    <CampoFecha id="nc-fecha" value={nc.fecha} onChange={(v) => setNc({ ...nc, fecha: v })} />
                   </div>
                   <div>
                     <Label htmlFor="nc-valor" className="text-xs text-muted-foreground">Valor (con IVA)</Label>

@@ -3,6 +3,7 @@
  * barra destacada sobre foto y el resto en listas cortas a dos columnas.
  */
 import { formatCOP, formatPrecioLinea } from "@/lib/formato";
+import { precioItem, precioSeccion } from "@/lib/propuestaSecciones";
 import { fotoElegida, fuentesImagen, IMAGENES_PROPUESTA } from "@/lib/propuestaImagenes";
 import { nombreLegible, type SeccionPropuesta } from "@/lib/propuestaSecciones";
 import { cn } from "@/lib/utils";
@@ -23,14 +24,14 @@ import { FUENTES, LOGO_CLARO_URL, type VistaPropuesta } from "./tipos";
 
 const F = FUENTES.coctel;
 
-function Encabezado({ titulo, subtotal, clave }: { titulo: string; subtotal: number; clave: ClaveSeccion }) {
+function Encabezado({ titulo, precio, clave }: { titulo: string; precio: string; clave: ClaveSeccion }) {
   return (
     <div className="mb-4 flex items-end justify-between gap-3 border-b border-sidebar-border pb-2">
       <h2 className="flex items-center gap-3 text-2xl font-bold uppercase tracking-tight text-sidebar-primary sm:text-3xl" style={{ fontFamily: F.titulo }}>
         <Ilustracion nombre={ILUSTRACION_SECCION[clave]} className="h-9 w-9 text-selecta-petalo" />
         {titulo}
       </h2>
-      <span className="pb-1 text-sm tabular-nums text-sidebar-foreground">{formatPrecioLinea(subtotal)}</span>
+      <span className="pb-1 text-sm tabular-nums text-sidebar-foreground">{precio}</span>
     </div>
   );
 }
@@ -38,7 +39,7 @@ function Encabezado({ titulo, subtotal, clave }: { titulo: string; subtotal: num
 function Cuadricula({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionPropuesta }) {
   return (
     <section className="py-8">
-      <Encabezado titulo={seccion.titulo} subtotal={seccion.subtotal} clave={seccion.clave} />
+      <Encabezado titulo={seccion.titulo} precio={precioSeccion(seccion)} clave={seccion.clave} />
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
         {seccion.items.map((it) => (
           <li key={it.clave} className="flex flex-col justify-between rounded-lg bg-sidebar-accent p-3 sm:p-4">
@@ -48,7 +49,7 @@ function Cuadricula({ vista, seccion }: { vista: VistaPropuesta; seccion: Seccio
             <div className="mt-3">
               <p className="text-xs tabular-nums text-sidebar-foreground">
                 {it.cantidad > 1 ? `${it.cantidad} u · ` : ""}
-                {formatPrecioLinea(it.total)}
+                {precioItem(it)}
               </p>
               <BotonPedirCambio tono="oscuro" compacto item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
             </div>
@@ -69,7 +70,7 @@ function Barra({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
       >
         <div className="absolute inset-0 bg-sidebar/80" aria-hidden />
         <div className="relative p-5 sm:p-8">
-          <Encabezado titulo={seccion.titulo} subtotal={seccion.subtotal} clave={seccion.clave} />
+          <Encabezado titulo={seccion.titulo} precio={precioSeccion(seccion)} clave={seccion.clave} />
           <ul className="grid gap-x-8 sm:grid-cols-2">
             {seccion.items.map((it) => (
               <li key={it.clave} className="border-b border-sidebar-border/70 py-3">
@@ -77,7 +78,7 @@ function Barra({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
                   <span className="text-xl font-semibold text-sidebar-primary sm:text-2xl" style={{ fontFamily: F.titulo }}>
                     {nombreLegible(it.nombre)}
                   </span>
-                  <span className="shrink-0 text-sm tabular-nums text-sidebar-foreground">{formatPrecioLinea(it.total)}</span>
+                  <span className="shrink-0 text-sm tabular-nums text-sidebar-foreground">{precioItem(it)}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3">
                   {it.cantidad > 1 && <span className="text-xs tabular-nums text-sidebar-foreground">× {it.cantidad}</span>}
@@ -95,7 +96,7 @@ function Barra({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
 function Lista({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionPropuesta }) {
   return (
     <section className="py-6">
-      <Encabezado titulo={seccion.titulo} subtotal={seccion.subtotal} clave={seccion.clave} />
+      <Encabezado titulo={seccion.titulo} precio={precioSeccion(seccion)} clave={seccion.clave} />
       <ul className="grid gap-x-8 sm:grid-cols-2">
         {seccion.items.map((it) => (
           <li key={it.clave} className="border-b border-sidebar-border/60 py-2.5">
@@ -104,7 +105,7 @@ function Lista({ vista, seccion }: { vista: VistaPropuesta; seccion: SeccionProp
                 {nombreLegible(it.nombre)}
                 {it.cantidad > 1 && <span className="ml-1.5 text-xs tabular-nums text-sidebar-foreground">× {it.cantidad}</span>}
               </span>
-              <span className="shrink-0 tabular-nums text-sidebar-foreground">{formatPrecioLinea(it.total)}</span>
+              <span className="shrink-0 tabular-nums text-sidebar-foreground">{precioItem(it)}</span>
             </div>
             <BotonPedirCambio tono="oscuro" item={it} onClick={() => vista.pedirCambio(it)} pedidos={vista.pedidosDe(it)} />
           </li>

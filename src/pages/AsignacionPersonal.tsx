@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -253,11 +254,11 @@ export default function AsignacionPersonal() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">
           <Label htmlFor="asig-desde" className="text-[12.5px] text-muted-foreground">Desde</Label>
-          <Input id="asig-desde" type="date" className="h-9 w-40" value={desde} onChange={(e) => setDesde(e.target.value || enDias(0))} />
+          <CampoFecha id="asig-desde" className="h-9 w-40" value={desde} onChange={(v) => setDesde(v || enDias(0))} />
         </div>
         <div className="flex items-center gap-2">
           <Label htmlFor="asig-hasta" className="text-[12.5px] text-muted-foreground">Hasta</Label>
-          <Input id="asig-hasta" type="date" className="h-9 w-40" value={hasta} onChange={(e) => setHasta(e.target.value || enDias(14))} />
+          <CampoFecha id="asig-hasta" className="h-9 w-40" value={hasta} onChange={(v) => setHasta(v || enDias(14))} />
         </div>
         <div className="flex items-center gap-2 text-sm">
           <Switch id="solo-libres" checked={soloLibres} onCheckedChange={setSoloLibres} />

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
 import { menajeDisponiblePorRango } from "@/integrations/supabase/apiMenaje";
 import { Input } from "@/components/ui/input";
@@ -314,27 +315,21 @@ export function MenajeSelector({
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant={selectedCategoria === "todos" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setSelectedCategoria("todos")}
-            >
-              Todos ({data.length})
-            </Button>
-            {categories.map(cat => {
-              const count = data.filter(m => m.categoria === cat).length;
-              return (
-                <Button
-                  key={cat}
-                  variant={selectedCategoria === cat ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setSelectedCategoria(cat)}
-                >
-                  {cat} ({count})
-                </Button>
-              );
-            })}
+          {/* Recorrido #13 · las ~120 categorías como botones empujaban los resultados: ahora es un desplegable */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={selectedCategoria} onValueChange={setSelectedCategoria}>
+              <SelectTrigger aria-label="Categoría" className="h-9 w-auto min-w-56">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="max-h-80">
+                <SelectItem value="todos">Todas las categorías ({data.length})</SelectItem>
+                {categories.map((cat) => (
+                  <SelectItem key={cat} value={cat}>
+                    {cat} ({data.filter((m) => m.categoria === cat).length})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {hasActiveFilters && (
               <Button variant="outline" size="sm" onClick={clearFilters}>
                 <X className="h-4 w-4 mr-1" />

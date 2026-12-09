@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { FileText, FileUp, Plus } from "lucide-react";
@@ -147,7 +148,7 @@ function NuevaDialog({ onClose }: { onClose: () => void }) {
           </div>
           <div className="space-y-1">
             <Label htmlFor="nc-fecha" className="text-xs">Fecha</Label>
-            <Input id="nc-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            <CampoFecha id="nc-fecha" value={fecha} onChange={(v) => setFecha(v)} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="nc-monto" className="text-xs">Monto</Label>
@@ -155,7 +156,7 @@ function NuevaDialog({ onClose }: { onClose: () => void }) {
           </div>
           <div className="col-span-2 space-y-1">
             <Label htmlFor="nc-vence" className="text-xs">Vence (vacío: según el crédito del proveedor)</Label>
-            <Input id="nc-vence" type="date" value={vence} onChange={(e) => setVence(e.target.value)} />
+            <CampoFecha id="nc-vence" value={vence} onChange={(v) => setVence(v)} />
           </div>
           {esGasto && (
             <>

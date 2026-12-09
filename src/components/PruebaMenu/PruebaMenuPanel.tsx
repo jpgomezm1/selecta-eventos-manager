@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -320,7 +321,7 @@ function DatosPruebaDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label htmlFor="prueba-fecha">Fecha</Label>
-              <Input id="prueba-fecha" type="date" className="h-11" min={hoyColombia()} value={d.fecha} onChange={(e) => setD({ ...d, fecha: e.target.value })} />
+              <CampoFecha id="prueba-fecha" className="h-11" min={hoyColombia()} value={d.fecha} onChange={(v) => setD({ ...d, fecha: v })} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="prueba-hora">Hora</Label>

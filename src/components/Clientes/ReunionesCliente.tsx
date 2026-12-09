@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { FileUp, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
@@ -198,7 +199,7 @@ export function ReunionesCliente({ clienteId, cotizacionId, compacto }: { client
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="reu-fecha">Fecha</Label>
-                <Input id="reu-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+                <CampoFecha id="reu-fecha" value={fecha} onChange={(v) => setFecha(v)} />
               </div>
             </div>
             <div className="space-y-1.5">

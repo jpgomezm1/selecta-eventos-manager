@@ -9,7 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import {
   ShieldCheck,
   AlertTriangle,
@@ -64,6 +65,11 @@ export function ApprovalDialog({
     queryFn: listComerciales,
     enabled: open && faltaComercial,
   });
+  const { user } = useAuth();
+  // Recorrido #18 · si quien aprueba es comercial, viene puesto (se puede cambiar).
+  useEffect(() => {
+    if (open && faltaComercial && !comercial && comerciales.some((c) => c.user_id === user?.id)) setComercial(user!.id);
+  }, [open, faltaComercial, comercial, comerciales, user]);
   const completo = (!faltaCliente || !!cliente) && (!faltaComercial || !!comercial);
 
   const handleOpenChange = (val: boolean) => {

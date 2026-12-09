@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -148,7 +149,7 @@ export function PagarTurnoDialog({ eventoPersonalId, evento, abierto, onCerrar }
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor="pago-fecha">Fecha del pago</Label>
-            <Input id="pago-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            <CampoFecha id="pago-fecha" value={fecha} onChange={(v) => setFecha(v)} />
           </div>
           <MetodoYCaja metodo={metodo} setMetodo={setMetodo} caja={caja} setCaja={setCaja} />
           <Textarea rows={2} placeholder="Nota (opcional)" value={notas} onChange={(e) => setNotas(e.target.value)} />
@@ -356,7 +357,7 @@ export function AnticiposPanel({ personalId }: { personalId: string }) {
               ) : (
                 <div className="space-y-1.5">
                   <Label htmlFor="ant-fecha">Fecha</Label>
-                  <Input id="ant-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+                  <CampoFecha id="ant-fecha" value={fecha} onChange={(v) => setFecha(v)} />
                 </div>
               )}
             </div>

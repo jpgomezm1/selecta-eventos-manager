@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 
@@ -251,7 +252,7 @@ export default function FacturaDialog({ abierto, onClose, emisoras }: Props) {
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
             <Label className="text-xs text-muted-foreground">Fecha de emisión</Label>
-            <Input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            <CampoFecha value={fecha} onChange={(v) => setFecha(v)} />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">Días de plazo</Label>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
@@ -167,7 +168,7 @@ export function RecargosFestivosDialog({ onClose, puedeEditarReglas }: { onClose
               ))}
             </div>
             <div className="flex flex-wrap gap-2">
-              <Input type="date" className="w-40" value={nuevaFecha} onChange={(e) => setNuevaFecha(e.target.value)} aria-label="Fecha del festivo" />
+              <CampoFecha className="w-40" value={nuevaFecha} onChange={(v) => setNuevaFecha(v)} aria-label="Fecha del festivo" />
               <Input className="flex-1" placeholder="Nombre (ej.: día cívico)" value={nuevoNombre} onChange={(e) => setNuevoNombre(e.target.value)} />
               <Button disabled={!nuevaFecha || !nuevoNombre.trim() || agregar.isPending} onClick={() => agregar.mutate()}>
                 <Plus className="mr-1 h-4 w-4" />Agregar

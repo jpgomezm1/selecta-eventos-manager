@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, startOfMonth } from "date-fns";
 import { CheckCircle2, Loader2, Plus, Undo2, Upload, Wand2 } from "lucide-react";
@@ -255,9 +256,9 @@ export default function ConciliacionPage() {
         <>
           <div className="flex flex-wrap items-center gap-3 text-[13px] text-muted-foreground">
             <Label htmlFor="con-desde" className="font-normal">Desde</Label>
-            <input id="con-desde" type="date" value={rango[0]} onChange={(e) => setRango([e.target.value, rango[1]])} className="h-9 rounded-md border border-input bg-background px-2 text-foreground" />
+            <CampoFecha id="con-desde" value={rango[0]} onChange={(v) => setRango([v, rango[1]])} className="h-9 w-36" />
             <Label htmlFor="con-hasta" className="font-normal">hasta</Label>
-            <input id="con-hasta" type="date" value={rango[1]} onChange={(e) => setRango([rango[0], e.target.value])} className="h-9 rounded-md border border-input bg-background px-2 text-foreground" />
+            <CampoFecha id="con-hasta" value={rango[1]} onChange={(v) => setRango([rango[0], v])} className="h-9 w-36" />
             <label className="ml-auto flex items-center gap-2">
               <input type="checkbox" checked={soloPendientes} onChange={(e) => setSoloPendientes(e.target.checked)} />
               Solo pendientes
