@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  direccionParada,
   enlaceGoogleMaps,
   enlaceTelefono,
   enlaceWaze,
@@ -92,5 +93,17 @@ describe("plural de embalajes", () => {
     expect(cantidadEmbalaje(1, "Caja")).toBe("1 caja");
     expect(cantidadEmbalaje(2, "bolsón")).toBe("2 bolsones");
     expect(cantidadEmbalaje(3, "cruz")).toBe("3 cruces");
+  });
+});
+
+describe("direccionParada", () => {
+  const evento = { direccion: "Cra. 52 #73-75, Medellín" };
+  it("en el evento muestra la dirección del lugar", () => {
+    expect(direccionParada({ tipo: "entrega_bodega", lugar: "Forest", restricciones: evento })).toBe("Cra. 52 #73-75, Medellín");
+    expect(direccionParada({ tipo: "cargue", tramo_tipo: "recogida", lugar: "Forest", restricciones: evento })).toBe("Cra. 52 #73-75, Medellín");
+  });
+  it("cargar o descargar en bodega muestra la bodega, no el evento", () => {
+    expect(direccionParada({ tipo: "cargue", tramo_tipo: "entrega_bodega", lugar: "Bodega", restricciones: evento })).toBe("Bodega");
+    expect(direccionParada({ tipo: "recogida", tramo_tipo: "recogida", lugar: "Bodega", restricciones: evento })).toBe("Bodega");
   });
 });
