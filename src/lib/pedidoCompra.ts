@@ -30,8 +30,10 @@ export function lineaPedido(i: ItemPedidoTexto): string {
   }
   const u = i.unidad ?? "";
   // A granel en gramos o mililitros: se expresa en kilos o litros cuando pasa de 1.000.
-  if ((u === "gr" || u === "g") && i.cantidad_pedida >= 1000) return `${num(i.cantidad_pedida / 1000)} kg de ${i.insumo}`;
-  if (u === "ml" && i.cantidad_pedida >= 1000) return `${num(i.cantidad_pedida / 1000)} lt de ${i.insumo}`;
+  // Recorrido #29 · redondeado hacia arriba a la décima: 2.533,33 ml se piden como 2,6 lt.
+  const decima = (n: number) => Math.ceil(n / 100 - 1e-9) / 10;
+  if ((u === "gr" || u === "g") && i.cantidad_pedida >= 1000) return `${num(decima(i.cantidad_pedida))} kg de ${i.insumo}`;
+  if (u === "ml" && i.cantidad_pedida >= 1000) return `${num(decima(i.cantidad_pedida))} lt de ${i.insumo}`;
   return `${formatCantidad(i.cantidad_pedida, u)} ${u} de ${i.insumo}`.replace(/\s+/g, " ");
 }
 

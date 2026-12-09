@@ -65,6 +65,16 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setRolesUserId(null);
       return;
     }
+    // Recorrido #1 · al recargar se usan los roles de la última vez (solo deciden menú y rutas;
+    // la base valida cada acción) y se refrescan por detrás.
+    const claveRoles = `selecta.roles.${user.id}`;
+    try {
+      const guardados = JSON.parse(localStorage.getItem(claveRoles) ?? "null");
+      if (Array.isArray(guardados) && guardados.length > 0) {
+        setRoles(guardados as UserRole[]);
+        setRolesUserId(user.id);
+      }
+    } catch { /* sin caché */ }
     let cancelled = false;
     supabase
       .from('user_roles')
@@ -76,7 +86,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           console.error('No se pudieron cargar los roles:', error);
           setRoles([]);
         } else {
-          setRoles((data ?? []).map((r) => r.role as UserRole));
+          const nuevos = (data ?? []).map((r) => r.role as UserRole);
+          setRoles(nuevos);
+          try { localStorage.setItem(claveRoles, JSON.stringify(nuevos)); } catch { /* lleno o privado */ }
         }
         setRolesUserId(user.id);
       });

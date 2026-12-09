@@ -10,6 +10,9 @@ describe("lineaPedido", () => {
   it("a granel pasa a kilos y litros", () => {
     expect(lineaPedido({ insumo: "Tomate", unidad: "gr", paquetes: null, presentacion_cantidad: null, presentacion_unidad: null, cantidad_pedida: 1500 })).toBe("1,5 kg de Tomate");
     expect(lineaPedido({ insumo: "Leche", unidad: "ml", paquetes: null, presentacion_cantidad: null, presentacion_unidad: null, cantidad_pedida: 2000 })).toBe("2 lt de Leche");
+    // recorrido #29: sin decimales raros
+    expect(lineaPedido({ insumo: "Crema", unidad: "ml", paquetes: null, presentacion_cantidad: null, presentacion_unidad: null, cantidad_pedida: 2533.33 })).toBe("2,6 lt de Crema");
+    expect(lineaPedido({ insumo: "Sal", unidad: "gr", paquetes: null, presentacion_cantidad: null, presentacion_unidad: null, cantidad_pedida: 65.67 })).toBe("66 gr de Sal");
     expect(lineaPedido({ insumo: "Limón", unidad: "und", paquetes: null, presentacion_cantidad: null, presentacion_unidad: null, cantidad_pedida: 12 })).toBe("12 und de Limón");
   });
 });

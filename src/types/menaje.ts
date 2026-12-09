@@ -30,6 +30,8 @@ export type MenajeCatalogo = {
     embalaje_nombre?: string | null;
     unidades_por_embalaje?: number | null;
     volumen_embalaje_m3?: number | null;
+    /** Recorrido #15 · ficha puesta con un supuesto por categoría; se apaga al escribir la real. */
+    embalaje_estimado?: boolean;
     peso_embalaje_kg?: number | null;
     ubicacion_bodega?: string | null;
     /** null = parámetro lavado_horas */

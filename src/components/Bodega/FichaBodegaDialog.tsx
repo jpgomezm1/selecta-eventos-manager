@@ -108,6 +108,9 @@ export function FichaBodegaDialog({ item, puedeEditar }: { item: MenajeCatalogo;
               {embalajes != null && ` Hoy son ${embalajes} ${item.embalaje_nombre || "embalajes"}.`}
             </DialogDescription>
           </DialogHeader>
+          {item.embalaje_estimado && (
+            <p className="text-[13px] text-warning">Estos datos son un supuesto por categoría. Cuenta una canasta real y corrígelos.</p>
+          )}
 
           <fieldset disabled={!puedeEditar} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">

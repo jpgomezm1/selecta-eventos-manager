@@ -11,7 +11,10 @@ import { QueryClient, QueryClientProvider, QueryCache } from "@tanstack/react-qu
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 // El layout interno no se descarga en la propuesta pública (F0.7.18).
-const AppLayout = lazy(() => import("@/components/Layout/AppLayout").then((m) => ({ default: m.AppLayout })));
+const cargarLayout = () => import("@/components/Layout/AppLayout");
+const AppLayout = lazy(() => cargarLayout().then((m) => ({ default: m.AppLayout })));
+// Recorrido #1 · el layout se pide mientras se lee la sesión, no después (salvo en las páginas públicas).
+if (typeof window !== "undefined" && !/^\/(compartido|turno|carga|privacidad|auth)/.test(window.location.pathname)) void cargarLayout();
 import { ACCESO, hasAnyRole, inicioDeRoles, type UserRole } from "@/types/roles";
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Personal = lazy(() => import("./pages/Personal"));
