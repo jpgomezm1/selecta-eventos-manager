@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight, Route } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight, Route } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
@@ -60,6 +60,8 @@ export default function LogisticaPage() {
   const [diaSel, setDiaSel] = useState<string | null>(null);
   /** F3.1.4 · trabajos que logística movió de camión (id del trabajo → id del vehículo). */
   const [forzados, setForzados] = useState<Record<string, string>>({});
+  /** Recorrido #77 · orden a mano de las paradas (id del trabajo → clave de orden). */
+  const [orden, setOrden] = useState<Record<string, number>>({});
   const { roles } = useAuth();
   const puedeAprobar = hasAnyRole(roles, ["admin", "logistica"]);
   const qc = useQueryClient();
@@ -74,6 +76,7 @@ export default function LogisticaPage() {
   const { mutate: planearAhora } = plan;
   useEffect(() => {
     setForzados({});
+    setOrden({});
     planearAhora();
   }, [lunes, planearAhora]);
 
@@ -85,9 +88,9 @@ export default function LogisticaPage() {
   // El plan con los ajustes de logística se recalcula en el navegador (sin volver a consultar tiempos).
   const p = useMemo(() => {
     const base = plan.data;
-    if (!base || Object.keys(forzados).length === 0) return base;
-    return { ...base, dias: replanear(base.entradas, forzados) };
-  }, [plan.data, forzados]);
+    if (!base || (Object.keys(forzados).length === 0 && Object.keys(orden).length === 0)) return base;
+    return { ...base, dias: replanear(base.entradas, forzados, orden) };
+  }, [plan.data, forzados, orden]);
   const dia = p?.dias.find((d) => d.fecha === diaSel) ?? null;
   const aprobadasDia = (aprobadas.data ?? []).filter((r) => r.fecha === diaSel);
   const firmaAprobada = firmaPlanDia(aprobadasDia.map((r) => ({ vehiculo: r.vehiculo_nombre, paradas: r.paradas.map((x) => ({ tipo: x.tipo, tramo: x.tramo_id })) })));
@@ -140,6 +143,20 @@ export default function LogisticaPage() {
         </SelectContent>
       </Select>
     ) : null;
+  /** #77 · sube o baja una parada dentro del camión: los dos trabajos quedan fijos en ese camión y cambian de turno. */
+  const moverParada = (ruta: { vehiculo: { id: string; apoyo?: boolean }; paradas: Array<{ tipo: string; trabajoId: string | null; llegada: number }> }, trabajoId: string, dir: -1 | 1) => {
+    const seq = ruta.paradas.filter((x) => x.tipo !== "cargue" && x.tipo !== "regreso" && x.trabajoId).map((x) => ({ id: x.trabajoId!, t: x.llegada }));
+    const i = seq.findIndex((x) => x.id === trabajoId);
+    const k = i + dir;
+    if (i < 0 || k < 0 || k >= seq.length) return;
+    const claveDe = (id: string) => orden[id] ?? p?.entradas.trabajos.find((x) => x.id === id)?.ventanaFin ?? 0;
+    const nueva: Record<string, number> = { ...orden };
+    // las claves de todo el camión quedan en el orden actual y se intercambian las dos
+    seq.forEach((x, n) => (nueva[x.id] = Math.min(...seq.map((y) => claveDe(y.id))) + n));
+    [nueva[seq[i].id], nueva[seq[k].id]] = [nueva[seq[k].id], nueva[seq[i].id]];
+    setOrden(nueva);
+    if (!ruta.vehiculo.apoyo) setForzados((f) => ({ ...f, ...Object.fromEntries(seq.map((x) => [x.id, ruta.vehiculo.id])) }));
+  };
   const noCaben = p?.dias.reduce((s, d) => s + d.sinAsignar.length, 0) ?? 0;
   const conApoyo = p?.dias.reduce((s, d) => s + d.rutas.filter((r) => r.vehiculo.apoyo).length, 0) ?? 0;
   const costoSemana = p?.dias.reduce((s, d) => s + d.rutas.reduce((a, r) => a + r.costo, 0), 0) ?? 0;
@@ -150,7 +167,7 @@ export default function LogisticaPage() {
         title="Logística de la semana"
         description="Tramos de todos los eventos y el plan de los camiones, día por día."
         actions={
-          <Button size="sm" disabled={plan.isPending} onClick={() => { setForzados({}); plan.mutate(); }}>
+          <Button size="sm" disabled={plan.isPending} onClick={() => { setForzados({}); setOrden({}); plan.mutate(); }}>
             <CalendarRange className="mr-1.5 h-4 w-4" /> {plan.isPending ? "Planeando…" : "Volver a planear"}
           </Button>
         }
@@ -239,10 +256,10 @@ export default function LogisticaPage() {
                 )}
                 {diaEnRuta && <p className="text-muted-foreground">Ya hay rutas en curso o terminadas: el plan de este día no se reemplaza. Abajo se calcula solo lo que falta.</p>}
                 {cambioFrenteAprobado && cambios.length === 0 && <p className="text-warning">El plan de abajo es distinto al aprobado.</p>}
-                {Object.keys(forzados).length > 0 && (
+                {(Object.keys(forzados).length > 0 || Object.keys(orden).length > 0) && (
                   <p className="text-muted-foreground">
-                    {Object.keys(forzados).length} {Object.keys(forzados).length === 1 ? "parada movida" : "paradas movidas"} a mano ·{" "}
-                    <button type="button" className="underline" onClick={() => setForzados({})}>deshacer</button>
+                    Paradas ajustadas a mano ·{" "}
+                    <button type="button" className="underline" onClick={() => { setForzados({}); setOrden({}); }}>deshacer</button>
                   </p>
                 )}
               </div>
@@ -252,10 +269,12 @@ export default function LogisticaPage() {
                   disabled={aprobar.isPending || dia.rutas.length === 0 || (aprobadasDia.length > 0 && !cambioFrenteAprobado && !requiereRevision)}
                   onClick={async () => {
                     const faltan = dia.sinAsignar.length;
+                    // #74 · no aprobar a ciegas una jornada larga: se nombra antes de confirmar
+                    const largas = dia.rutas.filter((r) => r.avisos.some((a) => a.startsWith("Jornada")));
                     if (
                       await confirmar({
                         title: aprobadasDia.length > 0 ? "¿Reemplazar el plan aprobado de este día?" : "¿Aprobar el plan de este día?",
-                        description: `${dia.rutas.length} ${dia.rutas.length === 1 ? "ruta" : "rutas"}${faltan ? ` · ${faltan} ${faltan === 1 ? "tramo queda" : "tramos quedan"} sin camión` : ""}. Los tramos pasan a programados con su camión.`,
+                        description: `${dia.rutas.length} ${dia.rutas.length === 1 ? "ruta" : "rutas"}${faltan ? ` · ${faltan} ${faltan === 1 ? "tramo queda" : "tramos quedan"} sin camión` : ""}. Los tramos pasan a programados con su camión.${largas.length ? ` Ojo: ${largas.map((r) => `${r.vehiculo.nombre} con jornada de ${formatNumero(r.jornadaHoras)} h`).join(", ")}, más de lo permitido.` : ""}`,
                         confirmText: aprobadasDia.length > 0 ? "Reemplazar" : "Aprobar",
                       })
                     )
@@ -317,6 +336,16 @@ export default function LogisticaPage() {
                           {s.tipo === "cargue" && r.paradas.some((x) => x.trabajoId === s.trabajoId && x.tipo === "recogida") ? "Recoge en" : ETIQUETA_PARADA[s.tipo] ?? s.tipo} {s.lugar}
                           {s.evento && s.tipo !== "cargue" ? <span className="text-muted-foreground"> · {s.evento}</span> : null}
                         </span>
+                        {s.tipo !== "cargue" && s.tipo !== "regreso" && puedeAprobar && !diaEnRuta && s.trabajoId && (
+                          <span className="flex shrink-0">
+                            <Button variant="ghost" size="icon" className="h-11 w-11 sm:h-7 sm:w-7" aria-label="Subir parada" onClick={() => moverParada(r, s.trabajoId!, -1)}>
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-11 w-11 sm:h-7 sm:w-7" aria-label="Bajar parada" onClick={() => moverParada(r, s.trabajoId!, 1)}>
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </Button>
+                          </span>
+                        )}
                         {s.tipo !== "cargue" && s.tipo !== "regreso" && selectorCamion(s.trabajoId)}
                       </li>
                     ))}

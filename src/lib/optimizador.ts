@@ -4,7 +4,9 @@
  * Cada viaje de un tramo es un trabajo: ir (vacío) al origen, cargar, llevar al destino y descargar.
  * Por día de jornada se asignan los trabajos en orden de urgencia (fin de ventana) al camión que los
  * hace más barato sin romper las reglas:
- *   · llegar al destino dentro de la ventana (si llega antes, sale más tarde para no esperar);
+ *   · llegar al destino dentro de la ventana (si llega antes, sale más tarde para no esperar); en la
+ *     recogida la ventana es la de llegar al evento a cargar (recorrido #73);
+ *   · no pasar de la jornada máxima si otro camión puede hacerlo (recorrido #74);
  *   · capacidad del camión (m³ útiles y kg) por viaje;
  *   · pico y placa (el camión no sale ese día hábil);
  *   · la comida solo en camiones aptos y máximo N minutos dentro del camión.
@@ -125,22 +127,39 @@ interface Estado {
   salidaBase: number | null;
 }
 
-function probar(e: Estado, j: Trabajo, m: Matriz, cfg: ConfigPlan): { ok: true; costo: number; plan: Omit<Parada, "evento">[]; km: number; min: number; fin: number; inicio: number } | { ok: false; motivo: string } {
+function probar(e: Estado, j: Trabajo, m: Matriz, cfg: ConfigPlan, respetarJornada = false): { ok: true; costo: number; plan: Omit<Parada, "evento">[]; km: number; min: number; fin: number; inicio: number } | { ok: false; motivo: string } {
   if (j.m3 > e.v.capacidad_m3 + 1e-9 || j.kg > e.v.capacidad_kg + 1e-9) return { ok: false, motivo: "No cabe en el camión (volumen o peso)" };
   if (j.comida && !e.v.apto_alimentos) return { ok: false, motivo: "El camión no lleva alimentos" };
   const ida = m(e.pos, j.origen);
   const tramo = m(j.origen, j.destino);
   if (j.comida && tramo.min > cfg.maxMinAlimentos) return { ok: false, motivo: `La comida estaría más de ${cfg.maxMinAlimentos} min en el camión` };
   let inicio = e.t;
-  let llegada = inicio + (ida.min + j.minCargue + tramo.min) * MIN;
-  if (llegada < j.ventanaIni) {
-    inicio += j.ventanaIni - llegada; // sale más tarde para llegar justo cuando abre la ventana
-    llegada = j.ventanaIni;
+  let llegada: number;
+  if (j.tipo === "recogida") {
+    // #73 · la ventana de la recogida es la de cargar en el evento (cuando termina), no la de llegar a bodega
+    let enEvento = inicio + ida.min * MIN;
+    if (enEvento < j.ventanaIni) {
+      inicio += j.ventanaIni - enEvento;
+      enEvento = j.ventanaIni;
+    }
+    if (enEvento > j.ventanaFin) return { ok: false, motivo: "No alcanza a llegar al evento dentro de la ventana de recogida" };
+    llegada = enEvento + (j.minCargue + tramo.min) * MIN;
+  } else {
+    llegada = inicio + (ida.min + j.minCargue + tramo.min) * MIN;
+    if (llegada < j.ventanaIni) {
+      inicio += j.ventanaIni - llegada; // sale más tarde para llegar justo cuando abre la ventana
+      llegada = j.ventanaIni;
+    }
+    if (llegada > j.ventanaFin) return { ok: false, motivo: "No alcanza a llegar dentro de la ventana" };
   }
-  if (llegada > j.ventanaFin) return { ok: false, motivo: "No alcanza a llegar dentro de la ventana" };
   const enOrigen = inicio + ida.min * MIN;
   const salidaOrigen = enOrigen + j.minCargue * MIN;
   const fin = llegada + (j.minDescargue + cfg.esperaMin) * MIN;
+  if (respetarJornada && !e.v.apoyo) {
+    const regreso = fin + m(j.destino, e.v.base).min * MIN;
+    const horas = (regreso - (e.salidaBase ?? inicio)) / HORA;
+    if (horas > cfg.jornadaMaxHoras) return { ok: false, motivo: `Pasaría de ${cfg.jornadaMaxHoras} h de jornada` };
+  }
   const minActivos = ida.min + j.minCargue + tramo.min + j.minDescargue + cfg.esperaMin;
   const km = ida.km + tramo.km;
   const factor = e.v.apoyo ? cfg.factorApoyo : 1;
@@ -161,8 +180,10 @@ function probar(e: Estado, j: Trabajo, m: Matriz, cfg: ConfigPlan): { ok: true; 
 /**
  * @param forzados F3.1.4 · trabajos que logística asignó a mano a un camión (id del trabajo → id del
  *   vehículo). Solo se prueban en ese camión; si no le cabe, quedan sin asignar con el motivo.
+ * @param orden Recorrido #77 · orden a mano: clave de orden por trabajo (en ms, comparable con el fin de
+ *   la ventana). Sin clave, el trabajo va por el fin de su ventana.
  */
-export function planear(trabajos: Trabajo[], vehiculos: VehiculoPlan[], m: Matriz, cfg: ConfigPlan, forzados: Record<string, string> = {}): DiaPlan[] {
+export function planear(trabajos: Trabajo[], vehiculos: VehiculoPlan[], m: Matriz, cfg: ConfigPlan, forzados: Record<string, string> = {}, orden: Record<string, number> = {}): DiaPlan[] {
   const porDia = new Map<string, Trabajo[]>();
   for (const j of trabajos) {
     const d = diaJornada(j.ventanaIni);
@@ -175,7 +196,8 @@ export function planear(trabajos: Trabajo[], vehiculos: VehiculoPlan[], m: Matri
     const propios = vehiculos.filter((v) => !v.apoyo && !(v.dia_pico_placa != null && v.dia_pico_placa === dow));
     const estados: Estado[] = propios.map((v) => ({ v, pos: v.base, t: inicio, km: 0, minActivos: 0, costo: 0, paradas: [], salidaBase: null }));
     const sinAsignar: DiaPlan["sinAsignar"] = [];
-    const pendientes = [...(porDia.get(fecha) ?? [])].sort((a, b) => a.ventanaFin - b.ventanaFin || a.ventanaIni - b.ventanaIni);
+    const clave = (j: Trabajo) => orden[j.id] ?? j.ventanaFin;
+    const pendientes = [...(porDia.get(fecha) ?? [])].sort((a, b) => clave(a) - clave(b) || a.ventanaIni - b.ventanaIni);
 
     for (const j of pendientes) {
       // Los trabajos que empiezan antes de la jornada (madrugada) arrancan cuando haga falta.
@@ -183,11 +205,15 @@ export function planear(trabajos: Trabajo[], vehiculos: VehiculoPlan[], m: Matri
       let mejor: { e: Estado; r: Extract<ReturnType<typeof probar>, { ok: true }> } | null = null;
       const motivos: string[] = [];
       const forzado = forzados[j.id];
-      for (const e of estados) {
-        if (forzado && e.v.id !== forzado) continue;
-        const r = probar(e, j, m, cfg);
-        if (r.ok === false) motivos.push(r.motivo);
-        else if (!mejor || r.costo < mejor.r.costo || (r.costo === mejor.r.costo && r.fin < mejor.r.fin)) mejor = { e, r };
+      // Primero sin pasar de la jornada; si ningún camión puede, se acepta la jornada larga (avisa).
+      for (const respetar of [true, false]) {
+        for (const e of estados) {
+          if (forzado && e.v.id !== forzado) continue;
+          const r = probar(e, j, m, cfg, respetar && !forzado);
+          if (r.ok === false) { if (!respetar || forzado) motivos.push(r.motivo); }
+          else if (!mejor || r.costo < mejor.r.costo || (r.costo === mejor.r.costo && r.fin < mejor.r.fin)) mejor = { e, r };
+        }
+        if (mejor || forzado) break;
       }
       if (!mejor && forzado) {
         const elegido = vehiculos.find((v) => v.id === forzado);

@@ -129,7 +129,7 @@ export const INICIO_POR_ROL: Array<[UserRole, string]> = [
   ["produccion", "/cocina"],
   ["bodega", "/bodega"],
   ["bodega_alimentos", "/recepcion"],
-  ["logistica", "/transporte"],
+  ["logistica", "/logistica"],
   ["personal", "/personal"],
   ["conductor", "/mi-ruta"],
 ];
