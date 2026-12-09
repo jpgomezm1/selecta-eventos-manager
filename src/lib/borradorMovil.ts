@@ -62,7 +62,14 @@ export interface BorradorParada {
 
 export const claveParada = (paradaId: string) => `parada:${paradaId}`;
 
-/** Qué falta para poder cerrar una entrega o recogida: foto o firma (F3.2.2). Quién recibe es opcional. */
-export function faltaParaCerrar(b: BorradorParada): string[] {
-  return !b.foto && !b.firma ? ["foto o firma"] : [];
+/**
+ * Qué falta para poder cerrar una entrega o recogida: foto o firma (F3.2.2). Quién recibe es opcional.
+ * Recorrido #82: si hay lista de lo que se lleva, hay que revisarla toda o escribir la novedad (qué faltó).
+ */
+export function faltaParaCerrar(b: BorradorParada, totalItems = 0): string[] {
+  const falta: string[] = [];
+  if (!b.foto && !b.firma) falta.push("foto o firma");
+  const revisados = b.revisados?.length ?? 0;
+  if (totalItems > 0 && revisados < totalItems && !b.nota?.trim()) falta.push(`revisar lo que llevas (${revisados} de ${totalItems}) o escribir qué faltó`);
+  return falta;
 }

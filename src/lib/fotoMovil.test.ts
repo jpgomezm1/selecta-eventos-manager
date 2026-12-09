@@ -18,5 +18,9 @@ describe("fotos y borradores del celular (móvil fase 2)", () => {
     expect(faltaParaCerrar({})).toEqual(["foto o firma"]);
     expect(faltaParaCerrar({ firma: "data:image/png;base64,x" })).toEqual([]);
     expect(faltaParaCerrar({ foto: new Blob(["x"]) })).toEqual([]);
+    // recorrido #82: la lista se revisa toda o se escribe la novedad
+    expect(faltaParaCerrar({ foto: new Blob(["x"]), revisados: ["a"] }, 2)).toEqual(["revisar lo que llevas (1 de 2) o escribir qué faltó"]);
+    expect(faltaParaCerrar({ foto: new Blob(["x"]), revisados: ["a"], nota: "faltaron 9 flautas" }, 2)).toEqual([]);
+    expect(faltaParaCerrar({ foto: new Blob(["x"]), revisados: ["a", "b"] }, 2)).toEqual([]);
   });
 });

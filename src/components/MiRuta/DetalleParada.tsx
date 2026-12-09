@@ -76,13 +76,13 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
   const nombreTipo = etiquetaParada(p.tipo, p.tramo_tipo);
   const cerrada = p.estado === "hecha" || p.estado === "omitida";
   const cierre = accion?.estado === "hecha" && pideEvidencia(p.tipo, p.tramo_tipo);
-  const falta = cierre ? faltaParaCerrar(b) : [];
   const destino = direccionParada(p);
   const r = p.restricciones;
   const telCliente = enlaceTelefono(p.contacto?.telefono);
   const telEncargado = enlaceTelefono(p.contacto?.encargado_telefono);
   const revisados = new Set(b.revisados ?? []);
   const items = p.carga ?? [];
+  const falta = cierre ? faltaParaCerrar(b, items.length) : [];
 
   const avanzar = async () => {
     if (!accion) return;
@@ -196,10 +196,11 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
         </section>
       )}
 
-      {p.remision && p.tipo !== "cargue" && onRemision && (
+      {/* #80 · al cargar es donde se revisa: la remisión también se ve ahí */}
+      {p.remision && onRemision && (
         <button type="button" onClick={onRemision} className="flex min-h-[52px] w-full items-center gap-3 border-y border-border px-1 py-3 text-left hover:bg-muted/40 active:bg-muted/60">
           <FileText className="h-5 w-5 text-muted-foreground" />
-          <span className="flex-1"><span className="block text-[14px] font-medium text-foreground">Remisión {p.remision.numero}</span><span className="text-[12.5px] text-muted-foreground">Ver el PDF que firmó bodega</span></span>
+          <span className="flex-1"><span className="block text-[14px] font-medium text-foreground">Remisión {p.remision.numero}</span><span className="text-[12.5px] text-muted-foreground">Ver el PDF de lo que salió de bodega</span></span>
         </button>
       )}
       {(recogeAqui || p.tipo === "recogida") && <p className="text-sm text-muted-foreground">El conteo del menaje se hace al llegar a bodega.</p>}
@@ -243,7 +244,7 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
           ) : (
             <button type="button" className="min-h-[44px] text-sm font-medium text-primary" onClick={() => setVerFirma(true)}>Agregar también la firma</button>
           )}
-          <Textarea rows={2} className="text-base" placeholder="Novedades (opcional): faltó algo, llegó dañado…" value={b.nota ?? ""} onChange={(e) => cambiar({ nota: e.target.value })} />
+          <Textarea rows={2} className="text-base" placeholder="Novedades: faltó algo, llegó dañado… (le llega a logística, bodega y al comercial)" value={b.nota ?? ""} onChange={(e) => cambiar({ nota: e.target.value })} />
         </section>
       )}
 
@@ -259,8 +260,8 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
 
       {puedeOperar && accion && !cerrada && (
         <BarraAccion
-          estado={error ? "No se guardó" : falta.length ? "Falta" : cierre ? "Listo para cerrar" : ESTADO_PARADA[p.estado]}
-          detalle={error ? "Tus datos siguen guardados en el celular." : falta.length ? falta.join(", ") : `${nombreTipo} · ${p.evento ?? p.lugar}`}
+          estado={enviando ? "Guardando…" : error ? "No se guardó" : falta.length ? "Falta" : cierre ? "Listo para cerrar" : ESTADO_PARADA[p.estado]}
+          detalle={enviando ? "Tomando tu ubicación y guardando (unos segundos)" : error ? "Tus datos siguen guardados en el celular." : falta.length ? falta.join(", ") : `${nombreTipo} · ${p.evento ?? p.lugar}`}
         >
           <Button
             size="lg"

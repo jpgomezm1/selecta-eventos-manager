@@ -71,7 +71,14 @@ export default function MiRutaPage() {
   };
 
   const rutaDe = (id: string) => data.find((r) => r.paradas.some((p) => p.id === id));
-  const parada = paradaId ? data.flatMap((r) => r.paradas).find((p) => p.id === paradaId) ?? null : null;
+  const paradaBase = paradaId ? data.flatMap((r) => r.paradas).find((p) => p.id === paradaId) ?? null : null;
+  // #80 · al cargar en bodega se revisa lo que se lleva: la parada "cargue" toma la lista y la remisión de su entrega
+  const parada = (() => {
+    if (!paradaBase || paradaBase.tipo !== "cargue" || (paradaBase.carga?.length ?? 0) > 0) return paradaBase;
+    const ps = rutaDe(paradaBase.id)?.paradas ?? [];
+    const entrega = ps.find((x) => x.orden > paradaBase.orden && x.evento_id === paradaBase.evento_id && x.tipo !== "cargue" && x.tipo !== "regreso");
+    return entrega && entrega.tipo !== "recogida" ? { ...paradaBase, carga: entrega.carga, remision: entrega.remision ?? paradaBase.remision } : paradaBase;
+  })();
 
   const avanzar = async (p: ParadaHoja, a: AvanceParada) => {
     const [pos, fotoPath] = await Promise.all([posicionActual(), a.foto ? subirFotoParada(p.id, a.foto) : Promise.resolve(null)]);
