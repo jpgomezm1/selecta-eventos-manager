@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { rpc } from "@/integrations/supabase/rpc";
+import { faltantesReservaEvento } from "@/integrations/supabase/apiMenaje";
 import { useCan } from "@/hooks/useCan";
 import { confirmar } from "@/lib/confirmar";
 import { PedirAprobacionDialog } from "@/components/Aprobaciones/PedirAprobacionDialog";
@@ -153,6 +154,19 @@ export function EstadoEventoAcciones({
     onSuccess: (_, { nuevo }) => {
       qc.invalidateQueries();
       toast.success(`Evento ${ESTADO_EVENTO_LABEL[nuevo].toLowerCase()}`);
+      // Recorrido #23 · al confirmar se reserva el menaje: si no alcanzó, se dice de una vez.
+      if (nuevo === "confirmado") {
+        faltantesReservaEvento(eventoId)
+          .then((f) => {
+            if (!f.length) return;
+            const piezas = f.reduce((s, x) => s + Math.max(0, Number(x.requerido) - Number(x.reservado)), 0);
+            toast.warning(`La reserva de menaje quedó incompleta: faltan ${piezas} piezas de ${f.length} ${f.length === 1 ? "artículo" : "artículos"}`, {
+              description: f.slice(0, 3).map((x) => `${x.nombre}: ${x.reservado} de ${x.requerido}`).join(" · ") + ". Bodega y el comercial ya tienen el aviso; revisa la pestaña Menaje.",
+              duration: 12000,
+            });
+          })
+          .catch(() => undefined);
+      }
       setCancelando(false);
       setMotivo("");
     },

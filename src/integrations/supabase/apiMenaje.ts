@@ -702,3 +702,17 @@ export async function importarInventario(
   if (error) throw error;
   return data as unknown as { creados: number; actualizados: number };
 }
+
+/** Recorrido #23 · lo que no alcanzó a reservarse al confirmar el evento. */
+export async function faltantesReservaEvento(eventoId: string): Promise<{ nombre: string; requerido: number; reservado: number }[]> {
+  const { data, error } = await supabase
+    .from("menaje_reservas")
+    .select("faltantes" as "estado")
+    .eq("evento_id", eventoId)
+    .neq("estado", "cancelado")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return ((data as { faltantes?: { nombre: string; requerido: number; reservado: number }[] } | null)?.faltantes ?? []);
+}

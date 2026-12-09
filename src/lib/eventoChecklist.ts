@@ -20,7 +20,8 @@ export interface ChecklistData {
   /** Roles con menos personas asignadas que las cotizadas (F0.2.19). */
   personalFaltante?: FaltantePorRol[];
   ordenCompra: { estado: string } | null;
-  menajeReserva: { estado: string } | null;
+  /** faltantes: lo que no alcanzó a reservarse (recorrido #23). */
+  menajeReserva: { estado: string; faltantes?: unknown[] | null } | null;
   transporteOrden: { estado: string } | null;
   fechaEvento: string;
   estadoLiquidacion: string;
@@ -79,8 +80,13 @@ export function computeChecklist(data: ChecklistData): ChecklistResult {
     },
     {
       key: "menaje_confirmado",
-      label: "Menaje confirmado",
-      completed: data.menajeReserva?.estado === "confirmado" || data.menajeReserva?.estado === "devuelto",
+      label:
+        (data.menajeReserva?.faltantes?.length ?? 0) > 0
+          ? `Menaje confirmado · faltan ${data.menajeReserva!.faltantes!.length} artículos`
+          : "Menaje confirmado",
+      completed:
+        (data.menajeReserva?.estado === "confirmado" && !(data.menajeReserva.faltantes?.length ?? 0)) ||
+        data.menajeReserva?.estado === "devuelto",
       tab: "menaje",
     },
     {

@@ -278,7 +278,7 @@ export default function CierreEventoPanel({ eventoId }: Props) {
           <Fila etiqueta="Factura emitida" listo={r.estado.ya_facturado} textoListo="Facturado" />
         </div>
         <p className="text-[12px] text-muted-foreground">
-          Los costos del evento y el margen están en la pestaña de Rentabilidad.
+          Los costos del evento y el margen están en la sección Rentabilidad de esta misma pestaña.
         </p>
       </div>
     </div>

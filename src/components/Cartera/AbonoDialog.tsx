@@ -1,4 +1,5 @@
 import { mensajeError } from "@/lib/errores";
+import { CuentaBancariaSelect } from "./CuentaBancariaSelect";
 import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -70,6 +71,7 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
   const [fecha, setFecha] = useState(hoyISO());
   const [recibido, setRecibido] = useState("");
   const [metodo, setMetodo] = useState(METODOS[0]);
+  const [cuentaId, setCuentaId] = useState<string | null>(null);
   const [referencia, setReferencia] = useState("");
   // Retenciones que hizo el cliente en este mismo pago (2026-12-06).
   const [conRetenciones, setConRetenciones] = useState(false);
@@ -147,6 +149,7 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
         reteiva: conRetenciones ? num(ret.reteiva) : 0,
         certificado_path,
         exceso: exceso || undefined,
+        cuenta_bancaria_id: cuentaId,
       });
     },
     onSuccess: (grupo) => {
@@ -282,9 +285,15 @@ export default function AbonoDialog({ factura, onClose, prellenar, onRegistrado 
           </div>
         </div>
 
-        <div>
-          <Label className="text-xs text-muted-foreground">Referencia (opcional)</Label>
-          <Input value={referencia} onChange={(e) => setReferencia(e.target.value)} placeholder="Número de transferencia, comprobante…" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="pago-cuenta" className="text-xs text-muted-foreground">Cuenta donde entró</Label>
+            <CuentaBancariaSelect id="pago-cuenta" value={cuentaId} onChange={setCuentaId} />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground">Referencia (opcional)</Label>
+            <Input value={referencia} onChange={(e) => setReferencia(e.target.value)} placeholder="Número de transferencia, comprobante…" />
+          </div>
         </div>
 
         <div className="space-y-3 rounded-md border border-border p-3">

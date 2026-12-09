@@ -278,6 +278,8 @@ export interface PagoClienteInput {
   certificado_path: string | null;
   /** Si el pago pasa el saldo: el sobrante queda como saldo a favor o por devolver (B1). */
   exceso?: "saldo_favor" | "devolver";
+  /** A qué cuenta del banco entró (recorrido #22). */
+  cuenta_bancaria_id?: string | null;
 }
 
 /** Un pago de una vez: lo recibido y lo que retuvo el cliente (mismo pago_grupo). */
