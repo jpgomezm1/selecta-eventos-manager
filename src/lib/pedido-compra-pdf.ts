@@ -58,7 +58,7 @@ export async function generarPedidoCompraPDF(p: PedidoCompra, empresa = "Selecta
   pdf.setFontSize(15);
   pdf.text("Orden de compra", img ? 56 : 15, 17);
   pdf.setFontSize(10);
-  pdf.text(`${p.numero} · ${formatFecha(p.created_at.slice(0, 10))}`, img ? 56 : 15, 24);
+  pdf.text(`${p.numero} · ${formatFecha(p.created_at)}`, img ? 56 : 15, 24);
 
   let y = 46;
   pdf.setTextColor(...GRIS);

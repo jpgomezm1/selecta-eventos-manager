@@ -228,7 +228,7 @@ export default function LogisticaPage() {
                 {aprobadasDia.length > 0 ? (
                   <p className="flex items-center gap-1.5">
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
-                    <span>Plan aprobado {aprobadasDia[0].aprobada_por ? `por ${aprobadasDia[0].aprobada_por} ` : ""}el {formatFechaLarga(aprobadasDia[0].aprobada_at.slice(0, 10))} a las{" "}
+                    <span>Plan aprobado {aprobadasDia[0].aprobada_por ? `por ${aprobadasDia[0].aprobada_por} ` : ""}el {formatFechaLarga(aprobadasDia[0].aprobada_at)} a las{" "}
                     {horaColombia(Date.parse(aprobadasDia[0].aprobada_at))}</span>
                   </p>
                 ) : (
