@@ -20,7 +20,19 @@ export interface PersonaEvento {
   entrada: string | null;
   salida: string | null;
   horas_reales: number | null;
+  /** Recorrido #98 · quién lo cubrió (si no vino) y a quién reemplaza (si es reemplazo). */
+  cubierto_por: string | null;
+  reemplaza_a: string | null;
 }
+
+/** Recorrido #97 · qué evento es, cuándo y los cupos que siguen sin persona. */
+export interface ResumenPersonalEvento {
+  nombre: string;
+  fecha: string;
+  sin_cubrir: { cargo: string; faltan: number }[];
+}
+export const resumenPersonalEvento = (eventoId: string) =>
+  rpc<ResumenPersonalEvento>("fn_resumen_personal_evento", { p_evento_id: eventoId });
 
 export const personalDelEvento = (eventoId: string) =>
   rpc<PersonaEvento[]>("fn_personal_del_evento", { p_evento_id: eventoId }).then((d) =>

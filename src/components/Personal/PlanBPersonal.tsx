@@ -14,6 +14,7 @@ import { listarCajas } from "@/integrations/supabase/apiCuentasPorPagar";
 import {
   anticiposDe,
   anularAnticipo,
+  buscarPersonalReemplazo,
   corregirPagoTurno,
   pagarTurnoIndividual,
   registrarAnticipo,
@@ -76,16 +77,36 @@ function MetodoYCaja({
 }
 
 /** Encargado en sitio: quien no vino se reemplaza por alguien de la base (por cédula) o por una persona nueva. */
-export function ReemplazoForm({ eventoPersonalId, nombreAusente, onListo }: { eventoPersonalId: string; nombreAusente: string; onListo: () => void }) {
-  const [abierto, setAbierto] = useState(false);
+export function ReemplazoForm({ eventoPersonalId, nombreAusente, onListo, eventoId, abiertoInicial = false }: {
+  eventoPersonalId: string;
+  nombreAusente: string;
+  onListo: () => void;
+  /** Recorrido #98 · con el evento se busca en el personal por nombre. */
+  eventoId?: string;
+  abiertoInicial?: boolean;
+}) {
+  const [abierto, setAbierto] = useState(abiertoInicial);
+  const [busca, setBusca] = useState("");
+  const [elegido, setElegido] = useState<{ id: string; nombre: string } | null>(null);
+  const [nueva, setNueva] = useState(!eventoId);
   const [nombre, setNombre] = useState("");
   const [cedula, setCedula] = useState("");
   const [telefono, setTelefono] = useState("");
+  const opciones = useQuery({
+    queryKey: ["buscar-reemplazo", eventoId, busca.trim()],
+    queryFn: () => buscarPersonalReemplazo(eventoId!, busca.trim()),
+    enabled: !!eventoId && !nueva && !elegido && busca.trim().length >= 3,
+  });
   const guardar = useMutation({
-    mutationFn: () => reemplazarPersonal(eventoPersonalId, { nombre, cedula, telefono }),
+    mutationFn: () =>
+      reemplazarPersonal(eventoPersonalId, elegido ? { personalId: elegido.id } : { nombre, cedula, telefono }),
     onSuccess: () => {
-      toast.success("Reemplazo registrado", { description: "Ya aparece en tu personal para marcar llegada y salida." });
+      toast.success(`Reemplazo registrado: ${elegido?.nombre ?? nombre.trim()} cubre a ${nombreAusente}`, {
+        description: "Ya aparece en tu personal para marcar llegada y salida.",
+      });
       setAbierto(false);
+      setBusca("");
+      setElegido(null);
       setNombre("");
       setCedula("");
       setTelefono("");
@@ -100,20 +121,55 @@ export function ReemplazoForm({ eventoPersonalId, nombreAusente, onListo }: { ev
       </Button>
     );
   }
+  const listo = elegido ? true : nueva && !!nombre.trim() && !!cedula.trim();
   return (
     <div className="w-full space-y-2 rounded-md border border-border p-3">
       <p className="text-[13px] font-medium">¿Quién llegó en lugar de {nombreAusente}?</p>
-      <Input className="h-11 text-base" placeholder="Nombre completo" value={nombre} onChange={(e) => setNombre(e.target.value)} />
-      <div className="grid grid-cols-2 gap-2">
-        <Input className="h-11 text-base" inputMode="numeric" placeholder="Cédula" value={cedula} onChange={(e) => setCedula(e.target.value)} />
-        <Input className="h-11 text-base" inputMode="tel" placeholder="Celular (opcional)" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
-      </div>
-      <p className="text-[12px] text-muted-foreground">
-        Si la cédula ya está en la base, se usa esa persona. Si es nueva, queda con el mismo cargo y tarifa de quien no vino.
-      </p>
+      {elegido ? (
+        <div className="flex h-11 items-center justify-between rounded-md border border-input px-3 text-sm">
+          <span>{elegido.nombre}</span>
+          <button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={() => setElegido(null)}>cambiar</button>
+        </div>
+      ) : !nueva ? (
+        <>
+          <Input className="h-11 text-base" placeholder="Buscar por nombre o cédula" value={busca} onChange={(e) => setBusca(e.target.value)} autoFocus />
+          {(opciones.data ?? []).length > 0 && (
+            <ul className="divide-y divide-border rounded-md border border-border">
+              {(opciones.data ?? []).map((o) => (
+                <li key={o.id}>
+                  <button type="button" className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 text-left text-sm hover:bg-accent" onClick={() => setElegido({ id: o.id, nombre: o.nombre })}>
+                    <span className="truncate">{o.nombre}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{o.rol}{o.cedula_fin && ` · …${o.cedula_fin}`}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {busca.trim().length >= 3 && opciones.isSuccess && (opciones.data ?? []).length === 0 && (
+            <p className="text-[12px] text-muted-foreground">No está en el personal.</p>
+          )}
+          <button type="button" className="text-[12.5px] font-medium text-primary" onClick={() => { setNueva(true); setNombre(busca); }}>
+            Es alguien nuevo: escribir nombre y cédula
+          </button>
+        </>
+      ) : (
+        <>
+          <Input className="h-11 text-base" placeholder="Nombre completo" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          <div className="grid grid-cols-2 gap-2">
+            <Input className="h-11 text-base" inputMode="numeric" placeholder="Cédula" value={cedula} onChange={(e) => setCedula(e.target.value)} />
+            <Input className="h-11 text-base" inputMode="tel" placeholder="Celular (opcional)" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
+          </div>
+          <p className="text-[12px] text-muted-foreground">
+            Si la cédula ya está en la base, se usa esa persona. Si es nueva, queda con el mismo cargo y tarifa de quien no vino.
+          </p>
+          {eventoId && (
+            <button type="button" className="text-[12.5px] font-medium text-primary" onClick={() => setNueva(false)}>Buscar en el personal</button>
+          )}
+        </>
+      )}
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="ghost" className="h-11" onClick={() => setAbierto(false)}>Cancelar</Button>
-        <Button size="sm" className="h-11" disabled={!nombre.trim() || !cedula.trim() || guardar.isPending} onClick={() => guardar.mutate()}>
+        <Button size="sm" className="h-11" disabled={!listo || guardar.isPending} onClick={() => guardar.mutate()}>
           Registrar reemplazo
         </Button>
       </div>

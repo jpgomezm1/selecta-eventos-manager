@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { EstadoError } from "@/components/EstadoError";
 import { HorasExtraCard } from "@/components/Personal/HorasExtraCard";
 import { ReemplazoForm } from "@/components/Personal/PlanBPersonal";
-import { marcarAusente, marcarCapitan, personalDelEvento, type PersonaEvento } from "@/integrations/supabase/apiAsistencia";
+import { marcarAusente, marcarCapitan, personalDelEvento, resumenPersonalEvento, type PersonaEvento } from "@/integrations/supabase/apiAsistencia";
+import { formatFechaLarga, hoyISO } from "@/lib/formato";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
 import { textoDistancia } from "@/lib/turno";
@@ -21,12 +22,17 @@ const horaCO = (iso: string | null) =>
 const hhmm = (t: string | null) => (t ? t.slice(0, 5) : null);
 const minutos = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) / 60000;
 
-function Fila({ p, eventoId }: { p: PersonaEvento; eventoId: string }) {
+function Fila({ p, eventoId, antesDelEvento }: { p: PersonaEvento; eventoId: string; antesDelEvento: boolean }) {
   const qc = useQueryClient();
   const [corrigiendo, setCorrigiendo] = useState(false);
   const [hEntrada, setHEntrada] = useState(horaCO(p.entrada) ?? "");
   const [hSalida, setHSalida] = useState(horaCO(p.salida) ?? "");
-  const refrescar = () => qc.invalidateQueries({ queryKey: ["personal-evento", eventoId] });
+  // Recorrido #98 · al marcar "no vino" el reemplazo se ofrece ahí mismo
+  const [reemplazar, setReemplazar] = useState(false);
+  const refrescar = () => {
+    qc.invalidateQueries({ queryKey: ["personal-evento", eventoId] });
+    qc.invalidateQueries({ queryKey: ["personal-evento-resumen", eventoId] });
+  };
 
   const marcar = useMutation({
     mutationFn: async (m: { tipo: "entrada" | "salida"; hora: string | null }) => marcarCapitan(p.evento_personal_id, m.tipo, m.hora),
@@ -46,7 +52,10 @@ function Fila({ p, eventoId }: { p: PersonaEvento; eventoId: string }) {
   });
   const ausente = useMutation({
     mutationFn: (v: boolean) => marcarAusente(p.evento_personal_id, v),
-    onSuccess: refrescar,
+    onSuccess: (_, v) => {
+      if (v) setReemplazar(true);
+      refrescar();
+    },
     onError: (e) => toast.error("No se pudo registrar", { description: mensajeError(e) }),
   });
 
@@ -69,6 +78,7 @@ function Fila({ p, eventoId }: { p: PersonaEvento; eventoId: string }) {
             {p.cargo}
             {hhmm(p.hora_inicio) && ` · ${hhmm(p.hora_inicio)}–${hhmm(p.hora_fin) ?? ""}`}
           </p>
+          {p.reemplaza_a && <p className="text-[12.5px] text-muted-foreground">Reemplaza a {p.reemplaza_a}</p>}
         </div>
         {p.telefono && (
           <Button asChild size="icon" variant="ghost" className="h-11 w-11 shrink-0 text-primary">
@@ -79,11 +89,22 @@ function Fila({ p, eventoId }: { p: PersonaEvento; eventoId: string }) {
 
       {p.ausente ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <EstadoPunto tono="destructive">No vino</EstadoPunto>
-          <div className="flex gap-2">
-            <Button size="sm" variant="ghost" className="h-11" disabled={ocupado} onClick={() => ausente.mutate(false)}>Deshacer</Button>
-          </div>
-          <ReemplazoForm eventoPersonalId={p.evento_personal_id} nombreAusente={p.nombre} onListo={refrescar} />
+          <EstadoPunto tono="destructive">{p.cubierto_por ? `No vino · lo cubrió ${p.cubierto_por}` : "No vino"}</EstadoPunto>
+          {!p.cubierto_por && (
+            <>
+              <div className="flex gap-2">
+                <Button size="sm" variant="ghost" className="h-11" disabled={ocupado} onClick={() => ausente.mutate(false)}>Deshacer</Button>
+              </div>
+              <ReemplazoForm
+                key={reemplazar ? "abierto" : "cerrado"}
+                eventoPersonalId={p.evento_personal_id}
+                nombreAusente={p.nombre}
+                eventoId={eventoId}
+                abiertoInicial={reemplazar}
+                onListo={() => { setReemplazar(false); refrescar(); }}
+              />
+            </>
+          )}
         </div>
       ) : corrigiendo ? (
         <div className="space-y-2">
@@ -111,7 +132,7 @@ function Fila({ p, eventoId }: { p: PersonaEvento; eventoId: string }) {
             {(p.entrada && !p.capitan_entrada) && <span className="text-[12px] text-muted-foreground">(por el link)</span>}
           </div>
           <div className="flex flex-wrap gap-2">
-            {!p.entrada && (
+            {!p.entrada && !antesDelEvento && (
               <Button className="h-11 flex-1" disabled={ocupado} onClick={() => marcar.mutate({ tipo: "entrada", hora: null })}>
                 {marcar.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />}Llegó
               </Button>
@@ -129,7 +150,7 @@ function Fila({ p, eventoId }: { p: PersonaEvento; eventoId: string }) {
             <Button className="h-11" variant="ghost" disabled={ocupado} onClick={() => { setHEntrada(horaCO(p.entrada) ?? ""); setHSalida(horaCO(p.salida) ?? ""); setCorrigiendo(true); }}>
               <Pencil className="mr-1 h-4 w-4" />Corregir
             </Button>
-            {!p.entrada && (
+            {!p.entrada && !antesDelEvento && (
               <Button
                 className="h-11"
                 variant="ghost"
@@ -160,6 +181,9 @@ export default function PersonalEventoPage() {
     queryFn: () => personalDelEvento(eventoId),
     refetchInterval: 60000,
   });
+  const resumen = useQuery({ queryKey: ["personal-evento-resumen", eventoId], queryFn: () => resumenPersonalEvento(eventoId) });
+  const antesDelEvento = !!resumen.data && resumen.data.fecha > hoyISO();
+  const sinCubrir = resumen.data?.sin_cubrir ?? [];
   const llegaron = data.filter((p) => p.entrada).length;
   const faltan = data.filter((p) => !p.entrada && !p.ausente).length;
   const noVinieron = data.filter((p) => p.ausente).length;
@@ -171,6 +195,20 @@ export default function PersonalEventoPage() {
       </Button>
       <div>
         <h1 className="font-serif text-[26px] leading-tight tracking-[-0.015em] text-foreground md:text-[28px]">Tu personal</h1>
+        {resumen.data && (
+          <p className="text-[14px] text-foreground">
+            {resumen.data.nombre} · <span className="capitalize">{formatFechaLarga(resumen.data.fecha)}</span>
+          </p>
+        )}
+        {antesDelEvento && (
+          <p className="text-[12.5px] text-muted-foreground">El evento todavía no es hoy: llegada, salida y "no vino" se marcan ese día.</p>
+        )}
+        {sinCubrir.length > 0 && (
+          <p className="flex items-start gap-1 text-[12.5px] text-warning">
+            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+            Sin persona asignada: {sinCubrir.map((c) => `${c.faltan} ${c.cargo.toLowerCase()}`).join(", ")}. Personal los asigna.
+          </p>
+        )}
         {data.length > 0 && (
           <p className="text-[13px] text-muted-foreground">
             {llegaron} llegaron · {faltan} por llegar{noVinieron ? ` · ${noVinieron} no vinieron` : ""}
@@ -206,7 +244,7 @@ export default function PersonalEventoPage() {
           {data
             .filter((p) => (ver === "ausentes" ? p.ausente : ver === "llegaron" ? !!p.entrada && !p.ausente : !p.entrada && !p.ausente))
             .map((p) => (
-              <Fila key={p.evento_personal_id} p={p} eventoId={eventoId} />
+              <Fila key={p.evento_personal_id} p={p} eventoId={eventoId} antesDelEvento={antesDelEvento} />
             ))}
           </div>
           <HorasExtraCard eventoId={eventoId} />
