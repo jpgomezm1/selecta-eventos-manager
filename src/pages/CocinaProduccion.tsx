@@ -19,7 +19,7 @@ import EventoProduccionCard from "@/components/Cocina/EventoProduccionCard";
 import PlatosConsolidadosTable from "@/components/Cocina/PlatosConsolidadosTable";
 import RecetaEscaladaSheet from "@/components/Cocina/RecetaEscaladaSheet";
 
-type Rango = "dia" | "semana";
+type Rango = "proximos" | "dia" | "semana";
 type Vista = "por_evento" | "consolidado" | "plan" | "registros";
 
 interface SheetState {
@@ -32,12 +32,21 @@ interface SheetState {
 }
 
 export default function CocinaProduccionPage() {
-  const [rango, setRango] = useState<Rango>("dia");
-  const [vista, setVista] = useState<Vista>("por_evento");
+  // Recorrido #44 · la cocina abre viendo lo que viene, no un día vacío.
+  const [rango, setRango] = useState<Rango>("proximos");
+  const [vista, setVista] = useState<Vista>("plan");
   const [fecha, setFecha] = useState<Date>(() => new Date());
   const [sheet, setSheet] = useState<SheetState>({ open: false, platoId: null, cantidad: 0, nombre: "" });
 
   const { fechaInicio, fechaFin, label } = useMemo(() => {
+    if (rango === "proximos") {
+      const fin = addDays(fecha, 6);
+      return {
+        fechaInicio: format(fecha, "yyyy-MM-dd"),
+        fechaFin: format(fin, "yyyy-MM-dd"),
+        label: isSameDay(fecha, new Date()) ? "Próximos 7 días" : `Del ${format(fecha, "d MMM", { locale: es })} al ${format(fin, "d MMM", { locale: es })}`,
+      };
+    }
     if (rango === "dia") {
       const ymd = format(fecha, "yyyy-MM-dd");
       const hoy = isSameDay(fecha, new Date());
@@ -65,8 +74,8 @@ export default function CocinaProduccionPage() {
     queryFn: () => pruebasEnRango(fechaInicio, fechaFin),
   });
 
-  const handlePrev = () => setFecha((d) => (rango === "dia" ? addDays(d, -1) : addWeeks(d, -1)));
-  const handleNext = () => setFecha((d) => (rango === "dia" ? addDays(d, 1) : addWeeks(d, 1)));
+  const handlePrev = () => setFecha((d) => (rango === "dia" ? addDays(d, -1) : rango === "proximos" ? addDays(d, -7) : addWeeks(d, -1)));
+  const handleNext = () => setFecha((d) => (rango === "dia" ? addDays(d, 1) : rango === "proximos" ? addDays(d, 7) : addWeeks(d, 1)));
   const handleHoy = () => setFecha(new Date());
 
   const totalEventos = eventos?.length ?? 0;
@@ -89,9 +98,9 @@ export default function CocinaProduccionPage() {
       {/* Vista: pestañas subrayadas */}
       <div className="flex overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Vista">
         {([
+          ["plan", "Producción", CalendarRange],
           ["por_evento", "Por evento", LayoutList],
           ["consolidado", "Consolidado", ListChecks],
-          ["plan", "Plan de producción", CalendarRange],
           ["registros", "Mermas y almuerzos", Trash],
         ] as const).map(([k, t, Icono]) => (
           <button
@@ -118,6 +127,7 @@ export default function CocinaProduccionPage() {
           onValueChange={(v) => v && setRango(v as Rango)}
           size="sm"
         >
+          <ToggleGroupItem value="proximos" className="h-11 px-4 sm:h-9">7 días</ToggleGroupItem>
           <ToggleGroupItem value="dia" className="h-11 px-4 sm:h-9">Día</ToggleGroupItem>
           <ToggleGroupItem value="semana" className="h-11 px-4 sm:h-9">Semana</ToggleGroupItem>
         </ToggleGroup>
@@ -199,7 +209,7 @@ export default function CocinaProduccionPage() {
         <VacioPlano
           icono={ChefHat}
           titulo="Sin eventos en este rango"
-          texto={rango === "dia" ? "No hay eventos para esta fecha." : "No hay eventos en esta semana."}
+          texto={rango === "dia" ? "No hay eventos para esta fecha." : "No hay eventos en estos días."}
         />
       ) : vista === "por_evento" ? (
         <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">

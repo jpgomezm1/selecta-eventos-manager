@@ -222,6 +222,10 @@ export interface LineaPlan {
   /** Cronómetro corriendo. */
   iniciado_at: string | null;
   personas: number | null;
+  /** Recorrido R6 · cantidad que está en una tanda empezada y sin tachar. */
+  en_curso: number;
+  produccion_id: string | null;
+  tanda_id: string | null;
 }
 
 export const planProduccion = (desde: string, hasta: string) =>
@@ -232,9 +236,54 @@ export const planProduccion = (desde: string, hasta: string) =>
       producido: Number(l.producido ?? 0),
       base: Number(l.base ?? 1) || 1,
       en_nevera: l.en_nevera == null ? null : Number(l.en_nevera),
+      en_curso: Number(l.en_curso ?? 0),
       eventos: l.eventos ?? [],
     }))
   );
+
+/**
+ * Recorrido R6 · tandas: varios platos que se preparan juntos. El inventario sale al empezar con lo de la receta;
+ * al terminar se tacha cada plato con lo que rindió.
+ */
+export interface PlatoTanda {
+  produccion_id: string;
+  receta_id: string;
+  nombre: string;
+  cantidad: number;
+  producida: number;
+  unidad: string;
+  terminada: boolean;
+  fecha: string;
+  repeticiones: number;
+  sin_stock: boolean;
+}
+export interface TandaEnCurso {
+  id: string;
+  personas: number;
+  iniciada_at: string;
+  platos: PlatoTanda[];
+}
+export const tandasEnCurso = () =>
+  rpc<TandaEnCurso[]>("fn_tandas_en_curso").then((d) =>
+    (d ?? []).map((t) => ({
+      ...t,
+      platos: (t.platos ?? []).map((p) => ({ ...p, cantidad: Number(p.cantidad), producida: Number(p.producida), repeticiones: Number(p.repeticiones) })),
+    }))
+  );
+export interface ItemTanda {
+  receta_id: string;
+  fecha: string;
+  unidad: string;
+  cantidad: number;
+  eventos: string[];
+  insumos: { ingrediente_id: string; cantidad: number }[];
+}
+export const empezarTanda = (items: ItemTanda[], personas: number) => rpc<string>("fn_empezar_tanda", { p_items: items, p_personas: personas });
+export const terminarProduccion = (id: string, producida: number, merma: number, notas: string) =>
+  rpc<null>("fn_terminar_produccion", { p_id: id, p_producida: producida, p_merma: merma, p_notas: notas });
+export const repetirProduccion = (id: string, fraccion: number, motivo: string, notas: string) =>
+  rpc<string>("fn_repetir_produccion", { p_id: id, p_fraccion: fraccion, p_motivo: motivo, p_notas: notas });
+export const deshacerProduccion = (id: string) => rpc<null>("fn_eliminar_produccion", { p_id: id });
 
 /** Cronómetro de una tanda: los minutos salen medidos, nunca supuestos. */
 export const iniciarProduccion = (l: Pick<LineaPlan, "receta_id" | "fecha_produccion" | "unidad">, personas: number) =>
@@ -316,7 +365,7 @@ export const MOTIVOS_MERMA = [
   ["otro", "Otro"],
 ] as const;
 export type MotivoMerma = (typeof MOTIVOS_MERMA)[number][0];
-export const motivoMermaTxt = (m: string) => MOTIVOS_MERMA.find(([k]) => k === m)?.[1] ?? m;
+export const motivoMermaTxt = (m: string) => (m === "produccion" ? "Merma al producir" : MOTIVOS_MERMA.find(([k]) => k === m)?.[1] ?? m);
 
 /** Algo de cocina: un insumo (o preparación) o un plato del recetario. */
 export interface ItemCocina {
