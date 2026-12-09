@@ -27,11 +27,13 @@
     <link rel="preload" href="/fonts/ElmsSans-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <!-- Recorrido #1 · la fuente de números no bloquea el primer pintado -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   </head>
 
   <body>
-    <div id="root"></div>
+    <!-- Recorrido #1 · se ve algo desde el primer instante; React lo reemplaza al montar -->
+    <div id="root"><div style="min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#fcf6e6"><img src="/icono-512.png" alt="Selecta" width="56" height="56" style="border-radius:14px;animation:selecta-pulso 1.2s ease-in-out infinite alternate" /></div><style>@keyframes selecta-pulso{from{opacity:.45}to{opacity:1}}</style></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
