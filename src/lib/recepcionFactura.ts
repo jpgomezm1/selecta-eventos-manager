@@ -128,3 +128,19 @@ export function itemsDesdeCorreo(lineas: LineaCorreo[], unidadDe: (ingredienteId
     };
   });
 }
+
+/**
+ * Recorrido #36 · el número que trae el documento del proveedor ("FE 1234", "fe-0001234") contra el de la
+ * factura electrónica del correo. Iguales sin espacios, guiones ni ceros a la izquierda del consecutivo.
+ */
+export function mismoNumeroDocumento(a: string | null | undefined, b: string | null | undefined): boolean {
+  const norm = (s: string) => {
+    const t = s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const m = t.match(/^([A-Z]*)0*(\d+)$/);
+    return m ? { pref: m[1], num: m[2] } : { pref: "", num: t };
+  };
+  if (!a?.trim() || !b?.trim()) return false;
+  const x = norm(a);
+  const y = norm(b);
+  return x.num === y.num && (x.pref === y.pref || !x.pref || !y.pref);
+}
