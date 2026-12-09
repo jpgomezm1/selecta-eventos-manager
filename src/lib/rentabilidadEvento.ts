@@ -89,8 +89,12 @@ export interface CostosEvento {
   alimentosTeorico: number;
   /** Diferencia por compras reales (real − teórico de lo comprado); 0 si no hay compras. */
   ajusteCompras: number;
-  /** Suma de pago_calculado del personal asignado. */
+  /**
+   * Suma de pago_calculado del personal asignado. Recorrido #111: si nadie tiene pago calculado y hay
+   * personal cotizado, se estima con lo cotizado (igual que _fn_rentabilidad_evento).
+   */
   personal: number;
+  personalEstimado: boolean;
   /** F3.1.6 · costo de transporte de las rutas (o estimado de los tramos); 0 si hay costo manual de transporte. */
   transporte: number;
   /** De dónde sale el costo de transporte. */
@@ -284,10 +288,12 @@ export function calcularRentabilidad(input: {
   const ajusteCompras = cc && cc.insumosConCompra > 0 ? (Number(cc.real) || 0) - (Number(cc.teorico) || 0) : 0;
   const alimentos = alimentosTeorico + ajusteCompras;
 
-  const personal = input.pagosPersonal.reduce(
+  const personalPagado = input.pagosPersonal.reduce(
     (s, p) => s + (Number(p.pago_calculado) || 0),
     0
   );
+  const personalEstimado = personalPagado === 0 && lineas.personal > 0;
+  const personal = personalEstimado ? lineas.personal : personalPagado;
 
   const manuales = input.costosManuales.reduce((s, c) => s + (Number(c.monto) || 0), 0);
 
@@ -306,6 +312,7 @@ export function calcularRentabilidad(input: {
     alimentosTeorico,
     ajusteCompras,
     personal,
+    personalEstimado,
     transporte,
     transporteFuente,
     manuales,
@@ -323,7 +330,7 @@ export function calcularRentabilidad(input: {
   // así que un margen rojo ya es rojo; uno verde o amarillo todavía no se sabe.
   const costosFaltantes: string[] = [];
   if (costoAlimentosIncompleto) costosFaltantes.push("Alimentos (los ingredientes no tienen costo)");
-  if (lineas.personal > 0 && personal === 0 && !(input.personalSinLiquidar ?? 0))
+  if (personalEstimado && !(input.personalSinLiquidar ?? 0))
     costosFaltantes.push("Personal (nadie asignado todavía)");
   else if ((input.personalSinLiquidar ?? 0) > 0)
     costosFaltantes.push(`Personal (${input.personalSinLiquidar} sin pago calculado)`);
