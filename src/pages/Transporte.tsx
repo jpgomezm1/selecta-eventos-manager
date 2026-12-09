@@ -93,7 +93,7 @@ export default function TransportePage() {
     <div className="space-y-6">
       <PageHeader
         title="Transporte"
-        description="Flota, peajes y tarifas de moto que usa el cálculo del transporte."
+        description="Los camiones, los peajes y la tarifa de moto. El plan de cada día se arma en Logística de la semana."
         actions={
           /* F3.1.3 · el plan de los camiones vive en Logística de la semana */
           <Button asChild size="sm" variant="ghost" className="gap-1.5 text-primary">
@@ -108,10 +108,11 @@ export default function TransportePage() {
 
       <Tabs defaultValue="flota">
         <PestanasLista>
-          <Pestana value="flota">Flota</Pestana>
+          <Pestana value="flota">Camiones</Pestana>
           <Pestana value="peajes">Peajes</Pestana>
           <Pestana value="moto">Moto</Pestana>
-          <Pestana value="ordenes" contador={stats.programadas}>Órdenes</Pestana>
+          {/* Recorrido #77 · las órdenes son del sistema anterior: solo se ven si quedan */}
+          {stats.total > 0 && <Pestana value="ordenes" contador={stats.programadas}>Órdenes anteriores</Pestana>}
         </PestanasLista>
 
         {/* F2.4.1 · flota */}

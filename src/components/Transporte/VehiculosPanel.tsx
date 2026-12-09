@@ -94,9 +94,9 @@ export function VehiculosPanel() {
     <section className="space-y-4">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 className="text-[15px] font-semibold text-foreground">Flota</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">Camiones</h2>
           <p className="text-[13px] text-muted-foreground">
-            Capacidad y costos que usa el cálculo del transporte. Los valores iniciales son supuestos: confirmar placa, pico y placa y capacidad real.
+            Cuánto carga cada camión, de dónde sale y quién lo maneja. Con esto Logística arma las rutas y se calcula lo que cuesta el transporte.
           </p>
         </div>
         {puedeEditar && (
@@ -130,24 +130,22 @@ export function VehiculosPanel() {
                   )}
                 </div>
               </div>
-              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[12.5px]">
-                <dt className="text-muted-foreground">Capacidad útil</dt>
-                <dd>{formatNumero(capacidadUtil(v))} m³ de {formatNumero(v.capacidad_m3)} · {formatNumero(v.capacidad_kg)} kg</dd>
-                <dt className="text-muted-foreground">Costo por km</dt>
-                <dd>{formatCOP(v.costo_km)}</dd>
-                <dt className="text-muted-foreground">Costo por hora</dt>
-                <dd>{formatCOP(v.costo_hora_conductor + v.costo_hora_desgaste)} (conductor + desgaste)</dd>
-                <dt className="text-muted-foreground">Conductor</dt>
-                <dd>{v.conductor ?? "Sin asignar"}</dd>
-                <dt className="text-muted-foreground">Sale de</dt>
-                <dd>{v.deposito_base ?? "—"}</dd>
-                <dt className="text-muted-foreground">Pico y placa</dt>
-                <dd className={v.dia_pico_placa ? "" : "text-warning"}>{v.dia_pico_placa ? DIAS_PICO_PLACA[v.dia_pico_placa] : "Por confirmar"}</dd>
-                <dt className="text-muted-foreground">Peajes</dt>
-                <dd>Categoría {v.categoria_peaje}</dd>
-                <dt className="text-muted-foreground">Lleva alimentos</dt>
-                <dd>{v.apto_alimentos ? "Sí" : "No"}</dd>
-              </dl>
+              {(() => {
+                // Recorrido #72/#77 · lo que falta para que el plan sea real, en una línea
+                const falta = [!v.placa && "placa", !v.conductor && "conductor", !v.dia_pico_placa && "día de pico y placa"].filter(Boolean);
+                return falta.length > 0 && v.tipo === "propio" ? (
+                  <p className="mt-2 text-[12.5px] text-warning">Falta: {falta.join(", ")}</p>
+                ) : null;
+              })()}
+              <p className="mt-2 text-[13px] text-foreground">
+                Carga {formatNumero(capacidadUtil(v))} m³ y {formatNumero(v.capacidad_kg)} kg · sale de {v.deposito_base ?? "—"}
+                {v.apto_alimentos ? " · lleva comida" : " · no lleva comida"}
+              </p>
+              <p className="text-[12.5px] text-muted-foreground">
+                {v.conductor ?? "Sin conductor"}
+                {v.dia_pico_placa ? ` · pico y placa ${DIAS_PICO_PLACA[v.dia_pico_placa].toLowerCase()}` : ""}
+                {` · ${formatCOP(v.costo_km)} por km + ${formatCOP(v.costo_hora_conductor + v.costo_hora_desgaste)} por hora`}
+              </p>
               {v.notas && <p className="mt-2 text-xs text-muted-foreground">{v.notas}</p>}
               {v.tipo === "propio" && <UsuarioConductor vehiculoId={v.id} editable={puedeEditar} />}
             </div>
@@ -162,6 +160,7 @@ export function VehiculosPanel() {
           </DialogHeader>
           {d && (
             <div className="grid grid-cols-2 gap-3 text-sm">
+              <p className="col-span-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">El camión</p>
               <Campo label="Nombre"><Input value={d.nombre} onChange={(e) => set("nombre", e.target.value)} /></Campo>
               <Campo label="Placa"><Input value={d.placa ?? ""} onChange={(e) => set("placa", e.target.value)} placeholder="ABC123" /></Campo>
               <Campo label="Tipo">
@@ -190,12 +189,15 @@ export function VehiculosPanel() {
                   </SelectContent>
                 </Select>
               </Campo>
+              <p className="col-span-2 mt-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Cuánto carga</p>
               <Campo label="Capacidad (m³)"><Input type="number" min={0} step="0.5" value={d.capacidad_m3} onChange={num("capacidad_m3")} /></Campo>
               <Campo label="Capacidad (kg)"><Input type="number" min={0} step="100" value={d.capacidad_kg} onChange={num("capacidad_kg")} /></Campo>
-              <Campo label="Llenado real (%)"><Input type="number" min={1} max={100} value={Math.round(d.factor_llenado * 100)} onChange={num("factor_llenado", 100)} /></Campo>
+              <Campo label="Lo que de verdad se llena (%)"><Input type="number" min={1} max={100} value={Math.round(d.factor_llenado * 100)} onChange={num("factor_llenado", 100)} /></Campo>
+              <p className="col-span-2 mt-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Cuánto cuesta moverlo</p>
               <Campo label="Costo por km"><Input type="number" min={0} value={d.costo_km} onChange={num("costo_km")} /></Campo>
               <Campo label="Conductor por hora"><Input type="number" min={0} value={d.costo_hora_conductor} onChange={num("costo_hora_conductor")} /></Campo>
-              <Campo label="Desgaste por hora"><Input type="number" min={0} value={d.costo_hora_desgaste} onChange={num("costo_hora_desgaste")} /></Campo>
+              <Campo label="Desgaste del camión por hora"><Input type="number" min={0} value={d.costo_hora_desgaste} onChange={num("costo_hora_desgaste")} /></Campo>
+              <p className="col-span-2 mt-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Quién y desde dónde</p>
               <Campo label="Conductor fijo">
                 <Select value={d.conductor_id ?? NINGUNO} onValueChange={(v) => set("conductor_id", v === NINGUNO ? null : v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
@@ -205,7 +207,7 @@ export function VehiculosPanel() {
                   </SelectContent>
                 </Select>
               </Campo>
-              <Campo label="Sale de">
+              <Campo label="Duerme en (sale de)">
                 <Select value={d.deposito_base_id ?? NINGUNO} onValueChange={(v) => set("deposito_base_id", v === NINGUNO ? null : v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>

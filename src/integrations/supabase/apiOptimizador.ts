@@ -152,7 +152,8 @@ export async function tableroTramos(desde: string, hasta: string): Promise<Tramo
 }
 
 /** F3.1.4 · recalcula con los trabajos que logística movió de camión. */
-export const replanear = (e: EntradasPlan, forzados: Record<string, string>) => planear(e.trabajos, e.vehiculos, e.matriz, e.cfg, forzados);
+export const replanear = (e: EntradasPlan, forzados: Record<string, string>, orden: Record<string, number> = {}) =>
+  planear(e.trabajos, e.vehiculos, e.matriz, e.cfg, forzados, orden);
 
 /** id del tramo a partir del id del trabajo ("<tramo>#<viaje>"). */
 export const tramoDeTrabajo = (trabajoId: string | null) => (trabajoId ? trabajoId.split("#")[0] : null);

@@ -106,4 +106,31 @@ describe("ajustes de logística (F3.1.4)", () => {
     const [dia] = planear([t], [camion("C1", { dia_pico_placa: 2 }), camion("C2")], matrizEstimada, cfg, { a: "C1" });
     expect(dia.sinAsignar[0].motivo).toBe("C1 no sale ese día (pico y placa)");
   });
+
+  it("recorrido #73: la recogida llega al evento dentro de su ventana, no antes", () => {
+    const rec = trabajo("rec", { tipo: "recogida", origen: forest, destino: bodega, origenNombre: "Forest", destinoNombre: "Bodega", ventanaIni: h(23), ventanaFin: h(2, 20) });
+    const [d] = planear([rec], [camion("c1")], matrizEstimada, cfg);
+    const cargue = d.rutas[0].paradas.find((p) => p.tipo === "cargue")!;
+    expect(cargue.llegada).toBeGreaterThanOrEqual(h(23));
+    expect(cargue.llegada).toBeLessThanOrEqual(h(2, 20));
+  });
+
+  it("recorrido #74: si un camión pasaría de la jornada máxima, la recogida va en el otro", () => {
+    const ent = trabajo("ent", { ventanaIni: h(12), ventanaFin: h(15) });
+    const rec = trabajo("rec", { tipo: "recogida", origen: forest, destino: bodega, origenNombre: "Forest", destinoNombre: "Bodega", ventanaIni: h(23), ventanaFin: h(2, 20) });
+    const [d] = planear([ent, rec], [camion("c1"), camion("c2")], matrizEstimada, cfg);
+    expect(d.rutas).toHaveLength(2);
+    expect(d.rutas.every((r) => r.jornadaHoras <= 12)).toBe(true);
+  });
+
+  it("recorrido #77: el orden a mano cambia la secuencia del camión", () => {
+    const a = trabajo("a", { ventanaIni: h(8), ventanaFin: h(14), destino: poblado, destinoNombre: "Poblado", m3: 3 });
+    const b = trabajo("b", { ventanaIni: h(8), ventanaFin: h(16), m3: 3 });
+    const forz = { a: "c1", b: "c1" };
+    const [auto] = planear([a, b], [camion("c1")], matrizEstimada, cfg, forz);
+    const [manual] = planear([a, b], [camion("c1")], matrizEstimada, cfg, forz, { b: h(14) - 1 });
+    const seq = (d: typeof auto) => d.rutas[0].paradas.filter((p) => p.tipo !== "cargue" && p.tipo !== "regreso").map((p) => p.trabajoId);
+    expect(seq(auto)).toEqual(["a", "b"]);
+    expect(seq(manual)).toEqual(["b", "a"]);
+  });
 });
