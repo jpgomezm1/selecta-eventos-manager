@@ -57,3 +57,19 @@ export function horaTurno(t: string | null): string | null {
   const d = new Date(Date.UTC(2000, 0, 1, h, m || 0));
   return d.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
 }
+
+/**
+ * Recorrido #62 · dirección sin repetir partes: "Aranjuez, Medellín, Aranjuez, Medellín, Antioquia, Colombia" + ciudad
+ * "Medellín" → "Aranjuez, Medellín, Antioquia". Quita "Colombia" y suma la ciudad solo si no está.
+ */
+export function direccionLimpia(direccion: string | null | undefined, ciudad?: string | null): string {
+  const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  const partes: string[] = [];
+  for (const p of [...(direccion ?? "").split(","), ciudad ?? ""]) {
+    const x = p.trim();
+    if (!x || norm(x) === "colombia") continue;
+    if (partes.some((y) => norm(y) === norm(x))) continue;
+    partes.push(x);
+  }
+  return partes.join(", ");
+}

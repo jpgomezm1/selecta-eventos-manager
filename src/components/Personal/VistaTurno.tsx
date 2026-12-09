@@ -1,10 +1,10 @@
-import type { ReactNode } from "react";
-import { CheckCircle2, Clock, Loader2, MapPin, Navigation, Phone } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { CheckCircle2, Clock, Loader2, Map as MapaIcono, MapPin, Navigation, Phone, Shirt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BarraAccion } from "@/components/movil/BarraAccion";
 import { formatFechaLarga } from "@/lib/formato";
 import { enlaceTelefono } from "@/lib/hojaRuta";
-import { horaTurno } from "@/lib/turno";
+import { direccionLimpia, horaTurno } from "@/lib/turno";
 import type { TurnoPublico } from "@/integrations/supabase/apiTurno";
 
 /**
@@ -20,11 +20,14 @@ export function VistaTurno({ data, marcas, onConfirmar, confirmando, errorConfir
   errorConfirmar?: string | null;
 }) {
   const l = data.lugar;
-  const direccion = [l?.direccion, l?.ciudad].filter(Boolean).join(", ") || data.ubicacion;
+  const direccion = direccionLimpia(l?.direccion, l?.ciudad) || direccionLimpia(data.ubicacion);
   const consulta = l?.lat != null && l?.lng != null ? `${l.lat},${l.lng}` : direccion ?? "";
   const mapa = consulta ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}` : null;
   const embebido = consulta ? `https://maps.google.com/maps?q=${encodeURIComponent(consulta)}&z=15&output=embed` : null;
-  const tel = enlaceTelefono(data.encargado?.telefono);
+  const contacto = data.contacto ?? (data.encargado?.telefono ? { ...data.encargado, rol: "Encargado" } : null);
+  const tel = enlaceTelefono(contacto?.telefono);
+  // Recorrido #62 · el mapa embebido tardaba y dejaba un hueco: se abre solo si la persona lo pide.
+  const [verMapa, setVerMapa] = useState(false);
   const cancelado = data.estado_evento === "cancelado";
   const inicio = horaTurno(data.hora_inicio);
   const fin = horaTurno(data.hora_fin);
@@ -58,8 +61,8 @@ export function VistaTurno({ data, marcas, onConfirmar, confirmando, errorConfir
         </section>
 
         <section className="space-y-3 border-b border-border pb-4">
-          {embebido && (
-            <iframe title="Mapa del lugar" src={embebido} className="h-44 w-full rounded-lg border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+          {embebido && verMapa && (
+            <iframe title="Mapa del lugar" src={embebido} className="h-44 w-full rounded-lg border-0 bg-muted" referrerPolicy="no-referrer-when-downgrade" />
           )}
           <div className="space-y-2">
             {(l?.nombre || direccion) && (
@@ -72,21 +75,36 @@ export function VistaTurno({ data, marcas, onConfirmar, confirmando, errorConfir
               </p>
             )}
             {l?.notas_logistica && <p className="border-l-2 border-warning py-0.5 pl-3 text-sm">{l.notas_logistica}</p>}
-            {data.encargado?.nombre && <p className="text-sm text-muted-foreground">Encargado: <span className="font-medium text-foreground">{data.encargado.nombre}</span></p>}
+            {contacto?.nombre && (
+              <p className="text-sm text-muted-foreground">
+                {contacto.rol ?? "Contacto"}: <span className="font-medium text-foreground">{contacto.nombre}</span>
+              </p>
+            )}
           </div>
           {(mapa || tel) && (
             <div className="-ml-3 flex flex-wrap gap-1 text-sm font-medium">
               {mapa && (
                 <a href={mapa} target="_blank" rel="noreferrer" className="flex min-h-[44px] items-center gap-2 rounded-md px-3 text-primary active:bg-muted"><Navigation className="h-4 w-4" />Cómo llegar</a>
               )}
-              {tel ? (
-                <a href={tel} className="flex min-h-[44px] items-center gap-2 rounded-md px-3 text-primary active:bg-muted"><Phone className="h-4 w-4" />Llamar al encargado</a>
-              ) : (
-                <span className="flex min-h-[44px] items-center gap-2 px-3 text-muted-foreground"><Phone className="h-4 w-4" />Sin teléfono</span>
+              {embebido && !verMapa && (
+                <button type="button" onClick={() => setVerMapa(true)} className="flex min-h-[44px] items-center gap-2 rounded-md px-3 text-primary active:bg-muted"><MapaIcono className="h-4 w-4" />Ver mapa</button>
+              )}
+              {tel && (
+                <a href={tel} className="flex min-h-[44px] items-center gap-2 rounded-md px-3 text-primary active:bg-muted"><Phone className="h-4 w-4" />Llamar{contacto?.nombre ? ` a ${contacto.nombre.split(" ")[0]}` : ""}</a>
               )}
             </div>
           )}
         </section>
+
+        {data.indicaciones && !cancelado && (
+          <section className="flex items-start gap-2 border-b border-border pb-4">
+            <Shirt className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
+            <span>
+              <span className="block text-[13px] font-medium text-muted-foreground">Qué ponerte y qué llevar</span>
+              <span className="text-[15px]">{data.indicaciones}</span>
+            </span>
+          </section>
+        )}
 
         {data.puede_marcar && !cancelado ? (
           marcas

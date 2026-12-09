@@ -24,7 +24,7 @@ import {
   listEquivalencias,
   quitarAsignacion,
   seCruzan,
-  turnosDelDia,
+  horasQuincena, turnosDelDia,
   type CupoBandeja,
 } from "@/integrations/supabase/apiCupos";
 import { listPersonal } from "@/integrations/supabase/apiPersonal";
@@ -48,6 +48,7 @@ function AsignarDialog({ cupo, sugeridos, onClose }: { cupo: CupoBandeja; sugeri
   const libres = cupo.cantidad - cupo.asignados.length;
   const personal = useQuery({ queryKey: ["personal"], queryFn: listPersonal });
   const turnos = useQuery({ queryKey: ["turnos-dia", cupo.fecha_evento], queryFn: () => turnosDelDia(cupo.fecha_evento) });
+  const quincena = useQuery({ queryKey: ["horas-quincena", cupo.fecha_evento], queryFn: () => horasQuincena(cupo.fecha_evento) });
 
   const yaEnEvento = new Set(cupo.asignados.map((a) => a.personal_id));
   const lista = useMemo(() => {
@@ -118,6 +119,12 @@ function AsignarDialog({ cupo, sugeridos, onClose }: { cupo: CupoBandeja; sugeri
                   <span className="min-w-0 flex-1">
                     <span className="font-medium">{p.nombre_completo}</span>
                     <span className="text-xs text-muted-foreground"> · {p.rol}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {(() => {
+                        const q = quincena.data?.get(p.id);
+                        return q ? `Lleva ${formatNumero(q.horas)} h en la quincena (${q.turnos} ${q.turnos === 1 ? "turno" : "turnos"})` : "Sin turnos en la quincena";
+                      })()}
+                    </span>
                     {enEste && <span className="block text-xs text-muted-foreground">Ya está en este evento</span>}
                     {cruces.map((t) => (
                       <span key={t.evento_id} className="flex items-center gap-1 text-xs text-warning">

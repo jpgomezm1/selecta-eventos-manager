@@ -38,6 +38,12 @@ export interface TurnoDelDia {
 export const listBandejaCupos = (desde: string, hasta: string) =>
   rpc<CupoBandeja[]>("fn_bandeja_cupos", { p_desde: desde, p_hasta: hasta }).then((d) => d ?? []);
 
+/** Recorrido #61 · turnos y horas de cada persona en la quincena de esa fecha. */
+export const horasQuincena = (fecha: string) =>
+  rpc<{ personal_id: string; turnos: number; horas: number }[]>("fn_horas_quincena", { p_fecha: fecha }).then(
+    (d) => new Map((d ?? []).map((x) => [x.personal_id, { turnos: Number(x.turnos), horas: Number(x.horas) }]))
+  );
+
 export const turnosDelDia = (fecha: string) => rpc<TurnoDelDia[]>("fn_turnos_del_dia", { p_fecha: fecha }).then((d) => d ?? []);
 
 export const asignarCupo = (cupoId: string, personalIds: string[]) =>

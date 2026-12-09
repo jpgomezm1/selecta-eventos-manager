@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enlaceWhatsApp, mensajeTurno, telefonoWhatsApp, textoDistancia } from "./turno";
+import { direccionLimpia, enlaceWhatsApp, mensajeTurno, telefonoWhatsApp, textoDistancia } from "./turno";
 
 describe("telefonoWhatsApp", () => {
   it("agrega el 57 a un celular colombiano", () => {
@@ -52,5 +52,13 @@ describe("hora del turno en el link", () => {
     expect(horaTurno("16:00:00")?.replace(/\s/g, " ")).toMatch(/^4:00 p\. ?m\.$/);
     expect(horaTurno("08:30")?.replace(/\s/g, " ")).toMatch(/^8:30 a\. ?m\.$/);
     expect(horaTurno(null)).toBeNull();
+  });
+});
+
+describe("direccionLimpia (recorrido #62)", () => {
+  it("no repite partes ni muestra Colombia", () => {
+    expect(direccionLimpia("Aranjuez, Medellín, Aranjuez, Medellín, Antioquia, Colombia", "Medellín")).toBe("Aranjuez, Medellín, Antioquia");
+    expect(direccionLimpia("Cra 43A # 1-50", "Medellin")).toBe("Cra 43A # 1-50, Medellin");
+    expect(direccionLimpia(null, null)).toBe("");
   });
 });
