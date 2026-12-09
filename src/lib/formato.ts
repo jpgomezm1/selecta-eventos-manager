@@ -63,3 +63,8 @@ export function formatFechaLarga(valor: string | Date | null | undefined): strin
   if (!valor) return "—";
   return format(fechaLocal(valor), "EEEE, d 'de' MMMM 'de' yyyy", { locale: es });
 }
+
+/** Fecha de hoy en Colombia como yyyy-MM-dd (la del navegador, que está en Colombia). */
+export function hoyISO(d: Date = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}

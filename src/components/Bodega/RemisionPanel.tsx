@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { FirmaPad } from "@/components/FirmaPad";
 import {
   emitirRemision,
   remisionDeSolicitud,
@@ -19,13 +18,13 @@ import {
 import { validarDespacho } from "@/integrations/supabase/apiMenaje";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
-import { formatFecha, formatNumero } from "@/lib/formato";
+import { formatFecha, formatNumero, hoyISO } from "@/lib/formato";
 import { generarRemisionPDF } from "@/lib/remision-pdf";
 
 /**
  * Remisión de salida (F1.3.6): con la solicitud lista, bodega registra lo que
- * efectivamente sale y firman quien entrega y el conductor. Ya emitida, se ve
- * el resumen y se descarga el PDF.
+ * efectivamente sale. Sin firmas (recorrido #69/#71, decisión de JP): queda quién despachó y,
+ * si se sabe, el conductor y la placa. Ya emitida, se ve el resumen y se descarga el PDF.
  */
 export function RemisionPanel({
   solicitud,
@@ -46,14 +45,12 @@ export function RemisionPanel({
   const [abierto, setAbierto] = useState(false);
   const [cant, setCant] = useState<Record<string, string>>({});
   const [notas, setNotas] = useState<Record<string, string>>({});
-  const [entrega, setEntrega] = useState("");
+  const [entrega, setEntrega] = useState(() => localStorage.getItem("selecta.remision.entrega") ?? "");
   const [recibe, setRecibe] = useState("");
   const [doc, setDoc] = useState("");
   const [placa, setPlaca] = useState("");
   const [obs, setObs] = useState("");
   const [foto, setFoto] = useState<File | null>(null);
-  const [firmaEntrega, setFirmaEntrega] = useState<string | null>(null);
-  const [firmaRecibe, setFirmaRecibe] = useState<string | null>(null);
 
   const cantidad = (i: ItemAlistamiento) => {
     const v = cant[i.menaje_id];
@@ -65,16 +62,21 @@ export function RemisionPanel({
   const incompletosSinNota = items.filter(
     (i) => cantidad(i) < i.cantidad_pedida && !nota(i).trim(),
   );
-  const listo =
-    entrega.trim() &&
-    recibe.trim() &&
-    doc.trim() &&
-    firmaEntrega &&
-    firmaRecibe &&
-    incompletosSinNota.length === 0;
+  const listo = entrega.trim() && incompletosSinNota.length === 0;
 
   const emitir = useMutation({
     mutationFn: async () => {
+      // #68 · despachar días antes de la salida deja el menaje fuera de bodega sin necesidad
+      const hoy = hoyISO();
+      if (solicitud.fecha_salida > hoy) {
+        const seguir = await confirmar({
+          title: `Esta solicitud sale el ${formatFecha(solicitud.fecha_salida)}`,
+          description: "Hoy no es el día de salida. Despacha solo si el menaje se va hoy en el camión.",
+          confirmText: "Sale hoy",
+        });
+        if (!seguir) return null;
+      }
+      localStorage.setItem("selecta.remision.entrega", entrega.trim());
       if ((await validarDespacho(solicitud.evento_id)) === "alerta") {
         const seguir = await confirmar({
           title: "Este cliente tiene pagos pendientes de este evento",
@@ -98,8 +100,6 @@ export function RemisionPanel({
         recibeNombre: recibe,
         recibeDocumento: doc,
         placa,
-        firmaEntrega: firmaEntrega!,
-        firmaRecibe: firmaRecibe!,
         fotoPath,
         observaciones: obs,
       });
@@ -192,8 +192,9 @@ export function RemisionPanel({
               dateStyle: "medium",
               timeStyle: "short",
             })}{" "}
-            · entregó {remision.entrega_nombre} · recibió{" "}
-            {remision.recibe_nombre} (CC {remision.recibe_documento})
+            · despachó {remision.entrega_nombre}
+            {remision.recibe_nombre ? ` · conductor ${remision.recibe_nombre}` : ""}
+            {remision.recibe_documento ? ` (CC ${remision.recibe_documento})` : ""}
             {remision.placa ? ` · placa ${remision.placa}` : ""}
             {incompletos > 0
               ? ` · ${incompletos} ${incompletos === 1 ? "ítem salió incompleto" : "ítems salieron incompletos"}`
@@ -213,8 +214,8 @@ export function RemisionPanel({
         <div className="min-w-0 flex-1">
           <h2 className="text-[15px] font-semibold text-foreground">Remisión de salida</h2>
           <p className="text-[13px] text-muted-foreground">
-            La solicitud está lista. Al cargar el vehículo, emite la remisión con
-            las firmas.
+            La solicitud está lista. Al cargar el vehículo, emite la remisión: el
+            menaje sale del inventario.
           </p>
         </div>
         <Button className="h-11 w-full sm:h-10 sm:w-auto" onClick={() => setAbierto(true)}>
@@ -277,7 +278,7 @@ export function RemisionPanel({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="rem-entrega">Entrega (bodega) *</Label>
+          <Label htmlFor="rem-entrega">Despacha (bodega) *</Label>
           <Input
             id="rem-entrega"
             value={entrega}
@@ -286,7 +287,7 @@ export function RemisionPanel({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="rem-recibe">Recibe (conductor) *</Label>
+          <Label htmlFor="rem-recibe">Conductor (opcional)</Label>
           <Input
             id="rem-recibe"
             value={recibe}
@@ -295,7 +296,7 @@ export function RemisionPanel({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="rem-doc">Cédula de quien recibe *</Label>
+          <Label htmlFor="rem-doc">Cédula del conductor (opcional)</Label>
           <Input
             id="rem-doc"
             inputMode="numeric"
@@ -331,14 +332,6 @@ export function RemisionPanel({
             onChange={(e) => setObs(e.target.value)}
           />
         </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FirmaPad
-          etiqueta="Firma de quien entrega"
-          onChange={setFirmaEntrega}
-        />
-        <FirmaPad etiqueta="Firma del conductor" onChange={setFirmaRecibe} />
       </div>
 
       {incompletosSinNota.length > 0 && (

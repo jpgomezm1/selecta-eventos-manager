@@ -87,8 +87,8 @@ export const despacharEnvioUrgente = (p: {
   recibeNombre: string;
   recibeDocumento: string;
   placa: string;
-  firmaEntrega: string;
-  firmaRecibe: string;
+  firmaEntrega?: string | null;
+  firmaRecibe?: string | null;
   observaciones: string;
   cobrar: boolean;
 }) =>
@@ -99,8 +99,8 @@ export const despacharEnvioUrgente = (p: {
     p_recibe_nombre: p.recibeNombre,
     p_recibe_documento: p.recibeDocumento,
     p_placa: p.placa,
-    p_firma_entrega: p.firmaEntrega,
-    p_firma_recibe: p.firmaRecibe,
+    p_firma_entrega: p.firmaEntrega ?? "",
+    p_firma_recibe: p.firmaRecibe ?? "",
     p_observaciones: p.observaciones,
     p_cobrar: p.cobrar,
   });

@@ -8,7 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FirmaPad } from "@/components/FirmaPad";
 import { despacharEnvioUrgente, enviosUrgentes, marcarEnvioUrgente, type EnvioUrgente } from "@/integrations/supabase/apiEncargado";
 import { formatCOP } from "@/lib/formato";
 import { useCan } from "@/hooks/useCan";
@@ -27,7 +26,7 @@ const CAUSA: Record<string, string> = {
   otro: "otro motivo",
 };
 
-/** B7 · despacho real: remisión complementaria firmada, salida de menaje y, si aplica, cargo al cliente. */
+/** B7 · despacho real: remisión complementaria (sin firmas, recorrido #71), salida de menaje y, si aplica, cargo al cliente. */
 function DespacharDialog({ envio, onCerrar }: { envio: EnvioUrgente; onCerrar: () => void }) {
   const qc = useQueryClient();
   const [cant, setCant] = useState<Record<string, string>>({});
@@ -37,8 +36,6 @@ function DespacharDialog({ envio, onCerrar }: { envio: EnvioUrgente; onCerrar: (
   const [placa, setPlaca] = useState("");
   const [obs, setObs] = useState("");
   const [cobro, setCobro] = useState(envio.causa === "pedido_cliente" ? "si" : "no");
-  const [firmaEntrega, setFirmaEntrega] = useState<string | null>(null);
-  const [firmaRecibe, setFirmaRecibe] = useState<string | null>(null);
   const cantidad = (i: EnvioUrgente["items"][number]) => (cant[i.menaje_id] === undefined || cant[i.menaje_id] === "" ? i.cantidad : Number(cant[i.menaje_id]) || 0);
   const algo = envio.items.some((i) => cantidad(i) > 0);
 
@@ -51,8 +48,6 @@ function DespacharDialog({ envio, onCerrar }: { envio: EnvioUrgente; onCerrar: (
         recibeNombre: recibe,
         recibeDocumento: doc,
         placa,
-        firmaEntrega: firmaEntrega!,
-        firmaRecibe: firmaRecibe!,
         observaciones: obs,
         cobrar: cobro === "si",
       }),
@@ -130,13 +125,11 @@ function DespacharDialog({ envio, onCerrar }: { envio: EnvioUrgente; onCerrar: (
             </div>
           </div>
           <Textarea rows={2} placeholder="Observaciones (opcional)" value={obs} onChange={(e) => setObs(e.target.value)} />
-          <FirmaPad etiqueta="Firma de quien entrega" onChange={setFirmaEntrega} />
-          <FirmaPad etiqueta="Firma de quien recibe" onChange={setFirmaRecibe} />
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onCerrar}>Cancelar</Button>
           <Button
-            disabled={!algo || !entrega.trim() || !recibe.trim() || !firmaEntrega || !firmaRecibe || despachar.isPending}
+            disabled={!algo || !entrega.trim() || !recibe.trim() || despachar.isPending}
             onClick={() => despachar.mutate()}
           >
             Emitir remisión y despachar

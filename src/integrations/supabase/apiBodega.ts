@@ -1,3 +1,4 @@
+import { rpc } from "./rpc";
 import { supabase } from "./client";
 
 /** F1.3.4 · solicitudes a bodega y F1.3.5 · alistamiento. */
@@ -136,8 +137,8 @@ export async function emitirRemision(p: {
   recibeNombre: string;
   recibeDocumento: string;
   placa: string;
-  firmaEntrega: string;
-  firmaRecibe: string;
+  firmaEntrega?: string | null;
+  firmaRecibe?: string | null;
   fotoPath?: string | null;
   observaciones?: string;
 }): Promise<{ id: string; numero: string }> {
@@ -148,8 +149,8 @@ export async function emitirRemision(p: {
     p_recibe_nombre: p.recibeNombre,
     p_recibe_documento: p.recibeDocumento,
     p_placa: p.placa,
-    p_firma_entrega: p.firmaEntrega,
-    p_firma_recibe: p.firmaRecibe,
+    p_firma_entrega: p.firmaEntrega ?? "",
+    p_firma_recibe: p.firmaRecibe ?? "",
     p_foto_path: p.fotoPath ?? null,
     p_observaciones: p.observaciones ?? null,
   });
@@ -168,3 +169,35 @@ export async function solicitudDeEvento(eventoId: string): Promise<{ id: string;
   if (error) throw error;
   return (data as { id: string; estado: EstadoSolicitud } | null) ?? null;
 }
+
+/* ---------- Recorrido R8 · bodega de menaje ---------- */
+
+/** #66 · guarda lo alistado y da de baja lo roto o perdido (sale del inventario). */
+export const alistarConBajas = (solicitudId: string, menajeId: string, cantidad: number, bajas: number, causa: "roto" | "perdido" | "otro", nota?: string | null) =>
+  rpc("fn_alistar_con_bajas", { p_solicitud_id: solicitudId, p_menaje_id: menajeId, p_cantidad: cantidad, p_bajas: bajas, p_causa: causa, p_nota: nota ?? null });
+
+export interface FaltanteReserva {
+  menaje_id: string;
+  nombre: string;
+  faltan: number;
+  sustitutos: { menaje_id: string; nombre: string; libre: number; parecido: number }[];
+}
+/** #65 · lo que no alcanzó al reservar, con sustitutos libres esas fechas. */
+export const faltantesSolicitud = (solicitudId: string) =>
+  rpc<FaltanteReserva[]>("fn_faltantes_solicitud", { p_solicitud_id: solicitudId }).then((d) => d ?? []);
+export const agregarSustituto = (eventoId: string, original: string, sustituto: string, cantidad: number) =>
+  rpc("fn_agregar_sustituto_menaje", { p_evento_id: eventoId, p_original: original, p_sustituto: sustituto, p_cantidad: cantidad });
+
+/** Devolución en bloque: un conteo de bodega por remisión, todos en una transacción. */
+export const conteoBodegaBloque = (conteos: { remision_id: string; items: { menaje_id: string; buenos: number; rotos: number }[] }[], contadoNombre: string, observaciones?: string) =>
+  rpc<{ remision_id: string; faltantes: string | null }[]>("fn_conteo_bodega_bloque", { p_conteos: conteos, p_contado_nombre: contadoNombre, p_observaciones: observaciones ?? null });
+
+export interface RemisionPorDevolver {
+  remision_id: string;
+  numero: string;
+  evento_id: string;
+  nombre_evento: string;
+  fecha_evento: string;
+  unidades: number;
+}
+export const remisionesPorDevolver = () => rpc<RemisionPorDevolver[]>("fn_remisiones_por_devolver").then((d) => d ?? []);

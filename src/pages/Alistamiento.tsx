@@ -8,9 +8,12 @@ import { Input } from "@/components/ui/input";
 import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
 import { EstadoError } from "@/components/EstadoError";
 import { RemisionPanel } from "@/components/Bodega/RemisionPanel";
+import { FaltantesReserva } from "@/components/Bodega/FaltantesReserva";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BarraAccion } from "@/components/movil/BarraAccion";
 import {
   alistamientoDetalle,
+  alistarConBajas,
   ESTADO_SOLICITUD,
   guardarAlistamiento,
   marcarSolicitudLista,
@@ -38,6 +41,14 @@ const TONO_SOLICITUD: Record<string, TonoEstado> = {
   cancelada: "muted",
 };
 
+/** Recorrido #66 · por qué no alcanza: lo roto o perdido sale del inventario. */
+const MOTIVOS = {
+  roto: "Rotas o dañadas (salen del inventario)",
+  perdido: "No aparecen (salen del inventario)",
+  otro: "Otro motivo (no cambia el inventario)",
+} as const;
+type Motivo = keyof typeof MOTIVOS;
+
 const plural = (u: string, n: number) =>
   n === 1 ? u : u === "unidad" ? "unidades" : /[aeiou]$/.test(u) ? `${u}s` : `${u}es`;
 
@@ -47,7 +58,7 @@ export default function AlistamientoPage() {
   const qc = useQueryClient();
   const can = useCan();
   const puedeAlistar = can(["admin", "bodega"]);
-  const [borrador, setBorrador] = useState<Record<string, { cant: string; nota: string }>>({});
+  const [borrador, setBorrador] = useState<Record<string, { cant: string; nota: string; motivo?: Motivo }>>({});
   const [ver, setVer] = useState<"por_contar" | "contados" | "faltantes">("por_contar");
 
   const sol = useQuery({ queryKey: ["bodega-solicitud", id], queryFn: () => solicitudBodega(id) });
@@ -66,8 +77,10 @@ export default function AlistamientoPage() {
   };
 
   const guardar = useMutation({
-    mutationFn: (p: { menajeId: string; cantidad: number; nota?: string }) =>
-      guardarAlistamiento(id, p.menajeId, p.cantidad, p.nota),
+    mutationFn: (p: { menajeId: string; cantidad: number; nota?: string; motivo?: Motivo; bajas?: number }) =>
+      p.motivo && p.motivo !== "otro" && (p.bajas ?? 0) > 0
+        ? alistarConBajas(id, p.menajeId, p.cantidad, p.bajas!, p.motivo, p.nota || MOTIVOS[p.motivo])
+        : guardarAlistamiento(id, p.menajeId, p.cantidad, p.nota),
     onSuccess: (_d, p) => {
       setBorrador((b) => {
         const c = { ...b };
@@ -133,7 +146,9 @@ export default function AlistamientoPage() {
         <div className="space-y-1">
           <h1 className="font-serif text-[26px] leading-tight tracking-[-0.015em] text-foreground md:text-[30px]">{s.nombre_evento}</h1>
           <p className="text-[13px] tabular-nums text-muted-foreground">
-            Sale el {formatFecha(s.fecha_salida)} · evento {formatFecha(s.fecha_evento)} · {s.embalajes} embalajes · {formatNumero(s.volumen_m3)} m³ · {formatNumero(s.peso_kg)} kg
+            Sale el {formatFecha(s.fecha_salida)} · evento {formatFecha(s.fecha_evento)} · {s.embalajes} embalajes
+            {Number(s.volumen_m3) > 0 ? ` · ${formatNumero(s.volumen_m3)} m³` : ""}
+            {Number(s.peso_kg) > 0 ? ` · ${formatNumero(s.peso_kg)} kg` : ""}
           </p>
         </div>
         <div className="flex items-center gap-4" role="status">
@@ -145,6 +160,8 @@ export default function AlistamientoPage() {
           {faltantes.length > 0 && <span className="shrink-0 text-[12.5px] text-warning">{faltantes.length} con faltante</span>}
         </div>
       </header>
+
+      <FaltantesReserva solicitudId={id} eventoId={s.evento_id} puedeCambiar={editable} />
 
       {(() => {
         const entran = (traslados.data ?? []).filter((t) => t.direccion === "entra");
@@ -255,24 +272,46 @@ export default function AlistamientoPage() {
                       </div>
                     )}
 
-                    {b && b.cant !== "" && (
-                      <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]">
-                        <Input
-                          aria-label={`Nota de ${i.nombre}`}
-                          className="h-11 text-base"
-                          placeholder="Nota (opcional): por qué no alcanza"
-                          value={b.nota}
-                          onChange={(e) => setBorrador((x) => ({ ...x, [i.menaje_id]: { ...b, nota: e.target.value } }))}
-                        />
-                        <Button
-                          className="h-11"
-                          disabled={guardar.isPending || !/^\d+$/.test(b.cant.trim())}
-                          onClick={() => guardar.mutate({ menajeId: i.menaje_id, cantidad: Number(b.cant), nota: b.nota })}
-                        >
-                          Guardar {b.cant}
-                        </Button>
-                      </div>
-                    )}
+                    {b && b.cant !== "" && (() => {
+                      const n = /^\d+$/.test(b.cant.trim()) ? Number(b.cant) : NaN;
+                      const corta = n < i.cantidad_pedida;
+                      const bajas = corta && b.motivo && b.motivo !== "otro" ? i.cantidad_pedida - n : 0;
+                      return (
+                        <div className="mt-2 space-y-2">
+                          {corta && (
+                            <Select value={b.motivo ?? ""} onValueChange={(v) => setBorrador((x) => ({ ...x, [i.menaje_id]: { ...b, motivo: v as Motivo } }))}>
+                              <SelectTrigger className="h-11" aria-label={`Por qué no alcanza ${i.nombre}`}>
+                                <SelectValue placeholder="¿Por qué no alcanza?" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {(Object.keys(MOTIVOS) as Motivo[]).map((m) => <SelectItem key={m} value={m}>{MOTIVOS[m]}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          )}
+                          <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                            <Input
+                              aria-label={`Nota de ${i.nombre}`}
+                              className="h-11 text-base"
+                              placeholder="Nota (opcional)"
+                              value={b.nota}
+                              onChange={(e) => setBorrador((x) => ({ ...x, [i.menaje_id]: { ...b, nota: e.target.value } }))}
+                            />
+                            <Button
+                              className="h-11"
+                              disabled={guardar.isPending || Number.isNaN(n) || (corta && !b.motivo)}
+                              onClick={() => guardar.mutate({ menajeId: i.menaje_id, cantidad: n, nota: b.nota, motivo: b.motivo, bajas })}
+                            >
+                              Guardar {b.cant}
+                            </Button>
+                          </div>
+                          {bajas > 0 && (
+                            <p className="text-[12.5px] text-muted-foreground">
+                              {formatNumero(bajas)} {plural(i.unidad, bajas)} salen del inventario de {i.nombre}.
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
                     {i.nota && !b && <p className="mt-2 text-[12.5px] text-muted-foreground">Nota: {i.nota}</p>}
                   </li>
                 );
