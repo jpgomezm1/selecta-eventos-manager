@@ -9,7 +9,7 @@ export type Impacto = {
   horario_despues: string;
   lineas: Array<{ nombre: string; antes: number; despues: number; delta_precio: number; delta_costo: number; manual?: boolean }>;
   /** Menaje por persona que sube o baja con los invitados (platos, copas, cubiertos, sillas…). */
-  menaje?: Array<{ nombre: string; antes: number; despues: number; delta_precio: number }>;
+  menaje?: Array<{ nombre: string; antes: number; despues: number; delta_precio: number; faltan?: number }>;
   /** Personal que cambia (B4): el que escala con los invitados o el que corrigió quien pide el cambio. */
   personal?: Array<{ nombre: string; antes: number; despues: number; delta_precio: number; manual: boolean }>;
   /** Tramos de logística activos: se recalculan al aplicar. */
@@ -62,6 +62,9 @@ export function ImpactoCambio({ impacto: i }: { impacto: Impacto }) {
               ({m.delta_precio >= 0 ? "+" : ""}
               {formatCOP(m.delta_precio)})
             </span>
+            {(m.faltan ?? 0) > 0 && (
+              <span className="text-warning"> · no alcanza: faltan {m.faltan} en bodega</span>
+            )}
           </li>
         ))}
         {(i.personal ?? []).map((p) => (

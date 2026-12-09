@@ -161,7 +161,15 @@ export function ConteoBodegaPanel({ remisionId, puedeContar }: { remisionId: str
           className="h-11 sm:h-10"
           disabled={!listo || guardar.isPending}
           onClick={async () => {
-            if (await confirmar({ title: "¿Registrar la devolución con este conteo?", description: "Lo roto y lo perdido se descuenta del inventario. No se puede repetir.", confirmText: "Registrar devolución" }))
+            // Recorrido #102 · la confirmación resume lo que se va a registrar
+            const n = (k: "buenos" | "rotos") => items.reduce((s, i) => s + Number(valor(i.menaje_id)[k] || 0), 0);
+            const salio = items.reduce((s, i) => s + i.despachado, 0);
+            const buenos = n("buenos"), rotos = n("rotos"), faltan = Math.max(salio - buenos - rotos, 0);
+            if (await confirmar({
+              title: "¿Registrar la devolución con este conteo?",
+              description: `Salieron ${formatNumero(salio)}: vuelven ${formatNumero(buenos)} buenos, ${formatNumero(rotos)} rotos y faltan ${formatNumero(faltan)}. Lo roto y lo perdido se descuenta del inventario y se cobra al cierre. No se puede repetir.`,
+              confirmText: "Registrar devolución",
+            }))
               guardar.mutate();
           }}
         >

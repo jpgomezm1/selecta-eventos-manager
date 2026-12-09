@@ -46,8 +46,10 @@ export interface EnvioUrgente {
   id: string;
   evento_id: string;
   nombre_evento: string;
+  fecha_evento: string;
   ubicacion: string | null;
-  items: Array<{ menaje_id: string; nombre: string; cantidad: number; no_llego: number; llego_roto: number }>;
+  /** libre: lo que hay en bodega para la fecha del evento (recorrido #94). */
+  items: Array<{ menaje_id: string; nombre: string; cantidad: number; no_llego: number; llego_roto: number; libre?: number }>;
   causa: string;
   estado: string;
   created_at: string;
