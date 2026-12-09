@@ -28,9 +28,9 @@ import {
 } from "@/integrations/supabase/apiCocina";
 import { getIngredientesCatalogo } from "@/integrations/supabase/apiCotizador";
 import { useParametro } from "@/hooks/useParametro";
-import { formatCantidad } from "@/lib/formato";
+import { formatCantidad, hoyISO } from "@/lib/formato";
 import { cn } from "@/lib/utils";
-import { faltaPorHacer } from "@/lib/produccionTanda";
+import { faltaPorHacer, lineasAtrasadas } from "@/lib/produccionTanda";
 
 const num = (s: string) => Number(s.replace(",", ".")) || 0;
 const clave = (l: Pick<LineaPlan, "receta_id" | "fecha_produccion" | "unidad">) => `${l.receta_id}|${l.fecha_produccion}|${l.unidad}`;
@@ -73,13 +73,25 @@ export default function PlanProduccion({
     refetchInterval: 60_000,
   });
   const tandas = useQuery({ queryKey: ["tandas-en-curso"], queryFn: tandasEnCurso, refetchInterval: 30_000 });
+  // Lo que tocaba producir en días anteriores y no se terminó (eventos que aún no pasan): solo si se mira desde hoy.
+  const hoy = hoyISO();
+  const miraHoy = fechaInicio <= hoy && fechaFin >= hoy;
+  const desdeAtraso = hoyISO(new Date(Date.now() - 4 * 86_400_000));
+  const ayer = hoyISO(new Date(Date.now() - 86_400_000));
+  const previo = useQuery({
+    queryKey: ["plan-produccion", "atrasado", desdeAtraso, ayer],
+    queryFn: () => planProduccion(desdeAtraso, ayer),
+    enabled: miraHoy,
+    refetchInterval: 60_000,
+  });
+  const atrasadas = useMemo(() => (miraHoy ? lineasAtrasadas(previo.data ?? [], hoy) : []), [miraHoy, previo.data, hoy]);
 
   const porDia = useMemo(() => {
     const m = new Map<string, LineaPlan[]>();
     for (const l of data) m.set(l.fecha_produccion, [...(m.get(l.fecha_produccion) ?? []), l]);
     return [...m.entries()];
   }, [data]);
-  const seleccion = data.filter((l) => elegidas.has(clave(l)));
+  const seleccion = [...atrasadas, ...data].filter((l) => elegidas.has(clave(l)));
   const alternar = (l: LineaPlan) =>
     setElegidas((s) => {
       const n = new Set(s);
@@ -99,12 +111,32 @@ export default function PlanProduccion({
         Cada evento se produce {dias} {dias === 1 ? "día" : "días"} antes ({dias + extra} si tiene {umbral} invitados o más).
         {puede && " Marca lo que van a preparar juntos y empieza la tanda: el inventario se descuenta al empezar."}
       </p>
-      {porDia.length === 0 ? (
+      {atrasadas.length > 0 && (
+        <section className="space-y-3 border-l-2 border-warning pl-4">
+          <div>
+            <h2 className="flex items-center gap-2 text-[16px] font-semibold text-foreground">
+              <AlertTriangle className="h-4 w-4 text-warning" />Atrasado
+            </h2>
+            <p className="text-[13px] text-muted-foreground">
+              Tocaba producirlo antes de hoy y no está terminado:{" "}
+              {[...new Map(atrasadas.flatMap((l) => l.eventos.map((e) => [e.evento_id, e] as const))).values()]
+                .map((e) => `${e.evento} (${format(parseISO(e.fecha), "d MMM", { locale: es })})`)
+                .join(" · ")}
+            </p>
+          </div>
+          <div className="grid gap-x-10 gap-y-5 md:grid-cols-2">
+            <Seccion titulo="Preparaciones primero" icono={<Layers className="h-4 w-4" />} lineas={atrasadas.filter((l) => l.tipo !== "plato")} vacio="Sin preparaciones" onOpen={onOpen} puede={puede} elegidas={elegidas} alternar={alternar} />
+            <Seccion titulo="Platos" icono={<UtensilsCrossed className="h-4 w-4" />} lineas={atrasadas.filter((l) => l.tipo !== "subreceta")} vacio="Sin platos" onOpen={onOpen} puede={puede} elegidas={elegidas} alternar={alternar} />
+          </div>
+        </section>
+      )}
+      {porDia.length === 0 && atrasadas.length === 0 ? (
         <div className="border-y border-border px-6 py-10 text-center">
           <p className="text-[14px] font-medium text-foreground">Nada que producir en estos días</p>
           <p className="mt-0.5 text-[13px] text-muted-foreground">Solo cuentan los eventos confirmados, congelados o en ejecución.</p>
         </div>
       ) : (
+        porDia.length > 0 &&
         porDia.map(([fecha, lineas]) => {
           const subs = lineas.filter((l) => l.tipo !== "plato");
           const platos = lineas.filter((l) => l.tipo !== "subreceta");
