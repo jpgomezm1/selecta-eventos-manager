@@ -26,9 +26,11 @@ export interface AvanceParada {
  * al llegar, la evidencia (foto o firma). La acción va en la barra fija de abajo. Todo lo que el
  * conductor llena queda guardado en el celular hasta que se confirma, aunque se caiga la señal.
  */
-export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar, onSaltar, onRemision }: {
+export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar, onSaltar, onRemision, aviso }: {
   p: ParadaHoja;
   puedeOperar: boolean;
+  /** Por qué no se puede marcar todavía (p. ej. la ruta es de otro día). */
+  aviso?: string | null;
   puedeSaltar: boolean;
   onVolver: () => void;
   onAvanzar: (a: AvanceParada) => Promise<void>;
@@ -258,10 +260,12 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
         <button type="button" onClick={onSaltar} className="min-h-[44px] text-sm font-medium text-muted-foreground underline">Saltar esta parada</button>
       )}
 
-      {puedeOperar && accion && !cerrada && (
+      {aviso && accion && !cerrada && <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">{aviso}</p>}
+
+      {puedeOperar && !aviso && accion && !cerrada && (
         <BarraAccion
           estado={enviando ? "Guardando…" : error ? "No se guardó" : falta.length ? "Falta" : cierre ? "Listo para cerrar" : ESTADO_PARADA[p.estado]}
-          detalle={enviando ? "Tomando tu ubicación y guardando (unos segundos)" : error ? "Tus datos siguen guardados en el celular." : falta.length ? falta.join(", ") : `${nombreTipo} · ${p.evento ?? p.lugar}`}
+          detalle={enviando ? "Tomando tu ubicación y guardando (unos segundos)" : error ? `${error} Lo que llenaste sigue aquí.` : falta.length ? falta.join(", ") : `${nombreTipo} · ${p.evento ?? p.lugar}`}
         >
           <Button
             size="lg"
