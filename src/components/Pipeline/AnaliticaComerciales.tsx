@@ -1,3 +1,4 @@
+import { corto } from "@/components/Gerencia/escala";
 import { useMemo } from "react";
 import { AlertTriangle } from "lucide-react";
 import type { Cotizacion } from "@/types/cotizador";
@@ -19,11 +20,8 @@ import { cn } from "@/lib/utils";
 
 type Props = { cotizaciones: Cotizacion[] };
 
-const formatCOP = (val: number) => {
-  if (val >= 1_000_000) return `$${(val / 1_000_000).toFixed(1)}M`;
-  if (val >= 1_000) return `$${(val / 1_000).toFixed(0)}K`;
-  return `$${val.toLocaleString("es-CO")}`;
-};
+// Mismo formato corto que Gerencia ($49,8 M · $850 mil).
+const formatCOP = corto;
 
 const formatDias = (dias: number | null) =>
   dias === null ? "—" : `${dias.toFixed(1)} d`;

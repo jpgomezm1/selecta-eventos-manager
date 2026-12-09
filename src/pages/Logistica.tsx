@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowDown, ArrowUp, CalendarRange, CheckCircle2, Chevron
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
+import { EnviosUrgentes } from "@/components/Bodega/EnviosUrgentes";
 import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
 import { cn } from "@/lib/utils";
 import { MapaRutas } from "@/components/Logistica/MapaRutas";
@@ -172,6 +173,9 @@ export default function LogisticaPage() {
           </Button>
         }
       />
+
+      {/* Logística también despacha los envíos urgentes; antes solo se veían dentro de Bodega. */}
+      <EnviosUrgentes />
 
       <div className="flex flex-wrap items-center gap-1">
         <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Semana anterior" onClick={() => setLunes(sumarDias(lunes, -7))}><ChevronLeft className="h-4 w-4" /></Button>

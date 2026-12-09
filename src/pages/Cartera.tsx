@@ -150,7 +150,7 @@ export default function CarteraPage() {
             aria-label="Fecha de corte"
             value={fechaCorte}
             onChange={(v) => setFechaCorte(v)}
-            className="h-9 rounded-md border border-input bg-background px-2.5 text-[13px] text-foreground" />
+            className="h-9 w-40 text-[13px]" />
         </label>
       </div>
 

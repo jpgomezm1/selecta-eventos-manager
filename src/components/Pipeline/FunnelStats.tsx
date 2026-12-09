@@ -1,3 +1,4 @@
+import { corto } from "@/components/Gerencia/escala";
 import { useMemo } from "react";
 import { Clock, Send, Trophy, XCircle, type LucideIcon } from "lucide-react";
 import type { Cotizacion } from "@/types/cotizador";
@@ -60,11 +61,8 @@ export function FunnelStats({ cotizaciones }: Props) {
     return { grouped, maxCount, tasaEnvio, winRate };
   }, [cotizaciones]);
 
-  const formatCOP = (val: number) => {
-    if (val >= 1_000_000) return `$${(val / 1_000_000).toFixed(1)}M`;
-    if (val >= 1_000) return `$${(val / 1_000).toFixed(0)}K`;
-    return `$${val.toLocaleString("es-CO")}`;
-  };
+  // Mismo formato corto que Gerencia ($49,8 M · $850 mil).
+  const formatCOP = corto;
 
   return (
     <div className="space-y-8">
