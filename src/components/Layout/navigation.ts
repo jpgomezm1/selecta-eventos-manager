@@ -57,7 +57,7 @@ export type NavItem = {
  */
 const MENU = {
   panorama: ["admin"],
-  eventos: ["admin", "comercial", "finanzas", "produccion", "bodega", "logistica", "personal", "gerencia"],
+  eventos: ["admin", "comercial", "finanzas", "produccion", "compras", "bodega", "logistica", "personal", "gerencia"],
   cotizaciones: ["admin", "comercial"],
   personal: ["admin", "personal"],
   transporte: ["admin", "logistica"],

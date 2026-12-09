@@ -24,6 +24,19 @@ export function formatPrecioLinea(valor: number | string | null | undefined): st
   return Number.isFinite(n) && n > 0 ? formatCOP(n) : "Incluido";
 }
 
+/**
+ * Recorrido #29 · cantidad de compra legible: gramos, mililitros y unidades en entero (2.534 ml, 66 gr);
+ * kilos y litros con hasta 2 decimales (1,25 kg). Siempre hacia arriba: nunca se pide de menos.
+ */
+export function formatCantidad(valor: number | string | null | undefined, unidad?: string | null): string {
+  const n = Number(valor);
+  if (!Number.isFinite(n)) return "0";
+  const u = (unidad ?? "").toLowerCase().trim();
+  const entero = /^(g|gr|gramos?|ml|mililitros?|und|unidad(es)?|u|cc)$/.test(u);
+  const v = entero ? Math.ceil(n - 1e-9) : Math.ceil(n * 100 - 1e-6) / 100;
+  return numero.format(v);
+}
+
 /** 12.066 · 1,5 */
 export function formatNumero(valor: number | string | null | undefined): string {
   const n = Number(valor);

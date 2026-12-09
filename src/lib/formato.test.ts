@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fechaLocal, formatCOP, formatFecha, formatFechaLarga, formatNumero, formatPrecioLinea } from "./formato";
+import { fechaLocal, formatCantidad, formatCOP, formatFecha, formatFechaLarga, formatNumero, formatPrecioLinea } from "./formato";
 
 describe("formato (F0.7.3 / F0.7.4)", () => {
   it("línea en $0 de la propuesta dice Incluido", () => {
@@ -16,5 +16,15 @@ describe("formato (F0.7.3 / F0.7.4)", () => {
     expect(fechaLocal("2026-12-05").getDate()).toBe(5);
     expect(formatFecha("2026-12-05")).toBe("05/12/2026");
     expect(formatFechaLarga("2026-12-05")).toBe("sábado, 5 de diciembre de 2026");
+  });
+});
+
+describe("formatCantidad (recorrido #29)", () => {
+  it("gramos y ml en entero hacia arriba; kg con dos decimales", () => {
+    expect(formatCantidad(2533.33, "ml")).toBe("2.534");
+    expect(formatCantidad(65.67, "gr")).toBe("66");
+    expect(formatCantidad(15, "gr")).toBe("15");
+    expect(formatCantidad(1.2345, "kg")).toBe("1,24");
+    expect(formatCantidad(3, "kg")).toBe("3");
   });
 });
