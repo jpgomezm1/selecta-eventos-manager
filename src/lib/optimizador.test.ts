@@ -67,7 +67,8 @@ describe("optimizador de rutas (F3.1)", () => {
       [camion("C1")], matrizEstimada, cfg
     );
     expect(dia.rutas).toHaveLength(1);
-    expect(dia.rutas[0].paradas.map((p) => p.tipo)).toEqual(["cargue", "entrega_bodega", "cargue", "entrega_bodega", "regreso"]);
+    // Entre las 7:20 y las 14:00 no se queda parado donde el cliente: vuelve a la base (tour 2026-12-09)
+    expect(dia.rutas[0].paradas.map((p) => p.tipo)).toEqual(["cargue", "entrega_bodega", "regreso", "cargue", "entrega_bodega", "regreso"]);
     expect(dia.rutas[0].km).toBeGreaterThan(0);
   });
 
@@ -132,5 +133,28 @@ describe("ajustes de logística (F3.1.4)", () => {
     const seq = (d: typeof auto) => d.rutas[0].paradas.filter((p) => p.tipo !== "cargue" && p.tipo !== "regreso").map((p) => p.trabajoId);
     expect(seq(auto)).toEqual(["a", "b"]);
     expect(seq(manual)).toEqual(["b", "a"]);
+  });
+  describe("espera larga en el sitio (tour 2026-12-09)", () => {
+    const entrega = trabajo("comida", { tipo: "entrega_cocina", origen: cocina, origenNombre: "Cocina", destino: poblado, destinoNombre: "Club", comida: true, m3: 2, kg: 200, ventanaIni: h(16), ventanaFin: h(18) });
+    const recogida = (ini: number) => trabajo("rec", { tipo: "recogida", origen: poblado, origenNombre: "Club", destino: bodega, destinoNombre: "Bodega", m3: 2, kg: 200, ventanaIni: ini, ventanaFin: ini + 3 * 3_600_000 });
+
+    it("si la recogida es 7 h después de la entrega, el camión vuelve a la base en medio", () => {
+      const [dia] = planear([entrega, recogida(h(23))], [camion("C1")], matrizEstimada, cfg);
+      const tipos = dia.rutas[0].paradas.map((p) => p.tipo);
+      expect(tipos).toEqual(["cargue", "entrega_cocina", "regreso", "cargue", "recogida", "regreso"]);
+      const medio = dia.rutas[0].paradas[2];
+      expect(medio.evento).toBeNull();
+      expect(medio.salida).toBeGreaterThan(medio.llegada);
+    });
+
+    it("si la espera es corta (menos de 3 h), se queda en el sitio", () => {
+      const [dia] = planear([entrega, recogida(h(19))], [camion("C1")], matrizEstimada, cfg);
+      expect(dia.rutas[0].paradas.map((p) => p.tipo)).toEqual(["cargue", "entrega_cocina", "cargue", "recogida", "regreso"]);
+    });
+
+    it("el umbral se puede cambiar en la configuración", () => {
+      const [dia] = planear([entrega, recogida(h(23))], [camion("C1")], matrizEstimada, { ...cfg, esperaMaxSitioHoras: 10 });
+      expect(dia.rutas[0].paradas.filter((p) => p.tipo === "regreso")).toHaveLength(1);
+    });
   });
 });
