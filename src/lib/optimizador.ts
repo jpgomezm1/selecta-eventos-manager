@@ -10,6 +10,8 @@
  *   · capacidad del camión (m³ útiles y kg) por viaje;
  *   · pico y placa (el camión no sale ese día hábil);
  *   · la comida solo en camiones aptos y máximo N minutos dentro del camión.
+ *   · si el camión tendría que esperar en el sitio más de `esperaMaxSitioHoras` (por defecto 3 h),
+ *     vuelve a la base y regresa (decisión de JP en el tour del 2026-12-09: no dejarlo parado);
  * La jornada larga no bloquea: avisa. Lo que no cabe se intenta con un vehículo de apoyo (más caro)
  * y, si tampoco, queda sin asignar con el motivo.
  */
@@ -57,6 +59,8 @@ export interface ConfigPlan {
   maxMinAlimentos: number;
   factorApoyo: number;
   esperaMin: number;
+  /** Espera máxima en el sitio antes de volver a la base y regresar (horas). Por defecto 3. */
+  esperaMaxSitioHoras?: number;
 }
 
 export type Matriz = (a: Punto, b: Punto) => { km: number; min: number };
@@ -127,7 +131,29 @@ interface Estado {
   salidaBase: number | null;
 }
 
-function probar(e: Estado, j: Trabajo, m: Matriz, cfg: ConfigPlan, respetarJornada = false): { ok: true; costo: number; plan: Omit<Parada, "evento">[]; km: number; min: number; fin: number; inicio: number } | { ok: false; motivo: string } {
+type Prueba = { ok: true; costo: number; plan: Omit<Parada, "evento">[]; km: number; min: number; fin: number; inicio: number } | { ok: false; motivo: string };
+
+const mismoPunto = (a: Punto, b: Punto) => Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lng - b.lng) < 1e-6;
+
+/** Prueba el trabajo; si el camión quedaría parado en el sitio más de lo permitido, vuelve a la base y regresa. */
+function probar(e: Estado, j: Trabajo, m: Matriz, cfg: ConfigPlan, respetarJornada = false): Prueba {
+  const r = probarDesde(e, j, m, cfg, respetarJornada);
+  const maxEspera = (cfg.esperaMaxSitioHoras ?? 3) * HORA;
+  if (!r.ok || e.v.apoyo || e.paradas.length === 0 || mismoPunto(e.pos, e.v.base) || r.inicio - e.t <= maxEspera) return r;
+  const vuelta = m(e.pos, e.v.base);
+  const enBase = e.t + vuelta.min * MIN;
+  const r2 = probarDesde({ ...e, pos: e.v.base, t: enBase }, j, m, cfg, respetarJornada);
+  if (!r2.ok) return r;
+  return {
+    ...r2,
+    km: r2.km + vuelta.km,
+    min: r2.min + vuelta.min,
+    costo: r2.costo + vuelta.km * e.v.costo_km + (vuelta.min / 60) * e.v.costo_hora,
+    plan: [{ tipo: "regreso", trabajoId: null, lugar: "Base", punto: e.v.base, llegada: enBase, salida: r2.inicio }, ...r2.plan],
+  };
+}
+
+function probarDesde(e: Estado, j: Trabajo, m: Matriz, cfg: ConfigPlan, respetarJornada = false): Prueba {
   if (j.m3 > e.v.capacidad_m3 + 1e-9 || j.kg > e.v.capacidad_kg + 1e-9) return { ok: false, motivo: "No cabe en el camión (volumen o peso)" };
   if (j.comida && !e.v.apto_alimentos) return { ok: false, motivo: "El camión no lleva alimentos" };
   const ida = m(e.pos, j.origen);
@@ -242,7 +268,7 @@ export function planear(trabajos: Trabajo[], vehiculos: VehiculoPlan[], m: Matri
       }
       const { e, r } = mejor;
       if (e.salidaBase == null) e.salidaBase = r.inicio;
-      e.paradas.push(...r.plan.map((p) => ({ ...p, evento: j.evento })));
+      e.paradas.push(...r.plan.map((p) => ({ ...p, evento: p.tipo === "regreso" ? null : j.evento })));
       e.km += r.km;
       e.minActivos += r.min;
       e.costo += r.costo;
