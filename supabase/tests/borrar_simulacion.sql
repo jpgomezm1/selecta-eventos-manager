@@ -58,7 +58,10 @@ begin
   update evento_cuotas set factura_id = null where evento_id = any(v_ev);
   delete from facturas_venta where id = any(v_fact);
 
-  -- 5. Eventos (el resto cuelga de ellos) y cotizaciones
+  -- 5. Rutas aprobadas de la simulación (las paradas guardan el nombre del evento, no su id)
+  delete from rutas where id in (select ruta_id from ruta_paradas where evento like '[SIM]%');
+
+  -- 6. Eventos (el resto cuelga de ellos) y cotizaciones
   delete from eventos where id = any(v_ev);
   delete from cotizaciones where id = any(v_cot);
   delete from personal where nombre_completo like '[SIM]%';
