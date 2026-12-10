@@ -48,6 +48,8 @@ export interface SenalesEvento {
   facturado: number;
   cobrado: number;
   saldo: number;
+  /** Lo vendido que falta cobrar: cuotas vigentes sin pagar o saldo de facturas, el mayor. */
+  por_cobrar: number;
   mora_max: number;
 }
 

@@ -10,7 +10,7 @@ const s = (x: Partial<SenalesEvento> = {}): SenalesEvento => ({
   alimentos_teorico: 3_000_000, alimentos_real: 3_000_000, insumos: 10, insumos_con_compra: 0, urgencias: 0, urgencias_monto: 0,
   envios_urgentes: 0, envios_error_despacho: 0, horas_extra_cobradas: 0, horas_extra_pagadas: 0, ausentes: 0,
   menaje_perdido_valor: 0, menaje_cobrado: 0, cambios_tardios: 0, entregas: 0, entregas_tarde: 0, mermas: 0,
-  facturado: 0, cobrado: 0, saldo: 0, mora_max: 0, ...x,
+  facturado: 0, cobrado: 0, saldo: 0, por_cobrar: 0, mora_max: 0, ...x,
 });
 const textos = (l: { tono: string; texto: string }[], tono: string) => l.filter((x) => x.tono === tono).map((x) => x.texto).join(" | ");
 
