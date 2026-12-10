@@ -65,7 +65,7 @@ export function EventosGerencia() {
   const tot = useMemo(() => {
     const ventas = filas.reduce((a, f) => a + Number(f.e.rentabilidad.ventas), 0);
     const margen = filas.reduce((a, f) => a + Number(f.e.rentabilidad.margen), 0);
-    const saldo = filas.reduce((a, f) => a + Number(f.e.senales.saldo), 0);
+    const saldo = filas.reduce((a, f) => a + Number(f.e.senales.por_cobrar ?? 0), 0);
     return {
       ventas, margen, saldo,
       pct: ventas > 0 ? Math.round((margen / ventas) * 1000) / 10 : null,
@@ -215,7 +215,7 @@ export function EventosGerencia() {
                             </div>
                           </td>
                           <td className={cn("px-2 py-2.5 text-right tabular-nums", e.senales.mora_max > 0 && "text-destructive")}>
-                            {e.senales.facturado > 0 ? (e.senales.saldo > 0.5 ? corto(e.senales.saldo) : "Pagado") : "—"}
+                            {Number(e.senales.por_cobrar ?? 0) > 0.5 ? corto(Number(e.senales.por_cobrar)) : e.estado === "cancelado" ? "—" : "Pagado"}
                           </td>
                           <td className="px-2 py-2.5">
                             <div className="flex gap-1">
