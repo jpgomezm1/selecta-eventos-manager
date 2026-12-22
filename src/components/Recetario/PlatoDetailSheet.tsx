@@ -1,5 +1,4 @@
 import { mensajeError } from "@/lib/errores";
-import { SubrecetasEditor } from "@/components/Recetario/SubrecetasEditor";
 import { FichaCostoCard } from "@/components/Recetario/FichaCostoCard";
 import { OrigenCostoPlato } from "@/components/Recetario/OrigenCostoPlato";
 import { RendimientoReceta } from "@/components/Recetario/RendimientoReceta";
@@ -170,10 +169,9 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
   });
 
   // Costo de ingredientes (calculado desde la receta) + sub-recetas (F2.3.1)
-  const [costoSubrecetas, setCostoSubrecetas] = useState(0);
   const costoTotal = useMemo(
-    () => ingredientes.reduce((sum, i) => sum + i.cantidad * (i.ingrediente?.costo_por_unidad ?? 0), 0) + costoSubrecetas,
-    [ingredientes, costoSubrecetas]
+    () => ingredientes.reduce((sum, i) => sum + i.cantidad * (i.ingrediente?.costo_por_unidad ?? 0), 0),
+    [ingredientes]
   );
   const costoPorcion = form.porciones_receta ? costoTotal / form.porciones_receta : 0;
 
@@ -484,11 +482,10 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
               )}
             </section>
 
-            {effectiveId ? (
-              <SubrecetasEditor platoId={effectiveId} onCosto={setCostoSubrecetas} />
-            ) : (
-              <p className="text-xs text-muted-foreground">Las sub-recetas se agregan después de crear el plato.</p>
-            )}
+            {/* QA3 #5 · las sub-recetas (salsas, fondos, masas) son insumos con stock: se agregan como ingrediente. */}
+            <p className="text-xs text-muted-foreground">
+              ¿Lleva una salsa, fondo o masa que hace la cocina? Agrégala como ingrediente: cada sub-receta con rinde aparece en la lista con su stock.
+            </p>
 
             {effectiveId && platoData?.receta_por_confirmar && <RecetaPorConfirmar platoId={effectiveId} nombre={platoData.nombre} />}
             {/* Ficha de costo completa (F2.3.2) */}

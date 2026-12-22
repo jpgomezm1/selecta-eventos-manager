@@ -180,6 +180,21 @@ describe("réplica SQL del margen (F3.4)", () => {
   });
 });
 
+describe("cocina en el margen (QA3 #2)", () => {
+  it("mermas, mano de obra medida y CIF suman al costo igual que _fn_rentabilidad_evento", () => {
+    // Alimentos 1 M, mano de obra 100.000, CIF 5 % sobre (1 M + 100.000) = 55.000, mermas 20.000, imprevisto 10 %.
+    const r = calcularRentabilidad({
+      platos: [{ plato_id: "p1", cantidad: 100, subtotal: 3_000_000 }],
+      personal: [], menaje: [], transporte: [], costoPorPlato: new Map([["p1", 10_000]]), pagosPersonal: [],
+      costosManuales: [], imprevistoPct: 10, totalCotizado: 3_000_000, precioLugar: 0,
+      cocina: { mermas: 20_000, manoObra: 100_000 }, cifPct: 5,
+    });
+    expect(r.costos.cif).toBe(55_000);
+    expect(Math.round(r.costos.total)).toBe(Math.round((1_000_000 + 100_000 + 55_000 + 20_000) * 1.1));
+    expect(r.costos.alimentosConCompras).toBe(false);
+  });
+});
+
 describe("rentabilidad con cambios del evento y menaje roto (recorrido 2026-12-02)", () => {
   it("un cambio de invitados no aparece como descuento y el total cuadra con el cierre", () => {
     // Cotizado 6 M para 100; el cliente pasa a 110: los platos ya suben a 5,5 M y el cambio cobra 0,5 M.

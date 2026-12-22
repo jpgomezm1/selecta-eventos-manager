@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useCan } from "@/hooks/useCan";
 import { EstadoError } from "@/components/EstadoError";
 import {
+  aplicarRinde,
   deshacerProduccion,
   empezarTanda,
   getRecetaEscalada,
@@ -30,7 +31,7 @@ import { getIngredientesCatalogo } from "@/integrations/supabase/apiCotizador";
 import { useParametro } from "@/hooks/useParametro";
 import { formatCantidad, hoyISO } from "@/lib/formato";
 import { cn } from "@/lib/utils";
-import { faltaPorHacer, lineasAtrasadas } from "@/lib/produccionTanda";
+import { avisoSalida, faltaPorHacer, lineasAtrasadas } from "@/lib/produccionTanda";
 
 const num = (s: string) => Number(s.replace(",", ".")) || 0;
 const clave = (l: Pick<LineaPlan, "receta_id" | "fecha_produccion" | "unidad">) => `${l.receta_id}|${l.fecha_produccion}|${l.unidad}`;
@@ -352,7 +353,7 @@ function EmpezarTandaDialog({ lineas, onClose }: { lineas: LineaPlan[]; onClose:
           {sinAlcance.length > 0 && (
             <p className="flex items-start gap-1.5 border-l-2 border-warning pl-2 text-[13px] text-foreground">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
-              No alcanza en inventario: {sinAlcance.map((i) => `${i.nombre} (faltan ${formatCantidad(i.falta, i.unidad)} ${i.unidad})`).join(", ")}. Si ya llegó y no se recibió, avisa a bodega.
+              No alcanza en inventario: {sinAlcance.map((i) => `${i.nombre} (faltan ${formatCantidad(i.falta, i.unidad)} ${i.unidad})`).join(", ")}. Se descuenta igual y queda en rojo hasta que se registre o se reciba.
             </p>
           )}
           <ul className="max-h-56 overflow-y-auto text-[13px]">
@@ -447,44 +448,85 @@ function TandaCard({ t, puede }: { t: TandaEnCurso; puede: boolean }) {
   );
 }
 
-/** Tachar: cuánto salió (precargado con lo planeado) y, si se pudo pesar, la merma. */
+/**
+ * Tachar un plato de la tanda. QA3 #7 · "Salió" ya no viene lleno: "Salió lo planeado" no enseña nada;
+ * "Lo pesé" sí enseña el rinde, y si cambia más de 20 % se pregunta antes de mover el costo de los platos.
+ */
 function TerminarDialog({ p, onClose }: { p: PlatoTanda; onClose: () => void }) {
   const invalidar = useInvalidar();
-  const [producida, setProducida] = useState(String(p.cantidad).replace(".", ","));
+  const [pesando, setPesando] = useState(false);
+  const [producida, setProducida] = useState("");
   const [merma, setMerma] = useState("");
   const esPreparacion = p.unidad !== "porciones";
   const guardar = useMutation({
-    mutationFn: () => terminarProduccion(p.produccion_id, num(producida), num(merma), ""),
-    onSuccess: () => {
+    mutationFn: async ({ cant, pesado }: { cant: number; pesado: boolean }) => {
+      if (pesado) {
+        const aviso = avisoSalida(p.cantidad, cant, p.unidad);
+        if (aviso && !(await confirmar({ title: "¿Seguro?", description: aviso, confirmText: "Sí, guardar" }))) return false;
+      }
+      const r = await terminarProduccion(p.produccion_id, cant, pesado ? num(merma) : 0, "", pesado);
+      if (r?.pendiente && r.rinde_nuevo != null) {
+        const ok = await confirmar({
+          title: `${r.preparacion ?? p.nombre} rindió distinto`,
+          description: `Con lo que pesaste, una receta completa da ${formatCantidad(r.rinde_nuevo, r.unidad)} ${r.unidad}; hasta hoy decía ${formatCantidad(r.rinde_antes ?? 0, r.unidad)}. ¿Actualizar el rinde? Cambia el costo de los platos que la llevan.`,
+          confirmText: "Actualizar el rinde",
+          cancelText: "Dejarlo como estaba",
+        });
+        if (ok) await aplicarRinde(p.produccion_id);
+      }
+      return true;
+    },
+    onSuccess: (ok) => {
+      if (!ok) return;
       toast.success(`${p.nombre}: listo`);
       invalidar();
       onClose();
     },
     onError: (e) => toast.error("No se pudo guardar", { description: mensajeError(e) }),
   });
+  const cantidadPlan = `${formatCantidad(p.cantidad, p.unidad)} ${p.unidad}`;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>{p.nombre}</DialogTitle>
-          <DialogDescription>{esPreparacion ? "Pesa lo que salió: entra a la nevera y con eso se aprende cuánto rinde." : "¿Cuánto salió?"}</DialogDescription>
+          <DialogDescription>
+            {pesando
+              ? esPreparacion ? "Pesa lo que salió: entra a la nevera y con eso se aprende cuánto rinde." : "Cuenta cuántas porciones salieron."
+              : `Se planearon ${cantidadPlan}.`}
+          </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <Label htmlFor="tp-prod" className="text-xs">Salió ({p.unidad})</Label>
-            <Input id="tp-prod" className="h-12 text-lg" inputMode="decimal" value={producida} onChange={(e) => setProducida(e.target.value)} />
+        {!pesando ? (
+          <div className="grid gap-2">
+            <Button className="h-14 text-base" disabled={guardar.isPending} onClick={() => guardar.mutate({ cant: p.cantidad, pesado: false })}>
+              {guardar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salió lo planeado
+            </Button>
+            <Button variant="outline" className="h-14 text-base" disabled={guardar.isPending} onClick={() => setPesando(true)}>
+              {esPreparacion ? "Lo pesé" : "Salió otra cantidad"}
+            </Button>
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="tp-merma" className="text-xs">Merma pesada (opcional)</Label>
-            <Input id="tp-merma" className="h-12 text-lg" inputMode="decimal" placeholder="0" value={merma} onChange={(e) => setMerma(e.target.value)} />
-          </div>
-        </div>
-        <p className="text-[12px] text-muted-foreground">La merma solo si se puede pesar (el remanente del chicharrón, sí; el agua de un jugo, no).</p>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="tp-prod" className="text-xs">Salió ({p.unidad})</Label>
+                <Input id="tp-prod" autoFocus className="h-12 text-lg" inputMode="decimal" placeholder={formatCantidad(p.cantidad, p.unidad)} value={producida} onChange={(e) => setProducida(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="tp-merma" className="text-xs">Merma pesada en {p.unidad} (opcional)</Label>
+                <Input id="tp-merma" className="h-12 text-lg" inputMode="decimal" placeholder="0" value={merma} onChange={(e) => setMerma(e.target.value)} />
+              </div>
+            </div>
+            <p className="text-[12px] text-muted-foreground">La merma solo si se puede pesar (el remanente del chicharrón, sí; el agua de un jugo, no).</p>
+          </>
+        )}
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button className="h-12 px-6" disabled={guardar.isPending || producida.trim() === ""} onClick={() => guardar.mutate()}>
-            {guardar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Listo
-          </Button>
+          <Button variant="ghost" onClick={pesando ? () => setPesando(false) : onClose}>{pesando ? "Atrás" : "Cancelar"}</Button>
+          {pesando && (
+            <Button className="h-12 px-6" disabled={guardar.isPending || producida.trim() === ""} onClick={() => guardar.mutate({ cant: num(producida), pesado: true })}>
+              {guardar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

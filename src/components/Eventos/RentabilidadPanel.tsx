@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { formatCOP } from "@/lib/formato";
+import { formatCOP, formatNumero } from "@/lib/formato";
 
 type Props = { eventoId: string };
 
@@ -105,6 +105,8 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       menajePerdido: data.menajePerdido,
       costoAlimentosCompras: data.costoAlimentosCompras,
       costoTransporte: data.costoTransporte,
+      cocina: data.cocina,
+      cifPct: data.cifPct,
     });
   }, [data, costoPorPlato]);
   // QA2 #17 · recargo y terceros están en el total cotizado pero no en las líneas del evento:
@@ -358,8 +360,11 @@ export default function RentabilidadPanel({ eventoId }: Props) {
               <dt className="text-muted-foreground">
                 Alimentos{" "}
                 <span className="text-xs">
-                  · {rent.costos.ajusteCompras !== 0 ? "con compras reales" : "del recetario"}
+                  · {rent.costos.alimentosConCompras ? "con compras reales" : "teórico (receta, sin compras del evento)"}
                 </span>
+                {!!data?.cocina?.consumido && (
+                  <span className="block text-xs">Consumido en cocina: {fmt(data.cocina.consumido)} ({data.cocina.producciones} tandas)</span>
+                )}
                 {rent.costos.ajusteCompras !== 0 && data?.costoAlimentosCompras && (
                   <span className="block text-xs">
                     Recetario {fmt(rent.costos.alimentosTeorico)} · compras reales {rent.costos.ajusteCompras > 0 ? "+" : ""}
@@ -389,6 +394,24 @@ export default function RentabilidadPanel({ eventoId }: Props) {
                 </span>
               </dt>
               <dd className="tabular-nums">{fmt(rent.costos.transporte)}</dd>
+            </div>
+            {/* QA3 #2 · lo que pasó en cocina baja el margen */}
+            <div className="flex justify-between border-b border-border pb-2">
+              <dt className="text-muted-foreground">
+                Mano de obra de cocina
+                <span className="block text-xs">
+                  {data.cocina?.minutos ? `${formatNumero(data.cocina.minutos)} min medidos con el cronómetro` : "Sin tandas medidas todavía"}
+                </span>
+              </dt>
+              <dd className="tabular-nums">{fmt(rent.costos.manoObraCocina)}</dd>
+            </div>
+            <div className="flex justify-between border-b border-border pb-2">
+              <dt className="text-muted-foreground">CIF ({formatNumero(data.cifPct)} % de alimentos y mano de obra)</dt>
+              <dd className="tabular-nums">{fmt(rent.costos.cif)}</dd>
+            </div>
+            <div className="flex justify-between border-b border-border pb-2">
+              <dt className="text-muted-foreground">Mermas del evento</dt>
+              <dd className="tabular-nums">{fmt(rent.costos.mermas)}</dd>
             </div>
             <div className="flex justify-between border-b border-border pb-2">
               <dt className="text-muted-foreground">Costos registrados</dt>

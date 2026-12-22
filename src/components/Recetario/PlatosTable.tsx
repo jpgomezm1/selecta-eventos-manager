@@ -84,6 +84,8 @@ export default function PlatosTable() {
     );
   }, [platos, costByPlato, costoMinutoDirecta, costoMinutoIndirecta, cifPct, margenPct, redondeo]);
   const debajoDelMargen = [...fichas.values()].filter((f) => f.semaforo === "rojo").length;
+  // QA3 #4 · margen negativo casi siempre es una unidad mal escrita (gramos en un insumo por unidad).
+  const pierden = [...fichas.values()].filter((f) => f.margenReal != null && f.margenReal < 0).length;
   const costoPromedio = useMemo(() => {
     const costs = Array.from(costByPlato.values()).filter((c) => c > 0);
     return costs.length ? costs.reduce((a, b) => a + b, 0) / costs.length : 0;
@@ -113,6 +115,7 @@ export default function PlatosTable() {
         <KPI kicker="Con precio definido" value={conPrecio} />
         <KPI kicker="Costo promedio" value={fmt(costoPromedio)} />
         <KPI kicker={`Debajo del ${margenPct}%`} value={debajoDelMargen} tone={debajoDelMargen ? "destructive" : "neutral"} />
+        {pierden > 0 && <KPI kicker="Pierden plata (revisar unidades)" value={pierden} tone="destructive" />}
       </KPIFila>
 
       {/* Búsqueda + filtro + nuevo, en una sola barra */}
@@ -225,6 +228,11 @@ function PrecioSugerido({ f, fmt }: { f: ReturnType<typeof calcularFicha> | unde
   return (
     <span className="inline-flex items-center gap-1.5">
       {fmt(f.precioSugerido)}
+      {f.margenReal != null && f.margenReal < 0 && (
+        <span className="text-xs font-medium text-destructive" title="El costo pasa el precio: revisa que las cantidades estén en la unidad del insumo (und, gr, ml)">
+          Pierde plata · revisar unidades
+        </span>
+      )}
       {bajo && (
         <span
           className={f.semaforo === "rojo" ? "h-2 w-2 rounded-full bg-destructive" : "h-2 w-2 rounded-full bg-warning"}

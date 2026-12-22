@@ -102,6 +102,14 @@ export interface CostosEvento {
   transporteFuente: "rutas" | "estimado" | "manual" | "sin_datos";
   /** Suma de las líneas manuales de evento_costos. */
   manuales: number;
+  /** QA3 #2 · mermas ligadas al evento (insumos, platos, merma al producir). */
+  mermas: number;
+  /** QA3 · mano de obra de cocina medida por el cronómetro (nunca estimada). */
+  manoObraCocina: number;
+  /** QA3 · CIF sobre alimentos + mano de obra de cocina, como en la ficha del plato. */
+  cif: number;
+  /** false = no hay compras reales del evento: los alimentos son la receta (teórico). */
+  alimentosConCompras: boolean;
   /** Reserva sobre la suma de los tres anteriores. */
   imprevistos: number;
   total: number;
@@ -242,6 +250,10 @@ export function calcularRentabilidad(input: {
   costoAlimentosCompras?: { teorico: number; real: number; insumosConCompra: number; insumos: number } | null;
   /** F3.1.6 · costo de transporte de las rutas aprobadas (repartido) o estimado de los tramos. */
   costoTransporte?: { costo: number; fuente: "rutas" | "estimado" | "sin_datos" } | null;
+  /** QA3 · lo que pasó en cocina (`_fn_cocina_evento`): mermas y mano de obra medida. */
+  cocina?: { mermas: number; manoObra: number } | null;
+  /** Parámetro `cif_pct`. */
+  cifPct?: number;
 }): Rentabilidad {
   const consumosAdicionales = input.consumosAdicionales ?? [];
   const lineas = {
@@ -304,7 +316,11 @@ export function calcularRentabilidad(input: {
   const transporte = transporteManual ? 0 : Math.max(0, Number(ct?.costo) || 0);
   const transporteFuente: CostosEvento["transporteFuente"] = transporteManual ? "manual" : ct && transporte > 0 ? ct.fuente : "sin_datos";
 
-  const subtotal = alimentos + personal + transporte + manuales;
+  const mermas = Number(input.cocina?.mermas) || 0;
+  const manoObraCocina = Number(input.cocina?.manoObra) || 0;
+  const cif = (alimentos + manoObraCocina) * (Math.max(Number(input.cifPct) || 0, 0) / 100);
+
+  const subtotal = alimentos + manoObraCocina + cif + mermas + personal + transporte + manuales;
   const pct = Math.min(Math.max(input.imprevistoPct || 0, 0), 100);
   const imprevistos = subtotal * (pct / 100);
 
@@ -317,6 +333,10 @@ export function calcularRentabilidad(input: {
     transporte,
     transporteFuente,
     manuales,
+    mermas,
+    manoObraCocina,
+    cif,
+    alimentosConCompras: !!cc && cc.insumosConCompra > 0,
     imprevistos,
     total: subtotal + imprevistos,
   };

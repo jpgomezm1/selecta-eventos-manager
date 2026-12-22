@@ -26,7 +26,7 @@ export async function inventarioMovimientosList(): Promise<
   const { data, error } = await supabase
     .from("inventario_movimientos")
     .select(
-      "*, items:inventario_mov_items(*, ingrediente:ingrediente_id(id,nombre,unidad,costo_por_unidad))"
+      "*, evento:eventos!inventario_movimientos_evento_id_fkey(nombre_evento), items:inventario_mov_items(*, ingrediente:ingrediente_id(id,nombre,unidad,costo_por_unidad))"
     )
     .order("fecha", { ascending: false });
   if (error) throw error;
@@ -102,4 +102,10 @@ export async function stockComprometido(): Promise<Map<string, StockComprometido
       { ...f, stock: Number(f.stock), comprometido: Number(f.comprometido), libre: Number(f.libre), reservas: (f.reservas ?? []).map((r) => ({ ...r, cantidad: Number(r.cantidad) })) },
     ])
   );
+}
+
+/** QA3 #10 · insumos con el mismo producto a precios por unidad muy distintos (factor mal puesto). */
+export async function insumosPrecioDispar(): Promise<Map<string, string>> {
+  const filas = await rpc<{ ingrediente_id: string; detalle: string }[]>("fn_insumos_precio_dispar", {}).catch(() => []);
+  return new Map((filas ?? []).map((f) => [f.ingrediente_id, f.detalle]));
 }

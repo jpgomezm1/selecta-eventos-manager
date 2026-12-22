@@ -257,20 +257,25 @@ function Menu({ f }: { f: FichaEventoGerencia }) {
 
 function Alimentos({ f }: { f: FichaEventoGerencia }) {
   const conCompra = f.alimentos.filter((a) => a.comprado > 0).length;
+  const coc = f.cocina;
+  const cocinaTxt = coc?.producciones
+    ? ` Cocina registró ${coc.producciones} tandas (${formatCOP(coc.consumido)} en insumos, ${formatNumero(coc.minutos)} min de mano de obra).`
+    : " Cocina no ha registrado tandas de este evento: lo consumido es teórico.";
   return (
     <Bloque
-      titulo="Alimentos: receta contra lo que costó"
-      detalle={conCompra ? `${conCompra} de ${f.alimentos.length} insumos con compras cargadas al evento; el resto va a costo de receta.` : "Aún no hay compras cargadas a este evento: todo va a costo de receta."}
+      titulo="Alimentos: receta, consumido y comprado"
+      detalle={(conCompra ? `${conCompra} de ${f.alimentos.length} insumos con compras cargadas al evento; el resto va a costo de receta (teórico).` : "Aún no hay compras cargadas a este evento: todo va a costo de receta (teórico).") + cocinaTxt}
     >
       <Tabla
         vacio="El menú no tiene recetas con insumos."
-        cols={[{ t: "Insumo" }, { t: "Necesario", der: true }, { t: "Comprado", der: true }, { t: "Receta", der: true }, { t: "Real", der: true }, { t: "Diferencia", der: true }]}
+        cols={[{ t: "Insumo" }, { t: "Receta pide", der: true }, { t: "Consumido", der: true }, { t: "Comprado", der: true }, { t: "Receta", der: true }, { t: "Real", der: true }, { t: "Diferencia", der: true }]}
         filas={f.alimentos.map((a) => {
           const dif = a.real - a.teorico;
           const malo = a.teorico > 0 && dif / a.teorico > DESVIO_ALIMENTOS;
           return [
             a.insumo,
             `${cantidadInsumo(a.necesario, a.unidad)} ${a.unidad}`,
+            a.consumido ? `${cantidadInsumo(a.consumido, a.unidad)} ${a.unidad}` : "—",
             a.comprado > 0 ? `${cantidadInsumo(a.comprado, a.unidad)} ${a.unidad}` : "—",
             formatCOP(a.teorico),
             formatCOP(a.real),

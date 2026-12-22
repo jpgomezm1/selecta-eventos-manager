@@ -26,6 +26,9 @@ export interface DatosRentabilidad {
   costoAlimentosCompras: { teorico: number; real: number; insumosConCompra: number; insumos: number } | null;
   /** F3.1.6 · costo de transporte (rutas aprobadas repartidas, o estimado de los tramos). */
   costoTransporte: { costo: number; fuente: "rutas" | "estimado" | "sin_datos"; rutas: number } | null;
+  /** QA3 · mermas y mano de obra medida en cocina (fn_cocina_evento) + parámetro cif_pct. */
+  cocina: { mermas: number; manoObra: number; minutos: number; consumido: number; producciones: number } | null;
+  cifPct: number;
 }
 
 export async function getDatosRentabilidad(eventoId: string): Promise<DatosRentabilidad> {
@@ -104,7 +107,16 @@ export async function getDatosRentabilidad(eventoId: string): Promise<DatosRenta
     p_evento_id: eventoId,
   }).catch(() => null);
 
+  const coc = await rpc<{ mermas: number; mano_obra: number; minutos: number; consumido: number; producciones: number; cif_pct: number }>(
+    "fn_cocina_evento",
+    { p_evento: eventoId }
+  ).catch(() => null);
+
   return {
+    cocina: coc
+      ? { mermas: Number(coc.mermas) || 0, manoObra: Number(coc.mano_obra) || 0, minutos: Number(coc.minutos) || 0, consumido: Number(coc.consumido) || 0, producciones: Number(coc.producciones) || 0 }
+      : null,
+    cifPct: Number(coc?.cif_pct) || 0,
     costoTransporte: transp ? { costo: Number(transp.costo) || 0, fuente: transp.fuente, rutas: Number(transp.rutas) || 0 } : null,
     costoAlimentosCompras: cc
       ? { teorico: Number(cc.costo_teorico), real: Number(cc.costo_real), insumos: Number(cc.insumos), insumosConCompra: Number(cc.insumos_con_compra) }

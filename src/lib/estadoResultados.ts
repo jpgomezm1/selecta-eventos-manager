@@ -27,6 +27,8 @@ export interface EventoResultado {
   imprevisto_pct: number;
   compras: { teorico: number; real: number; insumos: number; insumos_con_compra: number } | null;
   transporte: { costo: number; fuente: "rutas" | "estimado" | "sin_datos" } | null;
+  /** QA3 · `_fn_cocina_evento`: mermas y mano de obra medida. */
+  cocina?: { mermas: number; mano_obra: number } | null;
 }
 
 /** Evento cancelado en el periodo con lo que el cliente ya había pagado (no se devuelve: política de JP). */
@@ -43,6 +45,7 @@ export interface DatosResultados {
   eventos: EventoResultado[];
   gastos: { categoria: string; centro_costo: string; monto: number }[];
   meta_mensual: number;
+  cif_pct?: number;
   cancelaciones?: CancelacionResultado[];
 }
 
@@ -96,6 +99,8 @@ export function armarEstadoResultados(datos: DatosResultados, costoPorPlato: Map
         ? { teorico: n(e.compras.teorico), real: n(e.compras.real), insumos: n(e.compras.insumos), insumosConCompra: n(e.compras.insumos_con_compra) }
         : null,
       costoTransporte: e.transporte ? { costo: n(e.transporte.costo), fuente: e.transporte.fuente } : null,
+      cocina: e.cocina ? { mermas: n(e.cocina.mermas), manoObra: n(e.cocina.mano_obra) } : null,
+      cifPct: n(datos.cif_pct),
     });
     return { evento: e, r };
   });
@@ -107,9 +112,10 @@ export function armarEstadoResultados(datos: DatosResultados, costoPorPlato: Map
     personal: sum((x) => x.r.costos.personal),
     transporte: sum((x) => x.r.costos.transporte),
     otros: sum((x) => x.r.costos.manuales),
+    cocina: sum((x) => x.r.costos.manoObraCocina + x.r.costos.cif + x.r.costos.mermas),
     imprevistos: sum((x) => x.r.costos.imprevistos),
   };
-  const costoDirecto = costos.alimentos + costos.personal + costos.transporte + costos.otros + costos.imprevistos;
+  const costoDirecto = costos.alimentos + costos.cocina + costos.personal + costos.transporte + costos.otros + costos.imprevistos;
   const margenBruto = ventas - costoDirecto;
 
   const gastosMap = new Map<string, number>();
