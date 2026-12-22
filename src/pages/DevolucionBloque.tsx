@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -33,12 +33,13 @@ export default function DevolucionBloquePage() {
   const [cuenta, setCuenta] = useState<Record<string, { buenos: string; rotos: string }>>({});
   const [quien, setQuien] = useState(() => localStorage.getItem("selecta.remision.entrega") ?? "");
 
-  const remisiones = useMemo(
-    () => sel.map((id, k) => ({ remision_id: id, esperado: Object.fromEntries((detalles[k]?.data ?? []).map((i) => [i.menaje_id, Number(i.despachado)])) })),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sel.join(), ...detalles.map((d) => d.data)]
-  );
-  const piezas = useMemo(() => {
+  // Sin useMemo a propósito: la cantidad de consultas cambia al elegir eventos, y una lista de
+  // dependencias de largo variable deja el cálculo congelado (la tabla salía vacía y todo "no llegó").
+  const remisiones = sel.map((id, k) => ({
+    remision_id: id,
+    esperado: Object.fromEntries((detalles[k]?.data ?? []).map((i) => [i.menaje_id, Number(i.despachado)])),
+  }));
+  const piezas = (() => {
     const m = new Map<string, { nombre: string; unidad: string; esperado: number }>();
     detalles.forEach((d) =>
       (d.data ?? []).forEach((i) => {
@@ -47,8 +48,7 @@ export default function DevolucionBloquePage() {
       })
     );
     return Array.from(m.entries()).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...detalles.map((d) => d.data)]);
+  })();
 
   const contado: Record<string, Contado> = Object.fromEntries(
     piezas.map(([id]) => [id, { buenos: Number(cuenta[id]?.buenos || 0), rotos: Number(cuenta[id]?.rotos || 0) }])
@@ -127,6 +127,10 @@ export default function DevolucionBloquePage() {
               </div>
               {cargando ? (
                 <p className="py-6 text-center text-sm text-muted-foreground">Cargando piezas…</p>
+              ) : detalles.some((d) => d.error) ? (
+                <EstadoError titulo="No se pudieron cargar las piezas" error={detalles.find((d) => d.error)?.error} onRetry={() => detalles.forEach((d) => d.refetch())} />
+              ) : piezas.length === 0 ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">Estas remisiones no tienen piezas por contar.</p>
               ) : (
                 piezas.map(([id, p]) => (
                   <div key={id} className="grid grid-cols-[1fr_4.5rem_4.5rem_4.5rem] items-center gap-2 border-b border-border py-1.5">
@@ -155,10 +159,12 @@ export default function DevolucionBloquePage() {
             </section>
           )}
 
-          {sel.length > 0 && !cargando && (
+          {sel.length > 0 && !cargando && piezas.length > 0 && (
             <section className="space-y-2">
               <h2 className="text-[15px] font-semibold text-foreground">Cómo queda cada evento</h2>
-              {reparto.map((r) => {
+              {porContar > 0 ? (
+                <p className="text-[13px] text-muted-foreground">Cuando anotes los buenos de todas las piezas, aquí verás qué volvió completo y qué falta de cada evento.</p>
+              ) : reparto.map((r) => {
                 const malos = r.items.filter((i) => i.rotos + i.perdidos > 0);
                 return (
                   <div key={r.remision_id} className="border-b border-border pb-2 text-[13px]">
@@ -186,7 +192,7 @@ export default function DevolucionBloquePage() {
                 <Label htmlFor="dev-quien">Quién contó *</Label>
                 <Input id="dev-quien" value={quien} onChange={(e) => setQuien(e.target.value)} placeholder="Nombre" />
               </div>
-              <Button className="h-10" disabled={!quien.trim() || cargando || porContar > 0 || guardar.isPending} onClick={() => guardar.mutate()}>
+              <Button className="h-10" disabled={!quien.trim() || cargando || piezas.length === 0 || porContar > 0 || detalles.some((d) => d.error) || guardar.isPending} onClick={() => guardar.mutate()}>
                 {guardar.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
                 {porContar > 0 ? `Faltan ${porContar} por contar` : "Registrar devolución"}
               </Button>
