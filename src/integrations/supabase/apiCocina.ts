@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { rpc } from "./rpc";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -383,18 +384,20 @@ export interface ItemCocina {
   id: string;
   nombre: string;
   unidad: string;
+  /** Si el insumo es una preparación de cocina: el plato-receta que la produce. */
+  receta_id?: string | null;
 }
 
 export async function buscarItemsCocina(): Promise<ItemCocina[]> {
   const [ins, pla] = await Promise.all([
-    supabase.from("ingredientes_catalogo").select("id, nombre, unidad").order("nombre"),
+    (supabase as unknown as SupabaseClient).from("ingredientes_catalogo").select("id, nombre, unidad, receta_id").order("nombre"),
     supabase.from("platos_catalogo").select("id, nombre").order("nombre"),
   ]);
   if (ins.error) throw ins.error;
   if (pla.error) throw pla.error;
   return [
     ...(pla.data ?? []).map((p) => ({ tipo: "plato" as const, id: p.id, nombre: p.nombre, unidad: "porciones" })),
-    ...(ins.data ?? []).map((i) => ({ tipo: "insumo" as const, id: i.id, nombre: i.nombre, unidad: i.unidad })),
+    ...((ins.data ?? []) as Array<{ id: string; nombre: string; unidad: string; receta_id: string | null }>).map((i) => ({ tipo: "insumo" as const, id: i.id, nombre: i.nombre, unidad: i.unidad, receta_id: i.receta_id })),
   ];
 }
 
@@ -446,6 +449,11 @@ export interface RegistroCocina {
   persona: string | null;
   estado: "por_descontar" | "descontado" | null;
   sin_stock: boolean;
+  /** QA3 #21 #22 */
+  evento: string | null;
+  notas: string | null;
+  quien: string | null;
+  puede_borrar: boolean;
 }
 
 export const registrosCocina = (desde: string, hasta: string) =>
@@ -472,8 +480,30 @@ export const consumosPorPersona = (desde: string, hasta: string) =>
 export const marcarConsumosDescontados = (persona: string, desde: string, hasta: string) =>
   rpc<number>("fn_marcar_consumos_descontados", { p_persona: persona, p_desde: desde, p_hasta: hasta });
 
-export async function personalParaConsumo(): Promise<{ id: string; nombre: string }[]> {
-  const { data, error } = await supabase.from("personal").select("id, nombre_completo").order("nombre_completo");
-  if (error) throw error;
-  return (data ?? []).map((p) => ({ id: p.id, nombre: p.nombre_completo }));
+/** QA3 #9 · cocina no lee la tabla personal: solo id y nombre, primero quien trabaja hoy. */
+export const personalParaConsumo = () =>
+  rpc<{ id: string; nombre: string; hoy: boolean }[]>("fn_personal_para_consumo").then((d) => d ?? []);
+
+/** QA3 #20 · lo producido en un rango. */
+export interface Producido {
+  id: string;
+  receta_id: string;
+  nombre: string;
+  cantidad: number;
+  unidad: string;
+  merma: number | null;
+  pesado: boolean;
+  terminada_at: string;
+  quien: string | null;
+  eventos: string | null;
 }
+export const producido = (desde: string, hasta: string) =>
+  rpc<Producido[]>("fn_producido", { p_desde: desde, p_hasta: hasta }).then((d) =>
+    (d ?? []).map((r) => ({ ...r, cantidad: Number(r.cantidad), merma: r.merma == null ? null : Number(r.merma) }))
+  );
+
+/** Tanda olvidada · mediana de minutos de las tandas pasadas de cada receta. */
+export const minutosTipicos = (recetas: string[]) =>
+  rpc<{ receta_id: string; minutos: number }[]>("fn_minutos_tipicos", { p_recetas: recetas }).then(
+    (d) => new Map((d ?? []).map((r) => [r.receta_id, Number(r.minutos)]))
+  );

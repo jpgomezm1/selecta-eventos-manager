@@ -5,6 +5,7 @@ import { RendimientoReceta } from "@/components/Recetario/RendimientoReceta";
 import { RecetaPorConfirmar } from "@/components/Recetario/RecetaPorConfirmar";
 import { EquipoSitioEditor } from "@/components/Recetario/EquipoSitioEditor";
 import { Switch } from "@/components/ui/switch";
+import { useCan } from "@/hooks/useCan";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -13,6 +14,7 @@ import {
   createPlato,
   upsertPlatoIngredientes,
   getIngredientesCatalogo,
+  getPlatosCatalogo,
 } from "@/integrations/supabase/apiCotizador";
 import type { PlatoCatalogo, PlatoIngrediente } from "@/types/cotizador";
 import {
@@ -40,11 +42,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Save, X, Sparkles, Loader2 } from "lucide-react";
+import { Save, X, Sparkles, Loader2, Pencil } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { generateRecipeFromDescription } from "@/services/anthropic";
 
-const CATEGORIAS = ["Bebida", "Entrada", "Fuerte", "Guarnición", "Pasaboca"];
 
 interface Props {
   platoId: string | null;
@@ -65,6 +66,17 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
   }, [platoId, open]);
 
   const effectiveId = internalPlatoId;
+
+  // QA3 #18 · cocina abre la receta para leer, sin precio de venta ni margen; producción puede pasar a editar.
+  const can = useCan();
+  const verPrecios = can(["admin", "comercial", "gerencia", "finanzas"]);
+  const puedeEditarCocina = can(["admin", "produccion"]);
+  const [editando, setEditando] = useState(false);
+  useEffect(() => setEditando(false), [platoId, open]);
+  const lectura = !!effectiveId && !verPrecios && !editando;
+
+  // QA3 #19 · las categorías salen de los platos que existen (eran 5 fijas y la mayoría quedaba en blanco).
+  const { data: todosPlatos = [] } = useQuery({ queryKey: ["platos-catalogo"], queryFn: getPlatosCatalogo, enabled: open });
 
   // Plato data
   const { data: platoData, isLoading } = useQuery({
@@ -282,6 +294,10 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
   };
 
   const fmt = (n: number) => `$ ${Math.round(n).toLocaleString("es-CO")}`;
+  const categorias = useMemo(
+    () => [...new Set([...todosPlatos.map((p) => p.categoria), form.categoria].filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, "es")),
+    [todosPlatos, form.categoria]
+  );
 
   // Ingredientes available for adding (not already in list)
   const availableIngredientes = allIngredientes.filter(
@@ -293,7 +309,22 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
       <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
         <SheetHeader>
           <SheetTitle>{!effectiveId ? "Nuevo plato" : platoData?.nombre ?? "Detalle del plato"}</SheetTitle>
+          {lectura && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted-foreground">
+              <span>Receta para leer.</span>
+              {puedeEditarCocina && (
+                <Button size="sm" variant="outline" className="h-10" onClick={() => setEditando(true)}>
+                  <Pencil className="mr-1.5 h-3.5 w-3.5" />Editar receta
+                </Button>
+              )}
+            </div>
+          )}
         </SheetHeader>
+        {effectiveId && platoData && (platoData.receta_por_confirmar || platoData.porciones_estimadas) && (
+          <div className="mt-4">
+            <RecetaPorConfirmar platoId={effectiveId} nombre={platoData.nombre} estimada={!platoData.receta_por_confirmar} />
+          </div>
+        )}
 
         {effectiveId && isLoading ? (
           <div className="flex flex-col items-center justify-center gap-3 py-12">
@@ -301,7 +332,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
             <p className="text-sm italic text-muted-foreground">Cargando plato…</p>
           </div>
         ) : (
-          <div className="space-y-8 mt-6">
+          <fieldset disabled={lectura} className="m-0 mt-6 min-w-0 space-y-8 border-0 p-0">
             {/* AI Recipe Generator — only in creation mode */}
             {isCreating && !effectiveId && (
               <section className="space-y-3 border-l-2 border-primary/40 py-1 pl-4">
@@ -341,7 +372,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
                   <label className="text-xs font-medium text-muted-foreground">Nombre</label>
                   <Input value={form.nombre ?? ""} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
                 </div>
-                <div className="space-y-1">
+                {verPrecios && <div className="space-y-1">
                   <label className="text-xs font-medium text-muted-foreground">Precio de venta</label>
                   <Input
                     type="number"
@@ -350,12 +381,12 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
                     placeholder="Ej: 43500"
                   />
                   <p className="text-[10px] text-muted-foreground">Precio del portafolio comercial</p>
-                </div>
+                </div>}
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-muted-foreground">Categoría</label>
                   <Select value={form.categoria ?? ""} onValueChange={(v) => setForm({ ...form, categoria: v })}>
                     <SelectTrigger><SelectValue placeholder="Seleccionar" /></SelectTrigger>
-                    <SelectContent>{CATEGORIAS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                    <SelectContent>{categorias.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1">
@@ -487,9 +518,8 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
               ¿Lleva una salsa, fondo o masa que hace la cocina? Agrégala como ingrediente: cada sub-receta con rinde aparece en la lista con su stock.
             </p>
 
-            {effectiveId && platoData?.receta_por_confirmar && <RecetaPorConfirmar platoId={effectiveId} nombre={platoData.nombre} />}
-            {/* Ficha de costo completa (F2.3.2) */}
-            <FichaCostoCard
+            {/* Ficha de costo completa (F2.3.2): con precio sugerido y margen, solo para quien ve precios */}
+            {verPrecios && <FichaCostoCard
               entrada={{
                 materiaPrimaReceta: costoTotal,
                 porciones: form.porciones_receta,
@@ -500,15 +530,17 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
                 esReventa: platoData?.es_reventa,
               }}
               onUsarSugerido={form.es_subreceta ? undefined : (precio) => setForm({ ...form, precio })}
-            />
+            />}
             {effectiveId && <OrigenCostoPlato platoId={effectiveId} porcionesEstimadas={platoData?.porciones_estimadas} porciones={form.porciones_receta} />}
             {effectiveId && <RendimientoReceta recetaId={effectiveId} />}
 
             {/* Botón principal de guardar/crear */}
-            <Button onClick={handleSavePlato} disabled={updateMut.isPending || createMut.isPending || upsertIngMut.isPending} className="w-full">
-              <Save className="h-4 w-4 mr-2" /> {effectiveId ? "Guardar todo" : "Crear plato"}
-            </Button>
-          </div>
+            {!lectura && (
+              <Button onClick={handleSavePlato} disabled={updateMut.isPending || createMut.isPending || upsertIngMut.isPending} className="w-full">
+                <Save className="h-4 w-4 mr-2" /> {effectiveId ? "Guardar todo" : "Crear plato"}
+              </Button>
+            )}
+          </fieldset>
         )}
       </SheetContent>
     </Sheet>

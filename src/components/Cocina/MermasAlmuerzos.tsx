@@ -16,6 +16,7 @@ import { mensajeError } from "@/lib/errores";
 import { formatFecha, formatNumero } from "@/lib/formato";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { confirmar } from "@/lib/confirmar";
 import {
   MOTIVOS_MERMA,
   buscarItemsCocina,
@@ -24,12 +25,14 @@ import {
   marcarConsumosDescontados,
   motivoMermaTxt,
   personalParaConsumo,
+  producido,
   registrarConsumoInterno,
   registrarMerma,
   eventosCercanosMerma,
   registrosCocina,
   type ItemCocina,
   type MotivoMerma,
+  type Producido,
   type RegistroCocina,
 } from "@/integrations/supabase/apiCocina";
 
@@ -67,7 +70,7 @@ export default function MermasAlmuerzos() {
         <div className="grid grid-cols-2 gap-3 sm:max-w-md">
           {puedeRegistrar && (
             <Button variant="outline" className="h-16 flex-col gap-1 text-[14px]" onClick={() => setDialogo("merma")}>
-              <Trash className="h-5 w-5" />Merma
+              <Trash className="h-5 w-5" />Se perdió (merma)
             </Button>
           )}
           {puedeAlmuerzo && (
@@ -91,15 +94,25 @@ export default function MermasAlmuerzos() {
               <span className="min-w-0 flex-1">
                 {r.que} <span className="tabular-nums text-muted-foreground">× {formatNumero(r.cantidad)} {r.unidad}</span>
                 <span className="block text-[12px] text-muted-foreground">
-                  {r.tipo === "merma" ? motivoMermaTxt(r.detalle ?? "") : r.persona}
+                  {[
+                    format(new Date(r.created_at), "h:mm a"),
+                    r.tipo === "merma" ? motivoMermaTxt(r.detalle ?? "") : r.persona,
+                    r.evento,
+                    r.tipo === "merma" ? r.notas : null,
+                    r.quien ? `por ${r.quien}` : null,
+                  ].filter(Boolean).join(" · ")}
                   {r.sin_stock && " · no había todo en inventario"}
                   {r.estado === "descontado" && " · descontado de nómina"}
                 </span>
               </span>
               <span className="shrink-0 tabular-nums">{pesos(r.costo)}</span>
-              {puedeRegistrar && r.estado !== "descontado" && (
+              {/* QA3 #22 · borra quien lo registró el mismo día, o administración */}
+              {r.puede_borrar && (
                 <Button size="sm" variant="ghost" className="h-11 w-11 shrink-0 p-0 text-muted-foreground sm:h-8 sm:w-8" aria-label="Borrar"
-                  disabled={borrar.isPending} onClick={() => borrar.mutate(r)}>
+                  disabled={borrar.isPending}
+                  onClick={async () => {
+                    if (await confirmar({ title: `¿Borrar ${r.tipo === "merma" ? "la merma" : "el almuerzo"} de ${r.que}?`, description: "Lo descontado vuelve al inventario.", confirmText: "Borrar", destructive: true })) borrar.mutate(r);
+                  }}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               )}
@@ -205,7 +218,7 @@ function ElegirItem({ value, onChange, soloPlatos }: { value: ItemCocina | null;
       <CommandInput placeholder={soloPlatos ? "Buscar plato…" : "Buscar insumo, preparación o plato…"} className="h-11" />
       <CommandList className="max-h-56">
         <CommandEmpty>{isLoading ? "Cargando…" : "No aparece."}</CommandEmpty>
-        {(["plato", "insumo"] as const).map((t) => {
+        {(["insumo", "plato"] as const).map((t) => {
           const items = lista.filter((i) => i.tipo === t);
           if (items.length === 0) return null;
           return (
@@ -225,16 +238,27 @@ function ElegirItem({ value, onChange, soloPlatos }: { value: ItemCocina | null;
 }
 
 const SIN_EVENTO = "__ninguno__";
+const FRACCIONES_MERMA: Array<[string, number]> = [["Toda", 1], ["La mitad", 0.5], ["Un cuarto", 0.25]];
+
+/** QA3 #21 · lo producido hoy convertido en algo que se puede dar de baja (la preparación como insumo, o el plato). */
+function itemDeProducido(p: Producido, items: ItemCocina[]): ItemCocina {
+  const insumo = items.find((i) => i.tipo === "insumo" && i.receta_id === p.receta_id);
+  return insumo ?? { tipo: "plato", id: p.receta_id, nombre: p.nombre, unidad: "porciones" };
+}
 
 function MermaDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [item, setItem] = useState<ItemCocina | null>(null);
+  const [base, setBase] = useState<number | null>(null);
   const [cantidad, setCantidad] = useState("");
   const [motivo, setMotivo] = useState<MotivoMerma | null>(null);
   const [notas, setNotas] = useState("");
   // QA2 #31 · la merma de un evento va a su ficha (Gerencia → evento → mermas).
   const [eventoId, setEventoId] = useState<string>(SIN_EVENTO);
   const { data: eventos = [] } = useQuery({ queryKey: ["eventos-cercanos-merma"], queryFn: eventosCercanosMerma, staleTime: 5 * 60_000 });
+  const { data: items = [] } = useQuery({ queryKey: ["items-cocina"], queryFn: buscarItemsCocina, staleTime: 5 * 60_000 });
+  const dia = hoy();
+  const { data: deHoy = [] } = useQuery({ queryKey: ["producido", dia], queryFn: () => producido(dia, dia) });
   const guardar = useMutation({
     mutationFn: () =>
       registrarMerma({ item: item!, cantidad: num(cantidad), motivo: motivo!, notas, eventoId: eventoId === SIN_EVENTO ? null : eventoId }),
@@ -246,14 +270,47 @@ function MermaDialog({ onClose }: { onClose: () => void }) {
     onError: (e) => toast.error("No se pudo registrar", { description: mensajeError(e) }),
   });
   const listo = item && num(cantidad) > 0 && motivo && (motivo !== "otro" || notas.trim());
+  const elegirDeHoy = (p: Producido) => {
+    setItem(itemDeProducido(p, items));
+    setBase(p.cantidad);
+    setCantidad("");
+    const ev = eventos.find((e) => p.eventos?.split(" · ").includes(e.nombre));
+    if (ev) setEventoId(ev.id);
+  };
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
-        <DialogHeader><DialogTitle className="text-base">Merma</DialogTitle></DialogHeader>
-        <ElegirItem value={item} onChange={setItem} />
+        <DialogHeader><DialogTitle className="text-base">Se perdió</DialogTitle></DialogHeader>
+        {!item && deHoy.length > 0 && (
+          <div className="space-y-1">
+            <p className="text-xs text-muted-foreground">Lo que salió hoy</p>
+            <div className="grid grid-cols-2 gap-2">
+              {deHoy.slice(0, 6).map((p) => (
+                <Button key={p.id} type="button" variant="outline" className="h-auto min-h-[52px] flex-col items-start whitespace-normal px-3 py-2 text-left text-[13px]" onClick={() => elegirDeHoy(p)}>
+                  {p.nombre}
+                  <span className="text-[11.5px] font-normal text-muted-foreground">{formatNumero(p.cantidad)} {p.unidad} · {format(new Date(p.terminada_at), "h:mm a")}</span>
+                </Button>
+              ))}
+            </div>
+            <p className="pt-2 text-xs text-muted-foreground">¿Otra cosa? Búscala:</p>
+          </div>
+        )}
+        <ElegirItem value={item} onChange={(i) => { setItem(i); setBase(null); }} />
+        {item && base != null && base > 0 && (
+          <div className="grid grid-cols-3 gap-2">
+            {FRACCIONES_MERMA.map(([t, f]) => {
+              const v = Math.round(base * f * 100) / 100;
+              return (
+                <Button key={t} type="button" variant={num(cantidad) === v ? "default" : "outline"} className="h-12 flex-col gap-0 text-[13px]" onClick={() => setCantidad(String(v).replace(".", ","))}>
+                  {t}<span className="text-[11px] font-normal opacity-80">{formatNumero(v)} {item.unidad}</span>
+                </Button>
+              );
+            })}
+          </div>
+        )}
         <div className="space-y-1">
-          <Label htmlFor="mm-cant" className="text-xs">Cantidad {item ? `(${item.unidad})` : ""}</Label>
+          <Label htmlFor="mm-cant" className="text-xs">{base ? "U otra cantidad" : "Cantidad"} {item ? `(${item.unidad})` : ""}</Label>
           <Input id="mm-cant" className="h-11 text-lg" inputMode="decimal" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
         </div>
         <div className="grid grid-cols-3 gap-2">
@@ -273,7 +330,11 @@ function MermaDialog({ onClose }: { onClose: () => void }) {
             </SelectContent>
           </Select>
         </div>
-        <Textarea rows={2} placeholder={motivo === "otro" ? "¿Qué pasó? (obligatorio)" : "Nota (opcional)"} value={notas} onChange={(e) => setNotas(e.target.value)} />
+        {(motivo === "otro" || notas) ? (
+          <Textarea rows={2} placeholder={motivo === "otro" ? "¿Qué pasó? (obligatorio)" : "Nota (opcional)"} value={notas} onChange={(e) => setNotas(e.target.value)} />
+        ) : (
+          <button type="button" className="text-left text-xs text-primary" onClick={() => setNotas(" ")}>Agregar una nota</button>
+        )}
         {item?.tipo === "plato" && (
           <p className="text-[11px] text-muted-foreground">Un plato ya producido no se vuelve a descontar del inventario: queda su costo como pérdida.</p>
         )}
@@ -288,26 +349,37 @@ function MermaDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
+type Persona = { id: string | null; nombre: string };
+
 function AlmuerzoDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [buscar, setBuscar] = useState("");
-  const [persona, setPersona] = useState<{ id: string | null; nombre: string } | null>(null);
+  // QA3 idea 8 · se marcan varias personas de una vez con el mismo plato.
+  const [personas, setPersonas] = useState<Persona[]>([]);
   const [item, setItem] = useState<ItemCocina | null>(null);
   const [cantidad, setCantidad] = useState("1");
   const { data: equipo = [] } = useQuery({ queryKey: ["personal-consumo"], queryFn: personalParaConsumo, staleTime: 5 * 60_000 });
+  const deHoy = useMemo(() => equipo.filter((p) => p.hoy).slice(0, 12), [equipo]);
   const filtrados = useMemo(() => {
     const q = buscar.trim().toLowerCase();
     return q ? equipo.filter((p) => p.nombre.toLowerCase().includes(q)).slice(0, 6) : [];
   }, [buscar, equipo]);
+  const elegida = (n: string) => personas.some((p) => p.nombre === n);
+  const alternar = (p: Persona) => setPersonas((xs) => (xs.some((x) => x.nombre === p.nombre) ? xs.filter((x) => x.nombre !== p.nombre) : [...xs, p]));
   const guardar = useMutation({
-    mutationFn: () => registrarConsumoInterno({ personalId: persona!.id, persona: persona!.nombre, item: item!, cantidad: num(cantidad) }),
+    mutationFn: async () => {
+      for (const p of personas) await registrarConsumoInterno({ personalId: p.id, persona: p.nombre, item: item!, cantidad: num(cantidad) });
+    },
     onSuccess: () => {
-      toast.success(`Almuerzo de ${persona!.nombre} registrado`);
+      toast.success(personas.length === 1 ? `Almuerzo de ${personas[0].nombre} registrado` : `${personas.length} almuerzos registrados`);
       qc.invalidateQueries({ queryKey: ["registros-cocina"] });
       qc.invalidateQueries({ queryKey: ["consumos-persona"] });
       onClose();
     },
-    onError: (e) => toast.error("No se pudo registrar", { description: mensajeError(e) }),
+    onError: (e) => {
+      qc.invalidateQueries({ queryKey: ["registros-cocina"] });
+      toast.error("No se pudieron registrar todos", { description: mensajeError(e) });
+    },
   });
 
   return (
@@ -317,37 +389,42 @@ function AlmuerzoDialog({ onClose }: { onClose: () => void }) {
           <DialogTitle className="text-base">Almuerzo del equipo</DialogTitle>
           <p className="text-xs text-muted-foreground">Se descuenta del inventario y queda al costo para descontar de nómina.</p>
         </DialogHeader>
-        {persona ? (
-          <div className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm">
-            <span>{persona.nombre}</span>
-            <Button type="button" size="sm" variant="ghost" className="h-9" onClick={() => setPersona(null)}>Cambiar</Button>
-          </div>
-        ) : (
+        {deHoy.length > 0 && (
           <div className="space-y-1">
-            <Label htmlFor="al-quien" className="text-xs">¿Para quién?</Label>
-            <Input id="al-quien" className="h-11" placeholder="Nombre" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
-            {filtrados.map((p) => (
-              <button key={p.id} type="button" className="block min-h-[40px] w-full rounded px-2 text-left text-sm hover:bg-muted/60" onClick={() => setPersona(p)}>
-                {p.nombre}
-              </button>
-            ))}
-            {buscar.trim().length > 2 && (
-              <button type="button" className={cn("block min-h-[40px] w-full rounded px-2 text-left text-sm text-primary hover:bg-muted/60")}
-                onClick={() => setPersona({ id: null, nombre: buscar.trim() })}>
-                Usar «{buscar.trim()}» (no está en Personal)
-              </button>
-            )}
+            <p className="text-xs text-muted-foreground">Trabajan hoy (toca a todos los que almorzaron)</p>
+            <div className="flex flex-wrap gap-2">
+              {deHoy.map((p) => (
+                <Button key={p.id} type="button" variant={elegida(p.nombre) ? "default" : "outline"} className="h-11 text-[13px]" onClick={() => alternar(p)}>{p.nombre}</Button>
+              ))}
+            </div>
           </div>
         )}
+        <div className="space-y-1">
+          <Label htmlFor="al-quien" className="text-xs">{deHoy.length ? "¿Alguien más?" : "¿Para quién?"}</Label>
+          <Input id="al-quien" className="h-11" placeholder="Nombre" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+          {filtrados.map((p) => (
+            <button key={p.id} type="button" className={cn("block min-h-[40px] w-full rounded px-2 text-left text-sm hover:bg-muted/60", elegida(p.nombre) && "font-medium text-primary")}
+              onClick={() => { alternar(p); setBuscar(""); }}>
+              {elegida(p.nombre) ? "✓ " : ""}{p.nombre}
+            </button>
+          ))}
+          {buscar.trim().length > 2 && filtrados.length === 0 && (
+            <button type="button" className="block min-h-[40px] w-full rounded px-2 text-left text-sm text-primary hover:bg-muted/60"
+              onClick={() => { alternar({ id: null, nombre: buscar.trim() }); setBuscar(""); }}>
+              Usar «{buscar.trim()}» (no está en Personal: finanzas lo descuenta a mano)
+            </button>
+          )}
+          {personas.length > 0 && <p className="text-[12px] text-muted-foreground">Van {personas.length}: {personas.map((p) => p.nombre).join(", ")}</p>}
+        </div>
         <ElegirItem value={item} onChange={setItem} />
         <div className="space-y-1">
-          <Label htmlFor="al-cant" className="text-xs">Cantidad {item ? `(${item.unidad})` : ""}</Label>
+          <Label htmlFor="al-cant" className="text-xs">Cantidad por persona {item ? `(${item.unidad})` : ""}</Label>
           <Input id="al-cant" className="h-11 text-lg" inputMode="decimal" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button className="h-11 px-6" disabled={!persona || !item || num(cantidad) <= 0 || guardar.isPending} onClick={() => guardar.mutate()}>
-            {guardar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Registrar
+          <Button className="h-11 px-6" disabled={personas.length === 0 || !item || num(cantidad) <= 0 || guardar.isPending} onClick={() => guardar.mutate()}>
+            {guardar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Registrar{personas.length > 1 ? ` ${personas.length}` : ""}
           </Button>
         </DialogFooter>
       </DialogContent>

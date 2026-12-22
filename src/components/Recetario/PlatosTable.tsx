@@ -28,7 +28,7 @@ import PlatoDetailSheet from "./PlatoDetailSheet";
 import { calcularFicha } from "@/lib/fichaCosto";
 import { useParametrosCosteo } from "@/hooks/useParametrosCosteo";
 
-const CATEGORIAS = ["Todas", "Bebida", "Entrada", "Fuerte", "Guarnición", "Pasaboca"];
+const POR_CONFIRMAR = "Por confirmar";
 
 export default function PlatosTable() {
   const [search, setSearch] = useState("");
@@ -39,6 +39,8 @@ export default function PlatosTable() {
   const pageSize = 15;
   const can = useCan();
   const puedeCrear = can(ACCESO.recetarioCrearPlato);
+  // QA3 #18 · cocina no ve precio de venta ni margen.
+  const verPrecios = can(["admin", "comercial", "gerencia", "finanzas"]);
 
   const { data: platos = [], isLoading: loadingPlatos } = useQuery({
     queryKey: ["platos-catalogo"],
@@ -52,10 +54,20 @@ export default function PlatosTable() {
   const filtered = useMemo(() => {
     return platos.filter((p) => {
       const matchSearch = p.nombre.toLowerCase().includes(search.toLowerCase());
-      const matchCat = catFilter === "Todas" || p.categoria === catFilter;
+      // QA3 #14 · filtro de recetas estimadas o pedidas por comercial que cocina debe confirmar.
+      const matchCat =
+        catFilter === "Todas" ||
+        (catFilter === POR_CONFIRMAR ? !!(p.porciones_estimadas || p.receta_por_confirmar) : p.categoria === catFilter);
       return matchSearch && matchCat;
     });
   }, [platos, search, catFilter]);
+
+  // QA3 #19 · las categorías reales del catálogo, no 5 fijas.
+  const categorias = useMemo(
+    () => ["Todas", POR_CONFIRMAR, ...[...new Set(platos.map((p) => p.categoria).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, "es"))],
+    [platos]
+  );
+  const porConfirmar = useMemo(() => platos.filter((p) => p.porciones_estimadas || p.receta_por_confirmar).length, [platos]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const paged = filtered.slice(page * pageSize, (page + 1) * pageSize);
@@ -114,7 +126,7 @@ export default function PlatosTable() {
         <KPI kicker="Total platos" value={platos.length} />
         <KPI kicker="Con precio definido" value={conPrecio} />
         <KPI kicker="Costo promedio" value={fmt(costoPromedio)} />
-        <KPI kicker={`Debajo del ${margenPct}%`} value={debajoDelMargen} tone={debajoDelMargen ? "destructive" : "neutral"} />
+        {verPrecios && <KPI kicker={`Debajo del ${margenPct}%`} value={debajoDelMargen} tone={debajoDelMargen ? "destructive" : "neutral"} />}
         {pierden > 0 && <KPI kicker="Pierden plata (revisar unidades)" value={pierden} tone="destructive" />}
       </KPIFila>
 
@@ -125,9 +137,9 @@ export default function PlatosTable() {
           <Input placeholder="Buscar plato..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} className="h-9 pl-10" />
         </div>
         <Select value={catFilter} onValueChange={(v) => { setCatFilter(v); setPage(0); }}>
-          <SelectTrigger className="h-9 w-40"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-48"><SelectValue /></SelectTrigger>
           <SelectContent>
-            {CATEGORIAS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            {categorias.map((c) => <SelectItem key={c} value={c}>{c === POR_CONFIRMAR ? `${c} (${porConfirmar})` : c}</SelectItem>)}
           </SelectContent>
         </Select>
         {puedeCrear && (
@@ -144,9 +156,9 @@ export default function PlatosTable() {
             <TableRow className="border-border hover:bg-transparent">
               <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Nombre</TableHead>
               <TableHead className="h-9 text-[12px] font-medium text-muted-foreground">Categoría</TableHead>
-              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Precio</TableHead>
+              {verPrecios && <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Precio</TableHead>}
               <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Costo ingredientes</TableHead>
-              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Precio sugerido</TableHead>
+              {verPrecios && <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Precio sugerido</TableHead>}
               <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Porciones</TableHead>
               <TableHead className="h-9 text-[12px] font-medium text-muted-foreground w-12"></TableHead>
             </TableRow>
@@ -167,7 +179,7 @@ export default function PlatosTable() {
                       <span className="text-[13px] text-muted-foreground">{p.categoria}</span>
                     ) : <span className="text-muted-foreground">—</span>}
                   </TableCell>
-                  <TableCell className="text-right">{p.precio > 0 ? fmt(p.precio) : <span className="text-muted-foreground">—</span>}</TableCell>
+                  {verPrecios && <TableCell className="text-right">{p.precio > 0 ? fmt(p.precio) : <span className="text-muted-foreground">—</span>}</TableCell>}
                   <TableCell className="text-right">
                     {costo > 0 ? (
                       <>
@@ -185,7 +197,7 @@ export default function PlatosTable() {
                       <span className="text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right"><PrecioSugerido f={fichas.get(p.id)} fmt={fmt} /></TableCell>
+                  {verPrecios && <TableCell className="text-right"><PrecioSugerido f={fichas.get(p.id)} fmt={fmt} /></TableCell>}
                   <TableCell className="text-right">{p.porciones_receta ?? <span className="text-muted-foreground">—</span>}</TableCell>
                   <TableCell>
                     <Button aria-label="Ver detalle" size="icon" variant="ghost" className="h-10 w-10 sm:h-7 sm:w-7" onClick={(e) => { e.stopPropagation(); openDetail(p.id); }}>
@@ -196,7 +208,7 @@ export default function PlatosTable() {
               );
             })}
             {filtered.length === 0 && (
-              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">No se encontraron platos</TableCell></TableRow>
+              <TableRow><TableCell colSpan={verPrecios ? 7 : 5} className="text-center text-muted-foreground py-8">No se encontraron platos</TableCell></TableRow>
             )}
           </TableBody>
         </Table>

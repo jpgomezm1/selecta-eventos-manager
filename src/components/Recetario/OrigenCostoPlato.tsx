@@ -40,7 +40,7 @@ export function OrigenCostoPlato({ platoId, porcionesEstimadas, porciones }: { p
       {porcionesEstimadas && (
         <p className="flex items-start gap-1 rounded-md bg-warning/10 px-2 py-1.5 text-xs text-warning">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          Las {porciones ?? ""} porciones son una estimación (ver notas). Confírmalas con cocina: al guardar otro número deja de ser estimada.
+          Las {porciones ?? ""} porciones son una estimación (ver notas). Si están bien, toca «Sí, están bien» arriba; si no, escribe el número correcto y guarda.
         </p>
       )}
       {total > 0 && (

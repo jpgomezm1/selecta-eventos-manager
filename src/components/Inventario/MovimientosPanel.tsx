@@ -57,6 +57,8 @@ export default function MovimientosPanel() {
   const qc = useQueryClient();
   const can = useCan();
   const puedeGestionar = can(ACCESO.inventario);
+  // QA3 #22 · borrar un movimiento (y revertir el stock) es solo de administración y compras.
+  const puedeBorrar = can(["admin", "compras"]);
   const [page, setPage] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [facturaDialogOpen, setFacturaDialogOpen] = useState(false);
@@ -214,7 +216,7 @@ export default function MovimientosPanel() {
                                   <Check className="h-4 w-4" />
                                 </Button>
                               )}
-                              {mov.estado === "confirmado" ? (
+                              {!puedeBorrar ? null : mov.estado === "confirmado" ? (
                                 <AlertDialog>
                                   <AlertDialogTrigger asChild>
                                     <Button aria-label="Eliminar"
