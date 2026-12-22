@@ -909,12 +909,32 @@ export async function updatePlato(
 }
 
 /** Obtener TODOS los plato_ingredientes con join ingredientes_catalogo (para costos en bulk) */
-export async function getAllPlatoIngredientes(): Promise<PlatoIngrediente[]> {
-  const { data, error } = await supabase
+/**
+ * QA 21-dic (hallazgo 8): costo por porción de cada plato, calculado en la base (`_fn_costo_porcion`,
+ * el mismo del tablero de gerencia). Es la fuente para recetario, cotizador, rentabilidad y resultados.
+ */
+export async function getCostosPorPorcion(): Promise<Map<string, number>> {
+  const filas = await rpc<Array<{ plato_id: string; costo: number }>>("fn_costos_porcion");
+  return new Map((filas ?? []).map((f) => [f.plato_id, Number(f.costo) || 0]));
+}
+
+const paginaPlatoIngredientes = (desde: number) =>
+  supabase
     .from("plato_ingredientes")
-    .select("*, ingredientes_catalogo(*), platos_catalogo(porciones_receta)");
-  if (error) throw error;
-  return (data ?? []).map((row) => ({
+    .select("*, ingredientes_catalogo(*), platos_catalogo(porciones_receta)")
+    .order("id")
+    .range(desde, desde + 999);
+
+export async function getAllPlatoIngredientes(): Promise<PlatoIngrediente[]> {
+  // La API entrega máximo 1.000 filas por consulta y el recetario tiene más: se pide por páginas.
+  const data: NonNullable<Awaited<ReturnType<typeof paginaPlatoIngredientes>>["data"]> = [];
+  for (let desde = 0; ; desde += 1000) {
+    const { data: pagina, error } = await paginaPlatoIngredientes(desde);
+    if (error) throw error;
+    data.push(...(pagina ?? []));
+    if (!pagina || pagina.length < 1000) break;
+  }
+  return data.map((row) => ({
     id: row.id,
     plato_id: row.plato_id,
     ingrediente_id: row.ingrediente_id,

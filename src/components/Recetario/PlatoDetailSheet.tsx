@@ -128,6 +128,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
           );
           queryClient.invalidateQueries({ queryKey: ["plato-detail", created.id] });
           queryClient.invalidateQueries({ queryKey: ["plato-ingredientes-all"] });
+          queryClient.invalidateQueries({ queryKey: ["costos-porcion"] });
           toast({ title: "Plato creado con ingredientes" });
         } catch (err) {
           toast({
@@ -162,6 +163,7 @@ export default function PlatoDetailSheet({ platoId, open, onOpenChange }: Props)
       queryClient.invalidateQueries({ queryKey: ["plato-detail", effectiveId] });
       queryClient.invalidateQueries({ queryKey: ["origen-costo-plato", effectiveId] });
       queryClient.invalidateQueries({ queryKey: ["plato-ingredientes-all"] });
+      queryClient.invalidateQueries({ queryKey: ["costos-porcion"] });
       toast({ title: "Ingredientes guardados" });
     },
     onError: (e) => toast({ title: "Error", description: mensajeError(e), variant: "destructive" }),

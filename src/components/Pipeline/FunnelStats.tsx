@@ -102,8 +102,8 @@ export function FunnelStats({ cotizaciones }: Props) {
               <span className="font-medium text-foreground">{stats.tasaEnvio.toFixed(0)}%</span>
             </span>
             <span className="h-3 w-px bg-border" />
-            <span>
-              Tasa de cierre{" "}
+            <span title="Ganadas entre ganadas y perdidas: no cuenta las que siguen abiertas">
+              Tasa de cierre (de las decididas){" "}
               <span className="font-medium text-primary">{stats.winRate.toFixed(0)}%</span>
             </span>
           </div>

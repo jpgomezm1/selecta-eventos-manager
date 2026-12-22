@@ -31,7 +31,9 @@ const SEV_LABEL: Record<Severidad, string> = {
 
 export function AlertasPanel() {
   const { roles } = useAuth();
-  const canSeeOpsAlerts = hasAnyRole(roles, ["admin", "bodega", "logistica", "personal"]);
+  // QA 21-dic (hallazgo 11): gerencia y finanzas también ven el riesgo operativo (solo lectura);
+  // antes les salía "Todo en orden" la víspera de un evento sin personal.
+  const canSeeOpsAlerts = hasAnyRole(roles, ["admin", "bodega", "logistica", "personal", "gerencia", "finanzas"]);
   const [alertas, setAlertas] = useState<Alerta[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorCarga, setErrorCarga] = useState<unknown>(null);

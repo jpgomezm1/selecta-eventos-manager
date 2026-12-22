@@ -101,7 +101,14 @@ export function datosPropuesta(
     plantilla,
     actual,
     secciones,
-    totales,
+    // QA 21-dic (hallazgo 10): el valor por invitado va con el mismo IVA que el total que ve el cliente.
+    totales: {
+      ...totales,
+      porInvitado:
+        iva.mostrarMonto && Number(cotizacion.numero_invitados) > 0
+          ? iva.total / Number(cotizacion.numero_invitados)
+          : totales.porInvitado,
+    },
     iva,
     ivaPct,
     totalMostrado: iva.mostrarMonto ? iva.total : totales.total,

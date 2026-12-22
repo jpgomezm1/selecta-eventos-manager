@@ -85,7 +85,8 @@ describe("datos de la propuesta", () => {
     expect(v.totales.total).toBe(1500000);
     expect(v.iva.iva).toBe(285000);
     expect(v.totalMostrado).toBe(1785000);
-    expect(v.totales.porInvitado).toBe(150000);
+    // QA 21-dic: por invitado con el mismo IVA del total que ve el cliente.
+    expect(v.totales.porInvitado).toBe(178500);
     expect(v.lugarTexto).toBe("Hacienda, Rionegro");
   });
 
