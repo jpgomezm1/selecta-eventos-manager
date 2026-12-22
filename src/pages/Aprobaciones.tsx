@@ -47,6 +47,7 @@ function Impacto({ a }: { a: Aprobacion }) {
     con_otro_evento_ese_dia: "Con otro evento ese día",
     rutas_aprobadas_que_cambian: "Rutas ya aprobadas que cambian",
     traslados_directos_que_se_quitan: "Traslados directos que se quitan",
+    recargo_de_ley: "Recargo de ley del personal",
   };
   const DINERO = new Set(["total_override", "total_actual", "diferencia", "valor", "delta_precio", "delta_costo"]);
   const etiqueta = (k: string) => ROTULOS[k] ?? k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ");

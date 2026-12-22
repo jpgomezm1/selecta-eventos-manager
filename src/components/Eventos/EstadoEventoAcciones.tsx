@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Check, ChevronRight, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
@@ -147,6 +147,13 @@ export function EstadoEventoAcciones({
     },
     onError: (e) => toast.error("No se pudo reprogramar", { description: mensajeError(e) }),
   });
+  // QA2 #4 · antes de reprogramar se ve cuánto cambia el recargo de ley y si alcanza el menaje
+  const fechaValida = /^\d{4}-\d{2}-\d{2}$/.test(nuevaFecha) && nuevaFecha !== fechaEvento;
+  const { data: impactoRepro } = useQuery({
+    queryKey: ["impacto-reprogramar", eventoId, nuevaFecha],
+    enabled: reprogramando && fechaValida,
+    queryFn: () => rpc<{ menaje: string; recargo_de_ley?: string }>("fn_impacto_reprogramar", { p_evento_id: eventoId, p_nueva_fecha: nuevaFecha }),
+  });
   const puedeReprogramar = ["tentativo", "confirmado", "congelado"].includes(estado) && can(["admin", "comercial"]);
 
   const mut = useMutation({
@@ -260,6 +267,12 @@ export function EstadoEventoAcciones({
               <Label htmlFor="motivo-repro">Motivo *</Label>
               <Textarea id="motivo-repro" rows={2} value={motivoRepro} onChange={(e) => setMotivoRepro(e.target.value)} />
             </div>
+            {fechaValida && impactoRepro && (
+              <ul className="space-y-1 rounded-md border border-border bg-muted/30 p-3 text-[13px]">
+                <li>Menaje: {impactoRepro.menaje}</li>
+                {impactoRepro.recargo_de_ley && <li>Recargo de ley del personal: {impactoRepro.recargo_de_ley}</li>}
+              </ul>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setReprogramando(false)}>

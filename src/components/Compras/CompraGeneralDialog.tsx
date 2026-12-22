@@ -88,7 +88,7 @@ export function CompraGeneralDialog({ abierto, onClose }: { abierto: boolean; on
                 </Button>
               </div>
             ))}
-            <Popover open={buscando} onOpenChange={setBuscando}>
+            <Popover modal open={buscando} onOpenChange={setBuscando}>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full justify-between font-normal" role="combobox" aria-expanded={buscando}>
                   <span className="flex items-center gap-2 text-muted-foreground"><Plus className="h-4 w-4" />Agregar insumo</span>

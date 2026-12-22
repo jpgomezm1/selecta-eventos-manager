@@ -219,6 +219,14 @@ export async function generateSelectaPremiumPDF(
       pdf.setTextColor(...selectaColors.lightText);
       pdf.text(notaIva, pageWidth - 25 - pdf.getTextWidth(notaIva), yPos + 38);
     }
+    const descuentoEspecial = calculateVersionSuma(version) - totalCotizado;
+    if (descuentoEspecial > 0.5) {
+      const notaEspecial = `Suma de los servicios ${formatCOP(totalCotizado + descuentoEspecial)} · Precio especial -${formatCOP(descuentoEspecial)}`;
+      pdf.setFont(FUENTE, 'normal');
+      pdf.setFontSize(8);
+      pdf.setTextColor(...selectaColors.lightText);
+      pdf.text(notaEspecial, pageWidth - 25 - pdf.getTextWidth(notaEspecial), yPos + 45);
+    }
 
     yPos += 60;
 
@@ -342,6 +350,10 @@ export async function generateSelectaPremiumPDF(
   // la suma natural de los items.
   const calculateVersionTotal = (version) => {
     if (version.total_override != null) return Number(version.total_override);
+    return calculateVersionSuma(version);
+  };
+  // Suma de los renglones, sin precio especial (QA2 #11: el PDF muestra la diferencia)
+  const calculateVersionSuma = (version) => {
     return (
       version.items.platos.reduce((sum: number, p) => sum + (p.precio_unitario * p.cantidad), 0) +
       totalPersonal(version.items.personal) +
