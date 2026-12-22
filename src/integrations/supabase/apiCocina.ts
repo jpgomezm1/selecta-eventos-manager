@@ -213,7 +213,19 @@ export interface LineaPlan {
   cantidad: number;
   unidad: string;
   nivel: number;
-  eventos: { evento_id: string; evento: string; fecha: string }[];
+  /**
+   * Para qué se produce: un evento, una prueba de menú (origen "prueba") o la nevera (origen "stock", sin evento).
+   * `fecha_auto` es el día que pone la regla; `movido` = el director de producción lo cambió de día.
+   */
+  eventos: {
+    evento_id: string | null;
+    evento: string;
+    fecha: string;
+    origen?: "evento" | "prueba" | "stock";
+    origen_id?: string;
+    fecha_auto?: string;
+    movido?: boolean;
+  }[];
   /** F2.3.4 · ya registrado ese día. */
   producido: number;
   /** Cuánto sale de una receta completa en esta unidad (porciones, o g/ml si es una preparación). */
@@ -228,6 +240,25 @@ export interface LineaPlan {
   produccion_id: string | null;
   tanda_id: string | null;
 }
+
+/** Los eventos de verdad de una línea (sin pruebas de menú ni nevera), para ligar la producción. */
+export const idsEvento = (l: Pick<LineaPlan, "eventos">) => l.eventos.map((e) => e.evento_id).filter((id): id is string => !!id);
+
+/** Cronograma (pedido de JP, 22-dic): el director de producción mueve un renglón a otro día. */
+export const moverProduccion = (l: Pick<LineaPlan, "receta_id" | "unidad" | "fecha_produccion" | "eventos">, fechaNueva: string) =>
+  rpc("fn_mover_produccion", {
+    p_receta: l.receta_id,
+    p_unidad: l.unidad,
+    p_fecha_actual: l.fecha_produccion,
+    p_origenes: l.eventos.map((e) => ({ origen: e.origen ?? "evento", origen_id: e.origen_id ?? e.evento_id })),
+    p_fecha_nueva: fechaNueva,
+  });
+
+/** Producción para nevera: una preparación o plato en un día, sin evento. */
+export const agregarProduccionManual = (recetaId: string, cantidad: number, fecha: string, notas?: string) =>
+  rpc<string>("fn_agregar_produccion_manual", { p_receta: recetaId, p_cantidad: cantidad, p_fecha: fecha, p_notas: notas ?? null });
+
+export const quitarProduccionManual = (id: string) => rpc("fn_quitar_produccion_manual", { p_id: id });
 
 export const planProduccion = (desde: string, hasta: string) =>
   rpc<LineaPlan[]>("fn_plan_produccion", { p_desde: desde, p_hasta: hasta }).then((d) =>

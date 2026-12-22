@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { getRecetaEscalada, registrarProduccion, type LineaPlan } from "@/integrations/supabase/apiCocina";
+import { getRecetaEscalada, idsEvento, registrarProduccion, type LineaPlan } from "@/integrations/supabase/apiCocina";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
 import { formatCantidad } from "@/lib/formato";
@@ -46,7 +46,7 @@ export function CierreTurnoDialog({ lineas, tandasAbiertas, onClose }: { lineas:
           merma: 0,
           minutos: null,
           insumos: (receta.ingredientes ?? []).map((i) => ({ ingrediente_id: i.ingrediente_id, cantidad_teorica: i.cantidad_total, cantidad_usada: i.cantidad_total })),
-          eventos: l.eventos.map((e) => e.evento_id),
+          eventos: idsEvento(l),
           notas: "Cierre del turno",
         });
         n++;
