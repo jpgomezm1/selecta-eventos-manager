@@ -141,6 +141,14 @@ export function AppSidebar() {
     return content;
   };
 
+  // QA 21-dic (hallazgo 47): las barras fijas de abajo (cotizador) empiezan donde termina el menú.
+  useEffect(() => {
+    document.documentElement.style.setProperty("--ancho-menu", isCollapsed ? "72px" : "16rem");
+    return () => {
+      document.documentElement.style.removeProperty("--ancho-menu");
+    };
+  }, [isCollapsed]);
+
   return (
     <TooltipProvider>
       <aside
@@ -333,7 +341,7 @@ export function AppSidebar() {
               className="group flex items-center justify-center gap-2 border-t border-sidebar-border/40 pt-3"
             >
               <span className="text-[9px] font-medium uppercase tracking-[0.2em] text-sidebar-foreground/35">
-                by
+                por
               </span>
               <img
                 src="https://storage.googleapis.com/cluvi/nuevo_irre-removebg-preview.png"

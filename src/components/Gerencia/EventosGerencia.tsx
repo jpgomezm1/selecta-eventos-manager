@@ -15,7 +15,7 @@ import { PERIODO_LABEL, esPeriodo, rango, type Periodo } from "@/components/Gere
 import { eventosGerencia, type EventoGerencia } from "@/integrations/supabase/apiGerenciaFinanciera";
 import { ESTADO_EVENTO_LABEL, ESTADO_EVENTO_TONO } from "@/lib/estadosEvento";
 import { MARGEN_BAJO, conteoSenales, leerSenales, pctTexto } from "@/lib/senalesEvento";
-import { formatCOP, formatFecha } from "@/lib/formato";
+import { formatCOP, formatFecha, formatNumero } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
 type Filtro = "todos" | "cerrados" | "por_venir" | "con_alertas";
@@ -127,7 +127,7 @@ export function EventosGerencia() {
                   <BarChart data={grafica} margin={{ top: 8, right: 8, left: 4, bottom: 0 }} barCategoryGap={2}>
                     <CartesianGrid stroke={REJILLA} vertical={false} />
                     <XAxis dataKey="fecha" tick={EJE} tickLine={false} axisLine={false} tickFormatter={(v) => format(parseISO(v), "d MMM", { locale: es })} minTickGap={16} />
-                    <YAxis tick={EJE} tickLine={false} axisLine={false} width={40} tickFormatter={(v) => `${v} %`} />
+                    <YAxis tick={EJE} tickLine={false} axisLine={false} width={40} tickFormatter={(v) => `${formatNumero(v)} %`} />
                     <ReferenceLine y={MARGEN_BAJO} stroke="hsl(var(--destructive))" strokeDasharray="4 4" />
                     <Tooltip
                       cursor={{ fill: "hsl(var(--muted))" }}

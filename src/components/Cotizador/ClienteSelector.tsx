@@ -253,7 +253,7 @@ export function ClienteSelector({ value, onChange, selectedCliente }: Props) {
           <DialogHeader>
             <DialogTitle>Nuevo Cliente</DialogTitle>
             <DialogDescription>
-              Ingresa los datos del nuevo cliente para la cotizacion.
+              Ingresa los datos del nuevo cliente para la cotización.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -303,10 +303,10 @@ export function ClienteSelector({ value, onChange, selectedCliente }: Props) {
               <>
                 <div className="space-y-2">
                   <label className="text-sm font-medium flex items-center gap-1">
-                    <IdCard className="h-3 w-3" /> Cedula
+                    <IdCard className="h-3 w-3" /> Cédula
                   </label>
                   <Input
-                    placeholder="Numero de cedula"
+                    placeholder="Número de cédula"
                     value={newCliente.cedula || ""}
                     onChange={(e) => setNewCliente((p) => ({ ...p, cedula: e.target.value }))}
                     className="h-10"
@@ -315,7 +315,7 @@ export function ClienteSelector({ value, onChange, selectedCliente }: Props) {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-sm font-medium flex items-center gap-1">
-                      <Phone className="h-3 w-3" /> Telefono
+                      <Phone className="h-3 w-3" /> Teléfono
                     </label>
                     <Input
                       type="tel" inputMode="tel" placeholder="300 123 4567"
@@ -352,7 +352,7 @@ export function ClienteSelector({ value, onChange, selectedCliente }: Props) {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-sm font-medium flex items-center gap-1">
-                      <Phone className="h-3 w-3" /> Telefono
+                      <Phone className="h-3 w-3" /> Teléfono
                     </label>
                     <Input
                       type="tel" inputMode="tel" placeholder="300 123 4567"

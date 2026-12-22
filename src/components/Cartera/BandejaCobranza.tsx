@@ -235,7 +235,7 @@ export function BandejaCobranza() {
           <EstadoPunto tono={automatica ? "warning" : "primary"}>
             {automatica ? "Modo automático: los correos salen solos" : "Modo borrador: nada sale sin aprobación"}
           </EstadoPunto>
-          <span className="hidden text-[12px] text-muted-foreground sm:inline">Se cambia en Parámetros (cobranza_automatica)</span>
+          <span className="hidden text-[12px] text-muted-foreground sm:inline">Se cambia en Parámetros → Cartera</span>
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={() => setVerPlantillas((v) => !v)}>{verPlantillas ? "Ocultar plantillas" : "Plantillas"}</Button>

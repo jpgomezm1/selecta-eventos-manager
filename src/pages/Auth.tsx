@@ -31,6 +31,11 @@ export default function Auth() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    // QA 21-dic (hallazgo 49): mensaje propio en español, no el del navegador.
+    if (!email.trim() || !password) {
+      toast({ title: "Faltan datos", description: "Escribe tu correo y tu contraseña.", variant: "destructive" });
+      return;
+    }
     setLoading(true);
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -38,7 +43,7 @@ export default function Auth() {
         toast({
           title: "Error de autenticación",
           description: mensajeError(error).includes("Invalid login credentials")
-            ? "Email o contraseña incorrectos"
+            ? "Correo o contraseña incorrectos"
             : error.message,
           variant: "destructive",
         });
@@ -111,7 +116,7 @@ export default function Auth() {
                 </p>
               </div>
 
-              <form onSubmit={handleLogin} className="space-y-4">
+              <form onSubmit={handleLogin} noValidate className="space-y-4">
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="email"
@@ -147,12 +152,12 @@ export default function Auth() {
                       onChange={(e) => setPassword(e.target.value)}
                       required
                       autoComplete="current-password"
-                      className="h-11 pr-10"
+                      className="h-11 pr-12"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                      className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
                       aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" strokeWidth={1.75} /> : <Eye className="h-4 w-4" strokeWidth={1.75} />}

@@ -14,7 +14,7 @@ import { useCan } from "@/hooks/useCan";
 import { useParametro } from "@/hooks/useParametro";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
-import { formatCOP, formatFecha, formatNumero } from "@/lib/formato";
+import { contar, formatCOP, formatFecha, formatNumero } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
 const ESTADO: Record<EstadoSolicitudCompra, string> = {
@@ -40,7 +40,7 @@ function Solicitud({ s, eventoId, puedeGestionar, onChanged }: { s: SolicitudCom
         <div>
           <p className="text-[14px] font-semibold text-foreground">{s.tipo === "complemento" ? "Complemento" : "Solicitud del evento"}</p>
           <p className="flex items-center gap-1 text-[12.5px] tabular-nums text-muted-foreground">
-            <CalendarClock className="h-3.5 w-3.5" />Se necesita para el {formatFecha(s.fecha_requerida)} · {s.items.length} insumos · {formatCOP(s.total)} estimado
+            <CalendarClock className="h-3.5 w-3.5" />Se necesita para el {formatFecha(s.fecha_requerida)} · {contar(s.items.length, "insumo")} · {formatCOP(s.total)} estimado
           </p>
           {s.notas && <p className="text-[12.5px] text-muted-foreground">{s.notas}</p>}
         </div>

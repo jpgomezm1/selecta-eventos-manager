@@ -357,7 +357,7 @@ export function MenajeSelector({
           <CardContent className="text-center space-y-4">
             <Search className="h-8 w-8 mx-auto text-muted-foreground" strokeWidth={1.5} />
             <div>
-              <h3 className="font-serif text-lg text-foreground mb-1">No se encontraron items</h3>
+              <h3 className="font-serif text-lg text-foreground mb-1">No se encontraron artículos</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 {q ? `No hay items que coincidan con "${q}"` : "Intenta ajustar los filtros"}
               </p>

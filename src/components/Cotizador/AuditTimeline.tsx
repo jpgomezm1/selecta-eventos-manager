@@ -20,7 +20,7 @@ const FIELD_LABEL: Record<string, string> = {
   nombre_opcion: "Nombre de opción",
   estado: "Estado",
   is_definitiva: "Marca de definitiva",
-  total_cotizado: "Total cabecera",
+  total_cotizado: "Total de la cotización",
   numero_invitados: "Número de invitados",
   created: "Opción creada",
 };
@@ -36,7 +36,7 @@ function describeChange(entry: AuditEntry): { icon: typeof DollarSign; text: str
     const monto = v?.total_override != null ? v.total_override : v?.total ?? 0;
     return {
       icon: Sparkles,
-      text: `Creó ${v?.nombre_opcion ?? "una opción"} por $${formatMoney(monto)}`,
+      text: Number(monto) > 0 ? `Creó ${v?.nombre_opcion ?? "una opción"} por $${formatMoney(monto)}` : `Creó ${v?.nombre_opcion ?? "una opción"}, todavía sin ítems`,
     };
   }
   if (entry.field === "total_override") {

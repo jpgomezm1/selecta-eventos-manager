@@ -205,7 +205,7 @@ export default function LogisticaPage() {
             <p className="font-medium">Planes aprobados que cambiaron y hay que revisar:</p>
             {diasPorRevisar.map((r) => (
               <p key={r.fecha}>
-                <button type="button" className="capitalize underline" onClick={() => setDiaSel(r.fecha)}>{formatFechaLarga(r.fecha)}</button>
+                <button type="button" className="underline first-letter:uppercase" onClick={() => setDiaSel(r.fecha)}>{formatFechaLarga(r.fecha)}</button>
                 {r.motivo_revision ? ` · ${r.motivo_revision}` : ""}
               </p>
             ))}

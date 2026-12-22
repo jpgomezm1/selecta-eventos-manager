@@ -36,7 +36,7 @@ import {
 import { useCan } from "@/hooks/useCan";
 import { confirmar } from "@/lib/confirmar";
 import { mensajeError } from "@/lib/errores";
-import { formatCantidad, formatCOP, formatFecha } from "@/lib/formato";
+import { contar, formatCantidad, formatCOP, formatFecha } from "@/lib/formato";
 import { enlaceCorreo, lineaPedido, textoPedido } from "@/lib/pedidoCompra";
 import { enlaceWhatsApp } from "@/lib/turno";
 import { generarPedidoCompraPDF } from "@/lib/pedido-compra-pdf";
@@ -262,7 +262,7 @@ function Recepciones({ pedidoId }: { pedidoId: string }) {
       <p className="font-medium text-foreground">Recepciones</p>
       {data.map((r) => (
         <div key={r.id} className="flex flex-wrap items-center gap-2 text-muted-foreground">
-          <span>{formatFecha(r.fecha)}{r.numero_factura ? ` · factura ${r.numero_factura}` : ""} · {r.items.length} insumos · {formatCOP(r.total)}</span>
+          <span>{formatFecha(r.fecha)}{r.numero_factura ? ` · factura ${r.numero_factura}` : ""} · {contar(r.items.length, "insumo")} · {formatCOP(r.total)}</span>
           {r.factura_path && (
             <Button size="sm" variant="link" className="h-auto p-0 text-xs" onClick={() => abrir(r.factura_path!)}>
               <FileText className="mr-1 h-3 w-3" />Ver factura
@@ -327,7 +327,7 @@ function Pedido({ p, puedeGestionar }: { p: PedidoCompra; puedeGestionar: boolea
         <div>
           <h2 className="text-[15px] font-semibold text-foreground">{p.numero} · {p.proveedor}</h2>
           <p className="text-[12.5px] text-muted-foreground">
-            {p.fecha_requerida ? `Para el ${formatFecha(p.fecha_requerida)}` : "Sin fecha"} · {p.items.length} insumos · {formatCOP(p.total)} estimado
+            {p.fecha_requerida ? `Para el ${formatFecha(p.fecha_requerida)}` : "Sin fecha"} · {contar(p.items.length, "insumo")} · {formatCOP(p.total)} estimado
             {p.enviado_at && ` · enviado ${formatFecha(p.enviado_at)}`}
             {p.recibido > 0 && ` · recibido ${formatCOP(p.recibido)}`}
           </p>

@@ -52,3 +52,10 @@ export function plantillaPorTipoEvento(tipo: string | null | undefined): Plantil
 export function resolverPlantilla(elegida: string | null | undefined, tipoEvento: string | null | undefined): Plantilla {
   return esPlantilla(elegida) ? elegida : plantillaPorTipoEvento(tipoEvento);
 }
+
+/** Nombre del tipo de evento para leer ("togo" → "Selecta To Go", "coctel" → "Cóctel"). QA 21-dic, hallazgo 40. */
+export function nombreTipoEvento(tipo: string | null | undefined): string {
+  if (!tipo) return "Sin tipo";
+  if (esPlantilla(tipo)) return PLANTILLA_INFO[tipo].nombre;
+  return tipo.charAt(0).toUpperCase() + tipo.slice(1);
+}

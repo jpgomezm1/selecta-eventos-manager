@@ -8,7 +8,7 @@ import { EstadoError } from "@/components/EstadoError";
 import { indicadoresGerencia, type IndicadoresSemana } from "@/integrations/supabase/apiGerenciaFinanciera";
 import { rangoAgenda, sumarDiasISO } from "@/lib/agendaPagos";
 import { mensajeError } from "@/lib/errores";
-import { formatCOP, formatFecha, formatNumero } from "@/lib/formato";
+import { contar, formatCOP, formatFecha, formatNumero } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
 const hoyISO = () => new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10);
@@ -116,7 +116,7 @@ export default function TableroGerenciaPage({ embebido = false }: { embebido?: b
       ) : (
         <>
           <div className="grid grid-cols-2 gap-x-8 gap-y-6 xl:grid-cols-5">
-            <Numero titulo="Ventas confirmadas" valor={formatCOP(a.ventas_confirmadas.monto)} detalle={`${a.ventas_confirmadas.cotizaciones} cotización(es) aceptada(s)`} antes={comp((x) => x.ventas_confirmadas.monto)} />
+            <Numero titulo="Ventas confirmadas" valor={formatCOP(a.ventas_confirmadas.monto)} detalle={`${contar(a.ventas_confirmadas.cotizaciones, "cotización aceptada", "cotizaciones aceptadas")}`} antes={comp((x) => x.ventas_confirmadas.monto)} />
             <Numero
               titulo="Margen real de eventos cerrados" valor={pct(a.margen_cerrados.pct)}
               detalle={`${a.margen_cerrados.eventos} evento(s) de las últimas 4 semanas · ${formatCOP(a.margen_cerrados.margen)}`}

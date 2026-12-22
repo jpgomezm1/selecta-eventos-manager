@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { EstadoError } from "@/components/EstadoError";
 import { rpc } from "@/integrations/supabase/rpc";
 import { useParametro } from "@/hooks/useParametro";
-import { formatCOP, formatFecha } from "@/lib/formato";
+import { contar, formatCOP, formatFecha } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
 interface Linea {
@@ -127,7 +127,7 @@ export function ComisionesPanel() {
               >
                 <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", abierto === k && "rotate-180")} />
                 <span className="min-w-0 flex-1 text-[14px] font-medium">{g.nombre}</span>
-                <span className="order-last w-full pl-7 text-[12px] tabular-nums text-muted-foreground sm:order-none sm:w-auto sm:pl-0">{g.lineas.length} abonos · cobrado {formatCOP(g.cobrado)} · base {formatCOP(g.base)}</span>
+                <span className="order-last w-full pl-7 text-[12px] tabular-nums text-muted-foreground sm:order-none sm:w-auto sm:pl-0">{contar(g.lineas.length, "abono")} · cobrado {formatCOP(g.cobrado)} · base {formatCOP(g.base)}</span>
                 <span className="text-right font-semibold tabular-nums sm:w-32">{formatCOP(g.comision)}</span>
               </button>
               {abierto === k && (

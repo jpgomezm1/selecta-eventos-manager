@@ -1,3 +1,4 @@
+import { formatFecha } from "@/lib/formato";
 import { mensajeError } from "@/lib/errores";
 import { EstadoError } from "@/components/EstadoError";
 import { hasAnyRole } from "@/types/roles";
@@ -113,7 +114,7 @@ export function AlertasPanel() {
               alertasGeneradas.push({
                 id: `conflicto-${pe.personal_id}-${evento.id}`,
                 tipo: "urgente",
-                mensaje: `${pe.personal.nombre_completo} tiene múltiples eventos el ${fechaEvento.toLocaleDateString("es-CO")}`,
+                mensaje: `${pe.personal.nombre_completo} tiene múltiples eventos el ${formatFecha(fechaEvento)}`,
                 accion: "resolver-conflicto",
                 personalId: pe.personal_id,
               });

@@ -24,7 +24,7 @@ type Props = { cotizaciones: Cotizacion[] };
 const formatCOP = corto;
 
 const formatDias = (dias: number | null) =>
-  dias === null ? "—" : `${dias.toFixed(1)} d`;
+  dias === null ? "—" : `${dias.toLocaleString("es-CO", { maximumFractionDigits: 1 })} d`;
 
 export function AnaliticaComerciales({ cotizaciones }: Props) {
   const metricas = useMemo(() => calcularMetricasComerciales(cotizaciones), [cotizaciones]);
@@ -47,7 +47,7 @@ export function AnaliticaComerciales({ cotizaciones }: Props) {
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.75} />
           <div className="text-sm">
             <span className="font-medium">
-              {totalSinEnviar} cotización{totalSinEnviar === 1 ? "" : "es"} sin enviar
+              {totalSinEnviar} {totalSinEnviar === 1 ? "cotización" : "cotizaciones"} sin enviar
             </span>{" "}
             <span className="text-muted-foreground">
               después de {DIAS_ALERTA_SIN_ENVIAR} días desde que se crearon.
@@ -102,7 +102,7 @@ export function AnaliticaComerciales({ cotizaciones }: Props) {
                         m.winRate >= 50 ? "text-primary" : m.winRate < 25 ? "text-destructive" : ""
                       )}
                     >
-                      {m.winRate.toFixed(0)}%
+                      {m.winRate.toFixed(0)} %
                     </span>
                   )}
                 </TableCell>

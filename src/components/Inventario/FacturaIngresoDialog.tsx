@@ -325,7 +325,7 @@ export default function FacturaIngresoDialog({ open, onOpenChange }: Props) {
                   )}
                   <p className="text-sm font-medium text-foreground">{file.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {(file.size / 1024 / 1024).toFixed(1)} MB
+                    {(file.size / 1024 / 1024).toLocaleString("es-CO", { maximumFractionDigits: 1 })} MB
                   </p>
                   <Button
                     variant="ghost"

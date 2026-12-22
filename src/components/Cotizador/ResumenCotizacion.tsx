@@ -285,7 +285,7 @@ export function ResumenCotizacion({
                   <BarChart3 className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
                   Distribución de costos
                 </h4>
-                <span className="text-sm text-muted-foreground tabular-nums">{totalQuantity} items</span>
+                <span className="text-sm text-muted-foreground tabular-nums">{totalQuantity} {totalQuantity === 1 ? "ítem" : "ítems"}</span>
               </div>
 
               <div className="space-y-2">
@@ -295,7 +295,7 @@ export function ResumenCotizacion({
                     <div className="flex-1">
                       <div className="flex justify-between text-sm mb-1">
                         <span className="font-medium text-foreground">{section.label}</span>
-                        <span className="text-muted-foreground tabular-nums">{section.percentage.toFixed(1)}%</span>
+                        <span className="text-muted-foreground tabular-nums">{section.percentage.toLocaleString("es-CO", { maximumFractionDigits: 1 })} %</span>
                       </div>
                       <Progress value={section.percentage} className="h-1.5" />
                     </div>
@@ -310,7 +310,7 @@ export function ResumenCotizacion({
                     <div className="flex-1">
                       <div className="flex justify-between text-sm mb-1">
                         <span className="font-medium text-foreground">Lugar del evento</span>
-                        <span className="text-muted-foreground tabular-nums">{lugarPercentage.toFixed(1)}%</span>
+                        <span className="text-muted-foreground tabular-nums">{lugarPercentage.toLocaleString("es-CO", { maximumFractionDigits: 1 })} %</span>
                       </div>
                       <Progress value={lugarPercentage} className="h-1.5" />
                     </div>

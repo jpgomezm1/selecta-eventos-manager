@@ -124,7 +124,7 @@ export function ReunionesCliente({ clienteId, cotizacionId, compacto }: { client
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="text-[15px] font-semibold text-foreground">Reuniones con el cliente</h2>
-          <p className="text-[13px] text-muted-foreground">Transcripts y lo que pidió, resumido por la IA.</p>
+          <p className="text-[13px] text-muted-foreground">Transcripciones de las reuniones y lo que pidió, resumido por la IA.</p>
         </div>
         <Button size="sm" variant="outline" onClick={() => setAbierto(true)}>
           <Plus className="mr-1 h-4 w-4" />

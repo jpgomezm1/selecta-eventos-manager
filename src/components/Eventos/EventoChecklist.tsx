@@ -35,6 +35,8 @@ export default function EventoChecklist({ checklist, onItemClick, sinResumen }: 
         {checklist.items.map((item) => (
           <button
             key={item.key}
+            type="button"
+            aria-label={`${item.label}: ${item.completed ? "hecho" : "pendiente"}${item.tab ? ". Abrir" : ""}`}
             onClick={() => item.tab && onItemClick?.(item.tab)}
             className={`flex min-h-[44px] sm:min-h-0 items-center gap-2.5 rounded-md px-2.5 py-2 sm:py-1.5 text-left text-[13px] transition-colors ${
               item.tab ? "cursor-pointer hover:bg-muted/50" : ""

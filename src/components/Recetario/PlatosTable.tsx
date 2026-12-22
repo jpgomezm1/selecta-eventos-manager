@@ -1,3 +1,4 @@
+import { contar } from "@/lib/formato";
 import { ACCESO } from "@/types/roles";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -199,7 +200,7 @@ export default function PlatosTable() {
       </div>
 
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">{filtered.length} platos</p>
+        <p className="text-sm text-muted-foreground">{contar(filtered.length, "plato")}</p>
         {totalPages > 1 && (
           <div className="flex items-center gap-2">
             <Button aria-label="Anterior" size="icon" variant="ghost" className="h-10 w-10 sm:h-8 sm:w-8" disabled={page === 0} onClick={() => setPage(page - 1)}>

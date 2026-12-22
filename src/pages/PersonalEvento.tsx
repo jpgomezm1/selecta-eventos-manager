@@ -208,7 +208,7 @@ export default function PersonalEventoPage() {
         <h1 className="font-serif text-[26px] leading-tight tracking-[-0.015em] text-foreground md:text-[28px]">Tu personal</h1>
         {resumen.data && (
           <p className="text-[14px] text-foreground">
-            {resumen.data.nombre} · <span className="capitalize">{formatFechaLarga(resumen.data.fecha)}</span>
+            {resumen.data.nombre} · <span className="inline-block first-letter:uppercase">{formatFechaLarga(resumen.data.fecha)}</span>
           </p>
         )}
         {antesDelEvento && (
