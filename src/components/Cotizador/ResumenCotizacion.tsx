@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import type { CotizacionItemsState } from "@/types/cotizador";
 import { cn } from "@/lib/utils";
-import { nombrePersonal, precioPorPersona, subtotalPersonal, totalPersonal } from "@/lib/cotizacionPersonal";
+import { nombrePersonal, precioPorPersona, recargoPersonal, subtotalPersonal, textoRecargo, totalPersonal } from "@/lib/cotizacionPersonal";
 
 type Props = {
   invitados: number;
@@ -98,6 +98,9 @@ export function ResumenCotizacion({
 
   const costPerGuest = invitados > 0 ? totalEfectivo / invitados : 0;
   const hasItems = totalItems > 0;
+
+  // Decisión de JP (21-dic): el recargo de ley del personal se cobra y va en una línea aparte.
+  const recargo = recargoPersonal(items.personal);
 
   const platosPercentage = total > 0 ? (subtotales.platos / total) * 100 : 0;
   const personalPercentage = total > 0 ? (subtotales.personal / total) * 100 : 0;
@@ -349,6 +352,17 @@ export function ResumenCotizacion({
                     fullWidth && "grid grid-cols-1 md:grid-cols-2 gap-3 space-y-0"
                   )}>
                     {section.items.map(item => renderItemRow(item))}
+                    {section.key === "personal" && recargo > 0 && (
+                      <div className="bg-card rounded-md p-4 border border-border flex flex-col gap-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="font-medium text-foreground">Recargo de ley</h4>
+                          <span className="font-semibold text-primary tabular-nums shrink-0">{formatCOP(recargo)}</span>
+                        </div>
+                        <p className="text-[12.5px] text-muted-foreground">
+                          Personal por hora en noche, domingo o festivo: {textoRecargo(items.personal.map((p) => p.recargo_detalle))}. Sale de la fecha y el horario del evento.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

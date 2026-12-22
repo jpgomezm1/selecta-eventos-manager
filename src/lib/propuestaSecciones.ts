@@ -9,7 +9,7 @@
 import type { CotizacionItemsState } from "@/types/cotizador";
 import { formatPrecioLinea } from "./formato";
 import type { Plantilla } from "./propuestaPlantillas";
-import { nombrePersonal, precioPorPersona, subtotalPersonal } from "./cotizacionPersonal";
+import { nombrePersonal, precioPorPersona, recargoPersonal, subtotalPersonal, textoRecargo } from "./cotizacionPersonal";
 
 /**
  * QA 21-dic (hallazgo 28): el catálogo de personal usa nombres internos en mayúsculas
@@ -141,6 +141,20 @@ export function itemsDePropuesta(items: CotizacionItemsState, lugar?: LugarPropu
       total: subtotalPersonal(p),
     });
   });
+  // Decisión de JP (21-dic): el recargo de ley del personal va en una línea aparte.
+  const recargo = recargoPersonal(items.personal);
+  if (recargo > 0) {
+    out.push({
+      clave: "personal:recargo",
+      tipo: "personal",
+      ref: null,
+      nombre: `Recargo de ley (${textoRecargo(items.personal.map((p) => p.recargo_detalle))})`,
+      categoria: null,
+      cantidad: 1,
+      unitario: recargo,
+      total: recargo,
+    });
+  }
   items.transportes.forEach((t, i) => {
     const cantidad = Number(t.cantidad) || 0;
     const unitario = Number(t.tarifa_unitaria) || 0;

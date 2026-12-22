@@ -244,6 +244,9 @@ export interface IngredienteCatalogo {
     horas?: number | null;
     /** true si las horas se editaron a mano y no deben seguir el horario. */
     horas_manual?: boolean;
+    /** Recargo de ley de la línea (noche, domingo, festivo), por todas las personas. Lo calcula la base. */
+    recargo?: number;
+    recargo_detalle?: { tipo: string; horas: number; pct: number; valor: number }[];
   }
   
   export interface CotizacionMenajeLocal {

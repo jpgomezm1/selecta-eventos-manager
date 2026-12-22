@@ -3,7 +3,7 @@ import { desgloseIva, type ModoIva } from "./impuestos";
 import jsPDF from 'jspdf';
 import type { Cotizacion } from '@/types/cotizador';
 import { formatLocalDate } from '@/lib/dateLocal';
-import { nombrePersonal, precioPorPersona, totalPersonal } from "@/lib/cotizacionPersonal";
+import { nombrePersonal, precioPorPersona, recargoPersonal, textoRecargo, totalPersonal, type RecargoDetalle } from "@/lib/cotizacionPersonal";
 import { usarFuenteMarca } from "@/lib/pdfMarca";
 
 interface CotizacionDetalle {
@@ -16,7 +16,7 @@ interface CotizacionDetalle {
     total_override?: number | null;
     items: {
       platos: Array<{ nombre: string; precio_unitario: number; cantidad: number }>;
-      personal: Array<{ rol: string; tarifa_estimada_por_persona: number; cantidad: number; horas?: number | null }>;
+      personal: Array<{ rol: string; tarifa_estimada_por_persona: number; cantidad: number; horas?: number | null; recargo?: number | null; recargo_detalle?: RecargoDetalle[] | null }>;
       transportes: Array<{ lugar: string; tarifa_unitaria: number; cantidad: number }>;
       menaje?: Array<{ nombre: string; precio_alquiler: number; cantidad: number }>;
     };
@@ -240,9 +240,18 @@ export async function generateSelectaPremiumPDF(
       },
       {
         title: 'EQUIPO PROFESIONAL',
-        items: version.items.personal,
+        // Decisión de JP (21-dic): el recargo de ley del personal va en una línea aparte.
+        items: recargoPersonal(version.items.personal) > 0
+          ? [...version.items.personal, { __recargo: true }]
+          : version.items.personal,
         color: selectaColors.primary,
-        getValue: (item) => ({ name: nombrePersonal(item), price: precioPorPersona(item), qty: item.cantidad })
+        getValue: (item) => item.__recargo
+          ? {
+              name: `Recargo de ley (${textoRecargo(version.items.personal.map((p) => p.recargo_detalle))})`,
+              price: recargoPersonal(version.items.personal),
+              qty: 1,
+            }
+          : ({ name: nombrePersonal(item), price: precioPorPersona(item), qty: item.cantidad })
       },
       {
         title: 'LOGÍSTICA Y TRANSPORTE',

@@ -19,6 +19,16 @@ export interface ItemPersonalPrecio {
   tarifa_estimada_por_persona: number;
   cantidad: number;
   horas?: number | null;
+  /** Recargo de ley de la línea (noche, domingo, festivo), ya por todas las personas. Lo calcula la base. */
+  recargo?: number | null;
+}
+
+/** Un tramo del recargo: horas de ese tipo, % y valor. */
+export interface RecargoDetalle {
+  tipo: string;
+  horas: number;
+  pct: number;
+  valor: number;
 }
 
 export function subtotalPersonal(item: ItemPersonalPrecio): number {
@@ -28,8 +38,32 @@ export function subtotalPersonal(item: ItemPersonalPrecio): number {
   return tarifa * cantidad * horas;
 }
 
+/** Total del personal con el recargo de ley incluido (decisión de JP, 21-dic). */
 export function totalPersonal(items: ItemPersonalPrecio[]): number {
-  return items.reduce((a, p) => a + subtotalPersonal(p), 0);
+  return items.reduce((a, p) => a + subtotalPersonal(p), 0) + recargoPersonal(items);
+}
+
+/** Suma del recargo de ley de las líneas. subtotalPersonal no lo incluye: va en una línea aparte. */
+export function recargoPersonal(items: ItemPersonalPrecio[]): number {
+  return items.reduce((a, p) => a + (Number(p.recargo) || 0), 0);
+}
+
+const NOMBRE_RECARGO: Record<string, string> = { nocturno: "nocturnas", dominical: "dominicales", festivo: "festivas" };
+
+/** "7 h nocturnas al 35 %, 2 h dominicales al 90 %" sumando las líneas. */
+export function textoRecargo(detalles: Array<RecargoDetalle[] | null | undefined>): string {
+  const porTipo = new Map<string, { horas: number; pct: number }>();
+  for (const d of detalles) for (const r of d ?? []) {
+    const prev = porTipo.get(r.tipo);
+    porTipo.set(r.tipo, { horas: Math.max(prev?.horas ?? 0, Number(r.horas) || 0), pct: Number(r.pct) || 0 });
+  }
+  return ["nocturno", "dominical", "festivo"]
+    .filter((t) => porTipo.has(t))
+    .map((t) => {
+      const x = porTipo.get(t)!;
+      return `${x.horas.toLocaleString("es-CO", { maximumFractionDigits: 2 })} h ${NOMBRE_RECARGO[t]} al ${x.pct} %`;
+    })
+    .join(", ");
 }
 
 /** "por hora" / "por persona" según cómo se cobra el cargo. */

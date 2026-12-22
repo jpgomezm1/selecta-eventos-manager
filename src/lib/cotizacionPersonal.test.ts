@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  recargoPersonal,
+  textoRecargo,
   cantidadPersonalTexto,
   cobraPorHora,
   nombrePersonal,
@@ -35,5 +37,31 @@ describe("precio del personal en la cotización (T.1.1)", () => {
     expect(cantidadPersonalTexto({ cantidad: 3 })).toBe("3");
     expect(nombrePersonal({ rol: "Mesero", horas: 12 })).toBe("Mesero · 12 h");
     expect(nombrePersonal({ rol: "Chef" })).toBe("Chef");
+  });
+});
+
+describe("recargo de ley en la cotización (decisión de JP, 21-dic)", () => {
+  const mesero = {
+    tarifa_estimada_por_persona: 33000, cantidad: 2, horas: 8, recargo: 280500,
+    recargo_detalle: [
+      { tipo: "nocturno", horas: 7, pct: 35, valor: 161700 },
+      { tipo: "dominical", horas: 2, pct: 90, valor: 118800 },
+    ],
+  };
+  const capitan = { tarifa_estimada_por_persona: 800000, cantidad: 1, horas: null };
+
+  it("la línea no lo incluye; el total sí", () => {
+    expect(subtotalPersonal(mesero)).toBe(528000);
+    expect(recargoPersonal([mesero, capitan])).toBe(280500);
+    expect(totalPersonal([mesero, capitan])).toBe(528000 + 800000 + 280500);
+  });
+
+  it("sin recargo el total no cambia", () => {
+    expect(totalPersonal([capitan])).toBe(800000);
+  });
+
+  it("describe las horas y el porcentaje en orden fijo", () => {
+    expect(textoRecargo([mesero.recargo_detalle, undefined])).toBe("7 h nocturnas al 35 %, 2 h dominicales al 90 %");
+    expect(textoRecargo([[{ tipo: "festivo", horas: 4.5, pct: 90, valor: 1 }]])).toBe("4,5 h festivas al 90 %");
   });
 });

@@ -1,7 +1,7 @@
 import { Utensils, ChefHat, Truck, Package } from "lucide-react";
 import type { CotizacionItemsState } from "@/types/cotizador";
 import { formatCOP } from "@/lib/formato";
-import { nombrePersonal, precioPorPersona, subtotalPersonal } from "@/lib/cotizacionPersonal";
+import { nombrePersonal, precioPorPersona, recargoPersonal, subtotalPersonal, textoRecargo } from "@/lib/cotizacionPersonal";
 
 const SECTION_CONFIG = {
   platos: { icon: Utensils, label: "Platos y menú" },
@@ -47,7 +47,18 @@ export function ResumenCotizacionReadOnly({ invitados, items, total, subtotales,
         precio: precioPorPersona(p),
         cantidad: p.cantidad,
         subtotal: subtotalPersonal(p),
-      })),
+      })).concat(
+        // Decisión de JP (21-dic): el recargo de ley del personal va en una línea aparte.
+        recargoPersonal(items.personal) > 0
+          ? [{
+              id: "recargo",
+              nombre: `Recargo de ley (${textoRecargo(items.personal.map((p) => p.recargo_detalle))})`,
+              precio: recargoPersonal(items.personal),
+              cantidad: 1,
+              subtotal: recargoPersonal(items.personal),
+            }]
+          : [],
+      ),
       subtotal: subtotales.personal,
     },
     {

@@ -100,6 +100,8 @@ type RpcItems = {
     tarifa_estimada_por_persona: number | string;
     cantidad: number;
     horas: number | string | null;
+    recargo?: number | string | null;
+    recargo_detalle?: Array<{ tipo: string; horas: number; pct: number; valor: number }> | null;
   }>;
   menaje: Array<{ menaje_id: string; nombre: string; precio_alquiler: number | string; cantidad: number }>;
 };
@@ -143,6 +145,8 @@ export async function getCotizacionByShareToken(token: string): Promise<{
         ...x,
         tarifa_estimada_por_persona: n(x.tarifa_estimada_por_persona),
         horas: x.horas != null ? Number(x.horas) : null,
+        recargo: n(x.recargo),
+        recargo_detalle: x.recargo_detalle ?? [],
       })),
       menaje: v.items.menaje.map((x) => ({ ...x, precio_alquiler: n(x.precio_alquiler) })),
     } as CotizacionItemsState,
