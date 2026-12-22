@@ -625,6 +625,8 @@ export default function VersionEditorWizard() {
               cantidad: p.cantidad,
               asignados: p.asignados,
               horas: p.horas,
+              recargo: p.recargo,
+              recargo_detalle: p.recargo_detalle,
             }))}
             onQtyChange={(itemId, qty) => updateQty("personal", itemId, qty)}
             horasEvento={horasEvento}

@@ -105,3 +105,22 @@ begin
   if v_new = v_def then raise exception 'fn_marcar_capitan: no aplicó'; end if;
   execute v_new;
 end $$;
+
+-- QA2 hallazgo 16: los eventos próximos del resumen de Gerencia muestran el valor actual
+-- (con cambios y consumos), el mismo de Gerencia → Eventos, no el total cotizado original.
+do $$
+declare v_def text; v_new text;
+begin
+  v_def := pg_get_functiondef('public.fn_panorama_gerencia(integer)'::regprocedure);
+  v_new := replace(v_def,
+    '''invitados'', e.numero_invitados, ''valor'', c.total_cotizado, ''estado'', e.estado)',
+    '''invitados'', e.numero_invitados, ''valor'', coalesce((public._fn_rentabilidad_evento(e.id)->>''ventas'')::numeric, c.total_cotizado), ''estado'', e.estado)');
+  if v_new = v_def then raise exception 'fn_panorama_gerencia: no aplicó'; end if;
+  execute v_new;
+end $$;
+
+-- QA2 hallazgo 34: los bartenders están con rol "Otro"; el cupo de barman solo sugería meseros.
+insert into public.cargo_rol_equivalencias (personal_costo_id, rol)
+select '5c08240c-66de-4149-87df-e4965f1b16f7', 'Otro'
+where not exists (select 1 from public.cargo_rol_equivalencias
+                  where personal_costo_id = '5c08240c-66de-4149-87df-e4965f1b16f7' and rol = 'Otro');

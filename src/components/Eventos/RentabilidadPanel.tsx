@@ -1,4 +1,6 @@
 import { mensajeError } from "@/lib/errores";
+import { getRecargoPersonalEvento } from "@/integrations/supabase/apiCotizador";
+import { listTercerosEvento } from "@/integrations/supabase/apiTerceros";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, AlertTriangle, Info } from "lucide-react";
@@ -105,6 +107,13 @@ export default function RentabilidadPanel({ eventoId }: Props) {
       costoTransporte: data.costoTransporte,
     });
   }, [data, costoPorPlato]);
+  // QA2 #17 · recargo y terceros están en el total cotizado pero no en las líneas del evento:
+  // se muestran con su nombre y el "ajuste" queda solo para el precio especial o el redondeo.
+  const { data: recargoEv } = useQuery({ queryKey: ["evento-recargo-personal", eventoId], queryFn: () => getRecargoPersonalEvento(eventoId) });
+  const { data: tercerosEv } = useQuery({ queryKey: ["terceros-evento", eventoId], queryFn: () => listTercerosEvento(eventoId) });
+  const recargoLey = recargoEv?.total ?? 0;
+  const tercerosVenta = (tercerosEv ?? []).reduce((a, t) => a + Number(t.precio_unitario) * Number(t.cantidad), 0);
+  const ajusteRestante = (rent?.ingresos.ajuste ?? 0) - recargoLey - tercerosVenta;
 
   const invalidar = () => qc.invalidateQueries({ queryKey: ["rentabilidad-evento", eventoId] });
 
@@ -267,6 +276,9 @@ export default function RentabilidadPanel({ eventoId }: Props) {
               ...(rent.ingresos.lugar > 0
                 ? ([["Lugar", rent.ingresos.lugar]] as Array<[string, number]>)
                 : []),
+              // QA2 #17 · lo que antes caía en un "Ajuste" sin explicar, con su nombre.
+              ...(recargoLey > 0 ? ([["Recargo de ley del personal", recargoLey]] as Array<[string, number]>) : []),
+              ...(tercerosVenta > 0 ? ([["Servicios de terceros", tercerosVenta]] as Array<[string, number]>) : []),
             ].map(([label, valor]) => (
               <div key={label as string} className="flex justify-between border-b border-border pb-2">
                 <dt className="text-muted-foreground">{label}</dt>
@@ -282,19 +294,19 @@ export default function RentabilidadPanel({ eventoId }: Props) {
 
             {/* El ajuste se muestra en vez de esconderse: si el total no cuadra
                 con la suma de arriba, quien mira tiene derecho a saber por qué. */}
-            {Math.round(rent.ingresos.ajuste) !== 0 && (
+            {Math.round(ajusteRestante) !== 0 && (
               <div className="flex justify-between border-b border-border pb-2">
                 <dt className="text-muted-foreground">
-                  {rent.ingresos.ajuste < 0 ? "Descuento" : "Ajuste"}{" "}
+                  {ajusteRestante < 0 ? "Precio especial o descuento" : "Ajuste"}{" "}
                   <span className="text-xs">· sobre la cotización</span>
                 </dt>
                 <dd
                   className={cn(
                     "tabular-nums",
-                    rent.ingresos.ajuste < 0 && "text-destructive"
+                    ajusteRestante < 0 && "text-destructive"
                   )}
                 >
-                  {fmt(rent.ingresos.ajuste)}
+                  {fmt(ajusteRestante)}
                 </dd>
               </div>
             )}

@@ -1363,6 +1363,8 @@ export default function Cotizador() {
                 cantidad: p.cantidad,
                 asignados: p.asignados,
                 horas: p.horas,
+                recargo: p.recargo,
+                recargo_detalle: p.recargo_detalle,
               }))}
               onQtyChange={(id, qty) => updateQty("personal", id, qty)}
               horasEvento={horasEvento}

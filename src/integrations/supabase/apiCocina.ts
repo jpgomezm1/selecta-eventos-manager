@@ -388,6 +388,21 @@ export async function buscarItemsCocina(): Promise<ItemCocina[]> {
   ];
 }
 
+/** QA2 #31 · eventos de tres días atrás a tres adelante, para ligar una merma. */
+export async function eventosCercanosMerma(): Promise<Array<{ id: string; nombre: string; fecha: string }>> {
+  const hoy = new Date();
+  const iso = (d: Date) => new Date(d.getTime() - 5 * 3600_000).toISOString().slice(0, 10);
+  const { data, error } = await supabase
+    .from("eventos")
+    .select("id, nombre_evento, fecha_evento")
+    .neq("estado", "cancelado")
+    .gte("fecha_evento", iso(new Date(hoy.getTime() - 3 * 86400_000)))
+    .lte("fecha_evento", iso(new Date(hoy.getTime() + 3 * 86400_000)))
+    .order("fecha_evento", { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map((e) => ({ id: e.id as string, nombre: e.nombre_evento as string, fecha: e.fecha_evento as string }));
+}
+
 export const registrarMerma = (a: { item: ItemCocina; cantidad: number; motivo: MotivoMerma; notas?: string; eventoId?: string | null }) =>
   rpc<string>("fn_registrar_merma", {
     p_ingrediente: a.item.tipo === "insumo" ? a.item.id : null,

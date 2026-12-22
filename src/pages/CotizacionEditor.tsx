@@ -2,7 +2,7 @@ import { contar, formatCOP, formatFecha, formatFechaLarga } from "@/lib/formato"
 import { MODO_IVA_LABEL, type ModoIva } from "@/lib/impuestos";
 import { esPlantilla, PLANTILLA_INFO, PLANTILLAS, plantillaPorTipoEvento, type Plantilla } from "@/lib/propuestaPlantillas";
 import { propuestaDesdeBorrador, type CotizacionPropuesta } from "@/lib/vistaPreviaPropuesta";
-import { setPlantillaPropuesta, getEventoIdDeVersion, getPlatosVendibles } from "@/integrations/supabase/apiCotizador";
+import { setPlantillaPropuesta, getEventoDeVersion, getPlatosVendibles } from "@/integrations/supabase/apiCotizador";
 import { PedidosClientePanel } from "@/components/Cotizador/PedidosClientePanel";
 import { ReunionesCliente } from "@/components/Clientes/ReunionesCliente";
 import { VistaPreviaPropuesta } from "@/components/Cotizador/VistaPreviaPropuesta";
@@ -67,7 +67,9 @@ import {
   Receipt,
   LayoutTemplate,
   Images,
+  FileDown,
 } from "lucide-react";
+import { descargarPropuestaPDF } from "@/integrations/supabase/apiPropuestaPdf";
 import { cn } from "@/lib/utils";
 import type { CotizacionItemsState } from "@/types/cotizador";
 import { ResumenCotizacionReadOnly } from "@/components/Cotizador/ResumenCotizacionReadOnly";
@@ -107,6 +109,7 @@ export default function CotizacionEditorPage() {
   const [approvalVersionId, setApprovalVersionId] = useState<string | null>(null);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [previaAbierta, setPreviaAbierta] = useState(false);
+  const [descargandoPdf, setDescargandoPdf] = useState(false);
   const [fotosAbierto, setFotosAbierto] = useState(false);
   const [renamingVersionId, setRenamingVersionId] = useState<string | null>(null);
   const [renamingValue, setRenamingValue] = useState("");
@@ -118,11 +121,13 @@ export default function CotizacionEditorPage() {
   });
 
   const versionDefinitivaId = data?.versiones.find((v) => v.is_definitiva)?.id ?? null;
-  const { data: eventoId } = useQuery({
+  const { data: eventoVinculado } = useQuery({
     queryKey: ["evento-de-version", versionDefinitivaId],
-    queryFn: () => getEventoIdDeVersion(versionDefinitivaId!),
+    queryFn: () => getEventoDeVersion(versionDefinitivaId!),
     enabled: !!versionDefinitivaId,
   });
+  const eventoId = eventoVinculado?.id ?? null;
+  const eventoCancelado = eventoVinculado?.estado === "cancelado";
 
   // Solo para la vista previa: la categoría de cada plato agrupa la carta como en la propuesta.
   const { data: platosCatalogo } = useQuery({
@@ -313,7 +318,12 @@ export default function CotizacionEditorPage() {
 
   const { cotizacion: cotizacionBase, versiones, lugares } = data;
   const cotizacion = cotizacionBase as CotizacionPropuesta & { motivo_rechazo?: string | null };
-  const activeId = active ?? versiones[0]?.id;
+  // QA2 #39 · abre en la opción aprobada o, si no, en la que aceptó el cliente; no siempre en la A.
+  const activeId =
+    active ??
+    versiones.find((v) => v.is_definitiva)?.id ??
+    versiones.find((v) => v.id === cotizacion.aceptada_version_id)?.id ??
+    versiones[0]?.id;
   const isAprobada = cotizacion.estado === "Cotización Aprobada";
   const isRechazada = cotizacion.estado === "Rechazada";
   const versionDefinitiva = versiones.find((v) => v.is_definitiva);
@@ -462,7 +472,15 @@ export default function CotizacionEditorPage() {
           </p>
         ) : (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <LineaEstados actual={etapa} />
+            <LineaEstados
+              actual={etapa}
+              hechas={[true, !!cotizacion.fecha_envio, !!cotizacion.aceptada_at, isAprobada]}
+            />
+            {eventoCancelado && (
+              <span className="rounded-full border border-destructive/30 bg-destructive/5 px-2.5 py-1 text-[12.5px] font-medium text-destructive">
+                El evento se canceló
+              </span>
+            )}
             {isAprobada && eventoId && (
               <Link
                 to={`/eventos/${eventoId}`}
@@ -485,6 +503,25 @@ export default function CotizacionEditorPage() {
           <Button size="sm" onClick={() => setShareDialogOpen(true)}>
             <Share2 className="mr-1.5 h-4 w-4" strokeWidth={1.75} />
             Compartir con el cliente
+          </Button>
+          {/* QA2 #25 · el PDF estaba solo en el menú de la lista de cotizaciones. */}
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={descargandoPdf}
+            onClick={async () => {
+              setDescargandoPdf(true);
+              try {
+                await descargarPropuestaPDF(data!);
+              } catch (e) {
+                toast({ title: "No se pudo generar el PDF", description: mensajeError(e), variant: "destructive" });
+              } finally {
+                setDescargandoPdf(false);
+              }
+            }}
+          >
+            <FileDown className="mr-1.5 h-4 w-4" strokeWidth={1.75} />
+            {descargandoPdf ? "Generando…" : "Descargar PDF"}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -857,12 +894,17 @@ function capitalizar(t: string): string {
 }
 
 /** Etapas de la cotización con la actual resaltada (mismo patrón que la ficha del evento). */
-function LineaEstados({ actual }: { actual: number }) {
+/**
+ * QA2 #20 · una etapa por la que no se pasó (aprobar sin enviar, aprobar sin que el cliente
+ * aceptara por el enlace) no se marca con ✓: queda tachada y lo dice al pasar el cursor.
+ */
+function LineaEstados({ actual, hechas }: { actual: number; hechas: boolean[] }) {
   return (
     <ol className="flex items-center gap-1 overflow-x-auto pb-1 text-[12.5px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Etapas de la cotización">
       {ETAPAS.map((e, i) => {
-        const hecho = i < actual;
         const aqui = i === actual;
+        const hecho = i < actual && hechas[i] !== false;
+        const saltada = i < actual && hechas[i] === false;
         return (
           <li key={e} className="flex shrink-0 items-center gap-1" aria-current={aqui ? "step" : undefined}>
             {i > 0 && <span className={cn("h-px w-4 sm:w-6", i <= actual ? "bg-primary/50" : "bg-border")} aria-hidden />}
@@ -871,8 +913,10 @@ function LineaEstados({ actual }: { actual: number }) {
                 "inline-flex items-center gap-1 rounded-full px-2.5 py-1",
                 aqui && "bg-primary font-medium text-primary-foreground",
                 hecho && "text-primary",
-                !aqui && !hecho && "text-muted-foreground"
+                !aqui && !hecho && "text-muted-foreground",
+                saltada && "line-through decoration-muted-foreground/60"
               )}
+              title={saltada ? (i === 1 ? "No se registró el envío al cliente" : "El cliente no la aceptó desde el enlace") : undefined}
             >
               {hecho && <Check className="h-3 w-3" strokeWidth={2.5} aria-hidden />}
               {e}

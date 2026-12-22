@@ -13,7 +13,8 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { EstadoError } from "@/components/EstadoError";
 import { useCan } from "@/hooks/useCan";
 import { mensajeError } from "@/lib/errores";
-import { formatNumero } from "@/lib/formato";
+import { formatFecha, formatNumero } from "@/lib/formato";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
   MOTIVOS_MERMA,
@@ -25,6 +26,7 @@ import {
   personalParaConsumo,
   registrarConsumoInterno,
   registrarMerma,
+  eventosCercanosMerma,
   registrosCocina,
   type ItemCocina,
   type MotivoMerma,
@@ -222,14 +224,20 @@ function ElegirItem({ value, onChange, soloPlatos }: { value: ItemCocina | null;
   );
 }
 
+const SIN_EVENTO = "__ninguno__";
+
 function MermaDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [item, setItem] = useState<ItemCocina | null>(null);
   const [cantidad, setCantidad] = useState("");
   const [motivo, setMotivo] = useState<MotivoMerma | null>(null);
   const [notas, setNotas] = useState("");
+  // QA2 #31 · la merma de un evento va a su ficha (Gerencia → evento → mermas).
+  const [eventoId, setEventoId] = useState<string>(SIN_EVENTO);
+  const { data: eventos = [] } = useQuery({ queryKey: ["eventos-cercanos-merma"], queryFn: eventosCercanosMerma, staleTime: 5 * 60_000 });
   const guardar = useMutation({
-    mutationFn: () => registrarMerma({ item: item!, cantidad: num(cantidad), motivo: motivo!, notas }),
+    mutationFn: () =>
+      registrarMerma({ item: item!, cantidad: num(cantidad), motivo: motivo!, notas, eventoId: eventoId === SIN_EVENTO ? null : eventoId }),
     onSuccess: () => {
       toast.success(`Merma registrada: ${item!.nombre}`);
       qc.invalidateQueries({ queryKey: ["registros-cocina"] });
@@ -252,6 +260,18 @@ function MermaDialog({ onClose }: { onClose: () => void }) {
           {MOTIVOS_MERMA.map(([k, t]) => (
             <Button key={k} type="button" variant={motivo === k ? "default" : "outline"} className="h-11 text-[13px]" onClick={() => setMotivo(k)}>{t}</Button>
           ))}
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs">¿De qué evento?</Label>
+          <Select value={eventoId} onValueChange={setEventoId}>
+            <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SIN_EVENTO}>De ningún evento (producción general)</SelectItem>
+              {eventos.map((e) => (
+                <SelectItem key={e.id} value={e.id}>{e.nombre} · {formatFecha(e.fecha)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <Textarea rows={2} placeholder={motivo === "otro" ? "¿Qué pasó? (obligatorio)" : "Nota (opcional)"} value={notas} onChange={(e) => setNotas(e.target.value)} />
         {item?.tipo === "plato" && (
