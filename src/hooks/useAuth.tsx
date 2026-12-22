@@ -1,4 +1,5 @@
-import { useState, useEffect, createContext, useContext } from 'react';
+import { useState, useEffect, useRef, createContext, useContext } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import type { UserRole } from '@/types/roles';
@@ -40,6 +41,16 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // todavía no tiene su carga registrada (o falló), rolesLoaded queda false
   // y los guards muestran spinner en vez de redirigir prematuramente.
   const [rolesUserId, setRolesUserId] = useState<string | null>(null);
+
+  // QA3 #24 · al cambiar de usuario se borra la caché: si no, el menú de Lucas mostraba por un momento
+  // lo que veía quien entró antes en ese navegador ("Aprobaciones", "Listas de precios").
+  const qc = useQueryClient();
+  const ultimoUsuario = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const id = user?.id ?? null;
+    if (ultimoUsuario.current !== undefined && ultimoUsuario.current !== id) qc.clear();
+    ultimoUsuario.current = id;
+  }, [user?.id, qc]);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(

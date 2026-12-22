@@ -465,7 +465,8 @@ export default function EventoDetallePage() {
             la pantalla de márgenes para registrar dos botellas de vino. */}
         <TabsContent value="consumos" className="mt-6">
           <div className="space-y-10">
-            <ConsumosPanel eventoId={head.id} encargadoId={head.encargado_id} />
+            {/* QA3 #18 · cocina no ve lo que se le cobra al cliente; el encargado del evento sí (los registra). */}
+            {(verPrecios || esEncargado) && <ConsumosPanel eventoId={head.id} encargadoId={head.encargado_id} />}
             <NovedadesPanel eventoId={head.id} encargadoId={head.encargado_id} />
           </div>
         </TabsContent>

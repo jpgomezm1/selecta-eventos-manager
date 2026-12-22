@@ -538,3 +538,40 @@ export const minutosTipicos = (recetas: string[]) =>
   rpc<{ receta_id: string; minutos: number }[]>("fn_minutos_tipicos", { p_recetas: recetas }).then(
     (d) => new Map((d ?? []).map((r) => [r.receta_id, Number(r.minutos)]))
   );
+
+/** QA3 #13 · dónde se hace cada plato de un evento: en la 10A, se termina en el evento o sale de bodega. */
+export type LugarPlato = "cocina" | "evento" | "bodega";
+export interface LugarPlatoEvento {
+  plato_id: string;
+  nombre: string;
+  categoria: string | null;
+  cantidad: number;
+  lugar: LugarPlato;
+  sugerido: LugarPlato;
+  confirmado: boolean;
+}
+export const lugaresEvento = (eventoId: string) => rpc<LugarPlatoEvento[]>("fn_lugares_evento", { p_evento: eventoId });
+export const marcarLugarPlato = (eventoId: string, platoId: string, lugar: LugarPlato) =>
+  rpc("fn_marcar_lugar_plato", { p_evento: eventoId, p_plato: platoId, p_lugar: lugar });
+
+/** QA3 #12 · lo que sale de la 10A para un evento. */
+export type GrupoDespacho = "plato" | "preparacion" | "crudo" | "bodega";
+export interface LineaDespacho {
+  grupo: GrupoDespacho;
+  item_id: string;
+  nombre: string;
+  cantidad: number;
+  unidad: string;
+  despachado: number;
+  ultimo_at: string | null;
+  quien: string | null;
+  stock: number | null;
+}
+export const despachoEvento = (eventoId: string) =>
+  rpc<LineaDespacho[]>("fn_despacho_evento", { p_evento: eventoId }).then((d) =>
+    (d ?? []).map((x) => ({ ...x, cantidad: Number(x.cantidad), despachado: Number(x.despachado), stock: x.stock == null ? null : Number(x.stock) }))
+  );
+export const despachar = (eventoId: string, items: { grupo: GrupoDespacho; item_id: string; cantidad: number }[]) =>
+  rpc<number>("fn_despachar", { p_evento: eventoId, p_items: items });
+export const deshacerDespacho = (eventoId: string, grupo: GrupoDespacho, itemId: string) =>
+  rpc("fn_deshacer_despacho", { p_evento: eventoId, p_grupo: grupo, p_item: itemId });
