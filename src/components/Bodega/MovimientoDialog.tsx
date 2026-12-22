@@ -1,3 +1,4 @@
+import { formatNumero } from "@/lib/formato";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CampoFecha } from "@/components/Forms/CampoFecha";
 import { Input } from "@/components/ui/input";
@@ -441,7 +442,7 @@ export default function MovimientoDialog({ open, onOpenChange, movimiento, onSav
                             <span className="font-medium">{c.nombre}</span>
                           </div>
                           <div className="text-xs text-muted-foreground ml-4">
-                            Stock: {c.stock_total} {c.unidad}
+                            Stock: {formatNumero(c.stock_total)} {c.unidad}
                           </div>
                         </div>
                       </SelectItem>

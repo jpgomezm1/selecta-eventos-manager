@@ -196,7 +196,7 @@ export default function RentabilidadPanel({ eventoId }: Props) {
         <div className="col-span-2 md:col-span-1">
           <div className="text-[12px] text-muted-foreground">Margen bruto</div>
           <div className={cn("mt-1 text-[20px] font-semibold leading-none tabular-nums md:text-[22px]", SEMAFORO_STYLE[rent.semaforo])}>
-            {rent.margen === null ? "—" : `${rent.margen.toFixed(1)}%`}
+            {rent.margen === null ? "—" : `${rent.margen.toLocaleString("es-CO", { maximumFractionDigits: 1 })} %`}
           </div>
           <div className="mt-1.5 text-[12px] leading-snug text-muted-foreground">{SEMAFORO_TEXTO[rent.semaforo]}</div>
         </div>

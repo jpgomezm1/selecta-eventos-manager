@@ -388,6 +388,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                 <TableCell className="py-2.5 text-[13px] text-muted-foreground">{p.rol}</TableCell>
                 <TableCell className="py-2.5 text-center">
                   <Input
+                    aria-label={`Hora de inicio de ${p.nombre_completo}`}
                     type="time"
                     className="h-8 w-28 text-center"
                     value={p.hora_inicio ?? ""}
@@ -398,6 +399,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                 </TableCell>
                 <TableCell className="py-2.5 text-center">
                   <Input
+                    aria-label={`Hora de fin de ${p.nombre_completo}`}
                     type="time"
                     className="h-8 w-28 text-center"
                     value={p.hora_fin ?? ""}
@@ -408,6 +410,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                 </TableCell>
                 <TableCell className="py-2.5 text-center">
                   <Input
+                    aria-label={`Horas trabajadas de ${p.nombre_completo}`}
                     type="number"
                     min={0}
                     step={0.5}
@@ -421,6 +424,7 @@ export default function PersonalPanel({ eventoId, fechaEvento, estadoLiquidacion
                 </TableCell>
                 <TableCell className="py-2.5 text-right">
                   <Input
+                    aria-label={`Pago de ${p.nombre_completo}`}
                     type="number"
                     min={0}
                     step={1000}

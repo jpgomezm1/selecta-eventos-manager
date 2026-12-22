@@ -29,7 +29,7 @@ import { EventosGerencia } from "@/components/Gerencia/EventosGerencia";
 import { StatsGerencia } from "@/components/Gerencia/StatsGerencia";
 import { flujoCaja, panoramaGerencia, type PanoramaGerencia } from "@/integrations/supabase/apiGerenciaFinanciera";
 import { proyectarFlujo } from "@/lib/flujoCaja";
-import { formatCOP, formatFecha } from "@/lib/formato";
+import { formatCOP, formatFecha, formatNumero } from "@/lib/formato";
 import { TRAMOS, TRAMO_LABEL, type Tramo } from "@/types/cartera";
 import { cn } from "@/lib/utils";
 
@@ -366,7 +366,7 @@ function Margen({ margen }: { margen: PanoramaGerencia["margen"] }) {
             <BarChart data={margen.map((m) => ({ ...m, pctN: m.pct ?? 0 }))} margin={{ top: 16, right: 8, left: 4, bottom: 0 }}>
               <CartesianGrid stroke={REJILLA} vertical={false} />
               <XAxis dataKey="mes" tick={EJE} tickLine={false} axisLine={false} tickFormatter={mesCorto} />
-              <YAxis tick={EJE} tickLine={false} axisLine={false} width={40} tickFormatter={(v) => `${v} %`} />
+              <YAxis tick={EJE} tickLine={false} axisLine={false} width={40} tickFormatter={(v) => `${formatNumero(v)} %`} />
               <ReferenceLine y={20} stroke="hsl(var(--warning))" strokeDasharray="4 4" />
               <Tooltip cursor={{ fill: "hsl(var(--muted))" }} content={({ active, payload }) => active && payload?.length ? (
                 <div className="rounded-md border border-border bg-popover px-3 py-2 text-[12px] shadow-sm tabular-nums">
@@ -375,7 +375,7 @@ function Margen({ margen }: { margen: PanoramaGerencia["margen"] }) {
                   <p>Margen {formatCOP(Number(payload[0].payload.margen))} ({payload[0].payload.pct ?? "—"} %)</p>
                 </div>
               ) : null} />
-              <Bar dataKey="pctN" fill={UNA} radius={[4, 4, 0, 0]} maxBarSize={36} label={{ position: "top", formatter: (v: number) => `${v} %`, fontSize: 11, fill: "hsl(var(--foreground))" }} />
+              <Bar dataKey="pctN" fill={UNA} radius={[4, 4, 0, 0]} maxBarSize={36} label={{ position: "top", formatter: (v: number) => `${formatNumero(v)} %`, fontSize: 11, fill: "hsl(var(--foreground))" }} />
             </BarChart>
           </ResponsiveContainer>
         </div>

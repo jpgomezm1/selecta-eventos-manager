@@ -1,3 +1,4 @@
+import { contar } from "@/lib/formato";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Loader2, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -418,7 +419,7 @@ export default function GridRecetas({
                   {estado === "con_receta" && (
                     <span className="inline-flex items-center gap-1 text-primary">
                       <Check className="h-3.5 w-3.5" />
-                      {p.items.length} insumos
+                      {contar(p.items.length, "insumo")}
                     </span>
                   )}
                   {estado === "sin_insumos" && (

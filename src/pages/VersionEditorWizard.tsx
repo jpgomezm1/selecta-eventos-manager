@@ -680,7 +680,7 @@ export default function VersionEditorWizard() {
 
       {/* Floating bottom bar (steps 1-4) */}
       {currentStep < 5 && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-border shadow-[var(--shadow-elegant)]">
+        <div className="fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-border shadow-[var(--shadow-elegant)] lg:left-[var(--ancho-menu,0px)]">
           <div className="mx-auto max-w-[1400px] px-5 py-3 lg:px-10 flex flex-wrap items-center justify-between gap-3">
             {/* Left: Back button */}
             <Button

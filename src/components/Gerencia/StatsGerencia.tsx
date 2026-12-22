@@ -1,3 +1,4 @@
+import { nombreTipoEvento } from "@/lib/propuestaPlantillas";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -143,7 +144,7 @@ function PorTipo({ d }: { d: StatsGerencia }) {
                 const m = pct(Number(t.margen), Number(t.ventas));
                 return (
                   <tr key={t.tipo} className="border-b border-border last:border-0">
-                    <td className="py-1.5 capitalize">{t.tipo}</td>
+                    <td className="py-1.5">{nombreTipoEvento(t.tipo)}</td>
                     <td className="py-1.5 text-right">{t.eventos}</td>
                     <td className="py-1.5 text-right">{formatCOP(t.ventas)}</td>
                     <td className={`py-1.5 text-right ${m != null && m < MARGEN_BAJO ? "text-destructive" : ""}`}>{pctTexto(m)}</td>

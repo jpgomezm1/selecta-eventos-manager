@@ -302,6 +302,7 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
                 {/* Input manual para nombre (siempre visible para editar o escribir custom) */}
                 <Input
                   placeholder="Nombre del lugar (edita o escribe uno personalizado)"
+                    aria-label="Nombre del lugar"
                   value={lugar.nombre}
                   onChange={(e) => handleFieldChange(idx, "nombre", e.target.value)}
                   className="h-9 text-sm"
@@ -310,12 +311,14 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
                   <Input
                     placeholder="Dirección"
+                    aria-label="Dirección del lugar"
                     value={lugar.direccion || ""}
                     onChange={(e) => handleFieldChange(idx, "direccion", e.target.value)}
                     className="h-9 text-sm"
                   />
                   <Input
                     placeholder="Ciudad"
+                    aria-label="Ciudad"
                     value={lugar.ciudad || ""}
                     onChange={(e) => handleFieldChange(idx, "ciudad", e.target.value)}
                     className="h-9 text-sm"
@@ -323,6 +326,7 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
                   <Input
                     type="number"
                     placeholder="Capacidad estimada"
+                    aria-label="Capacidad estimada"
                     value={lugar.capacidad_estimada || ""}
                     onChange={(e) => handleFieldChange(idx, "capacidad_estimada", e.target.value ? Number(e.target.value) : null)}
                     className="h-9 text-sm"
@@ -332,6 +336,7 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
                     <Input
                       type="number"
                       placeholder="Precio lugar"
+                    aria-label="Precio del lugar"
                       value={lugar.precio_referencia || ""}
                       onChange={(e) => handleFieldChange(idx, "precio_referencia", e.target.value ? Number(e.target.value) : 0)}
                       className="h-9 text-sm pl-8 tabular-nums"

@@ -68,3 +68,9 @@ export function formatFechaLarga(valor: string | Date | null | undefined): strin
 export function hoyISO(d: Date = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+
+/** "1 plato", "3 platos", "1 cotización", "2 cotizaciones" (QA 21-dic, hallazgo 40). */
+export function contar(n: number, singular: string, plural?: string): string {
+  const pl = plural ?? (/[aeiouáéó]$/i.test(singular) ? `${singular}s` : `${singular.replace(/ón$/, "on")}es`);
+  return `${formatNumero(n)} ${n === 1 ? singular : pl}`;
+}

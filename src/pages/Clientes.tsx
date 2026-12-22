@@ -512,7 +512,7 @@ export default function ClientesPage() {
             <DialogDescription>
               {selectedCliente
                 ? (puedeEditar ? "Modifica los datos del cliente" : "Solo lectura: tu rol no edita clientes.")
-                : "Ingresa la informacion del nuevo cliente"
+                : "Ingresa la información del nuevo cliente"
               }
             </DialogDescription>
           </DialogHeader>

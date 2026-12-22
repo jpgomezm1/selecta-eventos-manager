@@ -1,3 +1,4 @@
+import { formatNumero } from "@/lib/formato";
 import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
 import { useState, useMemo } from "react";
@@ -299,7 +300,7 @@ export default function MovimientosPanel() {
                 {m.items.length > 0 && (
                   <ul className="space-y-0.5 text-[13px] text-foreground">
                     {m.items.slice(0, 3).map((item, idx) => (
-                      <li key={idx}>{item.menaje?.nombre ?? "Elemento"} <span className="tabular-nums text-muted-foreground">×{item.cantidad}</span></li>
+                      <li key={idx}>{item.menaje?.nombre ?? "Elemento"} <span className="tabular-nums text-muted-foreground">×{formatNumero(item.cantidad)}</span></li>
                     ))}
                     {m.items.length > 3 && <li className="text-xs text-muted-foreground">+{m.items.length - 3} más…</li>}
                   </ul>

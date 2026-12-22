@@ -52,7 +52,7 @@ export function CotizacionChecklist({ cotizacionVersionId }: Props) {
     <section aria-labelledby="checklist-cotizacion" className="space-y-4">
       <h2 id="checklist-cotizacion" className="flex items-center gap-1.5 text-[15px] font-semibold text-foreground">
         <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-        Checklist del evento
+        Tareas del evento
       </h2>
       <div className="space-y-4">
         {/* Progress bar */}

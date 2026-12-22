@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/Layout/PageHeader";
 import { EstadoError } from "@/components/EstadoError";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { confirmar } from "@/lib/confirmar";
 import { Button } from "@/components/ui/button";
 import { actualizarParametro, listParametros, type Parametro } from "@/integrations/supabase/apiAprobaciones";
 import { mensajeError } from "@/lib/errores";
@@ -13,15 +15,24 @@ import { formatFecha } from "@/lib/formato";
 /** Los que se editan en su propia pantalla (saldo en bancos: Flujo de caja; corte de compras: decisión fija). */
 const OCULTOS = new Set(["caja_saldo_inicial", "caja_saldo_fecha", "compras_pagadas_hasta", "proveedor_fuentes_precio"]);
 
-type Tipo = "numero" | "correos" | "hora" | "fecha" | "texto" | "telefono";
+type Tipo = "numero" | "correos" | "hora" | "fecha" | "texto" | "telefono" | "opcion";
+
+/** QA 21-dic (hallazgo 42): los parámetros de 1 o 0 se eligen con palabras. */
+function opcionesDe(p: Parametro): { uno: string; cero: string } | null {
+  const m = /^1 = (.+?) · 0 = (.+)$/.exec(p.unidad ?? "");
+  if (m) return { uno: m[1].charAt(0).toUpperCase() + m[1].slice(1), cero: m[2].charAt(0).toUpperCase() + m[2].slice(1) };
+  return p.unidad === "0/1" ? { uno: "Sí", cero: "No" } : null;
+}
+
 const tipoDe = (p: Parametro): Tipo =>
-  p.unidad === "correos" ? "correos" : p.unidad === "HH:MM" ? "hora" : p.unidad === "fecha" ? "fecha" : p.unidad === "texto" ? "texto" : p.unidad === "telefono" ? "telefono" : "numero";
+  opcionesDe(p) ? "opcion" : p.unidad === "correos" ? "correos" : p.unidad === "HH:MM" ? "hora" : p.unidad === "fecha" ? "fecha" : p.unidad === "texto" ? "texto" : p.unidad === "telefono" ? "telefono" : "numero";
 const texto = (v: unknown) => (v == null ? "" : String(v));
 const CORREO = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
 /** Valida lo escrito según el tipo y devuelve el valor a guardar (o null si no sirve). */
 function aValor(tipo: Tipo, s: string): number | string | null {
   const t = s.trim();
+  if (tipo === "opcion") return t === "1" ? 1 : t === "0" ? 0 : null;
   if (tipo === "numero") {
     const n = Number(t);
     return t !== "" && Number.isFinite(n) && n >= 0 ? n : null;
@@ -98,10 +109,19 @@ export default function ParametrosPage() {
                         {p.descripcion}
                       </label>
                       <p className="text-[12px] text-muted-foreground">
-                        {tipo === "texto" || tipo === "telefono" ? "" : `Por defecto: ${String(p.valor_por_defecto)} ${p.unidad} · `}Último cambio: {formatFecha(p.updated_at)}
+                        {tipo === "texto" || tipo === "telefono" || tipo === "opcion" ? "" : `Por defecto: ${String(p.valor_por_defecto)} ${p.unidad} · `}Último cambio: {formatFecha(p.updated_at)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
+                      {tipo === "opcion" ? (
+                        <Select value={valor} onValueChange={(v) => setBorrador((b) => ({ ...b, [p.id]: v }))}>
+                          <SelectTrigger id={`param-${p.id}`} className="h-9 w-56"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="1">{opcionesDe(p)!.uno}</SelectItem>
+                            <SelectItem value="0">{opcionesDe(p)!.cero}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      ) : (
                       <Input
                         id={`param-${p.id}`}
                         type={tipo === "hora" ? "time" : tipo === "fecha" ? "date" : "text"}
@@ -112,7 +132,8 @@ export default function ParametrosPage() {
                         onChange={(e) => setBorrador((b) => ({ ...b, [p.id]: e.target.value }))}
                         aria-invalid={!valido}
                       />
-                      {tipo !== "texto" && tipo !== "telefono" && <span className="w-12 text-[13px] text-muted-foreground">{p.unidad}</span>}
+                      )}
+                      {tipo !== "texto" && tipo !== "telefono" && tipo !== "opcion" && <span className="w-12 text-[13px] text-muted-foreground">{p.unidad}</span>}
                       {texto(p.valor) !== texto(p.valor_por_defecto) && !cambiado && (
                         <Button
                           variant="ghost"
@@ -128,7 +149,21 @@ export default function ParametrosPage() {
                         size="sm"
                         variant={cambiado ? "default" : "ghost"}
                         disabled={!cambiado || !valido || guardar.isPending}
-                        onClick={() => nuevo !== null && guardar.mutate({ id: p.id, valor: nuevo })}
+                        onClick={async () => {
+                          if (nuevo === null) return;
+                          if (
+                            p.clave === "cobranza_automatica" &&
+                            nuevo === 1 &&
+                            !(await confirmar({
+                              title: "¿Enviar los correos de cobro solos?",
+                              description: "Desde ahora los recordatorios de pago salen a los clientes sin pasar por la bandeja de revisión.",
+                              confirmText: "Sí, que salgan solos",
+                              destructive: true,
+                            }))
+                          )
+                            return;
+                          guardar.mutate({ id: p.id, valor: nuevo });
+                        }}
                       >
                         Guardar
                       </Button>

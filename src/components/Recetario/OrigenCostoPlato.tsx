@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { rpc } from "@/integrations/supabase/rpc";
-import { formatCOP, formatFecha, formatNumero } from "@/lib/formato";
+import { contar, formatCOP, formatFecha, formatNumero } from "@/lib/formato";
 
 interface OrigenInsumo {
   ingrediente_id: string;
@@ -80,7 +80,7 @@ export function OrigenCostoPlato({ platoId, porcionesEstimadas, porciones }: { p
       {filas.length > 0 && manuales.length === 0 && enCero.length === 0 && (
         <p className="text-xs text-primary">Todos los insumos tienen precio de factura. Última compra: {formatFecha(filas.map((f) => f.ultima_compra ?? "").sort().at(-1) ?? "")}.</p>
       )}
-      <p className="text-[10px] text-muted-foreground">Según la receta guardada · {formatNumero(filas.length)} insumos.</p>
+      <p className="text-[10px] text-muted-foreground">Según la receta guardada · {contar(filas.length, "insumo")}.</p>
     </section>
   );
 }

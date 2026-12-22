@@ -10,7 +10,7 @@ import {
   inventarioMovimientoDeleteConReversa,
 } from "@/integrations/supabase/apiInventario";
 import { Button } from "@/components/ui/button";
-import { formatCOP } from "@/lib/formato";
+import { formatCOP, formatFecha } from "@/lib/formato";
 import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
 import { MasAcciones } from "@/components/Layout/MasAcciones";
 import {
@@ -158,7 +158,7 @@ export default function MovimientosPanel() {
                           <TableCell>
                             <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
                           </TableCell>
-                          <TableCell>{mov.fecha}</TableCell>
+                          <TableCell>{formatFecha(mov.fecha)}</TableCell>
                           <TableCell className="text-[13px] text-muted-foreground">{tb.label}</TableCell>
                           <TableCell>
                             <span className="inline-flex items-center gap-1.5">

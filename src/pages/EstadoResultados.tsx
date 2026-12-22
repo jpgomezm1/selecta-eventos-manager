@@ -1,3 +1,4 @@
+import { nombreTipoEvento } from "@/lib/propuestaPlantillas";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -158,7 +159,7 @@ export default function EstadoResultadosPage() {
                   <TabsTrigger value="cliente" className={PESTANAS.pestana}>Cliente</TabsTrigger>
                   <TabsTrigger value="comercial" className={PESTANAS.pestana}>Comercial</TabsTrigger>
                 </TabsList>
-                <TabsContent value="tipo" className="mt-3"><TablaGrupo filas={e.porTipo} titulo="Tipo" /></TabsContent>
+                <TabsContent value="tipo" className="mt-3"><TablaGrupo filas={e.porTipo.map((f) => ({ ...f, nombre: nombreTipoEvento(f.nombre) }))} titulo="Tipo" /></TabsContent>
                 <TabsContent value="cliente" className="mt-3"><TablaGrupo filas={e.porCliente} titulo="Cliente" /></TabsContent>
                 <TabsContent value="comercial" className="mt-3"><TablaGrupo filas={e.porComercial} titulo="Comercial" /></TabsContent>
               </Tabs>

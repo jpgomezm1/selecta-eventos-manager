@@ -56,9 +56,9 @@ export function LinksTurnoDialog({ evento, onClose }: { evento: { id: string; no
           )}
         </DialogHeader>
         {links.error ? (
-          <EstadoError titulo="No se pudieron generar los links" error={links.error} onRetry={() => links.refetch()} />
+          <EstadoError titulo="No se pudieron generar los enlaces" error={links.error} onRetry={() => links.refetch()} />
         ) : links.isLoading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Generando links…</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">Generando enlaces…</p>
         ) : lista.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Todavía no hay personas asignadas a este evento.</p>
         ) : (

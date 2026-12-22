@@ -112,7 +112,7 @@ export function ComprobanteModal({ isOpen, onClose, registroPago, empleadoNombre
                     <div className="flex justify-between">
                       <span>Total horas:</span>
                       <span className="font-medium">
-                        {registroPago.eventos.reduce((sum, e) => sum + e.horas_trabajadas, 0).toFixed(1)}h
+                        {registroPago.eventos.reduce((sum, e) => sum + e.horas_trabajadas, 0).toLocaleString("es-CO", { maximumFractionDigits: 1 })} h
                       </span>
                     </div>
                   </>

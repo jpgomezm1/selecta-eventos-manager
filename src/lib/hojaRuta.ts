@@ -130,6 +130,9 @@ export function hoyJornada(ahora = new Date()): string {
 /** "7 cajas", "1 caja", "6 canastas", "2 bolsones": plural simple en español para los embalajes. */
 export function cantidadEmbalaje(n: number, nombre: string): string {
   const palabra = nombre.trim().toLowerCase();
+  // QA 21-dic (hallazgo 37): las abreviaturas no se pluralizan ("70 undes").
+  if (/^(und|unds|u|un|und\.)$/.test(palabra)) return `${n} ${n === 1 ? "unidad" : "unidades"}`;
+  if (/^(kg|g|gr|ml|l|lt|m|cm)\.?$/.test(palabra)) return `${n} ${palabra}`;
   if (n === 1 || !palabra) return `${n} ${palabra}`.trim();
   const sinTildeFinal = palabra.replace(/([áéíóú])([ns])$/, (_, v: string, c: string) => "aeiou"["áéíóú".indexOf(v)] + c);
   const plural = /[aeiouáéó]$/.test(palabra) ? `${palabra}s` : /z$/.test(palabra) ? `${palabra.slice(0, -1)}ces` : `${sinTildeFinal}es`;

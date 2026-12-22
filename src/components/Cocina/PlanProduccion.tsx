@@ -159,7 +159,7 @@ export default function PlanProduccion({
       )}
 
       {puede && seleccion.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-40 lg:left-[var(--ancho-menu,0px)] border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <span className="min-w-0 truncate text-[14px] text-foreground">
               {seleccion.length} {seleccion.length === 1 ? "plato elegido" : "platos elegidos"}: {seleccion.map((l) => l.nombre).join(", ")}

@@ -516,7 +516,7 @@ export default function InventarioTable() {
                               status.color === "green" && "text-foreground"
                             )}
                           >
-                            {item.stock_total}
+                            {formatNumero(item.stock_total)}
                           </span>
                         )}
                       </TableCell>

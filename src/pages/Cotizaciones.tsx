@@ -231,8 +231,7 @@ export default function CotizacionesListPage() {
         <KPI kicker="Aprobadas" value={stats.aprobado} tone="primary" />
         <KPI
           kicker="Valor total"
-          value={`$${(stats.totalValue / 1000000).toFixed(1)}`}
-          suffix="M"
+          value={formatCOP(stats.totalValue)}
           tone="primary"
         />
       </div>

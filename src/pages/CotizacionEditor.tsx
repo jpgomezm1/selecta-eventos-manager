@@ -1,4 +1,4 @@
-import { formatCOP, formatFecha, formatFechaLarga } from "@/lib/formato";
+import { contar, formatCOP, formatFecha, formatFechaLarga } from "@/lib/formato";
 import { MODO_IVA_LABEL, type ModoIva } from "@/lib/impuestos";
 import { esPlantilla, PLANTILLA_INFO, PLANTILLAS, plantillaPorTipoEvento, type Plantilla } from "@/lib/propuestaPlantillas";
 import { propuestaDesdeBorrador, type CotizacionPropuesta } from "@/lib/vistaPreviaPropuesta";
@@ -581,9 +581,9 @@ export default function CotizacionEditorPage() {
 
             {versiones.map((v) => {
               const conteo = [
-                v.items.platos.length && `${v.items.platos.length} platos`,
+                v.items.platos.length && contar(v.items.platos.length, "plato"),
                 v.items.personal.length && `${v.items.personal.length} de personal`,
-                v.items.transportes.length && `${v.items.transportes.length} transportes`,
+                v.items.transportes.length && contar(v.items.transportes.length, "transporte"),
                 (v.items.menaje ?? []).length && `${(v.items.menaje ?? []).length} de menaje`,
               ].filter(Boolean);
               const aceptadaPorCliente = cotizacion.aceptada_version_id === v.id;
