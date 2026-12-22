@@ -7,7 +7,7 @@ import { FirmaPad } from "@/components/FirmaPad";
 import { BarraAccion } from "@/components/movil/BarraAccion";
 import { cn } from "@/lib/utils";
 import { formatNumero } from "@/lib/formato";
-import { cantidadEmbalaje, direccionParada, esRecogerEnEvento, etiquetaParada, enlaceGoogleMaps, enlaceTelefono, enlaceWaze, pideEvidencia, siguienteAccion, type EstadoParada } from "@/lib/hojaRuta";
+import { cantidadEmbalaje, direccionParada, esRecogerEnEvento, etiquetaParada, enlaceGoogleMaps, enlaceTelefono, enlaceWaze, lugarParaMostrar, pideEvidencia, siguienteAccion, type EstadoParada } from "@/lib/hojaRuta";
 import { claveParada, faltaParaCerrar, guardarBorrador, leerBorrador, borrarBorrador, type BorradorParada } from "@/lib/borradorMovil";
 import { comprimirFoto } from "@/lib/fotoMovil";
 import type { ParadaHoja } from "@/integrations/supabase/apiHojaRuta";
@@ -111,7 +111,7 @@ export function DetalleParada({ p, puedeOperar, puedeSaltar, onVolver, onAvanzar
           Parada {p.orden} · {nombreTipo} · {ESTADO_PARADA[p.estado]}
         </p>
         <h1 className="font-serif text-[26px] leading-tight tracking-[-0.015em] text-foreground">{p.evento ?? p.lugar}</h1>
-        {p.evento && <p className="flex items-start gap-1 text-[14px] text-muted-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0" />{destino}</p>}
+        {p.evento && <p className="flex items-start gap-1 text-[14px] text-muted-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0" />{lugarParaMostrar(p)}</p>}
         <p className="text-[14px] tabular-nums text-foreground">
           Llegar {hora(p.llegada_estimada)} · salir {hora(p.salida_estimada)}
           {p.llegada_real && <span className="text-muted-foreground"> · llegaste {hora(p.llegada_real)}</span>}

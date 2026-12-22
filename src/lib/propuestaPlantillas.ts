@@ -36,9 +36,11 @@ export function normalizarTipoEvento(tipo: string | null | undefined): string {
     .toLowerCase();
 }
 
-/** Plantilla que corresponde al tipo de evento (otro o vacío → boda). */
+/** Plantilla que corresponde al tipo de evento ("otro" → boda; vacío → social, la más neutra). */
 export function plantillaPorTipoEvento(tipo: string | null | undefined): Plantilla {
   const t = normalizarTipoEvento(tipo);
+  // QA 21-dic (hallazgo 27): sin tipo elegido no se presume una boda.
+  if (!t) return "social";
   if (t.startsWith("corporativ")) return "corporativo";
   if (t.startsWith("social") || t.includes("cumple") || t.includes("grado") || t.includes("aniversario")) return "social";
   if (t.startsWith("coctel") || t.startsWith("cocktail")) return "coctel";

@@ -21,5 +21,13 @@ export const hoyColombia = (ahora = Date.now()) => new Date(ahora - 5 * HORA).to
 /** "HH:MM" en Colombia de un instante. */
 export const horaColombia = (ms: number) => new Date(ms - 5 * HORA).toISOString().slice(11, 16);
 
+const DIA_CORTO = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+/** QA 21-dic (hallazgo 24): la hora con el día si cae en otra fecha que la jornada ("00:21 (mar 22)"). */
+export const horaEnJornada = (ms: number, fechaJornada: string) => {
+  const d = new Date(ms - 5 * HORA);
+  const fecha = d.toISOString().slice(0, 10);
+  return fecha === fechaJornada ? horaColombia(ms) : `${horaColombia(ms)} (${DIA_CORTO[d.getUTCDay()]} ${d.getUTCDate()})`;
+};
+
 /** Instante del inicio de la jornada (hora de Colombia) de una fecha. */
 export const inicioJornadaMs = (fecha: string, hora: number) => Date.parse(`${fecha}T00:00:00Z`) + 5 * HORA + hora * HORA;

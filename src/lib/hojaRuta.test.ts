@@ -107,3 +107,15 @@ describe("direccionParada", () => {
     expect(direccionParada({ tipo: "recogida", tramo_tipo: "recogida", lugar: "Bodega", restricciones: evento })).toBe("Bodega");
   });
 });
+
+describe("bloqueo de paradas (QA 21-dic)", () => {
+  it("ruta pasada, fuera de orden o la actual", async () => {
+    const { bloqueoParada, lugarParaMostrar } = await import("./hojaRuta");
+    const actual = { id: "a", orden: 1, tipo: "cargue" as const, tramo_tipo: "entrega" };
+    expect(bloqueoParada("2026-12-10", "2026-12-21", "a", actual)).toMatch(/ya pasó/);
+    expect(bloqueoParada("2026-12-21", "2026-12-21", "b", actual)).toBe("Primero cierra la parada 1 (Cargar).");
+    expect(bloqueoParada("2026-12-21", "2026-12-21", "a", actual)).toBeNull();
+    expect(lugarParaMostrar({ tipo: "entrega_bodega", lugar: "Club Laureles · Cra 70 #44-10", restricciones: { direccion: "Cra 70 #44-10" } })).toBe("Club Laureles · Cra 70 #44-10");
+    expect(lugarParaMostrar({ tipo: "cargue", lugar: "Bodega Rionegro" })).toBe("Bodega Rionegro");
+  });
+});

@@ -74,14 +74,14 @@ function Contenido({ d }: { d: StatsGerencia }) {
         <Tile titulo="Gastos del periodo" valor={formatCOP(totGasto)} detalle="Cuentas por pagar" to="/cuentas-por-pagar" />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <PorTipo d={d} />
         <Comerciales d={d} />
       </div>
 
       <GastosPorMes d={d} />
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
         <Bloque titulo="Clientes que más facturan" detalle="Facturas emitidas en el periodo · en rojo lo que aún deben." to="/cartera">
           <Ranking
             items={d.clientes.map((c) => ({
@@ -100,7 +100,7 @@ function Contenido({ d }: { d: StatsGerencia }) {
         </Bloque>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
         <Embudo d={d} />
         <Bloque titulo="Cocina" detalle="Lo que se pierde y lo que consume el equipo.">
           <div className="grid grid-cols-2 gap-3">

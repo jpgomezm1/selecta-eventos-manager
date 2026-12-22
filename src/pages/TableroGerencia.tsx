@@ -127,7 +127,7 @@ export default function TableroGerenciaPage({ embebido = false }: { embebido?: b
             <Numero titulo="Menaje perdido" valor={formatCOP(a.menaje_perdido.perdido_valor)} detalle={`${a.menaje_perdido.perdidos} perdidas · ${a.menaje_perdido.rotos} rotas (${formatCOP(a.menaje_perdido.roto_valor)})`} antes={comp((x) => x.menaje_perdido.perdido_valor)} mejorSiSube={false} />
           </div>
 
-          <div className="grid gap-10 lg:grid-cols-2">
+          <div className="grid gap-10 lg:grid-cols-2 [&>*]:min-w-0">
             <section className="space-y-2">
               <h2 className="text-[15px] font-semibold">Alertas</h2>
               {a.alertas.length === 0 ? (

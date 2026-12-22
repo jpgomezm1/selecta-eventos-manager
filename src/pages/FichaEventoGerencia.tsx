@@ -99,11 +99,11 @@ function Ficha({ f }: { f: FichaEventoGerencia }) {
       <Menu f={f} />
       <Alimentos f={f} />
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <Compras f={f} />
         <Gastos f={f} />
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <Personal f={f} />
         <Operacion f={f} />
       </div>

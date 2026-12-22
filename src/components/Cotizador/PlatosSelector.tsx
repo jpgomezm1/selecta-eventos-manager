@@ -198,7 +198,7 @@ export function PlatosSelector({ data, onAdd, itemsSeleccionados, onQtyChange }:
                           variant="outline"
                           className="h-9 shrink-0"
                           disabled={!(precio > 0)}
-                          title={precio > 0 ? undefined : "Este plato no tiene precio. Ponle precio en el Recetario antes de cotizarlo."}
+                          title={precio > 0 ? undefined : "Este plato no tiene precio todavía. Pídele a producción o a administración que se lo pongan en el Recetario."}
                           onClick={() => onAdd(plato)}
                         >
                           <Plus className="mr-1 h-3.5 w-3.5" />

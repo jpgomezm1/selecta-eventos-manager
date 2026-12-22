@@ -129,7 +129,7 @@ function Resumen() {
         />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <Bloque titulo="Caja proyectada" detalle="Saldo al cierre de cada semana: cobros esperados menos pagos programados y nómina." to="/flujo-caja">
           {caja.error ? (
             <EstadoError error={caja.error} onRetry={() => caja.refetch()} />
@@ -165,12 +165,12 @@ function Resumen() {
         <VentasPorMes meses={d.meses} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <GastosCategoria gastos={d.gastos_categoria} />
         <Cartera cartera={d.cartera} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <Bloque titulo="Próximos pagos" detalle="Cuentas por pagar sin pagar, por fecha programada o de vencimiento." to="/cuentas-por-pagar">
           {d.pagos.proximos.length === 0 ? (
             <p className="text-[13px] text-muted-foreground">No hay cuentas por pagar pendientes.</p>

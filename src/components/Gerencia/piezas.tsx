@@ -12,7 +12,7 @@ export function Tile({ titulo, valor, detalle, alerta, to }: { titulo: string; v
   const cuerpo = (
     <div className="h-full rounded-md border border-border bg-card px-4 py-3 transition-colors hover:border-input">
       <p className="text-[12px] text-muted-foreground">{titulo}</p>
-      <p className={cn("mt-1 font-serif text-[22px] leading-tight tabular-nums", alerta && "text-destructive")}>{valor}</p>
+      <p className={cn("mt-1 whitespace-nowrap font-serif text-[22px] leading-tight tabular-nums", alerta && "text-destructive")}>{valor}</p>
       {detalle && (
         <p className={cn("mt-0.5 flex items-center gap-1 text-[12px]", alerta ? "text-destructive" : "text-muted-foreground")}>
           {alerta && <TriangleAlert className="h-3.5 w-3.5 shrink-0" />}

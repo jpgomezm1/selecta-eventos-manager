@@ -27,7 +27,7 @@ export function KPI({ kicker, value, suffix, tone = "neutral", hint }: KPIProps)
 
   return (
     <div className="min-w-0">
-      <div className={cn("font-serif text-[24px] leading-none tracking-[-0.02em] tabular-nums md:text-[28px]", toneClass)}>
+      <div className={cn("whitespace-nowrap font-serif text-[24px] leading-none tracking-[-0.02em] tabular-nums md:text-[28px]", toneClass)}>
         {value}
         {suffix && <span className="ml-1 text-[14px] md:text-[16px] text-muted-foreground">{suffix}</span>}
       </div>

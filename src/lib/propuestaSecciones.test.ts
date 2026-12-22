@@ -139,3 +139,22 @@ describe("lugar que paga el cliente (recorrido #19)", () => {
     expect(precioSeccion({ subtotal: 0, items: [l] })).toBe("Lo gestiona el cliente");
   });
 });
+
+describe("rol para el cliente (QA 21-dic)", () => {
+  it("cambia los nombres internos del catálogo", async () => {
+    const { rolParaCliente } = await import("./propuestaSecciones");
+    expect(rolParaCliente("COORDINADOR A&B CAPITAN SERVICIO")).toBe("Capitán de servicio");
+    expect(rolParaCliente("PERSONAL DE SERVICIO MESERO POR HORA")).toBe("Mesero");
+    expect(rolParaCliente("SERVICIO DE DESMONTAJE MOBILIARIO Y DECORACIÓN")).toBe("Desmontaje de mobiliario y decoración");
+    expect(rolParaCliente("ROL RARO POR HORA")).toBe("Rol raro");
+  });
+});
+
+describe("menaje sin notas de bodega (QA 21-dic)", () => {
+  it("quita la nota interna y deja las medidas", async () => {
+    const { sinNotaInterna } = await import("./propuestaSecciones");
+    expect(sinNotaInterna("Antorchas (no todas están buenas)")).toBe("Antorchas");
+    expect(sinNotaInterna("Bowl vidrio (una llegó rota)")).toBe("Bowl vidrio");
+    expect(sinNotaInterna("Mesa redonda (10 personas)")).toBe("Mesa redonda (10 personas)");
+  });
+});
