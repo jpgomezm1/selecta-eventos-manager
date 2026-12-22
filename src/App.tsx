@@ -190,7 +190,8 @@ const App = () => (
                 Lo que autoriza a escribir en el editor es el token, que validan
                 por dentro las funciones fn_carga_publica_* (SECURITY DEFINER).
                 Ver supabase/migrations/20260823000000_carga_publica.sql. */}
-            <Route path="/carga" element={<CargaDatos />} />
+            {/* QA 21-dic: la página de plantillas ya no es pública (la carga inicial terminó). */}
+            <Route path="/carga" element={<ProtectedRoute allowedRoles={["admin"]}><CargaDatos /></ProtectedRoute>} />
             <Route path="/carga/:token" element={<CargaEditor />} />
             <Route path="/" element={<InicioPorRol />} />
 
@@ -273,7 +274,7 @@ const App = () => (
             <Route
               path="/eventos"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={ACCESO.eventos}>
                   <Eventos />
                 </ProtectedRoute>
               }

@@ -40,28 +40,8 @@ type Plantilla = {
 
 /** Las tres que hacen que los números de la app dejen de ser inventados. */
 const PLANTILLAS: Plantilla[] = [
-  {
-    quien: "Lo llena compras",
-    titulo: "Costos de insumos",
-    descripcion:
-      `Los ${DATOS.insumos} insumos que ya están en el sistema, con su nombre y su unidad. ` +
-      "Ustedes agregan proveedor, presentación y precio.",
-    pendiente: `${DATOS.insumosSinCosto} filas por llenar · van de primeras y en amarillo`,
-    archivo: "/plantillas/selecta-costos-insumos.xlsx",
-    nombreDescarga: "Selecta - Costos de insumos.xlsx",
-    peso: "19 KB",
-  },
-  {
-    quien: "Lo llena cocina",
-    titulo: "Recetas",
-    descripcion:
-      "Los platos que no tienen receta, con su categoría y su precio de venta al lado. " +
-      "Ustedes agregan qué insumo lleva cada uno y cuánto.",
-    pendiente: `${DATOS.platosSinReceta} platos por llenar · plato e insumo son listas desplegables`,
-    archivo: "/plantillas/selecta-recetas.xlsx",
-    nombreDescarga: "Selecta - Recetas.xlsx",
-    peso: "57 KB",
-  },
+  // QA 21-dic (hallazgo 5): las plantillas de costos de insumos y de recetas salieron de aquí: traían
+  // precios de venta y el recetario, y esta página era pública. Esos datos ya viven en la app.
   {
     quien: "Lo llena bodega",
     titulo: "Menaje",
