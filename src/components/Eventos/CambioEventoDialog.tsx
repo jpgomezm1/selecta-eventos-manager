@@ -448,7 +448,9 @@ export function CambioEventoDialog({
                 <p className="text-xs text-muted-foreground">No queda una cuota pendiente sin factura a la cual sumarlo.</p>
               )}
               {destino === "cortesia" && (
-                <p className="text-xs text-warning">No se le cobra al cliente: en el margen sale como descuento y finanzas recibe el aviso.</p>
+                <p className="text-xs text-warning">
+                  No se le cobra al cliente: en el margen sale como descuento. Va a aprobación (Catalina o Sandra) aunque el evento no esté congelado.
+                </p>
               )}
             </div>
           )}
@@ -475,7 +477,7 @@ export function CambioEventoDialog({
               disabled={!hayCambio || !motivo.trim() || enviar.isPending || (destino === "saldo_favor" && !eventoDestino)}
               onClick={() => enviar.mutate()}
             >
-              {congelado ? "Pedir aprobación" : "Aplicar cambio"}
+              {congelado || (alza && destino === "cortesia") ? "Pedir aprobación" : "Aplicar cambio"}
             </Button>
           </DialogFooter>
         </DialogContent>
