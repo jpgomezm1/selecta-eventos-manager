@@ -90,6 +90,13 @@ function Resumen() {
   const d = pan.data;
   const mesActual = d.meses.at(-1);
   const saldoMin = flujo ? Math.min(...flujo.semanas.map((s) => s.saldo)) : null;
+  const meDeben = flujo
+    ? (() => {
+        const movs = flujo.cobrosAtrasados.movimientos;
+        const facturado = movs.filter((m) => m.fuente === "factura").reduce((t, m) => t + m.monto, 0);
+        return { total: flujo.cobrosAtrasados.total, facturado, sinFactura: flujo.cobrosAtrasados.total - facturado };
+      })()
+    : null;
 
   return (
     <div className="space-y-6">
@@ -107,12 +114,13 @@ function Resumen() {
           alerta={saldoMin != null && saldoMin < 0}
           to="/flujo-caja"
         />
+        {/* QA 21-dic (hallazgo 13, decisión de JP): "me deben" = todo lo vencido, facturado o no. */}
         <Tile
-          titulo="Cartera por cobrar"
-          valor={formatCOP(d.cartera.total)}
-          detalle={d.cartera.vencida > 0 ? `${formatCOP(d.cartera.vencida)} vencida` : "Nada vencido"}
-          alerta={d.cartera.mas_de_30 > 0}
-          to="/cartera"
+          titulo="Me deben (vencido)"
+          valor={meDeben ? formatCOP(meDeben.total) : "…"}
+          detalle={meDeben ? `${formatCOP(meDeben.facturado)} facturado · ${formatCOP(meDeben.sinFactura)} sin facturar` : "Calculando…"}
+          alerta={d.cartera.mas_de_30 > 0 || (meDeben?.sinFactura ?? 0) > 0}
+          to="/flujo-caja"
         />
         <Tile
           titulo="Por pagar"
