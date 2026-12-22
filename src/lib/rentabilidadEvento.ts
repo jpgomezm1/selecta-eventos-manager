@@ -43,6 +43,7 @@ export const CATEGORIAS_COSTO = [
   "Audiovisuales e iluminación",
   "Personal externo",
   "Transporte y fletes",
+  "Servicios de terceros",
   "Gastos administrativos",
   "Otros",
 ] as const;

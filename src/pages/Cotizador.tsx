@@ -56,6 +56,8 @@ import { TransporteSelector } from "@/components/Cotizador/TransporteSelector";
 import { TransporteCalculado, AvisoTransporteDesactualizado } from "@/components/Cotizador/TransporteCalculado";
 import { entradasDesdeCotizacion, faltaMotivoTransporte } from "@/lib/transporteCotizacion";
 import { MenajeSelector } from "@/components/Cotizador/MenajeSelector";
+import { TercerosEditor } from "@/components/Cotizador/TercerosEditor";
+import { totalTerceros } from "@/lib/terceros";
 import { ClienteSelector } from "@/components/Cotizador/ClienteSelector";
 import { ContactoSelector } from "@/components/Cotizador/ContactoSelector";
 import { LugaresSelector } from "@/components/Cotizador/LugaresSelector";
@@ -289,7 +291,8 @@ export default function Cotizador() {
     const personal = totalPersonal(conRecargo(it).personal);
     const transportes = it.transportes.reduce((a, t) => a + t.tarifa_unitaria * t.cantidad, 0);
     const menaje = (it.menaje ?? []).reduce((a, m) => a + m.precio_alquiler * m.cantidad, 0);
-    return { platos, personal, transportes, menaje, lugar: lugarCosto, total: platos + personal + transportes + menaje + lugarCosto };
+    const terceros = totalTerceros(it);
+    return { platos, personal, transportes, menaje, terceros, lugar: lugarCosto, total: platos + personal + transportes + menaje + terceros + lugarCosto };
   };
 
   const addOpcion = () => {
@@ -1493,6 +1496,10 @@ export default function Cotizador() {
             )}
 
             {renderOptionTabs()}
+            <TercerosEditor
+              terceros={current.items.terceros ?? []}
+              onChange={(terceros) => mutateAdd((it) => ({ ...it, terceros }))}
+            />
             <AvisoTransporteDesactualizado entradas={entradasTransporte} items={current.items.transportes} onIr={() => setCurrentStep(5)} />
             <ResumenCotizacion
               invitados={invitados}

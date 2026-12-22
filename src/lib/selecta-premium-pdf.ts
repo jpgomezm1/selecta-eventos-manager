@@ -1,4 +1,5 @@
 import { formatCOP } from "./formato";
+import { totalTerceros } from "@/lib/terceros";
 import { desgloseIva, type ModoIva } from "./impuestos";
 import jsPDF from 'jspdf';
 import type { Cotizacion } from '@/types/cotizador';
@@ -358,7 +359,8 @@ export async function generateSelectaPremiumPDF(
       version.items.platos.reduce((sum: number, p) => sum + (p.precio_unitario * p.cantidad), 0) +
       totalPersonal(version.items.personal) +
       version.items.transportes.reduce((sum: number, t) => sum + (t.tarifa_unitaria * t.cantidad), 0) +
-      (version.items.menaje ?? []).reduce((sum: number, m) => sum + (m.precio_alquiler * m.cantidad), 0)
+      (version.items.menaje ?? []).reduce((sum: number, m) => sum + (m.precio_alquiler * m.cantidad), 0) +
+      totalTerceros(version.items)
     );
   };
 

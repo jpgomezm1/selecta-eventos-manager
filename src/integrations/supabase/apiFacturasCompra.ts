@@ -115,6 +115,7 @@ export const CATEGORIAS_COMPRA = [
   "Transporte y fletes",
   "Audiovisuales e iluminación",
   "Personal externo",
+  "Servicios de terceros",
   "Aseo y dotación",
   "Arriendo",
   "Servicios públicos",
