@@ -59,3 +59,21 @@ export const confirmarTurno = (token: string) => rpc<string>("fn_confirmar_turno
 export const marcarTurno = (token: string, tipo: "entrada" | "salida", pos: { lat: number; lng: number; precision: number } | null) =>
   rpc<ResultadoMarca>("fn_marcar_turno", { p_token: token, p_tipo: tipo, p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null, p_precision: pos?.precision ?? null });
 export const urlTurno = (token: string) => `${window.location.origin}/turno/${token}`;
+
+/** QA2 #35 · el capitán registra a su equipo desde su propio link de turno (no es usuario de la app). */
+export interface EquipoTurno {
+  puede_marcar: boolean;
+  equipo: Array<{
+    id: string;
+    nombre: string;
+    cargo: string | null;
+    hora_inicio: string | null;
+    hora_fin: string | null;
+    ausente: boolean;
+    entrada_at: string | null;
+    salida_at: string | null;
+  }>;
+}
+export const equipoTurno = (token: string) => rpc<EquipoTurno | null>("fn_turno_equipo", { p_token: token });
+export const marcarEquipoTurno = (token: string, eventoPersonalId: string, tipo: "entrada" | "salida") =>
+  rpc<string>("fn_turno_marcar_equipo", { p_token: token, p_evento_personal_id: eventoPersonalId, p_tipo: tipo, p_hora: null });
