@@ -1,3 +1,4 @@
+import { useParametro } from "@/hooks/useParametro";
 import { ACCESO } from "@/types/roles";
 import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
@@ -10,7 +11,7 @@ import {
   inventarioMovimientoDeleteConReversa,
 } from "@/integrations/supabase/apiInventario";
 import { Button } from "@/components/ui/button";
-import { formatCOP, formatFecha } from "@/lib/formato";
+import { formatCOP, formatFecha, hoyISO } from "@/lib/formato";
 import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
 import { MasAcciones } from "@/components/Layout/MasAcciones";
 import {
@@ -39,6 +40,10 @@ const tipoBadge: Record<string, { label: string; variant: "default" | "secondary
   uso: { label: "Uso", variant: "secondary" },
   ajuste: { label: "Ajuste", variant: "outline" },
   devolucion: { label: "Devolución", variant: "destructive" },
+  // QA3 #6 · los registros de cocina salían como "Compra"
+  merma: { label: "Merma", variant: "destructive" },
+  consumo_interno: { label: "Almuerzo del equipo", variant: "secondary" },
+  produccion: { label: "Producción (entra)", variant: "outline" },
 };
 
 const estadoBadge: Record<string, { label: string; tono: TonoEstado }> = {
@@ -104,6 +109,8 @@ export default function MovimientosPanel() {
   const totalPages = Math.max(1, Math.ceil(movimientos.length / PAGE_SIZE));
   const paginated = movimientos.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
+  const inventarioDesde = useParametro<string>("compras_inventario_desde", "");
+
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-12">
@@ -115,6 +122,12 @@ export default function MovimientosPanel() {
 
   return (
     <div className="space-y-6">
+      {/* QA3 #11 · decisión de JP (09-dic): las facturas del correo entran solas al stock desde `compras_inventario_desde`. */}
+      {inventarioDesde > hoyISO() && (
+        <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+          Las facturas que llegan al correo de compras entran solas al inventario desde el {formatFecha(inventarioDesde)}. Hasta entonces, lo que se compra entra cuando bodega registra la recepción.
+        </p>
+      )}
       {puedeGestionar && (
         <div className="flex justify-end gap-2">
           <Button size="sm" onClick={() => setFacturaDialogOpen(true)}>
@@ -146,7 +159,7 @@ export default function MovimientosPanel() {
               </TableRow>
             ) : (
               paginated.map((mov) => {
-                const tb = tipoBadge[mov.tipo] ?? tipoBadge.compra;
+                const tb = tipoBadge[mov.tipo] ?? { label: mov.tipo, variant: "outline" as const };
                 const eb = estadoBadge[mov.estado] ?? estadoBadge.borrador;
                 const isExpanded = expanded === mov.id;
 
@@ -162,7 +175,7 @@ export default function MovimientosPanel() {
                           <TableCell className="text-[13px] text-muted-foreground">{tb.label}</TableCell>
                           <TableCell>
                             <span className="inline-flex items-center gap-1.5">
-                              {mov.proveedor || (mov.evento_id ? "Evento vinculado" : "—")}
+                              {mov.proveedor || (mov as { evento?: { nombre_evento: string } | null }).evento?.nombre_evento || (mov.evento_id ? "Evento vinculado" : "—")}
                               {(mov as { factura_url?: string }).factura_url && (
                                 <button
                                   className="text-primary hover:text-primary/80 transition-colors"

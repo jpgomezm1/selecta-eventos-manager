@@ -30,3 +30,16 @@ export function lineasAtrasadas<T extends LineaAtrasable>(lineas: T[], hoy: stri
     (l) => l.fecha_produccion < hoy && faltaPorHacer(l) > 0 && l.eventos.some((e) => e.fecha >= hoy)
   );
 }
+
+/**
+ * QA3 #8 · antes de guardar lo que salió: una cantidad muy lejos de lo planeado casi siempre es un error de
+ * dedo o de unidad (gramos en vez de kilos). Devuelve el aviso para confirmar, o null si se ve normal.
+ */
+export function avisoSalida(planeada: number, salio: number, unidad: string): string | null {
+  if (!(salio >= 0) || planeada <= 0) return null;
+  const r = salio / planeada;
+  if (salio === 0) return `Vas a registrar que no salió nada (se planearon ${planeada} ${unidad}).`;
+  if (r > 1.5) return `Salieron ${salio} ${unidad} y se planearon ${planeada}: es ${r.toFixed(1).replace(".", ",")} veces más.`;
+  if (r < 0.5) return `Salieron ${salio} ${unidad} y se planearon ${planeada}: es menos de la mitad.`;
+  return null;
+}

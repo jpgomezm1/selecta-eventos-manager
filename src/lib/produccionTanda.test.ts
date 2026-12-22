@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { faltaPorHacer, lineasAtrasadas } from "./produccionTanda";
+import { avisoSalida, faltaPorHacer, lineasAtrasadas } from "./produccionTanda";
 
 describe("faltaPorHacer (recorrido #48)", () => {
   it("una preparación producida y guardada en nevera no se cuenta dos veces", () => {
@@ -30,5 +30,17 @@ describe("lineasAtrasadas (tour con la simulación)", () => {
   it("lo de hoy no es atrasado", () => {
     const l = { ...base, fecha_produccion: "2026-12-09", eventos: [{ fecha: "2026-12-11" }] };
     expect(lineasAtrasadas([l], "2026-12-09")).toHaveLength(0);
+  });
+});
+
+describe("avisoSalida (QA3 #8)", () => {
+  it("normal no avisa", () => {
+    expect(avisoSalida(110, 100, "gr")).toBeNull();
+    expect(avisoSalida(110, 160, "gr")).toBeNull();
+  });
+  it("muy por encima o por debajo avisa", () => {
+    expect(avisoSalida(110, 1100, "gr")).toContain("10,0 veces");
+    expect(avisoSalida(110, 40, "gr")).toContain("menos de la mitad");
+    expect(avisoSalida(110, 0, "gr")).toContain("no salió nada");
   });
 });

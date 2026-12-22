@@ -134,6 +134,7 @@ export default function EstadoResultadosPage() {
               <h2 className="mb-2 text-[15px] font-semibold">Estado de resultados</h2>
               <Linea nombre="Ventas" valor={e.ventas} fuerte />
               <Linea nombre="Alimentos" valor={e.costos.alimentos} negativo sangria />
+              <Linea nombre="Cocina (mano de obra, CIF y mermas)" valor={e.costos.cocina} negativo sangria />
               <Linea nombre="Personal" valor={e.costos.personal} negativo sangria />
               <Linea nombre="Transporte" valor={e.costos.transporte} negativo sangria />
               <Linea nombre="Otros costos del evento" valor={e.costos.otros} negativo sangria />

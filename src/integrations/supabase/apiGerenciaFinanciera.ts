@@ -21,6 +21,7 @@ export const datosResultados = (desde: string, hasta: string) =>
     eventos: d?.eventos ?? [],
     gastos: d?.gastos ?? [],
     meta_mensual: Number(d?.meta_mensual) || 0,
+    cif_pct: Number(d?.cif_pct) || 0,
     cancelaciones: d?.cancelaciones ?? [],
   }));
 
@@ -105,7 +106,9 @@ export interface FichaEventoGerencia {
   rentabilidad: RentabilidadGerencia;
   senales: SenalesEvento;
   menu: { nombre: string; cantidad: number; precio: number; subtotal: number; costo_porcion: number }[];
-  alimentos: { insumo: string; unidad: string; necesario: number; teorico: number; comprado: number; costo_compra: number; real: number }[];
+  alimentos: { insumo: string; unidad: string; necesario: number; teorico: number; comprado: number; consumido?: number; costo_compra: number; real: number }[];
+  /** QA3 · `_fn_cocina_evento`. */
+  cocina?: { mermas: number; mano_obra: number; minutos: number; consumido: number; producciones: number } | null;
   compras: { fecha: string; insumo: string | null; unidad: string | null; cantidad: number; costo: number; proveedor: string | null; factura: string | null; pedido: string | null }[];
   facturas_compra: { fecha: string; numero: string; proveedor: string | null; total: number }[];
   costos_manuales: { categoria: string; descripcion: string | null; proveedor: string | null; monto: number; estado_pago: string | null }[];

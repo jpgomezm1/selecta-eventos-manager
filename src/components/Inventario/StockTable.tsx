@@ -1,7 +1,7 @@
 import { EstadoError } from "@/components/EstadoError";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ingredientesConStock, stockComprometido } from "@/integrations/supabase/apiInventario";
+import { ingredientesConStock, insumosPrecioDispar, stockComprometido } from "@/integrations/supabase/apiInventario";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCOP, formatFecha, formatNumero } from "@/lib/formato";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,7 @@ export default function StockTable() {
     queryFn: ingredientesConStock,
   });
   const { data: comprometido } = useQuery({ queryKey: ["stock-comprometido"], queryFn: stockComprometido });
+  const { data: dispar } = useQuery({ queryKey: ["insumos-precio-dispar"], queryFn: insumosPrecioDispar, staleTime: 10 * 60_000 });
   const [soloComprometidos, setSoloComprometidos] = useState(false);
   // Lo que viene en camino: pedidos enviados o recibidos en parte (2026-12-05).
   const { data: seguimiento = [] } = useQuery({ queryKey: ["seguimiento-compras"], queryFn: () => seguimientoCompras() });
@@ -99,7 +100,11 @@ export default function StockTable() {
           return (
             <li key={i.id} className="flex items-start justify-between gap-3 py-3 tabular-nums">
               <div className="min-w-0">
-                <p className="text-[14px] font-medium text-foreground">{i.nombre}</p>
+                <p className="text-[14px] font-medium text-foreground">{i.nombre}{dispar?.get(i.id) && (
+                  <TooltipProvider><Tooltip><TooltipTrigger asChild>
+                    <span className="ml-2 whitespace-nowrap rounded border border-warning px-1.5 py-0.5 text-[11px] font-medium text-warning">revisar unidad</span>
+                  </TooltipTrigger><TooltipContent className="max-w-sm text-xs">Mismo insumo a precios por unidad muy distintos. Compras debe corregir el factor del producto: {dispar.get(i.id)}</TooltipContent></Tooltip></TooltipProvider>
+                )}</p>
                 <p className="text-[12.5px] text-muted-foreground">
                   {fmt(i.costo_por_unidad)} por {i.unidad}
                   {stock > 0 && ` · ${fmt(stock * i.costo_por_unidad)} en stock`}
@@ -118,6 +123,7 @@ export default function StockTable() {
               </div>
               <span className={`shrink-0 text-[14px] ${stock <= 0 ? "font-semibold text-destructive" : "text-foreground"}`}>
                 {formatNumero(stock)} {i.unidad}
+                {stock < 0 && <span className="block text-right text-[11.5px]">usado sin stock</span>}
               </span>
             </li>
           );
@@ -152,12 +158,17 @@ export default function StockTable() {
                 const libre = c ? c.libre : stock;
                 return (
                   <TableRow key={i.id} className="border-border tabular-nums">
-                    <TableCell className="py-2.5 font-medium">{i.nombre}</TableCell>
+                    <TableCell className="py-2.5 font-medium">{i.nombre}{dispar?.get(i.id) && (
+                  <TooltipProvider><Tooltip><TooltipTrigger asChild>
+                    <span className="ml-2 whitespace-nowrap rounded border border-warning px-1.5 py-0.5 text-[11px] font-medium text-warning">revisar unidad</span>
+                  </TooltipTrigger><TooltipContent className="max-w-sm text-xs">Mismo insumo a precios por unidad muy distintos. Compras debe corregir el factor del producto: {dispar.get(i.id)}</TooltipContent></Tooltip></TooltipProvider>
+                )}</TableCell>
                     <TableCell className="text-muted-foreground">{i.unidad}</TableCell>
                     <TableCell className="text-right">
-                      <span className={stock <= 0 ? "text-destructive font-semibold" : ""}>
-                        {stock}
+                      <span className={stock <= 0 ? "text-destructive font-semibold" : ""} title={stock < 0 ? "Se usó más de lo que había: se compensa al registrar la preparación o recibir la compra" : undefined}>
+                        {formatNumero(stock)}
                       </span>
+                      {stock < 0 && <span className="block text-[11.5px] text-destructive">usado sin stock</span>}
                     </TableCell>
                     <TableCell className="text-right">
                       {c && c.comprometido > 0 ? (

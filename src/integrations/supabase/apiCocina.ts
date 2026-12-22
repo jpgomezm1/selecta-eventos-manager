@@ -279,8 +279,18 @@ export interface ItemTanda {
   insumos: { ingrediente_id: string; cantidad: number }[];
 }
 export const empezarTanda = (items: ItemTanda[], personas: number) => rpc<string>("fn_empezar_tanda", { p_items: items, p_personas: personas });
-export const terminarProduccion = (id: string, producida: number, merma: number, notas: string) =>
-  rpc<null>("fn_terminar_produccion", { p_id: id, p_producida: producida, p_merma: merma, p_notas: notas });
+/** QA3 #7 · `pesado` = alguien pesó o contó lo que salió; solo eso enseña el rinde. */
+export interface ResultadoTerminar {
+  preparacion: string | null;
+  unidad: string;
+  rinde_antes: number | null;
+  rinde_nuevo: number | null;
+  /** El rinde cambió más de 20 %: no se aplicó solo, producción decide con `aplicarRinde`. */
+  pendiente: boolean;
+}
+export const terminarProduccion = (id: string, producida: number, merma: number, notas: string, pesado: boolean) =>
+  rpc<ResultadoTerminar>("fn_terminar_produccion", { p_id: id, p_producida: producida, p_merma: merma, p_notas: notas, p_pesado: pesado });
+export const aplicarRinde = (produccionId: string) => rpc<number>("fn_aplicar_rinde", { p_produccion: produccionId });
 export const repetirProduccion = (id: string, fraccion: number, motivo: string, notas: string) =>
   rpc<string>("fn_repetir_produccion", { p_id: id, p_fraccion: fraccion, p_motivo: motivo, p_notas: notas });
 export const deshacerProduccion = (id: string) => rpc<null>("fn_eliminar_produccion", { p_id: id });
