@@ -32,6 +32,9 @@ import {
 } from "lucide-react";
 import { parseLocalDate, formatLocalDate } from "@/lib/dateLocal";
 import PersonalPanel from "@/components/Eventos/PersonalPanel";
+import PersonalEventoLectura from "@/components/Eventos/PersonalEventoLectura";
+import { useAuth } from "@/hooks/useAuth";
+import { ACCESO } from "@/types/roles";
 import MenajePanel from "@/components/Eventos/MenajePanel";
 import TransportePanel from "@/components/Eventos/TransportePanel";
 import SolicitudCompraPanel from "@/components/Eventos/SolicitudCompraPanel";
@@ -102,6 +105,11 @@ export default function EventoDetallePage() {
   // F0.1.8 · márgenes y costos solo para administración, comercial y finanzas.
   const can = useCan();
   const verFinanzas = can(["admin", "comercial", "finanzas"]);
+  // QA 21-dic: precios de venta solo para quien vende o lleva la plata; el personal con pago solo para Personal.
+  const verPrecios = can(ACCESO.preciosVenta);
+  const gestionaPersonal = can(ACCESO.personalGestionar) || can(["finanzas"]);
+  const vePersonal = can(ACCESO.personalEventoVer);
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabPedida = searchParams.get("tab") ?? "requerimientos";
   const activeTab = tabPedida === "financiero" && !verFinanzas ? "requerimientos" : tabPedida;
@@ -180,6 +188,18 @@ export default function EventoDetallePage() {
   }
 
   const totalRequerimiento = req.totalCotizacion;
+
+  // QA 21-dic (hallazgo 2): la ruta queda abierta para el encargado del evento (registra consumos
+  // desde "Mis eventos de hoy" aunque su rol no tenga Eventos); los demás sin acceso no ven la ficha.
+  const esEncargado = !!user && head.encargado_id === user.id;
+  if (!can(ACCESO.eventos) && !esEncargado) {
+    return (
+      <div className="flex h-64 flex-col items-center justify-center text-center">
+        <p className="font-serif text-[18px] text-foreground">No tienes acceso a este evento</p>
+        <Button onClick={() => navigate("/")} variant="outline" size="sm" className="mt-4">Ir a mi inicio</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-7">
@@ -299,7 +319,7 @@ export default function EventoDetallePage() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="flex h-auto w-full justify-start gap-0 overflow-x-auto rounded-none border-b border-border bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <EditorialTab value="requerimientos" icon={FileText} label="Requerimientos" />
-          <EditorialTab value="personal" icon={Users} label="Personal" />
+          {vePersonal && <EditorialTab value="personal" icon={Users} label="Personal" />}
           <EditorialTab value="menaje" icon={UtensilsCrossed} label="Menaje" />
           <EditorialTab value="compras" icon={ShoppingCart} label="Compras" />
           <EditorialTab value="transporte" icon={Truck} label="Transporte" />
@@ -315,30 +335,35 @@ export default function EventoDetallePage() {
               <SeccionTabla
                 titulo="Menú y platos"
                 emptyHint="Este evento no tiene platos en el requerimiento original."
+                conPrecios={verPrecios}
                 icon={UtensilsCrossed}
                 rows={req.platos.map((p) => ({ nombre: p.nombre, precio: p.precio_unitario, cantidad: p.cantidad, subtotal: p.subtotal }))}
               />
               <SeccionTabla
                 titulo="Personal requerido"
                 emptyHint="No se definió personal en la cotización."
+                conPrecios={verPrecios}
                 icon={Users}
                 rows={req.personal.map((p) => ({ nombre: nombrePersonal(p), precio: precioPorPersona(p), cantidad: p.cantidad, subtotal: p.subtotal }))}
               />
               <SeccionTabla
                 titulo="Logística y transporte"
                 emptyHint="No se definió transporte en la cotización."
+                conPrecios={verPrecios}
                 icon={Truck}
                 rows={req.transportes.map((t) => ({ nombre: t.lugar, precio: t.tarifa_unitaria, cantidad: t.cantidad, subtotal: t.subtotal }))}
               />
               <SeccionTabla
                 titulo="Menaje"
                 emptyHint="No se definió menaje en la cotización."
+                conPrecios={verPrecios}
                 icon={UtensilsCrossed}
                 rows={(req.menaje ?? []).map((m) => ({ nombre: m.nombre, precio: m.precio_alquiler, cantidad: m.cantidad, subtotal: m.subtotal }))}
               />
               <SeccionTabla
                 titulo="Salón / lugar"
                 emptyHint="No se seleccionó un lugar en la cotización."
+                conPrecios={verPrecios}
                 icon={Building2}
                 rows={req.lugar
                   ? [{
@@ -367,25 +392,25 @@ export default function EventoDetallePage() {
                 </div>
               )}
 
-              <div className="flex items-baseline justify-between border-t border-border pt-4">
+              {verPrecios && <div className="flex items-baseline justify-between border-t border-border pt-4">
                 <span className="text-[13px] font-medium text-foreground">Total cotizado <span className="font-normal text-muted-foreground">(sin cambios ni consumos)</span></span>
                 <span className="font-serif text-[24px] leading-none tracking-tight tabular-nums text-foreground">
                   {formatCOP(totalRequerimiento)}
                 </span>
-              </div>
+              </div>}
             </div>
           </section>
         </TabsContent>
 
         <TabsContent value="personal" className="mt-6">
-          <PersonalPanel
+          {!vePersonal ? null : !gestionaPersonal ? <PersonalEventoLectura eventoId={head.id} /> : <PersonalPanel
             eventoId={head.id}
             fechaEvento={head.fecha_evento}
             estadoLiquidacion={head.estado_liquidacion}
             nombreEvento={head.nombre_evento}
             ubicacion={head.ubicacion}
             onChanged={() => refetchChecklist()}
-          />
+          />}
         </TabsContent>
 
         <TabsContent value="menaje" className="mt-6">
@@ -511,7 +536,9 @@ function SeccionTabla({
   rows,
   emptyHint,
   icon: Icon,
+  conPrecios,
 }: {
+  conPrecios: boolean;
   titulo: string;
   emptyHint: string;
   icon: typeof FileText;
@@ -539,30 +566,30 @@ function SeccionTabla({
                 <TableHead className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Item
                 </TableHead>
-                <TableHead className="text-right text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                {conPrecios && <TableHead className="text-right text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Precio unit.
-                </TableHead>
+                </TableHead>}
                 <TableHead className="text-center text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Cant.
                 </TableHead>
-                <TableHead className="text-right text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                {conPrecios && <TableHead className="text-right text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Subtotal
-                </TableHead>
+                </TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((r, i) => (
                 <TableRow key={i} className="border-border">
                   <TableCell className="text-[13px] text-foreground">{r.nombre}</TableCell>
-                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                  {conPrecios && <TableCell className="text-right tabular-nums text-muted-foreground">
                     {formatCOP(r.precio)}
-                  </TableCell>
+                  </TableCell>}
                   <TableCell className="text-center tabular-nums text-foreground">
                     {r.cantidad}
                   </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums text-foreground">
+                  {conPrecios && <TableCell className="text-right font-medium tabular-nums text-foreground">
                     {formatCOP(r.subtotal)}
-                  </TableCell>
+                  </TableCell>}
                 </TableRow>
               ))}
             </TableBody>

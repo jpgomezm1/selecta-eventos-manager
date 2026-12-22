@@ -172,6 +172,11 @@ function Fila({ p, eventoId, antesDelEvento }: { p: PersonaEvento; eventoId: str
   );
 }
 
+function sinPermiso(e: unknown): boolean {
+  const x = e as { code?: string; status?: number } | null;
+  return !!x && (x.code === "42501" || x.status === 403);
+}
+
 /** F2.1.6 · el capitán registra la entrada y salida de su personal (prima sobre el link). */
 export default function PersonalEventoPage() {
   const { eventoId = "" } = useParams();
@@ -179,9 +184,15 @@ export default function PersonalEventoPage() {
   const { data = [], isLoading, error, refetch } = useQuery({
     queryKey: ["personal-evento", eventoId],
     queryFn: () => personalDelEvento(eventoId),
-    refetchInterval: 60000,
+    refetchInterval: (q) => (sinPermiso(q.state.error) ? false : 60000),
+    // QA 21-dic (hallazgo 22): sin permiso no se reintenta 9 segundos; se dice de una.
+    retry: (n, e) => !sinPermiso(e) && n < 2,
   });
-  const resumen = useQuery({ queryKey: ["personal-evento-resumen", eventoId], queryFn: () => resumenPersonalEvento(eventoId) });
+  const resumen = useQuery({
+    queryKey: ["personal-evento-resumen", eventoId],
+    queryFn: () => resumenPersonalEvento(eventoId),
+    retry: (n, e) => !sinPermiso(e) && n < 2,
+  });
   const antesDelEvento = !!resumen.data && resumen.data.fecha > hoyISO();
   const sinCubrir = resumen.data?.sin_cubrir ?? [];
   const llegaron = data.filter((p) => p.entrada).length;
@@ -215,7 +226,9 @@ export default function PersonalEventoPage() {
           </p>
         )}
       </div>
-      {error ? (
+      {sinPermiso(error) ? (
+        <Vacio icono={Users} titulo="Esta pantalla es del encargado del evento" texto="Aquí el capitán marca la llegada y la salida de su personal. Si te toca ese evento, pídele a Personal que te ponga de encargado." />
+      ) : error ? (
         <EstadoError titulo="No se pudo cargar el personal" error={error} onRetry={() => refetch()} />
       ) : isLoading ? (
         <EsqueletoTarjetas n={4} />

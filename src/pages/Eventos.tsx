@@ -20,6 +20,8 @@ import { PageHeader } from "@/components/Layout/PageHeader";
 import { PageSkeleton } from "@/components/ui/skeletons";
 import { EstadoPunto, type TonoEstado } from "@/components/Layout/EstadoPunto";
 import { formatCOP } from "@/lib/formato";
+import { useCan } from "@/hooks/useCan";
+import { ACCESO } from "@/types/roles";
 import { cn } from "@/lib/utils";
 
 const localizer = dateFnsLocalizer({
@@ -43,6 +45,7 @@ interface CalendarEvent {
 }
 
 export default function EventosPage() {
+  const verPrecios = useCan()(ACCESO.preciosVenta);
   const nav = useNavigate();
   const [eventos, setEventos] = useState<EventoConPersonal[]>([]);
   const [loading, setLoading] = useState(true);
@@ -415,7 +418,7 @@ export default function EventosPage() {
             <span>Fecha</span>
             <span>Estado</span>
             <span>Progreso</span>
-            <span className="text-right">Cotizado</span>
+            <span className="text-right">{verPrecios ? "Cotizado" : ""}</span>
             <span />
           </div>
 
@@ -458,7 +461,7 @@ export default function EventosPage() {
                         </span>
                       )}
                       {liquidado && <span>Liquidado</span>}
-                      <span className="ml-auto tabular-nums text-foreground">{formatCOP(evento.costo_total || 0)}</span>
+                      {verPrecios && <span className="ml-auto tabular-nums text-foreground">{formatCOP(evento.costo_total || 0)}</span>}
                     </div>
                   </div>
 
@@ -485,7 +488,7 @@ export default function EventosPage() {
                   </div>
 
                   <span className="hidden text-right text-[13px] tabular-nums text-foreground md:block">
-                    {formatCOP(evento.costo_total || 0)}
+                    {verPrecios ? formatCOP(evento.costo_total || 0) : null}
                   </span>
 
                   <div className="hidden justify-end md:flex">

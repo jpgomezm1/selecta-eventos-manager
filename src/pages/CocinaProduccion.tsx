@@ -1,3 +1,5 @@
+import { useCan } from "@/hooks/useCan";
+import { ACCESO } from "@/types/roles";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, addWeeks, endOfWeek, format, isSameDay, startOfWeek } from "date-fns";
@@ -32,6 +34,7 @@ interface SheetState {
 }
 
 export default function CocinaProduccionPage() {
+  const verCotizacion = useCan()(ACCESO.cotizacionesVer);
   // Recorrido #44 · la cocina abre viendo lo que viene, no un día vacío.
   const [rango, setRango] = useState<Rango>("proximos");
   const [vista, setVista] = useState<Vista>("plan");
@@ -164,7 +167,7 @@ export default function CocinaProduccionPage() {
             <div key={p.id} className="space-y-1 border-t border-border pt-3 text-[13px]">
               <p className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-medium text-foreground first-letter:uppercase">{cuandoPrueba(p)}</span>
-                <Link to={`/cotizaciones/${p.cotizacion_id}`} className="text-primary hover:underline">{p.cotizacion}</Link>
+                {verCotizacion ? <Link to={`/cotizaciones/${p.cotizacion_id}`} className="text-primary hover:underline">{p.cotizacion}</Link> : <span className="text-muted-foreground">{p.cotizacion}</span>}
               </p>
               <p className="text-muted-foreground">
                 {[p.opcion, `${p.personas} personas`, p.lugar, p.estado === "realizada" ? "Realizada" : null].filter(Boolean).join(" · ")}

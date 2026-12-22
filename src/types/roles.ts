@@ -75,7 +75,14 @@ export function hasAnyRole(userRoles: UserRole[], allowed: UserRole[]): boolean 
  * acción usan listas explícitas sin gerencia.
  */
 export const ACCESO = {
-  cotizacionesVer: ["admin", "comercial", "finanzas", "bodega", "logistica", "personal", "produccion", "compras", "gerencia"],
+  /** QA 21-dic: las áreas operativas no ven precios de venta; trabajan desde la ficha del evento. */
+  cotizacionesVer: ["admin", "comercial", "finanzas", "gerencia"],
+  /** Ficha y listado de eventos. El conductor y la bodega de alimentos trabajan desde su ruta y la recepción. */
+  eventos: ["admin", "comercial", "finanzas", "produccion", "compras", "bodega", "logistica", "personal", "gerencia"],
+  /** Precios de venta y totales cotizados dentro de la ficha del evento. */
+  preciosVenta: ["admin", "comercial", "finanzas", "gerencia"],
+  /** Quién ve en la ficha a las personas asignadas (sin pago, salvo `personal`). */
+  personalEventoVer: ["admin", "personal", "finanzas", "comercial", "logistica", "gerencia"],
   cotizacionesEditar: ["admin", "comercial"],
   pipeline: ["admin", "comercial"],
   clientes: ["admin", "comercial", "finanzas", "gerencia"],
@@ -83,7 +90,7 @@ export const ACCESO = {
   personal: ["admin", "personal", "finanzas"],
   asignacion: ["admin", "personal"],
   personalGestionar: ["admin", "personal"],
-  transporte: ["admin", "logistica", "bodega", "conductor"],
+  transporte: ["admin", "logistica", "bodega"],
   /** F3.1.3 · tablero semanal de logística. */
   logistica: ["admin", "logistica", "bodega"],
   /** F3.2 · hoja de ruta del conductor. */
