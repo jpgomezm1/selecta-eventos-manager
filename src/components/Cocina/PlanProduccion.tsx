@@ -610,7 +610,7 @@ function TerminarDialog({ p, onClose }: { p: PlatoTanda; onClose: () => void }) 
                 <Input id="tp-prod" autoFocus className="h-12 text-lg" inputMode="decimal" placeholder={formatCantidad(p.cantidad, p.unidad)} value={producida} onChange={(e) => setProducida(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="tp-merma" className="text-xs">Merma pesada en {p.unidad} (opcional)</Label>
+                <Label htmlFor="tp-merma" className="text-xs">{p.unidad === "porciones" ? "Porciones perdidas (opcional)" : `Merma pesada en ${p.unidad} (opcional)`}</Label>
                 <Input id="tp-merma" className="h-12 text-lg" inputMode="decimal" placeholder="0" value={merma} onChange={(e) => setMerma(e.target.value)} />
               </div>
             </div>

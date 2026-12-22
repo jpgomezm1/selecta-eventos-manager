@@ -110,7 +110,10 @@ export function TramosEventoCard({ eventoId }: { eventoId: string }) {
       )}
       {activos.length > 0 && <MapaTramosEvento eventoId={eventoId} tramos={tramos} calculando={rutear.isPending || generar.isPending} />}
       {isLoading || (generar.isPending && tramos.length === 0) ? null : activos.length === 0 ? (
-        <p className="text-[13px] text-muted-foreground">Este evento no lleva nada de bodega ni comida: no hay tramos.</p>
+        // QA3 #23 · los tramos se generan cuando los abre logística, bodega o comercial: para los demás, decir eso y no "no lleva nada".
+        <p className="text-[13px] text-muted-foreground">
+          {puedeGenerar ? "Este evento no lleva nada de bodega ni comida: no hay tramos." : "Logística todavía no ha generado los tramos de este evento."}
+        </p>
       ) : (
         <ul className="divide-y divide-border border-y border-border">
           {tramos.map((t) => (

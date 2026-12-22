@@ -99,9 +99,11 @@ export default function PlatosTable() {
   // QA3 #4 · margen negativo casi siempre es una unidad mal escrita (gramos en un insumo por unidad).
   const pierden = [...fichas.values()].filter((f) => f.margenReal != null && f.margenReal < 0).length;
   const costoPromedio = useMemo(() => {
-    const costs = Array.from(costByPlato.values()).filter((c) => c > 0);
+    // QA3 #24 · solo platos que se venden: las preparaciones cuestan por gramo y movían el promedio.
+    const vendibles = new Set(platos.filter((p) => !p.es_subreceta).map((p) => p.id));
+    const costs = Array.from(costByPlato.entries()).filter(([id, c]) => vendibles.has(id) && c > 0).map(([, c]) => c);
     return costs.length ? costs.reduce((a, b) => a + b, 0) / costs.length : 0;
-  }, [costByPlato]);
+  }, [costByPlato, platos]);
 
   const fmt = (n: number) => `$ ${Math.round(n).toLocaleString("es-CO")}`;
 
@@ -197,7 +199,7 @@ export default function PlatosTable() {
                       <span className="text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  {verPrecios && <TableCell className="text-right"><PrecioSugerido f={fichas.get(p.id)} fmt={fmt} /></TableCell>}
+                  {verPrecios && <TableCell className="text-right">{p.es_subreceta ? <span className="text-muted-foreground" title="Preparación: no se vende">—</span> : <PrecioSugerido f={fichas.get(p.id)} fmt={fmt} />}</TableCell>}
                   <TableCell className="text-right">{p.porciones_receta ?? <span className="text-muted-foreground">—</span>}</TableCell>
                   <TableCell>
                     <Button aria-label="Ver detalle" size="icon" variant="ghost" className="h-10 w-10 sm:h-7 sm:w-7" onClick={(e) => { e.stopPropagation(); openDetail(p.id); }}>

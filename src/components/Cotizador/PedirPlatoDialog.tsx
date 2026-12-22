@@ -127,7 +127,7 @@ export function PedirPlatoDialog({ open, onOpenChange, sugerencia, categorias, o
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto overflow-x-hidden sm:w-full [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>Pedir un plato nuevo</DialogTitle>
           <DialogDescription>

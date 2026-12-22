@@ -4,6 +4,7 @@ import { es } from "date-fns/locale";
 import { parseLocalDate } from "@/lib/dateLocal";
 import type { EventoProduccion } from "@/integrations/supabase/apiCocina";
 import PlatoExpandibleRow from "./PlatoExpandibleRow";
+import { LugarPlatoSelector } from "./LugarPlato";
 
 interface Props {
   evento: EventoProduccion;
@@ -46,13 +47,15 @@ export default function EventoProduccionCard({ evento, onOpenPlato }: Props) {
           </p>
         ) : (
           evento.platos.map((p) => (
-            <PlatoExpandibleRow
-              key={p.req_id}
-              nombre={p.nombre}
-              cantidad={p.cantidad}
-              tiempoPreparacion={p.tiempo_preparacion}
-              onOpen={() => onOpenPlato(p.plato_id, p.cantidad, p.nombre)}
-            />
+            <div key={p.req_id}>
+              <PlatoExpandibleRow
+                nombre={p.nombre}
+                cantidad={p.cantidad}
+                tiempoPreparacion={p.tiempo_preparacion}
+                onOpen={() => onOpenPlato(p.plato_id, p.cantidad, p.nombre)}
+              />
+              <LugarPlatoSelector eventoId={evento.id} platoId={p.plato_id} />
+            </div>
           ))
         )}
       </div>

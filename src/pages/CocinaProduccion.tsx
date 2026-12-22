@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, addWeeks, endOfWeek, format, isSameDay, startOfWeek } from "date-fns";
 import { es } from "date-fns/locale";
-import { CalendarRange, ChefHat, ChevronLeft, ChevronRight, LayoutList, ListChecks, Trash } from "lucide-react";
+import { CalendarRange, ChefHat, ChevronLeft, ChevronRight, LayoutList, ListChecks, Trash, Truck } from "lucide-react";
 import MermasAlmuerzos from "@/components/Cocina/MermasAlmuerzos";
 import PlanProduccion from "@/components/Cocina/PlanProduccion";
 import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
@@ -20,9 +20,10 @@ import { formatNumero } from "@/lib/formato";
 import EventoProduccionCard from "@/components/Cocina/EventoProduccionCard";
 import PlatosConsolidadosTable from "@/components/Cocina/PlatosConsolidadosTable";
 import RecetaEscaladaSheet from "@/components/Cocina/RecetaEscaladaSheet";
+import Despacho from "@/components/Cocina/Despacho";
 
 type Rango = "proximos" | "dia" | "semana";
-type Vista = "por_evento" | "consolidado" | "plan" | "registros";
+type Vista = "por_evento" | "consolidado" | "plan" | "registros" | "despacho";
 
 interface SheetState {
   open: boolean;
@@ -34,10 +35,13 @@ interface SheetState {
 }
 
 export default function CocinaProduccionPage() {
-  const verCotizacion = useCan()(ACCESO.cotizacionesVer);
+  const can = useCan();
+  const verCotizacion = can(ACCESO.cotizacionesVer);
+  // QA3 #12 · la bodega de alimentos entra directo a lo que tiene que despachar.
+  const esBodegaAlimentos = can(["bodega_alimentos"]) && !can(["admin", "produccion", "cocina"]);
   // Recorrido #44 · la cocina abre viendo lo que viene, no un día vacío.
   const [rango, setRango] = useState<Rango>("proximos");
-  const [vista, setVista] = useState<Vista>("plan");
+  const [vista, setVista] = useState<Vista>(() => (esBodegaAlimentos ? "despacho" : "plan"));
   const [fecha, setFecha] = useState<Date>(() => new Date());
   const [sheet, setSheet] = useState<SheetState>({ open: false, platoId: null, cantidad: 0, nombre: "" });
 
@@ -104,6 +108,7 @@ export default function CocinaProduccionPage() {
           ["plan", "Producción", CalendarRange],
           ["por_evento", "Por evento", LayoutList],
           ["consolidado", "Consolidado", ListChecks],
+          ["despacho", "Despacho", Truck],
           ["registros", "Mermas y almuerzos", Trash],
         ] as const).map(([k, t, Icono]) => (
           <button
@@ -152,7 +157,7 @@ export default function CocinaProduccionPage() {
       </div>
 
       {/* Resumen */}
-      {vista !== "plan" && !isLoading && !error && totalEventos > 0 && (
+      {(vista === "por_evento" || vista === "consolidado") && !isLoading && !error && totalEventos > 0 && (
         <KPIFila>
           <KPI kicker="Eventos" value={totalEventos} />
           <KPI kicker="Platos a preparar" value={totalPlatos} />
@@ -200,6 +205,8 @@ export default function CocinaProduccionPage() {
         />
       ) : vista === "registros" ? (
         <MermasAlmuerzos />
+      ) : vista === "despacho" ? (
+        isLoading ? <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p> : <Despacho eventos={eventos ?? []} />
       ) : isLoading ? (
         <div className="flex flex-col items-center justify-center gap-3 py-20">
           <div className="h-10 w-10 animate-pulse rounded-full bg-muted/70" />
