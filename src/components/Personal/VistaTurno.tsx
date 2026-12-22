@@ -11,8 +11,10 @@ import type { TurnoPublico } from "@/integrations/supabase/apiTurno";
  * Link del turno para el personal rotativo (meseros, cocina, montaje), pensado para el celular: sin usuario
  * ni contraseña. Arriba el cuándo y el dónde; abajo, fija, la acción del momento (confirmar, llegué, salí).
  */
-export function VistaTurno({ data, marcas, onConfirmar, confirmando, errorConfirmar }: {
+export function VistaTurno({ data, marcas, equipo, onConfirmar, confirmando, errorConfirmar }: {
   data: TurnoPublico;
+  /** QA2 #35 · el equipo del evento, solo en el link de un capitán. */
+  equipo?: ReactNode;
   /** Entrada y salida (MarcasTurno) cuando ya se puede marcar. */
   marcas?: ReactNode;
   onConfirmar: () => void;
@@ -124,6 +126,7 @@ export function VistaTurno({ data, marcas, onConfirmar, confirmando, errorConfir
             </BarraAccion>
           </>
         ) : null}
+        {!cancelado && equipo}
       </main>
     </div>
   );

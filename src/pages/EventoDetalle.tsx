@@ -457,7 +457,7 @@ export default function EventoDetallePage() {
         </TabsContent>
 
         <TabsContent value="transporte" className="mt-6">
-          <TransportePanel eventoId={head.id} onChanged={() => refetchChecklist()} />
+          <TransportePanel eventoId={head.id} />
         </TabsContent>
 
         {/* Pestaña propia y no dentro de Financiero: el comercial la abre

@@ -5,6 +5,7 @@ import { turnoPublico, confirmarTurno } from "@/integrations/supabase/apiTurno";
 import { mensajeError } from "@/lib/errores";
 import { MarcasTurno } from "@/components/Personal/MarcasTurno";
 import { VistaTurno } from "@/components/Personal/VistaTurno";
+import { EquipoCapitanTurno } from "@/components/Personal/EquipoCapitanTurno";
 import { Esqueleto } from "@/components/movil/Estados";
 
 /**
@@ -45,6 +46,7 @@ export default function TurnoPublico() {
     <VistaTurno
       data={data}
       marcas={<MarcasTurno token={token} entradaAt={data.entrada_at} salidaAt={data.salida_at} />}
+      equipo={<EquipoCapitanTurno token={token} />}
       onConfirmar={() => confirmar.mutate()}
       confirmando={confirmar.isPending}
       errorConfirmar={confirmar.error ? mensajeError(confirmar.error) : null}
