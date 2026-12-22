@@ -120,11 +120,18 @@ export default function StockTable() {
                     <span className={libre < 0 ? "font-semibold text-destructive" : ""}>libre {formatNumero(libre)}</span>
                   </p>
                 )}
+                {c && c.por_comprar > 0 && (
+                  <p className="text-[12.5px] font-medium text-destructive">Falta pedir {formatNumero(c.por_comprar)} {i.unidad} para eventos</p>
+                )}
               </div>
+              {c?.sin_inventario ? (
+                <span className="shrink-0 text-[12.5px] text-muted-foreground">No se inventaría</span>
+              ) : (
               <span className={`shrink-0 text-[14px] ${stock <= 0 ? "font-semibold text-destructive" : "text-foreground"}`}>
                 {formatNumero(stock)} {i.unidad}
                 {stock < 0 && <span className="block text-right text-[11.5px]">usado sin stock</span>}
               </span>
+              )}
             </li>
           );
         })}
@@ -165,10 +172,12 @@ export default function StockTable() {
                 )}</TableCell>
                     <TableCell className="text-muted-foreground">{i.unidad}</TableCell>
                     <TableCell className="text-right">
+                      {c?.sin_inventario ? <span className="text-[12px] text-muted-foreground" title="Agua de la llave: cuesta en la receta, no se compra ni se cuenta">No se inventaría</span> : <>
                       <span className={stock <= 0 ? "text-destructive font-semibold" : ""} title={stock < 0 ? "Se usó más de lo que había: se compensa al registrar la preparación o recibir la compra" : undefined}>
                         {formatNumero(stock)}
                       </span>
                       {stock < 0 && <span className="block text-[11.5px] text-destructive">usado sin stock</span>}
+                      </>}
                     </TableCell>
                     <TableCell className="text-right">
                       {c && c.comprometido > 0 ? (
@@ -190,6 +199,11 @@ export default function StockTable() {
                       <span className={libre < 0 ? "font-semibold text-destructive" : ""} title={libre < 0 ? "Hay menos stock que lo reservado para eventos" : undefined}>
                         {formatNumero(libre)}
                       </span>
+                      {c && c.por_comprar > 0 && (
+                        <span className="block text-[11.5px] font-medium text-destructive" title="Lo que piden las solicitudes de compra de eventos próximos y todavía no tiene pedido">
+                          falta pedir {formatNumero(c.por_comprar)}
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       {cuantoLlega(i.id) > 0 ? (

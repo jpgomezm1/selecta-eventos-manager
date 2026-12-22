@@ -44,6 +44,7 @@ const HoyPage = lazy(() => import("./pages/Hoy"));
 const ActaPage = lazy(() => import("./pages/Acta"));
 const RecetarioPage = lazy(() => import("./pages/Recetario"));
 const CocinaProduccionPage = lazy(() => import("./pages/CocinaProduccion"));
+const HoyEnCocinaPage = lazy(() => import("./pages/HoyEnCocina"));
 const InventarioPage = lazy(() => import("./pages/Inventario"));
 const ClientesPage = lazy(() => import("./pages/Clientes"));
 const CarteraPage = lazy(() => import("./pages/Cartera"));
@@ -92,7 +93,7 @@ const queryClient: QueryClient = new QueryClient({
   }),
 });
 
-function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: UserRole[] }) {
+function ProtectedRoute({ children, allowedRoles, sinMenu }: { children: React.ReactNode; allowedRoles?: UserRole[]; sinMenu?: boolean }) {
   const { user, loading, roles, rolesLoaded } = useAuth();
   const location = useLocation();
 
@@ -116,6 +117,8 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
     return <Navigate to={inicioDeRoles(roles)} replace />;
   }
 
+  // QA3 · "Hoy en cocina" va a pantalla completa en la tableta fija, sin el menú.
+  if (sinMenu) return <>{children}</>;
   return <AppLayout>{children}</AppLayout>;
 }
 
@@ -553,6 +556,14 @@ const App = () => (
               element={
                 <ProtectedRoute allowedRoles={ACCESO.produccion}>
                   <CocinaProduccionPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/cocina/hoy"
+              element={
+                <ProtectedRoute allowedRoles={ACCESO.produccion} sinMenu>
+                  <HoyEnCocinaPage />
                 </ProtectedRoute>
               }
             />

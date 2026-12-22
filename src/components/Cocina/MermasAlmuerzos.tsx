@@ -246,7 +246,7 @@ function itemDeProducido(p: Producido, items: ItemCocina[]): ItemCocina {
   return insumo ?? { tipo: "plato", id: p.receta_id, nombre: p.nombre, unidad: "porciones" };
 }
 
-function MermaDialog({ onClose }: { onClose: () => void }) {
+export function MermaDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [item, setItem] = useState<ItemCocina | null>(null);
   const [base, setBase] = useState<number | null>(null);
@@ -351,7 +351,7 @@ function MermaDialog({ onClose }: { onClose: () => void }) {
 
 type Persona = { id: string | null; nombre: string };
 
-function AlmuerzoDialog({ onClose }: { onClose: () => void }) {
+export function AlmuerzoDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [buscar, setBuscar] = useState("");
   // QA3 idea 8 · se marcan varias personas de una vez con el mismo plato.
