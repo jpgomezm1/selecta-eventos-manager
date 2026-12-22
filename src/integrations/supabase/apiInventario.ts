@@ -92,6 +92,10 @@ export interface StockComprometido {
   comprometido: number;
   libre: number;
   reservas: { evento_id: string; evento: string; fecha: string; cantidad: number }[];
+  /** QA3 #16 · lo que las solicitudes de eventos próximos todavía no han pedido (lo pedido va en "Por llegar"). */
+  por_comprar: number;
+  /** Agua de la llave y similares: cuesta en la receta, pero no se compra ni se cuenta. */
+  sin_inventario: boolean;
 }
 
 export async function stockComprometido(): Promise<Map<string, StockComprometido>> {
@@ -99,7 +103,7 @@ export async function stockComprometido(): Promise<Map<string, StockComprometido
   return new Map(
     filas.map((f) => [
       f.ingrediente_id,
-      { ...f, stock: Number(f.stock), comprometido: Number(f.comprometido), libre: Number(f.libre), reservas: (f.reservas ?? []).map((r) => ({ ...r, cantidad: Number(r.cantidad) })) },
+      { ...f, stock: Number(f.stock), comprometido: Number(f.comprometido), libre: Number(f.libre), por_comprar: Number(f.por_comprar ?? 0), sin_inventario: !!f.sin_inventario, reservas: (f.reservas ?? []).map((r) => ({ ...r, cantidad: Number(r.cantidad) })) },
     ])
   );
 }

@@ -273,9 +273,9 @@ function FilaPlan({
   return (
     <div className={cn("flex items-center gap-2 border-t border-border", elegida && "bg-primary/5")}>
       {seleccionable ? (
-        <Checkbox checked={elegida} onCheckedChange={alternar} className="ml-1 h-6 w-6" aria-label={`Agregar ${l.nombre} a la tanda`} />
+        <Checkbox checked={elegida} onCheckedChange={alternar} className="ml-1 h-8 w-8" aria-label={`Agregar ${l.nombre} a la tanda`} />
       ) : (
-        <span className="ml-1 flex h-6 w-6 items-center justify-center">
+        <span className="ml-1 flex h-8 w-8 items-center justify-center">
           {listo ? <CheckCircle2 className="h-5 w-5 text-primary" aria-label="Producido" /> : l.en_curso > 0 ? <Flame className="h-5 w-5 text-warning" aria-label="En curso" /> : null}
         </span>
       )}
@@ -334,9 +334,10 @@ function EmpezarTandaDialog({ lineas: elegidas, onClose }: { lineas: LineaPlan[]
       })
     );
     return [...m.entries()].map(([id, x]) => {
-      const c = (catalogo.data ?? []).find((y) => y.id === id) as (IngredienteCatalogo & { receta_id?: string | null; rinde_receta?: number | null }) | undefined;
+      const c = (catalogo.data ?? []).find((y) => y.id === id) as (IngredienteCatalogo & { receta_id?: string | null; rinde_receta?: number | null; sin_inventario?: boolean }) | undefined;
       const stock = Number(c?.stock_actual ?? 0);
-      return { id, ...x, stock, falta: Math.max(0, x.cantidad - stock), recetaId: c?.receta_id ?? null, rinde: Number(c?.rinde_receta ?? 0) };
+      // El agua de la llave no se cuenta: nunca "falta".
+      return { id, ...x, stock, falta: c?.sin_inventario ? 0 : Math.max(0, x.cantidad - stock), recetaId: c?.receta_id ?? null, rinde: Number(c?.rinde_receta ?? 0) };
     });
   }, [recetas, catalogo.data]);
   const enTanda = new Set(lineas.map((l) => l.receta_id));

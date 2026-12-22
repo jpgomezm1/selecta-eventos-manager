@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, addWeeks, endOfWeek, format, isSameDay, startOfWeek } from "date-fns";
 import { es } from "date-fns/locale";
-import { CalendarRange, ChefHat, ChevronLeft, ChevronRight, LayoutList, ListChecks, Trash, Truck } from "lucide-react";
+import { CalendarRange, ChefHat, MonitorSmartphone, ChevronLeft, ChevronRight, LayoutList, ListChecks, Trash, Truck } from "lucide-react";
 import MermasAlmuerzos from "@/components/Cocina/MermasAlmuerzos";
 import PlanProduccion from "@/components/Cocina/PlanProduccion";
 import { PageHeader, KPI, KPIFila } from "@/components/Layout/PageHeader";
@@ -100,6 +100,13 @@ export default function CocinaProduccionPage() {
       <PageHeader
         title="Producción"
         description="Platos a preparar para los próximos eventos, por día o por semana."
+        actions={
+          !esBodegaAlimentos && (
+            <Button asChild variant="outline" className="h-11 gap-1.5">
+              <Link to="/cocina/hoy"><MonitorSmartphone className="h-4 w-4" />Hoy en cocina (tableta)</Link>
+            </Button>
+          )
+        }
       />
 
       {/* Vista: pestañas subrayadas */}
