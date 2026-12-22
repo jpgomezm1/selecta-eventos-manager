@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeChecklist, type ChecklistData } from "./eventoChecklist";
+import { avisoCambioEtapa, computeChecklist, type ChecklistData } from "./eventoChecklist";
 
 const base: ChecklistData = {
   personalAsignadoCount: 0,
@@ -38,5 +38,24 @@ describe("lista de progreso del evento", () => {
     expect(item({ ...base, facturacionDefinida: true }, "facturacion_definida").completed).toBe(true);
     // Sin el dato (datos viejos) no aparece la tarea.
     expect(computeChecklist(base).items.some((i) => i.key === "facturacion_definida")).toBe(false);
+  });
+});
+
+describe("aviso al iniciar o cerrar el evento (QA2 #15)", () => {
+  const items = [
+    { key: "menaje_despachado", label: "Menaje despachado", completed: false },
+    { key: "personal_asignado", label: "Personal asignado", completed: true },
+    { key: "menaje_devuelto", label: "Menaje devuelto", completed: false },
+  ];
+  it("dice qué falta y si todavía no es el día", () => {
+    const a = avisoCambioEtapa("en_ejecucion", items, "2026-12-30", "2026-12-22");
+    expect(a.description).toContain("todavía no es hoy");
+    expect(a.description).toContain("Falta: Menaje despachado.");
+    expect(a.description).not.toContain("Personal asignado");
+  });
+  it("al cerrar mira el menaje devuelto", () => {
+    const a = avisoCambioEtapa("cerrado_operativo", items, "2026-12-20", "2026-12-22");
+    expect(a.description).toContain("Falta: Menaje devuelto.");
+    expect(a.confirmText).toBe("Cerrar operación");
   });
 });

@@ -166,7 +166,16 @@ function PagarDialog({ liq, total, onClose }: { liq: Liquidacion; total: number;
             <Label htmlFor="pago-notas" className="text-xs">Notas (opcional)</Label>
             <Textarea id="pago-notas" rows={2} value={notas} onChange={(e) => setNotas(e.target.value)} />
           </div>
-          <p className="text-xs text-muted-foreground">Genera un comprobante por persona y marca los turnos como pagados. No se puede deshacer.</p>
+          {/* QA2 #41 · pagar antes del cierre deja fuera los turnos de los días que faltan. */}
+          {liq.hasta >= hoyISO() && (
+            <p className="rounded-md border border-warning/40 bg-warning/5 px-3 py-2 text-[12.5px] text-foreground">
+              La quincena va hasta el {formatFecha(liq.hasta)} y todavía no ha terminado. Si la pagas hoy, los turnos de los días que faltan
+              ya no entran en otra liquidación de estas fechas: se pagarán uno por uno.
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Genera un comprobante por persona y marca los turnos como pagados. Si te equivocas, Finanzas puede reversar el pago mientras no esté conciliado con el banco.
+          </p>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>

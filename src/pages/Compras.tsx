@@ -105,7 +105,20 @@ function GrupoProveedor({ g, puedeGestionar, despues, generar }: { g: Grupo; pue
         <span className="flex-1" />
         <span className="text-[13.5px] tabular-nums text-foreground">{formatCOP(total)}</span>
         {puedeGestionar && g.id && (
-          <Button size="sm" variant="ghost" className="text-primary" onClick={() => generar([g.id!], despues)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-primary"
+            onClick={async () => {
+              // QA2 #29 · confirma con el proveedor y el total: la lista se mueve al generar.
+              const ok = await confirmar({
+                title: `¿Generar el pedido a ${g.nombre}?`,
+                description: `${contar(g.lineas.length, "renglón", "renglones")} por ${formatCOP(total)}${fecha < hoy ? `. Se necesitaba desde el ${formatFecha(fecha)}: el pedido sale para hoy` : `, para el ${formatFecha(fecha)}`}.`,
+                confirmText: "Generar pedido",
+              });
+              if (ok) generar([g.id!], despues);
+            }}
+          >
             <PackagePlus className="mr-1 h-4 w-4" />{despues ? "Pedir ya" : "Generar pedido"}
           </Button>
         )}

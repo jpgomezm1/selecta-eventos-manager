@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { rpc } from "./rpc";
 import type { Json } from "./types";
 
 /* ── Parámetros (F0.4.1) ─────────────────────────────────────────────── */
@@ -75,6 +76,8 @@ export type Aprobacion = {
   comentario: string | null;
   /** Recorrido #89 · de qué evento es (cuando la entidad es un evento). */
   evento?: { nombre: string; fecha: string } | null;
+  /** QA2 #21 · cliente, evento u opción, fecha y enlace, para cualquier entidad. */
+  contexto?: { titulo: string | null; opcion: string | null; cliente: string | null; fecha: string | null; enlace: string | null } | null;
 };
 
 export async function listAprobaciones(): Promise<Aprobacion[]> {
@@ -85,11 +88,18 @@ export async function listAprobaciones(): Promise<Aprobacion[]> {
     .limit(200);
   if (error) throw error;
   const lista = (data ?? []) as unknown as Aprobacion[];
-  const ids = [...new Set(lista.filter((a) => a.entidad === "evento").map((a) => a.entidad_id))];
-  if (ids.length === 0) return lista;
-  const { data: evs } = await supabase.from("eventos").select("id, nombre_evento, fecha_evento").in("id", ids);
-  const porId = new Map((evs ?? []).map((e) => [e.id as string, { nombre: e.nombre_evento as string, fecha: e.fecha_evento as string }]));
-  return lista.map((a) => ({ ...a, evento: a.entidad === "evento" ? porId.get(a.entidad_id) ?? null : null }));
+  if (lista.length === 0) return lista;
+  const ctx = await rpc<Record<string, NonNullable<Aprobacion["contexto"]>>>("fn_contexto_aprobaciones", {
+    p_ids: lista.map((a) => a.id),
+  }).catch(() => ({}) as Record<string, NonNullable<Aprobacion["contexto"]>>);
+  return lista.map((a) => {
+    const c = ctx?.[a.id] ?? null;
+    return {
+      ...a,
+      contexto: c,
+      evento: a.entidad === "evento" && c?.titulo ? { nombre: c.titulo, fecha: c.fecha ?? "" } : null,
+    };
+  });
 }
 
 export async function aprobacionesDe(entidad: string, entidadId: string): Promise<Aprobacion[]> {

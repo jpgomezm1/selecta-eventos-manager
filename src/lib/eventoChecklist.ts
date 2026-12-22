@@ -34,7 +34,7 @@ export interface ChecklistData {
   facturacionDefinida?: boolean;
 }
 
-const EJECUTADO = ["cerrado", "facturado", "pagado"];
+const EJECUTADO = ["cerrado", "cerrado_operativo", "facturado", "pagado"];
 
 export function computeChecklist(data: ChecklistData): ChecklistResult {
   const items: ChecklistItem[] = [
@@ -132,4 +132,30 @@ export function computeChecklist(data: ChecklistData): ChecklistResult {
     totalCount: items.length,
     percent: Math.round((completedCount / items.length) * 100),
   };
+}
+
+/** Tareas que deberían estar hechas antes de cada etapa (QA2 #15). */
+const PREVIAS: Record<"en_ejecucion" | "cerrado_operativo", string[]> = {
+  en_ejecucion: ["facturacion_definida", "personal_asignado", "orden_compra_completada", "menaje_confirmado", "transporte_programado", "menaje_despachado"],
+  cerrado_operativo: ["menaje_devuelto"],
+};
+
+/**
+ * Confirmación al iniciar o cerrar el evento: dice qué falta y si todavía no es el día (QA2 #15).
+ * `fechaEvento` e `hoy` en yyyy-MM-dd.
+ */
+export function avisoCambioEtapa(
+  nuevo: "en_ejecucion" | "cerrado_operativo",
+  items: ChecklistItem[] | null,
+  fechaEvento: string | undefined,
+  hoy: string,
+): { title: string; description: string; confirmText: string } {
+  const faltan = (items ?? []).filter((i) => PREVIAS[nuevo].includes(i.key) && !i.completed).map((i) => i.label);
+  const partes: string[] = [];
+  if (fechaEvento && fechaEvento > hoy) partes.push(nuevo === "en_ejecucion" ? "El evento todavía no es hoy." : "El evento todavía no ha pasado.");
+  partes.push(faltan.length > 0 ? `Falta: ${faltan.join(" · ")}.` : nuevo === "en_ejecucion" ? "Lo previo está listo." : "El menaje ya volvió.");
+  if (nuevo === "cerrado_operativo") partes.push("Después se factura; se puede volver atrás desde el menú ⋯.");
+  return nuevo === "en_ejecucion"
+    ? { title: "¿Iniciar la ejecución del evento?", description: partes.join(" "), confirmText: "Iniciar ejecución" }
+    : { title: "¿Cerrar la operación del evento?", description: partes.join(" "), confirmText: "Cerrar operación" };
 }

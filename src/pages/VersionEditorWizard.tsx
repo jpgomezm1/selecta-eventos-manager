@@ -39,6 +39,9 @@ import { TransporteCalculado, AvisoTransporteDesactualizado } from "@/components
 import { entradasDesdeCotizacion, faltaMotivoTransporte } from "@/lib/transporteCotizacion";
 import { MenajeSelector } from "@/components/Cotizador/MenajeSelector";
 import { TercerosEditor } from "@/components/Cotizador/TercerosEditor";
+import { avisosCotizacion } from "@/lib/validacionCotizacion";
+import { confirmar } from "@/lib/confirmar";
+import { hoyISO } from "@/lib/formato";
 import { totalTerceros } from "@/lib/terceros";
 import { ResumenCotizacion } from "@/components/Cotizador/ResumenCotizacion";
 import { BotonVistaPrevia, VistaPreviaPropuesta } from "@/components/Cotizador/VistaPreviaPropuesta";
@@ -97,7 +100,18 @@ export default function VersionEditorWizard() {
 
   // Si admin guarda con override=0, primero pedir confirmación explícita.
   // Cualquier otro valor (incluido NULL) guarda directo.
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
+    // QA2 #27 · cantidades fuera de proporción o fecha pasada: se pregunta antes de guardar.
+    const avisos = avisosCotizacion({
+      items: [editingItems],
+      invitados: Number(data?.cotizacion.numero_invitados) || 0,
+      fecha: data?.cotizacion.fecha_evento_estimada ?? null,
+      hoy: hoyISO(),
+    });
+    if (avisos.length > 0) {
+      const ok = await confirmar({ title: "¿Guardar así?", description: avisos.join(" "), confirmText: "Guardar igual" });
+      if (!ok) return;
+    }
     if (totalOverride === 0) {
       setZeroConfirmOpen(true);
       return;

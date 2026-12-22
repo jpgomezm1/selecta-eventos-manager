@@ -99,6 +99,8 @@ function NuevaDialog({ onClose }: { onClose: () => void }) {
   const sugerencias = useQuery({ queryKey: ["sugerencias-gasto"], queryFn: sugerenciasGasto, enabled: esGasto });
   const empresas = useQuery({ queryKey: ["empresas-emisoras"], queryFn: listEmpresasEmisoras, enabled: esGasto });
   const valor = Number(monto.replace(/\./g, "").replace(",", ".")) || 0;
+  // QA2 #38 · el botón ya no queda apagado sin explicar qué falta.
+  const faltan = [!prov && "proveedor", !(valor > 0) && "monto", esGasto && !categoria.trim() && "categoría"].filter(Boolean) as string[];
   const crear = useMutation({
     mutationFn: async () =>
       esGasto
@@ -161,7 +163,7 @@ function NuevaDialog({ onClose }: { onClose: () => void }) {
           {esGasto && (
             <>
               <div className="space-y-1">
-                <Label htmlFor="nc-cat" className="text-xs">Categoría</Label>
+                <Label htmlFor="nc-cat" className="text-xs">Categoría *</Label>
                 <Input id="nc-cat" list="nc-cats" value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Servicios públicos…" />
                 <datalist id="nc-cats">{(sugerencias.data?.categorias ?? []).map((x) => <option key={x} value={x} />)}</datalist>
               </div>
@@ -191,7 +193,8 @@ function NuevaDialog({ onClose }: { onClose: () => void }) {
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button disabled={!prov || !(valor > 0) || (esGasto && !categoria.trim()) || crear.isPending} onClick={() => crear.mutate()}>Registrar</Button>
+          {faltan.length > 0 && <p className="mr-auto self-center text-[12.5px] text-muted-foreground">Falta: {faltan.join(", ")}</p>}
+          <Button disabled={faltan.length > 0 || crear.isPending} onClick={() => crear.mutate()}>Registrar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -211,6 +214,15 @@ export default function CuentasPorPagarPage() {
   const [nueva, setNueva] = useState(false);
   const { data = [], isLoading, error, refetch } = useQuery({ queryKey: ["cxp", cerradas], queryFn: () => listarCxp(cerradas) });
 
+  // QA2 #38 · buscador: proveedor, NIT, factura, concepto o notas.
+  const [busca, setBusca] = useState("");
+  const normal = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const q = normal(busca.trim());
+  const filtradas = q
+    ? data.filter((c) =>
+        normal([c.proveedor, c.nit, c.numero_factura, c.categoria, c.notas, ORIGEN_CXP[c.origen]].filter(Boolean).join(" ")).includes(q)
+      )
+    : data;
   const pendientes = data.filter((c) => c.estado === "pendiente");
   const vencidas = pendientes.filter((c) => c.dias_para_vencer < 0);
   const semana = pendientes.filter((c) => c.dias_para_vencer >= 0 && c.dias_para_vencer <= 7);
@@ -254,7 +266,17 @@ export default function CuentasPorPagarPage() {
           </TabsContent>
         )}
         <TabsContent value="lista" className="mt-5 space-y-4">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          type="search"
+          aria-label="Buscar cuentas por pagar"
+          placeholder="Buscar proveedor, NIT, factura…"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          className="h-9 max-w-xs"
+        />
+        {q && <span className="text-[12.5px] text-muted-foreground">{filtradas.length} de {data.length}</span>}
+        <span className="flex-1" />
         <Switch id="cxp-cerradas" checked={cerradas} onCheckedChange={setCerradas} />
         <Label htmlFor="cxp-cerradas" className="text-[13px] font-normal text-muted-foreground">Ver también pagadas y anuladas</Label>
       </div>
@@ -277,7 +299,7 @@ export default function CuentasPorPagarPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border border-b border-border">
-              {data.map((c) => (
+              {filtradas.map((c) => (
                 <tr key={c.id} className={cn(c.estado !== "pendiente" && "opacity-60")}>
                   <td className="px-2 py-2.5">
                     <span className="font-medium">{c.proveedor}</span>
