@@ -1,3 +1,4 @@
+import { useAuth } from "@/hooks/useAuth";
 import { ImpactoCambio, type Impacto as ImpactoTipo } from "@/components/Eventos/ImpactoCambio";
 import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -71,6 +72,7 @@ export default function AprobacionesPage() {
   const { data: aprobador = false } = useQuery({ queryKey: ["soy-aprobador"], queryFn: soyAprobador });
   const { data: perfiles = [] } = useQuery({ queryKey: ["perfiles"], queryFn: listPerfiles });
   const [comentarios, setComentarios] = useState<Record<string, string>>({});
+  const { user } = useAuth();
   const nombre = (id: string | null) => perfiles.find((p) => p.user_id === id)?.nombre ?? "Alguien del equipo";
 
   const resolver = useMutation({
@@ -123,7 +125,11 @@ export default function AprobacionesPage() {
           {a.comentario ? ` · "${a.comentario}"` : ""}
         </p>
       )}
-      {a.estado === "pendiente" && aprobador && (
+      {/* QA 21-dic (hallazgo 18): nadie resuelve lo que pidió; la base también lo impide. */}
+      {a.estado === "pendiente" && aprobador && a.solicitado_por === user?.id && (
+        <p className="text-[12.5px] text-muted-foreground">La pediste tú: la resuelve otra aprobadora.</p>
+      )}
+      {a.estado === "pendiente" && aprobador && a.solicitado_por !== user?.id && (
         <div className="space-y-2">
           <Textarea
             aria-label="Comentario"

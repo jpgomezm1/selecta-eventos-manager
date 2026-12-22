@@ -87,7 +87,7 @@ export default function CarteraPage() {
     <div className="space-y-8">
       <PageHeader
         title="Cartera"
-        description="Qué está pendiente de cobro, hace cuánto y de quién."
+        description="Facturas pendientes de cobro, hace cuánto y de quién. Los anticipos y saldos de eventos que aún no tienen factura no están aquí: se ven en Flujo de caja."
         actions={
           puedeGestionar || puedeAbonar ? (
             <>
