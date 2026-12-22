@@ -67,6 +67,7 @@ import {
   Eye,
 } from "lucide-react";
 import { nombrePersonal, precioPorPersona, subtotalPersonal, totalPersonal } from "@/lib/cotizacionPersonal";
+import { useRecargoPersonal } from "@/hooks/useRecargoPersonal";
 import { horasJornadaEvento } from "@/lib/horasTurno";
 import { cobraPorHora } from "@/lib/cotizacionPersonal";
 
@@ -180,9 +181,17 @@ export default function VersionEditorWizard() {
   }, [data?.lugares, lugarPagadoPorCliente]);
 
   // Subtotals
+  // Recargo de ley del personal (noche, domingo, festivo), con la fecha y el horario de la cotización.
+  const conRecargo = useRecargoPersonal(
+    data?.cotizacion.fecha_evento_estimada,
+    data?.cotizacion.hora_inicio,
+    data?.cotizacion.hora_fin,
+    useMemo(() => [editingItems], [editingItems]),
+  );
+
   const calcSubtotales = (it: CotizacionItemsState) => {
     const platosTotal = it.platos.reduce((a, p) => a + p.precio_unitario * p.cantidad, 0);
-    const personal = totalPersonal(it.personal);
+    const personal = totalPersonal(conRecargo(it).personal);
     const transportesTotal = it.transportes.reduce((a, t) => a + t.tarifa_unitaria * t.cantidad, 0);
     const menaje = (it.menaje ?? []).reduce((a, m) => a + m.precio_alquiler * m.cantidad, 0);
     return {
@@ -658,7 +667,7 @@ export default function VersionEditorWizard() {
         {currentStep === 5 && (
           <ResumenCotizacion
             invitados={invitados}
-            items={editingItems}
+            items={conRecargo(editingItems)}
             total={subt.total}
             subtotales={{
               platos: subt.platos,

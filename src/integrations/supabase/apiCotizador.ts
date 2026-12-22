@@ -177,7 +177,7 @@ export async function getCotizacionDetalle(cotizacion_id: string): Promise<{
     id: string;
     cotizacion_platos?: Array<{ plato_id: string; precio_unitario: number; cantidad: number; platos_catalogo?: { nombre: string } | null }>;
     cotizacion_transporte_items?: Array<Parameters<typeof transporteDesdeFila>[0]>;
-    cotizacion_personal_items?: Array<{ personal_costo_id: string; tarifa_estimada_por_persona: number; cantidad: number; horas?: number | null; personal_costos_catalogo?: { rol: string; modalidad_cobro?: string } | null }>;
+    cotizacion_personal_items?: Array<{ personal_costo_id: string; tarifa_estimada_por_persona: number; cantidad: number; horas?: number | null; recargo?: number | null; recargo_detalle?: CotizacionItemsState["personal"][number]["recargo_detalle"]; personal_costos_catalogo?: { rol: string; modalidad_cobro?: string } | null }>;
     cotizacion_menaje_items?: Array<{ menaje_id: string; precio_alquiler: number; cantidad: number; menaje_catalogo?: { nombre: string } | null }>;
   };
 
@@ -200,6 +200,8 @@ export async function getCotizacionDetalle(cotizacion_id: string): Promise<{
         horas: x.horas != null ? Number(x.horas) : null,
         // Lo guardado se respeta: si tenía horas, no se sobrescriben al abrir.
         horas_manual: x.horas != null,
+        recargo: Number(x.recargo) || 0,
+        recargo_detalle: x.recargo_detalle ?? [],
       })),
       menaje: (ver.cotizacion_menaje_items ?? []).map((x) => ({
         menaje_id: x.menaje_id,

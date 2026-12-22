@@ -67,6 +67,7 @@ import { cantidadInicialMenaje } from "@/lib/menajeSugerido";
 import { useAuth } from "@/hooks/useAuth";
 import { horasJornadaEvento } from "@/lib/horasTurno";
 import { cobraPorHora, totalPersonal } from "@/lib/cotizacionPersonal";
+import { useRecargoPersonal } from "@/hooks/useRecargoPersonal";
 
 import {
   Users,
@@ -275,9 +276,17 @@ export default function Cotizador() {
         .filter((l) => l.es_seleccionado && (l.precio_referencia ?? 0) > 0)
         .reduce((a, l) => a + (l.precio_referencia ?? 0), 0);
 
+  // Recargo de ley del personal (noche, domingo, festivo), en vivo con la fecha y el horario.
+  const conRecargo = useRecargoPersonal(
+    watch("fecha_evento_estimada"),
+    horaInicio,
+    horaFin,
+    useMemo(() => opciones.map((o) => o.items), [opciones]),
+  );
+
   const calcSubtotales = (it: CotizacionItemsState) => {
     const platos = it.platos.reduce((a, p) => a + p.precio_unitario * p.cantidad, 0);
-    const personal = totalPersonal(it.personal);
+    const personal = totalPersonal(conRecargo(it).personal);
     const transportes = it.transportes.reduce((a, t) => a + t.tarifa_unitaria * t.cantidad, 0);
     const menaje = (it.menaje ?? []).reduce((a, m) => a + m.precio_alquiler * m.cantidad, 0);
     return { platos, personal, transportes, menaje, lugar: lugarCosto, total: platos + personal + transportes + menaje + lugarCosto };
@@ -1487,7 +1496,7 @@ export default function Cotizador() {
             <AvisoTransporteDesactualizado entradas={entradasTransporte} items={current.items.transportes} onIr={() => setCurrentStep(5)} />
             <ResumenCotizacion
               invitados={invitados}
-              items={current.items}
+              items={conRecargo(current.items)}
               total={subt.total}
               subtotales={{
                 platos: subt.platos,
