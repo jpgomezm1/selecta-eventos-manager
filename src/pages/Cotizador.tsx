@@ -822,7 +822,7 @@ export default function Cotizador() {
   const [tipoEvento, setTipoEvento] = useState<string>("");
   const [alcance, setAlcance] = useState<Alcance>("completo");
   // La empresa que factura la define Finanzas en el evento; aquí solo se sugiere: Selecta, también a persona natural (recorrido #25, supuesto aprobado por JP).
-  const modoIvaCliente = ((selectedCliente as { modo_iva?: ModoIva } | null)?.modo_iva ?? "sumado_indicado") as ModoIva;
+  const modoIvaCliente = ((selectedCliente as { modo_iva?: ModoIva } | null)?.modo_iva ?? "sumado_visible") as ModoIva;
   const { data: emisoras = [] } = useQuery({ queryKey: ["cartera-emisoras"], queryFn: listEmpresasEmisoras });
   const emisoraSugerida =
     selectedCliente ? emisoras.find((e) => e.nombre === "Selecta")?.id ?? "" : "";
