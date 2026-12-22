@@ -1,6 +1,7 @@
 import { misEventos } from "@/integrations/supabase/apiEncargado";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
+import { ErrorPantalla } from "@/components/ErrorPantalla";
 import { mensajeError } from "@/lib/errores";
 import { toast as sonnerToast } from "sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -162,6 +163,12 @@ function AuthOnlyRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+// QA 21-dic (hallazgo 12): una pantalla que no carga muestra un aviso con "Reintentar", no una página en blanco.
+function ConErrorPantalla({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  return <ErrorPantalla clave={pathname}>{children}</ErrorPantalla>;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -170,6 +177,7 @@ const App = () => (
       <Sonner />
       <AuthProvider>
         <BrowserRouter>
+          <ConErrorPantalla>
           <Suspense
               fallback={
                 <div className="flex h-[100dvh] items-center justify-center bg-paper">
@@ -562,6 +570,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
             </Suspense>
+          </ConErrorPantalla>
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>

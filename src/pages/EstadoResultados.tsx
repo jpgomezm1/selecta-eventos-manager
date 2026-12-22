@@ -128,7 +128,7 @@ export default function EstadoResultadosPage() {
             </p>
           )}
 
-          <div className="grid gap-10 lg:grid-cols-2">
+          <div className="grid gap-10 lg:grid-cols-2 [&>*]:min-w-0">
             <section>
               <h2 className="mb-2 text-[15px] font-semibold">Estado de resultados</h2>
               <Linea nombre="Ventas" valor={e.ventas} fuerte />

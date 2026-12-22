@@ -15,7 +15,7 @@ import { DetalleParada, type AvanceParada } from "@/components/MiRuta/DetallePar
 import { useCan } from "@/hooks/useCan";
 import { mensajeError } from "@/lib/errores";
 import { formatFechaLarga } from "@/lib/formato";
-import { hoyJornada } from "@/lib/hojaRuta";
+import { bloqueoParada, hoyJornada, paradaActual } from "@/lib/hojaRuta";
 import {
   descargarRemisionParada,
   hojaRuta,
@@ -103,7 +103,13 @@ export default function MiRutaPage() {
         <DetalleParada
           p={parada}
           puedeOperar={!ruta.es_apoyo || esLogistica}
-          aviso={!esLogistica && ruta.fecha > hoyJornada() ? `Esta ruta es del ${formatFechaLarga(ruta.fecha)}: las paradas se marcan ese día.` : null}
+          aviso={
+            esLogistica
+              ? null
+              : ruta.fecha > hoyJornada()
+                ? `Esta ruta es del ${formatFechaLarga(ruta.fecha)}: las paradas se marcan ese día.`
+                : bloqueoParada(ruta.fecha, hoyJornada(), parada.id, paradaActual(ruta.paradas))
+          }
           puedeSaltar={esLogistica}
           onVolver={() => ir({ parada: null })}
           onAvanzar={(a) => avanzar(parada, a)}

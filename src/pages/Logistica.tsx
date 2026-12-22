@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { listarVehiculos } from "@/integrations/supabase/apiVehiculos";
 import { AlertTriangle, ArrowDown, ArrowUp, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight, Route } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { TiemposReales } from "@/components/Logistica/TiemposReales";
 import { TrasladosSemana } from "@/components/Logistica/TrasladosSemana";
 import { formatCOP, formatFecha, formatFechaLarga, formatNumero } from "@/lib/formato";
 import { mensajeError } from "@/lib/errores";
-import { horaColombia, hoyColombia, lunesDe, sumarDias } from "@/lib/semana";
+import { horaColombia, horaEnJornada, hoyColombia, lunesDe, sumarDias } from "@/lib/semana";
 import { aprobarPlanDia, firmaPlanDia, planearSemana, replanear, rutasAprobadas, tableroTramos, tramoDeTrabajo } from "@/integrations/supabase/apiOptimizador";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
@@ -69,6 +70,13 @@ export default function LogisticaPage() {
   const aprobadas = useQuery({ queryKey: ["rutas-aprobadas", lunes], queryFn: () => rutasAprobadas(lunes, domingo) });
 
   const tramos = useQuery({ queryKey: ["tablero-tramos", lunes], queryFn: () => tableroTramos(lunes, domingo) });
+  // QA 21-dic (hallazgo 24): avisar antes de aprobar si un camión no tiene placa o conductor.
+  const flota = useQuery({ queryKey: ["vehiculos"], queryFn: listarVehiculos, staleTime: 5 * 60_000 });
+  const faltaFlota = (ids: string[]) =>
+    ids
+      .map((id) => flota.data?.find((v) => v.id === id))
+      .filter((v): v is NonNullable<typeof v> => !!v && v.tipo === "propio" && (!v.placa || !v.conductor_id))
+      .map((v) => `${v.nombre} sin ${[!v.placa && "placa", !v.conductor_id && "conductor"].filter(Boolean).join(" ni ")}`);
   const plan = useMutation({
     mutationFn: () => planearSemana(lunes, domingo),
     onSuccess: (p) => setDiaSel((d) => (d && p.dias.some((x) => x.fecha === d) ? d : p.dias[0]?.fecha ?? null)),
@@ -275,10 +283,11 @@ export default function LogisticaPage() {
                     const faltan = dia.sinAsignar.length;
                     // #74 · no aprobar a ciegas una jornada larga: se nombra antes de confirmar
                     const largas = dia.rutas.filter((r) => r.avisos.some((a) => a.startsWith("Jornada")));
+                    const incompletos = faltaFlota(dia.rutas.map((r) => r.vehiculo.id));
                     if (
                       await confirmar({
                         title: aprobadasDia.length > 0 ? "¿Reemplazar el plan aprobado de este día?" : "¿Aprobar el plan de este día?",
-                        description: `${dia.rutas.length} ${dia.rutas.length === 1 ? "ruta" : "rutas"}${faltan ? ` · ${faltan} ${faltan === 1 ? "tramo queda" : "tramos quedan"} sin camión` : ""}. Los tramos pasan a programados con su camión.${largas.length ? ` Ojo: ${largas.map((r) => `${r.vehiculo.nombre} con jornada de ${formatNumero(r.jornadaHoras)} h`).join(", ")}, más de lo permitido.` : ""}`,
+                        description: `${dia.rutas.length} ${dia.rutas.length === 1 ? "ruta" : "rutas"}${faltan ? ` · ${faltan} ${faltan === 1 ? "tramo queda" : "tramos quedan"} sin camión` : ""}. Los tramos pasan a programados con su camión.${largas.length ? ` Ojo: ${largas.map((r) => `${r.vehiculo.nombre} con jornada de ${formatNumero(r.jornadaHoras)} h`).join(", ")}, más de lo permitido.` : ""}${incompletos.length ? ` Atención: ${incompletos.join("; ")}. Sin conductor nadie ve la ruta en su celular; complétalo en Vehículos.` : ""}`,
                         confirmText: aprobadasDia.length > 0 ? "Reemplazar" : "Aprobar",
                       })
                     )
@@ -289,6 +298,11 @@ export default function LogisticaPage() {
                 </Button>
               )}
             </div>
+            {puedeAprobar && !diaEnRuta && faltaFlota(dia.rutas.map((r) => r.vehiculo.id)).length > 0 && (
+              <p className="text-[12.5px] text-warning">
+                {faltaFlota(dia.rutas.map((r) => r.vehiculo.id)).join(" · ")}. Complétalo en Vehículos antes de aprobar.
+              </p>
+            )}
             {/* F3.1.7 · vehículos de apoyo del plan aprobado */}
             <ApoyoContratacion rutas={aprobadasDia} puedeRegistrar={hasAnyRole(roles, ["admin", "logistica", "finanzas"])} semana={lunes} />
             {cambios.length > 0 && (
@@ -335,7 +349,7 @@ export default function LogisticaPage() {
                   <ol className="space-y-0.5">
                     {r.paradas.map((s, i) => (
                       <li key={i} className="flex flex-wrap gap-x-2 gap-y-1.5 sm:flex-nowrap">
-                        <span className="w-12 shrink-0 tabular-nums text-muted-foreground">{horaColombia(s.llegada)}</span>
+                        <span className="min-w-[3rem] shrink-0 tabular-nums text-muted-foreground">{horaEnJornada(s.llegada, dia.fecha)}</span>
                         <span className="min-w-0 flex-1">
                           {s.tipo === "cargue" && r.paradas.some((x) => x.trabajoId === s.trabajoId && x.tipo === "recogida") ? "Recoge en" : ETIQUETA_PARADA[s.tipo] ?? s.tipo} {s.lugar}
                           {s.evento && s.tipo !== "cargue" ? <span className="text-muted-foreground"> · {s.evento}</span> : null}
@@ -354,7 +368,7 @@ export default function LogisticaPage() {
                       </li>
                     ))}
                   </ol>
-                  <p className="mt-1 text-xs text-muted-foreground">Sale {horaColombia(r.salidaBase)} · jornada {formatNumero(r.jornadaHoras)} h</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Sale {horaEnJornada(r.salidaBase, dia.fecha)} · jornada {formatNumero(r.jornadaHoras)} h</p>
                   {r.avisos.map((a) => <p key={a} className="mt-0.5 flex items-center gap-1 text-xs text-warning"><AlertTriangle className="h-3 w-3" /> {a}</p>)}
                 </div>
               ))}

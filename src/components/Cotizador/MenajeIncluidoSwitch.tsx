@@ -14,12 +14,12 @@ export function MenajeIncluidoSwitch({
       <Switch id="menaje-incluido" checked={incluido} onCheckedChange={onChange} className="mt-0.5" />
       <div className="space-y-0.5">
         <Label htmlFor="menaje-incluido" className="cursor-pointer">
-          {incluido ? "Menaje incluido en el precio" : "Menaje cobrado aparte"}
+          Menaje incluido en el precio
         </Label>
         <p className="text-sm text-muted-foreground">
           {incluido
             ? "El menaje de esta opción no suma al total: en la propuesta sale como «Incluido». Lo que se pierda o se rompa se cobra igual, al costo de reposición."
-            : "Cada artículo se cobra al precio de alquiler. Actívalo si el menaje va incluido en el precio de la comida."}
+            : "Apagado: cada artículo se cobra aparte, al precio de alquiler. Enciéndelo si el menaje va incluido en el precio de la comida."}
         </p>
       </div>
     </div>

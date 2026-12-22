@@ -35,6 +35,26 @@ export function direccionParada(p: { tipo: TipoParada; tramo_tipo?: string | nul
   return esParadaEnEvento(p.tipo, p.tramo_tipo) ? (p.restricciones?.direccion ?? p.lugar) : p.lugar;
 }
 
+/** QA 21-dic (hallazgo 23): el conductor ve el nombre del lugar ("Club Laureles") además de la dirección. */
+export function lugarParaMostrar(p: { tipo: TipoParada; tramo_tipo?: string | null; lugar: string; restricciones?: { direccion?: string | null } | null }): string {
+  const dir = direccionParada(p);
+  // El plan guarda el lugar como "Club Laureles · Cra 70 #44-10": el nombre es lo de antes del punto.
+  const nombre = (p.lugar ?? "").split(" · ")[0].trim();
+  return esParadaEnEvento(p.tipo, p.tramo_tipo) && nombre && dir && !dir.includes(nombre) ? `${nombre} · ${dir}` : dir;
+}
+
+/** Por qué el conductor no puede marcar esta parada todavía (null = puede). QA 21-dic, hallazgo 23. */
+export function bloqueoParada(
+  fechaRuta: string,
+  hoy: string,
+  paradaId: string,
+  actual: { id: string; orden: number; tipo: TipoParada; tramo_tipo?: string | null } | null
+): string | null {
+  if (fechaRuta < hoy) return "Esta ruta ya pasó. Si quedó algo sin cerrar, avísale a logística.";
+  if (actual && actual.id !== paradaId) return `Primero cierra la parada ${actual.orden} (${etiquetaParada(actual.tipo, actual.tramo_tipo)}).`;
+  return null;
+}
+
 /** Siguiente botón que ve el conductor según el tipo y el estado de la parada. */
 export function siguienteAccion(tipo: TipoParada, estado: EstadoParada, tramoTipo?: string | null): { estado: EstadoParada; etiqueta: string } | null {
   if (estado === "hecha" || estado === "omitida") return null;

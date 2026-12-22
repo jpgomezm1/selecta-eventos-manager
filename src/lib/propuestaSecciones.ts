@@ -11,6 +11,32 @@ import { formatPrecioLinea } from "./formato";
 import type { Plantilla } from "./propuestaPlantillas";
 import { nombrePersonal, precioPorPersona, subtotalPersonal } from "./cotizacionPersonal";
 
+/**
+ * QA 21-dic (hallazgo 28): el catálogo de personal usa nombres internos en mayúsculas
+ * ("PERSONAL DE SERVICIO MESERO POR HORA"). La propuesta muestra un nombre para el cliente.
+ */
+/** QA 21-dic (hallazgo 28): notas de bodega entre paréntesis ("(una llegó rota)") no van a la propuesta. */
+export function sinNotaInterna(nombre: string): string {
+  return (nombre ?? "")
+    .replace(/\s*\((?=[^)]*\b(buen[oa]s?|rot[oa]s?|lleg[oó]|falta[n]?|dañad[oa]s?|revisar|ojo|no sirve[n]?)\b)[^)]*\)/giu, "")
+    .trim();
+}
+
+export function rolParaCliente(rol: string | null | undefined): string {
+  const r = (rol ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  if (r.includes("CAPITAN")) return "Capitán de servicio";
+  if (r.includes("MESERO")) return "Mesero";
+  if (r.includes("BARMAN")) return "Barman";
+  if (r.includes("PARRILLERO")) return "Parrillero";
+  if (r.includes("SERVICIO DE ALIMENTOS")) return "Servicio de alimentos";
+  if (r.includes("DESMONTAJE")) return "Desmontaje de mobiliario y decoración";
+  if (r.includes("MONTAJE")) return "Montaje de mobiliario y decoración";
+  if (r.includes("STEWARD")) return "Steward (lavado de menaje)";
+  if (r.includes("WEDDING")) return "Wedding day";
+  const limpio = (rol ?? "").replace(/\s+POR HORA$/i, "").trim().toLowerCase();
+  return limpio ? limpio[0].toUpperCase() + limpio.slice(1) : "";
+}
+
 export type TipoItemPropuesta = "plato" | "personal" | "transporte" | "menaje" | "lugar";
 
 export interface ItemPropuesta {
@@ -108,7 +134,7 @@ export function itemsDePropuesta(items: CotizacionItemsState, lugar?: LugarPropu
       clave: `personal:${p.personal_costo_id ?? i}:${i}`,
       tipo: "personal",
       ref: p.personal_costo_id ?? null,
-      nombre: nombrePersonal(p),
+      nombre: nombrePersonal({ ...p, rol: rolParaCliente(p.rol) }),
       categoria: null,
       cantidad: Number(p.cantidad) || 0,
       unitario: precioPorPersona(p),
@@ -137,7 +163,7 @@ export function itemsDePropuesta(items: CotizacionItemsState, lugar?: LugarPropu
       clave: `menaje:${m.menaje_id ?? i}:${i}`,
       tipo: "menaje",
       ref: m.menaje_id ?? null,
-      nombre: m.nombre,
+      nombre: sinNotaInterna(m.nombre),
       categoria: null,
       cantidad,
       unitario,

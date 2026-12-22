@@ -20,10 +20,11 @@ describe("plantilla por tipo de evento", () => {
     expect(plantillaPorTipoEvento("Cóctel")).toBe("coctel");
     expect(plantillaPorTipoEvento("CORPORATIVO")).toBe("corporativo");
   });
-  it("otro, vacío o desconocido → boda", () => {
+  it("otro o desconocido → boda; vacío → social (QA 21-dic)", () => {
     expect(plantillaPorTipoEvento("otro")).toBe("boda");
-    expect(plantillaPorTipoEvento(null)).toBe("boda");
-    expect(plantillaPorTipoEvento(undefined)).toBe("boda");
+    expect(plantillaPorTipoEvento(null)).toBe("social");
+    expect(plantillaPorTipoEvento(undefined)).toBe("social");
+    expect(plantillaPorTipoEvento("")).toBe("social");
     expect(plantillaPorTipoEvento("Eventos Grandes")).toBe("boda");
   });
 });

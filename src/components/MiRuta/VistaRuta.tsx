@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CalendarX2, Truck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatFecha, formatNumero } from "@/lib/formato";
-import { paradaActual } from "@/lib/hojaRuta";
+import { hoyJornada, paradaActual } from "@/lib/hojaRuta";
 import { Vacio } from "@/components/movil/Estados";
 import type { RutaHoja } from "@/integrations/supabase/apiHojaRuta";
 import { TarjetaParada } from "./TarjetaParada";
@@ -50,7 +50,8 @@ export function VistaRuta({ rutas, fecha, esLogistica, onAbrir }: {
       </div>
 
       {rutas.map((ruta) => {
-        const actual = paradaActual(ruta.paradas);
+        // QA 21-dic (hallazgo 23): una ruta de un día pasado no tiene parada "Ahora".
+        const actual = fecha < hoyJornada() ? null : paradaActual(ruta.paradas);
         const lista = ruta.paradas.filter((p) => (ver === "hechas") === (p.estado === "hecha" || p.estado === "omitida"));
         return (
           <section key={ruta.id} className="space-y-2">

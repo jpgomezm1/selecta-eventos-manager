@@ -285,9 +285,11 @@ export function LugaresSelector({ lugares, onChange, readOnly = false }: Props) 
                     }
                   }}
                 />
-                {lugar.nombre?.trim() && lugar.lat == null && activeCatalogo.some((c) => c.nombre === lugar.nombre) && (
+                {lugar.nombre?.trim() && lugar.lat == null && (
                   <p className="text-xs text-warning">
-                    Este lugar del catálogo aún no tiene ubicación: búscalo arriba en Google para calcular el transporte. Queda guardado en el catálogo.
+                    {activeCatalogo.some((c) => c.nombre === lugar.nombre)
+                      ? "Este lugar del catálogo aún no tiene ubicación: búscalo arriba en Google para calcular el transporte. Queda guardado en el catálogo."
+                      : "Sin ubicación todavía: búscalo arriba en Google Maps; si no, el transporte no se puede calcular más adelante."}
                   </p>
                 )}
                 {lugar.lat != null && (

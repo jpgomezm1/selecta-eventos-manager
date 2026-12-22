@@ -72,9 +72,9 @@ export default function Auth() {
         </header>
 
         {/* Main split */}
-        <main className="mt-8 grid flex-1 grid-cols-1 items-center gap-12 md:mt-16 lg:grid-cols-5">
+        <main className="mt-6 grid flex-1 grid-cols-1 items-center gap-10 md:mt-16 lg:grid-cols-5">
           {/* Editorial copy */}
-          <section className="animate-rise stagger-1 space-y-8 lg:col-span-3">
+          <section className="animate-rise stagger-1 order-2 space-y-8 lg:order-1 lg:col-span-3">
             <div className="space-y-4">
               <span className="kicker">Acceso</span>
               <h1 className="font-serif text-[52px] leading-[0.98] tracking-[-0.035em] text-foreground md:text-[72px]">
@@ -99,8 +99,8 @@ export default function Auth() {
           </section>
 
           {/* Login card */}
-          <section className="animate-rise stagger-2 lg:col-span-2">
-            <div className="rounded-xl border border-border bg-card p-7 shadow-elegant md:p-9">
+          <section className="animate-rise stagger-2 order-1 lg:order-2 lg:col-span-2">
+            <div className="rounded-xl border border-border bg-card p-6 shadow-elegant md:p-9">
               <div className="mb-6 space-y-2">
                 <span className="kicker">Acceso</span>
                 <h2 className="font-serif text-[26px] leading-tight tracking-tight text-foreground">
@@ -177,6 +177,10 @@ export default function Auth() {
                     </>
                   )}
                 </Button>
+                {/* QA 21-dic (hallazgo 33): a quién pedir ayuda con la contraseña. */}
+                <p className="pt-1 text-center text-[12.5px] text-muted-foreground">
+                  ¿Olvidaste tu contraseña? Pídele a administración que te asigne una nueva.
+                </p>
               </form>
             </div>
           </section>
