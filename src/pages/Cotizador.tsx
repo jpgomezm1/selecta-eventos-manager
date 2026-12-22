@@ -11,7 +11,7 @@ import { leerBorrador, guardarBorrador, borrarBorrador, type BorradorCotizador }
 import { listComerciales } from "@/integrations/supabase/apiUsuarios";
 import { mensajeError } from "@/lib/errores";
 import { confirmar } from "@/lib/confirmar";
-import { fechaLocal } from "@/lib/formato";
+import { fechaLocal, hoyISO } from "@/lib/formato";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -57,6 +57,7 @@ import { TransporteCalculado, AvisoTransporteDesactualizado } from "@/components
 import { entradasDesdeCotizacion, faltaMotivoTransporte } from "@/lib/transporteCotizacion";
 import { MenajeSelector } from "@/components/Cotizador/MenajeSelector";
 import { TercerosEditor } from "@/components/Cotizador/TercerosEditor";
+import { avisosCotizacion } from "@/lib/validacionCotizacion";
 import { totalTerceros } from "@/lib/terceros";
 import { ClienteSelector } from "@/components/Cotizador/ClienteSelector";
 import { ContactoSelector } from "@/components/Cotizador/ContactoSelector";
@@ -630,7 +631,7 @@ export default function Cotizador() {
     },
   });
 
-  const onSubmit = (v: FormValues) => {
+  const onSubmit = async (v: FormValues) => {
     if (opciones.some((o) => faltaMotivoTransporte(o.items.transportes))) {
       toast({
         title: "Falta el motivo",
@@ -681,6 +682,13 @@ export default function Cotizador() {
         variant: "destructive",
       });
       return;
+    }
+
+    // QA2 #27 · cantidades fuera de proporción o fecha pasada: se pregunta antes de guardar.
+    const avisos = avisosCotizacion({ items: opciones.map((o) => o.items), invitados, fecha: v.fecha_evento_estimada, hoy: hoyISO() });
+    if (avisos.length > 0) {
+      const ok = await confirmar({ title: "¿Guardar así?", description: avisos.join(" "), confirmText: "Guardar igual" });
+      if (!ok) return;
     }
 
     const versiones = opciones.map((o, i) => {
@@ -1355,6 +1363,8 @@ export default function Cotizador() {
                 cantidad: p.cantidad,
                 asignados: p.asignados,
                 horas: p.horas,
+                recargo: p.recargo,
+                recargo_detalle: p.recargo_detalle,
               }))}
               onQtyChange={(id, qty) => updateQty("personal", id, qty)}
               horasEvento={horasEvento}

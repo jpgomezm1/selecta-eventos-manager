@@ -28,6 +28,9 @@ import { rpc } from "@/integrations/supabase/rpc";
 import { faltantesReservaEvento } from "@/integrations/supabase/apiMenaje";
 import { useCan } from "@/hooks/useCan";
 import { confirmar } from "@/lib/confirmar";
+import { fetchChecklistData } from "@/integrations/supabase/apiEventoChecklist";
+import { avisoCambioEtapa, computeChecklist } from "@/lib/eventoChecklist";
+import { formatCOP, hoyISO } from "@/lib/formato";
 import { PedirAprobacionDialog } from "@/components/Aprobaciones/PedirAprobacionDialog";
 import { bloqueoQueSePide, type PedidoAprobacion } from "@/lib/bloqueosAprobacion";
 import { mensajeError } from "@/lib/errores";
@@ -114,6 +117,8 @@ export function EstadoEventoAcciones({
   children?: ReactNode;
 }) {
   const qc = useQueryClient();
+  // QA2 #19 · la advertencia de cancelar dice cuánto se retiene (lo trae la cabecera del evento).
+  const pagadoCliente = qc.getQueryData<{ pagado?: number }>(["evento-valor", eventoId])?.pagado ?? 0;
   const can = useCan();
   const [cancelando, setCancelando] = useState(false);
   // A5 · si la base bloquea por falta de una aprobación, se ofrece pedirla.
@@ -199,6 +204,12 @@ export function EstadoEventoAcciones({
         description: "Desde aquí, los cambios de invitados o menú se piden como cambio tardío y necesitan aprobación.",
         confirmText: "Congelar",
       });
+      if (!ok) return;
+    }
+    if (nuevo === "en_ejecucion" || nuevo === "cerrado_operativo") {
+      // QA2 #15 · antes pasaba con un clic, sin decir qué faltaba.
+      const items = await fetchChecklistData(eventoId).then((d) => computeChecklist(d).items).catch(() => null);
+      const ok = await confirmar(avisoCambioEtapa(nuevo, items, fechaEvento, hoyISO()));
       if (!ok) return;
     }
     mut.mutate({ nuevo });
@@ -294,8 +305,8 @@ export function EstadoEventoAcciones({
             <DialogTitle>¿Cancelar el evento?</DialogTitle>
             <DialogDescription>
               Se libera el menaje, se cancelan las compras pendientes y los tramos de transporte, sale de las rutas
-              y se avisa a cada área. Lo que el cliente ya pagó no se devuelve: queda como ingreso por cancelación.
-              El motivo queda en el historial.
+              y se avisa a cada área. Lo que el cliente ya pagó no se devuelve: queda como ingreso por cancelación
+              {pagadoCliente > 0.5 ? ` (${formatCOP(pagadoCliente)})` : ""}. El motivo queda en el historial.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">

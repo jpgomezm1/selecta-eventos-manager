@@ -262,6 +262,8 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
         {(() => {
           // Recorrido #105 · lo que el cierre suma o resta y el plan de pagos todavía no tiene
           const totalCuotas = cuotas.filter((q) => q.estado !== "anulada").reduce((s, q) => s + q.monto, 0);
+          // QA2 #19 · cancelado: no hay cierre que sume nada.
+          if ((reporte?.prefactura as { estado_evento?: string } | undefined)?.estado_evento === "cancelado") return null;
           const totalCierre = reporte?.prefactura?.total;
           const dif = totalCierre == null ? 0 : Math.round(totalCierre - totalCuotas);
           if (Math.abs(dif) < 1) return null;

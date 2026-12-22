@@ -40,6 +40,10 @@ const enDias = (n: number) => {
   return iso(d);
 };
 
+/** QA2 #34 · el desmontaje no tiene hora de fin: "desde las 02:00 hasta terminar", no "02:00–—". */
+const rangoCupo = (ini: string | null, fin: string | null) =>
+  fin ? `${hhmm(ini)}–${hhmm(fin)}` : ini ? `desde las ${hhmm(ini)}, hasta terminar` : "sin hora";
+
 function AsignarDialog({ cupo, sugeridos, onClose }: { cupo: CupoBandeja; sugeridos: string[]; onClose: () => void }) {
   const qc = useQueryClient();
   const [busca, setBusca] = useState("");
@@ -89,7 +93,7 @@ function AsignarDialog({ cupo, sugeridos, onClose }: { cupo: CupoBandeja; sugeri
             {cupo.cargo} · {cupo.evento_nombre}
           </DialogTitle>
           <p className="text-xs text-muted-foreground">
-            {formatFechaLarga(cupo.fecha_evento)} · {hhmm(cupo.hora_inicio)}–{hhmm(cupo.hora_fin)} · {libres} {libres === 1 ? "cupo libre" : "cupos libres"}
+            {formatFechaLarga(cupo.fecha_evento)} · {rangoCupo(cupo.hora_inicio, cupo.hora_fin)} · {libres} {libres === 1 ? "cupo libre" : "cupos libres"}
           </p>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-3">
@@ -328,7 +332,7 @@ export default function AsignacionPersonal() {
                       <div className="min-w-[14rem] flex-1">
                         <p className="text-[14px] font-medium text-foreground">{c.cargo}</p>
                         <p className="flex items-center gap-1 text-[12px] text-muted-foreground">
-                          <Clock className="h-3 w-3" />{hhmm(c.hora_inicio)}–{hhmm(c.hora_fin)}
+                          <Clock className="h-3 w-3" />{rangoCupo(c.hora_inicio, c.hora_fin)}
                         </p>
                         <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
                           {c.asignados.map((a) => (

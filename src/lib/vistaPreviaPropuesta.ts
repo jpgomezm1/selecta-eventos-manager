@@ -13,7 +13,7 @@ import type { CotizacionPublicaExtra } from "@/integrations/supabase/apiShare";
 import { totalTerceros } from "@/lib/terceros";
 import type { Cotizacion, CotizacionItemsState, CotizacionVersion, LugarOption } from "@/types/cotizador";
 import { desgloseIva, type DesgloseIva, type ModoIva } from "./impuestos";
-import { formatFechaLarga } from "./formato";
+import { fechaLocal, formatFechaLarga } from "./formato";
 import { esPlantilla, resolverPlantilla, type Plantilla } from "./propuestaPlantillas";
 import { armarSecciones, totalesPropuesta, type SeccionPropuesta, type TotalesPropuesta } from "./propuestaSecciones";
 import { totalPersonal } from "./cotizacionPersonal";
@@ -95,7 +95,9 @@ export function datosPropuesta(
     if (!base) return null;
     const d = new Date(base);
     d.setDate(d.getDate() + 30);
-    return formatFechaLarga(d);
+    // QA2 #23 · igual que la base (vence_at): nunca después del evento.
+    const evento = cotizacion.fecha_evento_estimada ? fechaLocal(String(cotizacion.fecha_evento_estimada).slice(0, 10)) : null;
+    return formatFechaLarga(evento && evento < d ? evento : d);
   })();
 
   return {

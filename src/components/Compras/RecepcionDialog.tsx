@@ -36,6 +36,10 @@ interface Fila {
   comoViene: string | null;
   /** Insumo que llegó en lugar del pedido (sustituto); vacío = el mismo. */
   sustituto: string;
+  /** QA2 #30 · cuánto trae cada unidad del proveedor, en la unidad del insumo (330 ml por botella). */
+  porPaquete: number | null;
+  etiquetaPaquete: string | null;
+  paquetesTxt: string;
 }
 
 const ESTADO_RENGLON: Record<EstadoRenglon, { texto: string; clase: string } | null> = {
@@ -139,6 +143,10 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
           estado: "sin_leer" as EstadoRenglon,
           comoViene: null,
           sustituto: "",
+          porPaquete: i.paquetes && i.paquetes > 0 && i.cantidad_pedida / i.paquetes > 1 ? i.cantidad_pedida / i.paquetes : null,
+          etiquetaPaquete:
+            i.presentacion_cantidad && i.presentacion_unidad ? `${formatCantidad(i.presentacion_cantidad, i.presentacion_unidad)} ${i.presentacion_unidad}` : null,
+          paquetesTxt: "",
         };
       })
       .filter((f) => f.pendiente > 0)
@@ -164,7 +172,17 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
     [catalogo.data]
   );
   const unidadDe = (id: string) => catalogo.data?.find((i) => i.id === id)?.unidad ?? null;
-  const set = (id: string, k: "cantidad" | "costo" | "sustituto", v: string) => setFilas((fs) => fs.map((f) => (f.pedido_item_id === id ? { ...f, [k]: v } : f)));
+  const set = (id: string, k: "cantidad" | "costo" | "sustituto", v: string) =>
+    setFilas((fs) => fs.map((f) => (f.pedido_item_id === id ? { ...f, [k]: v, ...(k === "cantidad" ? { paquetesTxt: "" } : {}) } : f)));
+  // QA2 #30 · contar botellas o paquetes: la cantidad en ml o g se calcula sola.
+  const setPaquetes = (id: string, v: string) =>
+    setFilas((fs) =>
+      fs.map((f) =>
+        f.pedido_item_id === id && f.porPaquete
+          ? { ...f, paquetesTxt: v, cantidad: v.trim() ? redondear(aNumero(v) * f.porPaquete) : "" }
+          : f
+      )
+    );
 
   /** Aplica el resultado del cruce a las filas. `conCantidades` = el documento físico manda en las cantidades. */
   const aplicarCruce = (items: ItemFactura[], conCantidades: boolean) => {
@@ -413,6 +431,22 @@ export function RecepcionDialog({ pedido, onClose }: { pedido: PedidoCompra; onC
                       />
                       <span className="w-10 text-[13px] text-muted-foreground">{unidad}</span>
                     </div>
+                    {f.porPaquete && !f.sustituto && (
+                      <div className="flex items-center gap-2 sm:col-start-2 sm:justify-end">
+                        <Label htmlFor={`rc-p-${f.pedido_item_id}`} className="text-[13px] text-muted-foreground">o en unidades</Label>
+                        <Input
+                          id={`rc-p-${f.pedido_item_id}`}
+                          className="h-11 w-24 text-right text-[15px] tabular-nums"
+                          inputMode="decimal"
+                          value={f.paquetesTxt}
+                          aria-label={`Unidades que llegaron de ${f.insumo}`}
+                          onChange={(e) => setPaquetes(f.pedido_item_id, e.target.value)}
+                        />
+                        <span className="text-[12px] text-muted-foreground">
+                          de {f.etiquetaPaquete ?? `${formatCantidad(f.porPaquete, f.unidad)} ${f.unidad ?? ""}`}
+                        </span>
+                      </div>
+                    )}
                     {vePrecios && (
                       <div className="sm:text-right">
                         <Input

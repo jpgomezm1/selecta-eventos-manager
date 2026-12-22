@@ -493,6 +493,22 @@ export async function ensureEventFromVersion(opts: {
   return { evento_id: data };
 }
 
+/** QA2 #22 · el recargo de ley que se cobró en la opción aprobada (el evento no lo copia). */
+export async function getRecargoPersonalEvento(
+  eventoId: string
+): Promise<{ total: number; detalle: Array<Array<{ tipo: string; horas: number; pct: number; valor: number }> | null> }> {
+  const { data: ev, error } = await supabase.from("eventos").select("cotizacion_version_id").eq("id", eventoId).maybeSingle();
+  if (error) throw error;
+  if (!ev?.cotizacion_version_id) return { total: 0, detalle: [] };
+  const { data, error: e2 } = await supabase
+    .from("cotizacion_personal_items")
+    .select("recargo, recargo_detalle")
+    .eq("cotizacion_version_id", ev.cotizacion_version_id);
+  if (e2) throw e2;
+  const filas = (data ?? []) as unknown as Array<{ recargo: number | null; recargo_detalle: Array<{ tipo: string; horas: number; pct: number; valor: number }> | null }>;
+  return { total: filas.reduce((a, f) => a + (Number(f.recargo) || 0), 0), detalle: filas.map((f) => f.recargo_detalle) };
+}
+
 /** Leer snapshot del requerimiento de un evento (con enriquecimiento si faltan campos) */
 export async function getEventoRequerimiento(evento_id: string): Promise<EventoRequerimiento> {
   // Pull linked cotización total + selected lugar. Lugares no se copian al evento
@@ -1376,6 +1392,17 @@ export async function reabrirCotizacion(id: string) {
 }
 
 /** Evento generado por una versión (si ya fue aprobada). Ver F0.2.9. */
+/** QA2 #19 · el evento de la opción aprobada y su estado (la cotización dice si se canceló). */
+export async function getEventoDeVersion(versionId: string): Promise<{ id: string; estado: string } | null> {
+  const { data, error } = await supabase
+    .from("eventos")
+    .select("id, estado")
+    .eq("cotizacion_version_id", versionId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { id: data.id as string, estado: String(data.estado) } : null;
+}
+
 export async function getEventoIdDeVersion(versionId: string): Promise<string | null> {
   const { data, error } = await supabase
     .from("eventos")

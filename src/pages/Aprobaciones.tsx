@@ -102,10 +102,18 @@ export default function AprobacionesPage() {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-medium text-foreground">{TIPO_APROBACION_LABEL[a.tipo] ?? a.tipo}</p>
-          {a.evento && (
+          {a.contexto?.titulo && (
             <p className="text-[13px] text-foreground">
-              <Link to={`/eventos/${a.entidad_id}`} className="underline-offset-2 hover:underline">{a.evento.nombre}</Link>
-              <span className="text-muted-foreground"> · {formatFecha(a.evento.fecha)}</span>
+              {a.contexto.enlace ? (
+                <Link to={a.contexto.enlace} className="underline-offset-2 hover:underline">{a.contexto.titulo}</Link>
+              ) : (
+                a.contexto.titulo
+              )}
+              <span className="text-muted-foreground">
+                {a.contexto.cliente && ` · ${a.contexto.cliente}`}
+                {a.contexto.opcion && ` · ${a.contexto.opcion}`}
+                {a.contexto.fecha && ` · ${formatFecha(a.contexto.fecha)}`}
+              </span>
             </p>
           )}
           <p className="text-xs text-muted-foreground">
@@ -147,7 +155,7 @@ export default function AprobacionesPage() {
                 // Recorrido #90 · aprobar confirma y nombra el evento y la plata
                 const delta = Number((a.impacto as { delta_precio?: number })?.delta_precio ?? 0);
                 const ok = await confirmar({
-                  title: `¿Aprobar ${a.evento ? `el cambio de ${a.evento.nombre}` : "la solicitud"}?`,
+                  title: `¿Aprobar ${(TIPO_APROBACION_LABEL[a.tipo] ?? "la solicitud").toLowerCase()}${a.contexto?.titulo ? ` · ${a.contexto.titulo}` : ""}${a.contexto?.cliente ? ` (${a.contexto.cliente})` : ""}?`,
                   description: delta ? `El evento ${delta > 0 ? "sube" : "baja"} ${formatCOP(Math.abs(delta))} antes de IVA. Se aplica en el acto.` : "Se aplica en el acto.",
                   confirmText: "Aprobar",
                 });
@@ -160,7 +168,16 @@ export default function AprobacionesPage() {
               size="sm"
               variant="outline"
               disabled={resolver.isPending}
-              onClick={() => resolver.mutate({ id: a.id, decision: "rechazada" })}
+              onClick={async () => {
+                // QA2 #21 · rechazar también confirma y nombra la solicitud.
+                const ok = await confirmar({
+                  title: `¿Rechazar ${(TIPO_APROBACION_LABEL[a.tipo] ?? "la solicitud").toLowerCase()}${a.contexto?.titulo ? ` · ${a.contexto.titulo}` : ""}?`,
+                  description: "Quien la pidió recibe el aviso. Si cambia algo, la puede volver a pedir.",
+                  confirmText: "Rechazar",
+                  destructive: true,
+                });
+                if (ok) resolver.mutate({ id: a.id, decision: "rechazada" });
+              }}
             >
               Rechazar
             </Button>

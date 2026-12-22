@@ -26,7 +26,9 @@ interface CotizacionDetalle {
 
 export async function generateSelectaPremiumPDF(
   data: CotizacionDetalle,
-  selectedVersionIds?: string[]
+  selectedVersionIds?: string[],
+  /** QA2 #25 · vigencia y condiciones comerciales, como en la propuesta del enlace. */
+  extras?: { validez?: string | null; condiciones?: string[] }
 ): Promise<void> {
   const pdf = new jsPDF('p', 'mm', 'a4');
   const FUENTE = await usarFuenteMarca(pdf);
@@ -481,6 +483,42 @@ export async function generateSelectaPremiumPDF(
 
   // Agregar resumen ejecutivo si hay múltiples opciones
   addExecutiveSummary();
+
+  // QA2 #25 · vigencia y condiciones al final.
+  const condiciones = extras?.condiciones ?? [];
+  if (extras?.validez || condiciones.length > 0) {
+    const ancho = pageWidth - 40;
+    const lineas = condiciones.map((t) => pdf.splitTextToSize(`• ${t}`, ancho) as string[]);
+    const alto = 20 + (extras?.validez ? 8 : 0) + lineas.reduce((a, l) => a + l.length * 5 + 2, 0);
+    // Con varias opciones la última página es el resumen ejecutivo (termina hacia 180 mm).
+    let y = (versiones.length > 1 ? 180 : currentY) + 15;
+    if (y + alto > pageHeight - 30) {
+      pdf.addPage();
+      createProfessionalHeader();
+      y = 80;
+    }
+    pdf.setFont(FUENTE, 'bold');
+    pdf.setFontSize(12);
+    pdf.setTextColor(...selectaColors.primary);
+    pdf.text('CONDICIONES', 20, y);
+    y += 8;
+    pdf.setFont(FUENTE, 'normal');
+    pdf.setFontSize(9.5);
+    pdf.setTextColor(...selectaColors.darkText);
+    if (extras?.validez) {
+      pdf.text(`Propuesta válida hasta el ${extras.validez}.`, 20, y);
+      y += 8;
+    }
+    for (const l of lineas) {
+      if (y + l.length * 5 > pageHeight - 30) {
+        pdf.addPage();
+        createProfessionalHeader();
+        y = 80;
+      }
+      pdf.text(l, 20, y);
+      y += l.length * 5 + 2;
+    }
+  }
 
   // Agregar footer a todas las páginas
   const totalPages = pdf.getNumberOfPages();

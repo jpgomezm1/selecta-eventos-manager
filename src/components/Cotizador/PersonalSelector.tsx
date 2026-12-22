@@ -30,7 +30,7 @@ import {
   List
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { cobraPorHora, subtotalPersonal, unidadTarifaPersonal } from "@/lib/cotizacionPersonal";
+import { cobraPorHora, subtotalPersonal, textoRecargo, unidadTarifaPersonal } from "@/lib/cotizacionPersonal";
 import {
   PARAMETRO_PROPORCION,
   PROPORCIONES_POR_DEFECTO,
@@ -44,7 +44,14 @@ import { useParametro } from "@/hooks/useParametro";
 type Props = {
   data: PersonalCosto[];
   onAdd: (p: PersonalCosto) => void;
-  itemsSeleccionados: { personal_costo_id: string; cantidad: number; asignados?: PersonalAsignacion[]; horas?: number | null }[];
+  itemsSeleccionados: {
+    personal_costo_id: string;
+    cantidad: number;
+    asignados?: PersonalAsignacion[];
+    horas?: number | null;
+    recargo?: number;
+    recargo_detalle?: { tipo: string; horas: number; pct: number; valor: number }[];
+  }[];
   onQtyChange: (id: string, qty: number) => void;
   /** Jornada del evento (montaje + servicio) en horas; null si falta el horario. */
   horasEvento?: number | null;
@@ -249,6 +256,7 @@ export function PersonalSelector({
       });
   }, [data, q, selectedCategory, isSelected]);
 
+  const recargoTotal = itemsSeleccionados.reduce((a, i) => a + (Number(i.recargo) || 0), 0);
   // Estadísticas
   const stats = useMemo(() => {
     const totalSelected = itemsSeleccionados.reduce((sum, item) => sum + item.cantidad, 0);
@@ -580,6 +588,13 @@ export function PersonalSelector({
                 <p className="text-sm text-muted-foreground tabular-nums">
                   {stats.totalSelected} personas · ${stats.totalCost.toLocaleString("es-CO")} total
                 </p>
+                {/* QA2 #22 · el recargo de ley se explica aquí, donde se elige el personal. */}
+                {recargoTotal > 0 && (
+                  <p className="text-[12.5px] text-muted-foreground tabular-nums">
+                    + recargo de ley ${recargoTotal.toLocaleString("es-CO")} (
+                    {textoRecargo(itemsSeleccionados.map((i) => i.recargo_detalle))}), en una línea aparte
+                  </p>
+                )}
               </div>
             </div>
 

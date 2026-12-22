@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
-import { getEventoRequerimiento } from "@/integrations/supabase/apiCotizador";
+import { getEventoRequerimiento, getRecargoPersonalEvento } from "@/integrations/supabase/apiCotizador";
 import { fetchChecklistData } from "@/integrations/supabase/apiEventoChecklist";
 import { computeChecklist } from "@/lib/eventoChecklist";
 import { PruebaMenuChip, PruebaMenuPanel } from "@/components/PruebaMenu/PruebaMenuPanel";
@@ -45,7 +45,7 @@ import RentabilidadPanel from "@/components/Eventos/RentabilidadPanel";
 import { TercerosEventoCard } from "@/components/Eventos/TercerosEventoCard";
 import { ReunionesCliente } from "@/components/Clientes/ReunionesCliente";
 import { cn } from "@/lib/utils";
-import { nombrePersonal, precioPorPersona } from "@/lib/cotizacionPersonal";
+import { nombrePersonal, precioPorPersona, textoRecargo } from "@/lib/cotizacionPersonal";
 
 type EventoHead = {
   id: string;
@@ -135,6 +135,11 @@ export default function EventoDetallePage() {
     queryFn: () => getEventoRequerimiento(id!),
     enabled: !!id,
   });
+  const { data: recargoEvento } = useQuery({
+    queryKey: ["evento-recargo-personal", id],
+    queryFn: () => getRecargoPersonalEvento(id!),
+    enabled: !!id && verPrecios,
+  });
 
   const { data: checklistData, refetch: refetchChecklist } = useQuery({
     queryKey: ["evento-checklist", id],
@@ -153,8 +158,12 @@ export default function EventoDetallePage() {
     queryFn: async () => {
       const { data, error } = await supabase.rpc("fn_reporte_facturacion_evento", { p_evento_id: id! });
       if (error) throw error;
-      const r = data as { total_a_facturar?: number; prefactura?: { saldo?: number } } | null;
-      return { total: Number(r?.total_a_facturar ?? 0), porCobrar: Number(r?.prefactura?.saldo ?? 0) };
+      const r = data as { total_a_facturar?: number; prefactura?: { saldo?: number; anticipos?: number } } | null;
+      return {
+        total: Number(r?.total_a_facturar ?? 0),
+        porCobrar: Number(r?.prefactura?.saldo ?? 0),
+        pagado: Number(r?.prefactura?.anticipos ?? 0),
+      };
     },
   });
 
@@ -245,7 +254,12 @@ export default function EventoDetallePage() {
               <p className="font-serif text-[28px] leading-none tracking-tight tabular-nums text-foreground md:text-[34px]">
                 {formatCOP(valor.total || totalRequerimiento)}
               </p>
-              {valor.porCobrar > 0.5 ? (
+              {head.estado === "cancelado" ? (
+                // QA2 #19 · cancelado no se cobra: lo pagado se queda como ingreso por cancelación.
+                <p className="mt-1 text-[12.5px] tabular-nums text-muted-foreground">
+                  Cancelado · no se cobra{valor.pagado > 0.5 ? ` · se retienen ${formatCOP(valor.pagado)} pagados` : ""}
+                </p>
+              ) : valor.porCobrar > 0.5 ? (
                 <button
                   type="button"
                   onClick={() => setActiveTab("financiero")}
@@ -345,7 +359,13 @@ export default function EventoDetallePage() {
                 emptyHint="No se definió personal en la cotización."
                 conPrecios={verPrecios}
                 icon={Users}
-                rows={req.personal.map((p) => ({ nombre: nombrePersonal(p), precio: precioPorPersona(p), cantidad: p.cantidad, subtotal: p.subtotal }))}
+                rows={[
+                  ...req.personal.map((p) => ({ nombre: nombrePersonal(p), precio: precioPorPersona(p), cantidad: p.cantidad, subtotal: p.subtotal })),
+                  // QA2 #22 · el recargo de ley cobrado va en su línea, como en la propuesta.
+                  ...(recargoEvento && recargoEvento.total > 0
+                    ? [{ nombre: `Recargo de ley (${textoRecargo(recargoEvento.detalle)})`, precio: recargoEvento.total, cantidad: 1, subtotal: recargoEvento.total }]
+                    : []),
+                ]}
               />
               <SeccionTabla
                 titulo="Logística y transporte"

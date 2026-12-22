@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { listPerfiles } from "@/integrations/supabase/apiUsuarios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -141,13 +142,22 @@ export function CambioEventoDialog({
     queryFn: async () => {
       const { data, error } = await supabase
         .from("evento_versiones")
-        .select("numero, motivo, created_at")
+        .select("numero, motivo, created_at, autor, impacto")
         .eq("evento_id", eventoId)
         .order("numero", { ascending: false });
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []).map((v) => ({
+        numero: v.numero as number,
+        motivo: v.motivo as string | null,
+        created_at: v.created_at as string,
+        autor: v.autor as string | null,
+        deltaPrecio: Number((v.impacto as { delta_precio?: number } | null)?.delta_precio ?? 0),
+      }));
     },
   });
+  // QA2 #17 · el historial dice quién hizo cada cambio y cuánto movió el precio.
+  const { data: perfiles = [] } = useQuery({ queryKey: ["perfiles"], queryFn: listPerfiles, enabled: abierto });
+  const nombreAutor = (id: string | null) => (id ? perfiles.find((p) => p.user_id === id)?.nombre : null) ?? "—";
 
   useEffect(() => {
     if (!abierto) return;
@@ -449,7 +459,8 @@ export function CambioEventoDialog({
               <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                 {versiones.map((v) => (
                   <li key={v.numero}>
-                    Cambio {v.numero} · {formatFecha(v.created_at)} · {v.motivo}
+                    Cambio {v.numero} · {formatFecha(v.created_at)} · {nombreAutor(v.autor)}
+                    {Math.round(v.deltaPrecio) !== 0 && ` · ${v.deltaPrecio > 0 ? "+" : "−"}${formatCOP(Math.abs(v.deltaPrecio))}`} · {v.motivo}
                   </li>
                 ))}
               </ul>

@@ -72,7 +72,9 @@ export function PlantillaCorporativo({ vista }: { vista: VistaPropuesta }) {
   const calculado = vista.totales.calculado || 1;
   const personas = vista.secciones
     .find((s) => s.clave === "personal")
-    ?.items.reduce((a, it) => a + it.cantidad, 0);
+    // QA2 #23 · la línea del recargo de ley no es una persona.
+    ?.items.filter((it) => it.clave !== "personal:recargo")
+    .reduce((a, it) => a + it.cantidad, 0);
 
   const datos = [
     vista.fechaLarga && { icono: CalendarDays, k: "Fecha", v: vista.fechaLarga },
