@@ -19,7 +19,9 @@ import {
   empezarTanda,
   getRecetaEscalada,
   minutosDesde,
+  minutosTipicos,
   planProduccion,
+  producido,
   repetirProduccion,
   tandasEnCurso,
   terminarProduccion,
@@ -28,10 +30,12 @@ import {
   type TandaEnCurso,
 } from "@/integrations/supabase/apiCocina";
 import { getIngredientesCatalogo } from "@/integrations/supabase/apiCotizador";
+import type { IngredienteCatalogo } from "@/types/cotizador";
 import { useParametro } from "@/hooks/useParametro";
 import { formatCantidad, hoyISO } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import { avisoSalida, faltaPorHacer, lineasAtrasadas } from "@/lib/produccionTanda";
+import { CierreTurnoDialog } from "@/components/Cocina/CierreTurno";
 
 const num = (s: string) => Number(s.replace(",", ".")) || 0;
 const clave = (l: Pick<LineaPlan, "receta_id" | "fecha_produccion" | "unidad">) => `${l.receta_id}|${l.fecha_produccion}|${l.unidad}`;
@@ -43,6 +47,7 @@ function useInvalidar() {
     qc.invalidateQueries({ queryKey: ["tandas-en-curso"] });
     qc.invalidateQueries({ queryKey: ["registros-cocina"] });
     qc.invalidateQueries({ queryKey: ["ingredientes-catalogo"] });
+    qc.invalidateQueries({ queryKey: ["producido"] });
   };
 }
 
@@ -65,6 +70,8 @@ export default function PlanProduccion({
   const puede = can(["admin", "produccion", "cocina"]);
   const [elegidas, setElegidas] = useState<Set<string>>(new Set());
   const [empezando, setEmpezando] = useState(false);
+  const [cerrando, setCerrando] = useState(false);
+  const esJefe = can(["admin", "produccion"]);
   const dias = Number(useParametro("produccion_dias_antes", 2));
   const umbral = Number(useParametro("produccion_umbral_invitados", 200));
   const extra = Number(useParametro("produccion_dias_extra", 1));
@@ -108,6 +115,18 @@ export default function PlanProduccion({
     <div className="space-y-8 pb-20">
       {(tandas.data ?? []).map((t) => <TandaCard key={t.id} t={t} puede={puede} />)}
 
+      {esJefe && miraHoy && (
+        <div className="flex justify-end">
+          <Button variant="outline" className="h-11" onClick={() => setCerrando(true)}>Cierre del turno</Button>
+        </div>
+      )}
+      {cerrando && (
+        <CierreTurnoDialog
+          lineas={[...atrasadas, ...data.filter((l) => l.fecha_produccion === hoy)]}
+          tandasAbiertas={(tandas.data ?? []).length}
+          onClose={() => setCerrando(false)}
+        />
+      )}
       <p className="text-[12.5px] text-muted-foreground">
         Cada evento se produce {dias} {dias === 1 ? "día" : "días"} antes ({dias + extra} si tiene {umbral} invitados o más).
         {puede && " Marca lo que van a preparar juntos y empieza la tanda: el inventario se descuenta al empezar."}
@@ -158,6 +177,8 @@ export default function PlanProduccion({
           );
         })
       )}
+
+      {miraHoy && <ProducidoHoy />}
 
       {puede && seleccion.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-40 lg:left-[var(--ancho-menu,0px)] border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
@@ -266,8 +287,11 @@ function FilaPlan({
 }
 
 /** Empezar: cuánto de cada plato, cuántas personas, y qué insumos van a salir (avisa los que no alcanzan, #47). */
-function EmpezarTandaDialog({ lineas, onClose }: { lineas: LineaPlan[]; onClose: (ok: boolean) => void }) {
+function EmpezarTandaDialog({ lineas: elegidas, onClose }: { lineas: LineaPlan[]; onClose: (ok: boolean) => void }) {
   const invalidar = useInvalidar();
+  // QA3 #17 · preparaciones de la casa que faltan y se suman a la misma tanda ("hazla primero").
+  const [extras, setExtras] = useState<LineaPlan[]>([]);
+  const lineas = useMemo(() => [...extras, ...elegidas], [extras, elegidas]);
   const [cant, setCant] = useState<Record<string, string>>(() => Object.fromEntries(lineas.map((l) => [clave(l), String(faltaPorHacer(l)).replace(".", ",")])));
   const [personas, setPersonas] = useState(1);
   const recetas = useQueries({
@@ -290,11 +314,38 @@ function EmpezarTandaDialog({ lineas, onClose }: { lineas: LineaPlan[]; onClose:
       })
     );
     return [...m.entries()].map(([id, x]) => {
-      const stock = Number((catalogo.data ?? []).find((c) => c.id === id)?.stock_actual ?? 0);
-      return { id, ...x, stock, falta: Math.max(0, x.cantidad - stock) };
+      const c = (catalogo.data ?? []).find((y) => y.id === id) as (IngredienteCatalogo & { receta_id?: string | null; rinde_receta?: number | null }) | undefined;
+      const stock = Number(c?.stock_actual ?? 0);
+      return { id, ...x, stock, falta: Math.max(0, x.cantidad - stock), recetaId: c?.receta_id ?? null, rinde: Number(c?.rinde_receta ?? 0) };
     });
   }, [recetas, catalogo.data]);
+  const enTanda = new Set(lineas.map((l) => l.receta_id));
   const sinAlcance = insumos.filter((i) => i.falta > 0.0005);
+  const hacerPrimero = sinAlcance.filter((i) => i.recetaId && !enTanda.has(i.recetaId));
+  const deBodega = sinAlcance.filter((i) => !i.recetaId);
+  const agregarPreparacion = (i: (typeof insumos)[number]) => {
+    const l: LineaPlan = {
+      fecha_produccion: elegidas[0]?.fecha_produccion ?? hoyISO(),
+      tipo: "subreceta",
+      receta_id: i.recetaId!,
+      nombre: i.nombre,
+      cantidad: Math.ceil(i.falta),
+      unidad: i.unidad,
+      nivel: 1,
+      eventos: [...new Map(elegidas.flatMap((x) => x.eventos.map((e) => [e.evento_id, e] as const))).values()],
+      producido: 0,
+      base: i.rinde,
+      en_nevera: null,
+      iniciado_at: null,
+      personas: null,
+      en_curso: 0,
+      produccion_id: null,
+      tanda_id: null,
+    };
+    setExtras((xs) => [...xs, l]);
+    setCant((c) => ({ ...c, [clave(l)]: String(Math.ceil(i.falta)) }));
+  };
+  const sinCantidad = lineas.every((l) => num(cant[clave(l)] ?? "0") <= 0);
 
   const empezar = useMutation({
     mutationFn: () =>
@@ -350,11 +401,23 @@ function EmpezarTandaDialog({ lineas, onClose }: { lineas: LineaPlan[]; onClose:
         </div>
         <div className="space-y-1">
           <p className="text-[13px] font-medium text-foreground">Insumos que salen {cargando && <Loader2 className="ml-1 inline h-3.5 w-3.5 animate-spin" />}</p>
-          {sinAlcance.length > 0 && (
-            <p className="flex items-start gap-1.5 border-l-2 border-warning pl-2 text-[13px] text-foreground">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
-              No alcanza en inventario: {sinAlcance.map((i) => `${i.nombre} (faltan ${formatCantidad(i.falta, i.unidad)} ${i.unidad})`).join(", ")}. Se descuenta igual y queda en rojo hasta que se registre o se reciba.
-            </p>
+          {hacerPrimero.length > 0 && (
+            <div className="space-y-1 border-l-2 border-warning pl-2">
+              <p className="flex items-center gap-1.5 text-[13px] font-medium text-foreground"><AlertTriangle className="h-3.5 w-3.5 text-warning" />Primero hay que hacer:</p>
+              {hacerPrimero.map((i) => (
+                <div key={i.id} className="flex items-center justify-between gap-2 text-[14px]">
+                  <span>{i.nombre} <span className="tabular-nums text-muted-foreground">· faltan {formatCantidad(i.falta, i.unidad)} {i.unidad}</span></span>
+                  <Button type="button" size="sm" variant="outline" className="h-11 shrink-0" onClick={() => agregarPreparacion(i)}>Agregar a la tanda</Button>
+                </div>
+              ))}
+            </div>
+          )}
+          {deBodega.length > 0 && (
+            <div className="space-y-0.5 border-l-2 border-warning pl-2 text-[13px] text-foreground">
+              <p className="flex items-center gap-1.5 font-medium"><AlertTriangle className="h-3.5 w-3.5 text-warning" />No hay en inventario:</p>
+              <ul>{deBodega.map((i) => <li key={i.id} className="tabular-nums">{i.nombre} · faltan {formatCantidad(i.falta, i.unidad)} {i.unidad}</li>)}</ul>
+              <p className="text-muted-foreground">Se descuenta igual y queda en rojo hasta que llegue o se registre.</p>
+            </div>
           )}
           <ul className="max-h-56 overflow-y-auto text-[13px]">
             {insumos.map((i) => (
@@ -363,7 +426,9 @@ function EmpezarTandaDialog({ lineas, onClose }: { lineas: LineaPlan[]; onClose:
                 <span className="tabular-nums">{formatCantidad(i.cantidad, i.unidad)} {i.unidad}</span>
               </li>
             ))}
-            {!cargando && insumos.length === 0 && <li className="text-muted-foreground">Las recetas no tienen insumos cargados.</li>}
+            {!cargando && insumos.length === 0 && (
+              <li className="text-muted-foreground">{sinCantidad ? "Escribe cuánto vas a preparar." : "Estas recetas no tienen insumos cargados."}</li>
+            )}
           </ul>
         </div>
         <DialogFooter>
@@ -397,8 +462,20 @@ function TandaCard({ t, puede }: { t: TandaEnCurso; puede: boolean }) {
     onError: (e) => toast.error("No se pudo deshacer", { description: mensajeError(e) }),
   });
   const hechos = t.platos.filter((p) => p.terminada).length;
+  // QA3 · tanda olvidada: si pasa del doble de lo normal (o de 3 horas sin historia), se pregunta si ya salió.
+  const recetas = t.platos.map((p) => p.receta_id);
+  const tipicos = useQuery({ queryKey: ["minutos-tipicos", recetas.join(",")], queryFn: () => minutosTipicos(recetas), staleTime: 30 * 60_000 });
+  const tipico = Math.max(0, ...recetas.map((r) => tipicos.data?.get(r) ?? 0));
+  const lleva = minutosDesde(t.iniciada_at, ahora);
+  const olvidada = hechos < t.platos.length && lleva > (tipico > 0 ? Math.max(2 * tipico, 30) : 180);
   return (
     <section className="space-y-2 border-l-4 border-warning bg-warning/5 px-4 py-3">
+      {olvidada && (
+        <p role="alert" className="flex items-start gap-2 rounded-md border border-warning bg-background px-3 py-2 text-[14px] font-medium text-foreground">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+          ¿Ya salió? Esta tanda lleva {lleva} min{tipico > 0 ? ` y normalmente toma unos ${Math.round(tipico)}` : ""}. Toca «Listo» en lo que ya esté; si se queda abierta, los minutos de mano de obra quedan mal.
+        </p>
+      )}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="flex items-center gap-2 text-[16px] font-semibold text-foreground">
           <Flame className="h-4 w-4 text-warning" />Tanda en curso · {minutosDesde(t.iniciada_at, ahora)} min
@@ -583,5 +660,30 @@ function RepetirDialog({ p, onClose }: { p: PlatoTanda; onClose: () => void }) {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** QA3 #20 · lo que ya salió hoy, con hora, quién y para qué evento. */
+function ProducidoHoy() {
+  const dia = hoyISO();
+  const { data = [] } = useQuery({ queryKey: ["producido", dia], queryFn: () => producido(dia, dia), refetchInterval: 60_000 });
+  if (data.length === 0) return null;
+  return (
+    <section className="space-y-1">
+      <h2 className="flex items-center gap-2 text-[16px] font-semibold text-foreground"><CheckCircle2 className="h-4 w-4 text-primary" />Producido hoy</h2>
+      <ul className="divide-y divide-border border-y border-border">
+        {data.map((p) => (
+          <li key={p.id} className="flex items-baseline justify-between gap-3 py-2 text-[14px]">
+            <span className="min-w-0">
+              {p.nombre}
+              <span className="block text-[12.5px] text-muted-foreground">
+                {[format(parseISO(p.terminada_at), "h:mm a"), p.quien, p.eventos, p.pesado ? "pesado" : null, p.merma ? `merma ${formatCantidad(p.merma, p.unidad)} ${p.unidad}` : null].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            <span className="shrink-0 tabular-nums">{formatCantidad(p.cantidad, p.unidad)} {p.unidad}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
