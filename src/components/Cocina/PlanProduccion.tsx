@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Flame, Layers, Loader2, Play, RotateCcw, Undo2, UtensilsCrossed } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Flame, Layers, Loader2, Play, Plus, RotateCcw, Undo2, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
@@ -18,6 +18,7 @@ import {
   deshacerProduccion,
   empezarTanda,
   getRecetaEscalada,
+  idsEvento,
   minutosDesde,
   minutosTipicos,
   planProduccion,
@@ -36,6 +37,7 @@ import { formatCantidad, hoyISO } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import { avisoSalida, faltaPorHacer, lineasAtrasadas } from "@/lib/produccionTanda";
 import { CierreTurnoDialog } from "@/components/Cocina/CierreTurno";
+import { AgregarAlPlanDialog, CargaDias, EtiquetaOrigen, MoverDialog } from "@/components/Cocina/Cronograma";
 
 const num = (s: string) => Number(s.replace(",", ".")) || 0;
 const clave = (l: Pick<LineaPlan, "receta_id" | "fecha_produccion" | "unidad">) => `${l.receta_id}|${l.fecha_produccion}|${l.unidad}`;
@@ -72,6 +74,9 @@ export default function PlanProduccion({
   const [empezando, setEmpezando] = useState(false);
   const [cerrando, setCerrando] = useState(false);
   const esJefe = can(["admin", "produccion"]);
+  const [moviendo, setMoviendo] = useState<LineaPlan | null>(null);
+  const [agregando, setAgregando] = useState(false);
+  const onMover = esJefe ? setMoviendo : undefined;
   const dias = Number(useParametro("produccion_dias_antes", 2));
   const umbral = Number(useParametro("produccion_umbral_invitados", 200));
   const extra = Number(useParametro("produccion_dias_extra", 1));
@@ -115,11 +120,15 @@ export default function PlanProduccion({
     <div className="space-y-8 pb-20">
       {(tandas.data ?? []).map((t) => <TandaCard key={t.id} t={t} puede={puede} />)}
 
-      {esJefe && miraHoy && (
-        <div className="flex justify-end">
-          <Button variant="outline" className="h-11" onClick={() => setCerrando(true)}>Cierre del turno</Button>
+      {esJefe && (
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" className="h-11 gap-1.5" onClick={() => setAgregando(true)}><Plus className="h-4 w-4" />Agregar al plan</Button>
+          {miraHoy && <Button variant="outline" className="h-11" onClick={() => setCerrando(true)}>Cierre del turno</Button>}
         </div>
       )}
+      {agregando && <AgregarAlPlanDialog fecha={fechaInicio} onClose={() => setAgregando(false)} />}
+      {moviendo && <MoverDialog l={moviendo} onClose={() => setMoviendo(null)} />}
+      <CargaDias porDia={porDia} />
       {cerrando && (
         <CierreTurnoDialog
           lineas={[...atrasadas, ...data.filter((l) => l.fecha_produccion === hoy)]}
@@ -128,7 +137,8 @@ export default function PlanProduccion({
         />
       )}
       <p className="text-[12.5px] text-muted-foreground">
-        Cada evento se produce {dias} {dias === 1 ? "día" : "días"} antes ({dias + extra} si tiene {umbral} invitados o más).
+        Cada evento se produce {dias} {dias === 1 ? "día" : "días"} antes ({dias + extra} si tiene {umbral} invitados o más); las pruebas de menú, el día de la prueba.
+        {esJefe && " Con «Mover» cambias el día de cualquier cosa (las compras no cambian)."}
         {puede && " Marca lo que van a preparar juntos y empieza la tanda: el inventario se descuenta al empezar."}
       </p>
       {atrasadas.length > 0 && (
@@ -139,30 +149,30 @@ export default function PlanProduccion({
             </h2>
             <p className="text-[13px] text-muted-foreground">
               Tocaba producirlo antes de hoy y no está terminado:{" "}
-              {[...new Map(atrasadas.flatMap((l) => l.eventos.map((e) => [e.evento_id, e] as const))).values()]
+              {[...new Map(atrasadas.flatMap((l) => l.eventos.map((e) => [e.origen_id ?? e.evento_id, e] as const))).values()]
                 .map((e) => `${e.evento} (${format(parseISO(e.fecha), "d MMM", { locale: es })})`)
                 .join(" · ")}
             </p>
           </div>
           <div className="grid gap-x-10 gap-y-5 md:grid-cols-2">
-            <Seccion titulo="Preparaciones primero" icono={<Layers className="h-4 w-4" />} lineas={atrasadas.filter((l) => l.tipo !== "plato")} vacio="Sin preparaciones" onOpen={onOpen} puede={puede} elegidas={elegidas} alternar={alternar} />
-            <Seccion titulo="Platos" icono={<UtensilsCrossed className="h-4 w-4" />} lineas={atrasadas.filter((l) => l.tipo !== "subreceta")} vacio="Sin platos" onOpen={onOpen} puede={puede} elegidas={elegidas} alternar={alternar} />
+            <Seccion titulo="Preparaciones primero" icono={<Layers className="h-4 w-4" />} lineas={atrasadas.filter((l) => l.tipo !== "plato")} vacio="Sin preparaciones" onOpen={onOpen} puede={puede} elegidas={elegidas} alternar={alternar} onMover={onMover} />
+            <Seccion titulo="Platos" icono={<UtensilsCrossed className="h-4 w-4" />} lineas={atrasadas.filter((l) => l.tipo !== "subreceta")} vacio="Sin platos" onOpen={onOpen} puede={puede} elegidas={elegidas} alternar={alternar} onMover={onMover} />
           </div>
         </section>
       )}
       {porDia.length === 0 && atrasadas.length === 0 ? (
         <div className="border-y border-border px-6 py-10 text-center">
           <p className="text-[14px] font-medium text-foreground">Nada que producir en estos días</p>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">Solo cuentan los eventos confirmados, congelados o en ejecución.</p>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">Cuentan los eventos confirmados, congelados o en ejecución, las pruebas de menú programadas y lo agregado para nevera.</p>
         </div>
       ) : (
         porDia.length > 0 &&
         porDia.map(([fecha, lineas]) => {
           const subs = lineas.filter((l) => l.tipo !== "plato");
           const platos = lineas.filter((l) => l.tipo !== "subreceta");
-          const eventos = new Map(lineas.flatMap((l) => l.eventos.map((e) => [e.evento_id, e] as const)));
+          const eventos = new Map(lineas.flatMap((l) => l.eventos.map((e) => [e.origen_id ?? e.evento_id, e] as const)));
           return (
-            <section key={fecha} className="space-y-3">
+            <section key={fecha} id={`dia-${fecha}`} className="scroll-mt-20 space-y-3">
               <div>
                 <h2 className="text-[16px] font-semibold text-foreground first-letter:uppercase">{format(parseISO(fecha), "EEEE d 'de' MMMM", { locale: es })}</h2>
                 <p className="text-[13px] text-muted-foreground">
@@ -170,8 +180,8 @@ export default function PlanProduccion({
                 </p>
               </div>
               <div className="grid gap-x-10 gap-y-5 md:grid-cols-2">
-                <Seccion titulo="Preparaciones primero" icono={<Layers className="h-4 w-4" />} lineas={subs} vacio="Sin preparaciones" onOpen={onOpen} puede={puede} elegidas={elegidas} alternar={alternar} />
-                <Seccion titulo="Platos" icono={<UtensilsCrossed className="h-4 w-4" />} lineas={platos} vacio="Sin platos" onOpen={onOpen} puede={puede} elegidas={elegidas} alternar={alternar} />
+                <Seccion titulo="Preparaciones primero" icono={<Layers className="h-4 w-4" />} lineas={subs} vacio="Sin preparaciones" onOpen={onOpen} puede={puede} elegidas={elegidas} alternar={alternar} onMover={onMover} />
+                <Seccion titulo="Platos" icono={<UtensilsCrossed className="h-4 w-4" />} lineas={platos} vacio="Sin platos" onOpen={onOpen} puede={puede} elegidas={elegidas} alternar={alternar} onMover={onMover} />
               </div>
             </section>
           );
@@ -217,6 +227,7 @@ function Seccion({
   puede,
   elegidas,
   alternar,
+  onMover,
 }: {
   titulo: string;
   icono: React.ReactNode;
@@ -226,6 +237,7 @@ function Seccion({
   puede: boolean;
   elegidas: Set<string>;
   alternar: (l: LineaPlan) => void;
+  onMover?: (l: LineaPlan) => void;
 }) {
   return (
     <div className="space-y-1">
@@ -233,7 +245,7 @@ function Seccion({
       {lineas.length === 0 ? (
         <p className="border-t border-border py-3 text-[12.5px] text-muted-foreground">{vacio}</p>
       ) : (
-        lineas.map((l) => <FilaPlan key={clave(l)} l={l} onOpen={onOpen} puede={puede} elegida={elegidas.has(clave(l))} alternar={() => alternar(l)} />)
+        lineas.map((l) => <FilaPlan key={clave(l)} l={l} onOpen={onOpen} puede={puede} elegida={elegidas.has(clave(l))} alternar={() => alternar(l)} onMover={onMover} />)
       )}
     </div>
   );
@@ -245,12 +257,14 @@ function FilaPlan({
   puede,
   elegida,
   alternar,
+  onMover,
 }: {
   l: LineaPlan;
   onOpen: (recetaId: string, cantidad: number, nombre: string, unidad: string, base?: number) => void;
   puede: boolean;
   elegida: boolean;
   alternar: () => void;
+  onMover?: (l: LineaPlan) => void;
 }) {
   const falta = faltaPorHacer(l);
   const listo = falta === 0 && l.en_curso === 0;
@@ -273,6 +287,7 @@ function FilaPlan({
         <span className={cn("min-w-0", listo && "text-muted-foreground line-through")}>
           {l.nombre}
           {l.eventos.length > 1 && <span className="ml-2 text-[12px] text-muted-foreground">{l.eventos.length} eventos</span>}
+          <EtiquetaOrigen l={l} />
           {l.en_curso > 0 && <span className="block text-[12.5px] font-medium text-warning">En la tanda: {formatCantidad(l.en_curso, l.unidad)} {l.unidad}</span>}
           {!listo && l.producido > 0 && <span className="block text-[12.5px] text-muted-foreground">Van {formatCantidad(l.producido, l.unidad)} de {formatCantidad(l.cantidad, l.unidad)}</span>}
           {!listo && l.en_nevera != null && nevera > l.producido && (
@@ -282,6 +297,11 @@ function FilaPlan({
         </span>
         <span className="shrink-0 tabular-nums text-muted-foreground">{formatCantidad(l.cantidad, l.unidad)} {l.unidad}</span>
       </button>
+      {onMover && l.en_curso === 0 && l.producido === 0 && (
+        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground" aria-label={`Mover ${l.nombre} a otro día`} title="Mover a otro día" onClick={() => onMover(l)}>
+          <CalendarClock className="h-5 w-5" />
+        </Button>
+      )}
     </div>
   );
 }
@@ -332,7 +352,7 @@ function EmpezarTandaDialog({ lineas: elegidas, onClose }: { lineas: LineaPlan[]
       cantidad: Math.ceil(i.falta),
       unidad: i.unidad,
       nivel: 1,
-      eventos: [...new Map(elegidas.flatMap((x) => x.eventos.map((e) => [e.evento_id, e] as const))).values()],
+      eventos: [...new Map(elegidas.flatMap((x) => x.eventos.map((e) => [e.origen_id ?? e.evento_id, e] as const))).values()],
       producido: 0,
       base: i.rinde,
       en_nevera: null,
@@ -356,7 +376,7 @@ function EmpezarTandaDialog({ lineas: elegidas, onClose }: { lineas: LineaPlan[]
             fecha: l.fecha_produccion,
             unidad: l.unidad,
             cantidad: num(cant[clave(l)] ?? "0"),
-            eventos: l.eventos.map((e) => e.evento_id),
+            eventos: idsEvento(l),
             insumos: (recetas[k].data?.ingredientes ?? []).map((i) => ({ ingrediente_id: i.ingrediente_id, cantidad: i.cantidad_total })),
           }))
           .filter((x) => x.cantidad > 0),

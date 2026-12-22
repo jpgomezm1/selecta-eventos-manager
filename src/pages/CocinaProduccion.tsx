@@ -163,6 +163,7 @@ export default function CocinaProduccionPage() {
       {pruebas.length > 0 && vista !== "registros" && (
         <section className="space-y-3" aria-labelledby="pruebas-menu-cocina">
           <h2 id="pruebas-menu-cocina" className="text-[15px] font-semibold text-foreground">Pruebas de menú</h2>
+          <p className="text-[12.5px] text-muted-foreground">Las programadas ya están en el plan del día de la prueba y se producen en tanda como cualquier plato.</p>
           {pruebas.map((p) => (
             <div key={p.id} className="space-y-1 border-t border-border pt-3 text-[13px]">
               <p className="flex flex-wrap items-baseline justify-between gap-2">
