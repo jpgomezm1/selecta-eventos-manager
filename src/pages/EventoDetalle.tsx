@@ -42,6 +42,7 @@ import EventoChecklist from "@/components/Eventos/EventoChecklist";
 import CierreEventoPanel from "@/components/Eventos/CierreEventoPanel";
 import ConsumosPanel from "@/components/Eventos/ConsumosPanel";
 import RentabilidadPanel from "@/components/Eventos/RentabilidadPanel";
+import { TercerosEventoCard } from "@/components/Eventos/TercerosEventoCard";
 import { ReunionesCliente } from "@/components/Clientes/ReunionesCliente";
 import { cn } from "@/lib/utils";
 import { nombrePersonal, precioPorPersona } from "@/lib/cotizacionPersonal";
@@ -376,6 +377,8 @@ export default function EventoDetallePage() {
                     }]
                   : []}
               />
+
+              {id && can(["admin", "comercial", "finanzas", "compras", "logistica", "bodega", "gerencia"]) && <TercerosEventoCard eventoId={id} />}
 
               {head.cotizacion_id && head.cotizacion_version_id && can(["admin", "comercial", "produccion", "compras", "finanzas"]) && (
                 <div className="border-t border-border pt-6">

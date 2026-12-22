@@ -79,6 +79,7 @@ import { CotizacionChecklist } from "@/components/Cotizador/CotizacionChecklist"
 import { ShareDialog } from "@/components/Cotizador/ShareDialog";
 import { AuditTimeline } from "@/components/Cotizador/AuditTimeline";
 import { totalPersonal } from "@/lib/cotizacionPersonal";
+import { totalTerceros } from "@/lib/terceros";
 
 /** Etapas de la cotización en el orden en que avanza. */
 const ETAPAS = ["Pendiente", "Enviada", "Aceptada por el cliente", "Aprobada"] as const;
@@ -230,7 +231,8 @@ export default function CotizacionEditorPage() {
         clonedItems.platos.reduce((a, p) => a + p.precio_unitario * p.cantidad, 0) +
         totalPersonal(clonedItems.personal) +
         clonedItems.transportes.reduce((a, t) => a + t.tarifa_unitaria * t.cantidad, 0) +
-        (clonedItems.menaje ?? []).reduce((a, m) => a + m.precio_alquiler * m.cantidad, 0);
+        (clonedItems.menaje ?? []).reduce((a, m) => a + m.precio_alquiler * m.cantidad, 0) +
+        totalTerceros(clonedItems);
 
       // Crear nueva versión con items clonados
       const result = await addVersionToCotizacion(id!, {

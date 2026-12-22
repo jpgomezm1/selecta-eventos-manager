@@ -256,11 +256,23 @@ export interface IngredienteCatalogo {
     cantidad: number;
   }
 
+  /** Servicio de un tercero (carpa, planta, sonido…): costo, precio y proveedor. */
+  export interface CotizacionTerceroLocal {
+    descripcion: string;
+    proveedor_id: string | null;
+    cantidad: number;
+    /** Lo que cobra el proveedor por unidad. No llega a la propuesta del cliente. */
+    costo_unitario: number;
+    precio_unitario: number;
+  }
+
   export interface CotizacionItemsState {
     platos: CotizacionPlatoLocal[];
     transportes: CotizacionTransporteLocal[];
     personal: CotizacionPersonalLocal[];
     menaje: CotizacionMenajeLocal[];
+    /** Servicios de terceros. Opcional: las opciones viejas no los traen. */
+    terceros?: CotizacionTerceroLocal[];
     /** El menaje va incluido en el precio (sus líneas en $0) en vez de cobrarse aparte. */
     menaje_incluido?: boolean;
   }

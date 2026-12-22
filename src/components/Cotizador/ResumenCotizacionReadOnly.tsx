@@ -1,4 +1,5 @@
-import { Utensils, ChefHat, Truck, Package } from "lucide-react";
+import { Utensils, ChefHat, Truck, Package, Tent } from "lucide-react";
+import { totalTerceros } from "@/lib/terceros";
 import type { CotizacionItemsState } from "@/types/cotizador";
 import { formatCOP } from "@/lib/formato";
 import { nombrePersonal, precioPorPersona, recargoPersonal, subtotalPersonal, textoRecargo } from "@/lib/cotizacionPersonal";
@@ -8,6 +9,7 @@ const SECTION_CONFIG = {
   personal: { icon: ChefHat, label: "Personal de servicio" },
   transportes: { icon: Truck, label: "Logística y transporte" },
   menaje: { icon: Package, label: "Menaje y alquiler" },
+  terceros: { icon: Tent, label: "Servicios de terceros" },
 };
 
 type Props = {
@@ -85,9 +87,21 @@ export function ResumenCotizacionReadOnly({ invitados, items, total, subtotales,
       })),
       subtotal: subtotales.menaje ?? 0,
     },
+    {
+      key: "terceros" as const,
+      ...SECTION_CONFIG.terceros,
+      items: (items.terceros ?? []).map((t, i) => ({
+        id: `tercero-${i}`,
+        nombre: t.descripcion,
+        precio: t.precio_unitario,
+        cantidad: t.cantidad,
+        subtotal: t.cantidad * t.precio_unitario,
+      })),
+      subtotal: totalTerceros(items),
+    },
   ].filter((section) => section.items.length > 0);
 
-  const itemsTotal = subtotales.platos + subtotales.personal + subtotales.transportes + (subtotales.menaje ?? 0);
+  const itemsTotal = subtotales.platos + subtotales.personal + subtotales.transportes + (subtotales.menaje ?? 0) + totalTerceros(items);
   // El total guardado de la versión incluye el lugar (vive a nivel cotización).
   const lugar = total - itemsTotal > 0.5 ? total - itemsTotal : 0;
   const especial = totalOverride != null && Math.abs(Number(totalOverride) - total) > 0.5 ? Number(totalOverride) : null;

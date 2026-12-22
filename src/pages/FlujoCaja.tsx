@@ -22,6 +22,7 @@ const FUENTE: Record<string, string> = {
   factura: "Factura por cobrar",
   recepcion: "Compra de insumos",
   vehiculo_apoyo: "Vehículo de apoyo",
+  tercero: "Servicio de tercero",
   gasto: "Gasto",
   nomina: "Nómina del personal de eventos",
   nomina_fija: "Nómina fija (parámetro)",

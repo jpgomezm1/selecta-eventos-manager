@@ -38,6 +38,8 @@ import { TransporteSelector } from "@/components/Cotizador/TransporteSelector";
 import { TransporteCalculado, AvisoTransporteDesactualizado } from "@/components/Cotizador/TransporteCalculado";
 import { entradasDesdeCotizacion, faltaMotivoTransporte } from "@/lib/transporteCotizacion";
 import { MenajeSelector } from "@/components/Cotizador/MenajeSelector";
+import { TercerosEditor } from "@/components/Cotizador/TercerosEditor";
+import { totalTerceros } from "@/lib/terceros";
 import { ResumenCotizacion } from "@/components/Cotizador/ResumenCotizacion";
 import { BotonVistaPrevia, VistaPreviaPropuesta } from "@/components/Cotizador/VistaPreviaPropuesta";
 import { propuestaDesdeBorrador, type CotizacionPropuesta } from "@/lib/vistaPreviaPropuesta";
@@ -199,7 +201,8 @@ export default function VersionEditorWizard() {
       personal,
       transportes: transportesTotal,
       menaje,
-      total: platosTotal + personal + transportesTotal + menaje + lugarCosto,
+      terceros: totalTerceros(it),
+      total: platosTotal + personal + transportesTotal + menaje + totalTerceros(it) + lugarCosto,
     };
   };
 
@@ -663,6 +666,12 @@ export default function VersionEditorWizard() {
         )}
 
         {/* Step 5: Resumen */}
+        {currentStep === 5 && (
+          <TercerosEditor
+            terceros={editingItems.terceros ?? []}
+            onChange={(terceros) => mutate((it) => ({ ...it, terceros }))}
+          />
+        )}
         {currentStep === 5 && <AvisoTransporteDesactualizado entradas={entradasTransporte} items={editingItems.transportes} onIr={() => setCurrentStep(4)} />}
         {currentStep === 5 && (
           <ResumenCotizacion

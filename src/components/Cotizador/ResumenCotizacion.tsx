@@ -1,5 +1,6 @@
 import { desgloseIva, type ModoIva } from "@/lib/impuestos";
 import { formatCOP } from "@/lib/formato";
+import { totalTerceros } from "@/lib/terceros";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
 import {
   Trash2,
+  Tent,
   Plus,
   Minus,
   Save,
@@ -307,6 +309,21 @@ export function ResumenCotizacion({
                     </span>
                   </div>
                 ))}
+                {totalTerceros(items) > 0 && (
+                  <div className="flex items-center gap-3">
+                    <Tent className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
+                    <div className="flex-1">
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="font-medium text-foreground">Servicios de terceros</span>
+                        <span className="text-muted-foreground tabular-nums">
+                          {(total > 0 ? (totalTerceros(items) / total) * 100 : 0).toLocaleString("es-CO", { maximumFractionDigits: 1 })} %
+                        </span>
+                      </div>
+                      <Progress value={total > 0 ? (totalTerceros(items) / total) * 100 : 0} className="h-1.5" />
+                    </div>
+                    <span className="text-sm font-semibold text-primary tabular-nums">{formatCOP(totalTerceros(items))}</span>
+                  </div>
+                )}
                 {lugarCosto > 0 && (
                   <div className="flex items-center gap-3">
                     <MapPin className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />

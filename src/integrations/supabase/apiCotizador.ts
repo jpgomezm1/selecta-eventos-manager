@@ -3,6 +3,7 @@ import { transporteDesdeFila, transporteParaGuardar } from "@/lib/transporteCoti
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "./types";
 import { totalPersonal } from "@/lib/cotizacionPersonal";
+import { tercerosParaGuardar, totalTerceros } from "@/lib/terceros";
 import type {
   PlatoCatalogo,
   TransporteTarifa,
@@ -13,6 +14,7 @@ import type {
   Cotizacion,
   CotizacionItemsState,
   CotizacionPersonalLocal,
+  CotizacionTerceroLocal,
   EventoRequerimiento,
   IngredienteCatalogo,
   PlatoIngrediente,
@@ -20,6 +22,18 @@ import type {
   PersonalAsignacion,
   LugarOption,
 } from "@/types/cotizador";
+
+/** Cliente sin tipar para la tabla nueva de terceros (no está en types.ts). */
+type ResultadoSinTipo = Promise<{ data: unknown[] | null; error: unknown }>;
+const tercerosDb = supabase as unknown as {
+  from: (tabla: "cotizacion_terceros_items" | "evento_requerimiento_terceros") => {
+    select: (cols: string) => {
+      in: (col: string, vals: string[]) => ResultadoSinTipo;
+      eq: (col: string, val: string) => { order: (col: string) => ResultadoSinTipo };
+    };
+    insert: (rows: Record<string, unknown>[]) => Promise<{ error: unknown }>;
+  };
+};
 
 /** =====================
  *      CATÁLOGOS
@@ -173,6 +187,28 @@ export async function getCotizacionDetalle(cotizacion_id: string): Promise<{
   if (e1) throw e1;
   if (e2) throw e2;
 
+  // Servicios de terceros (tabla nueva, sin tipar en types.ts).
+  const tercerosPorVersion = new Map<string, CotizacionTerceroLocal[]>();
+  const idsVersiones = (vers ?? []).map((v) => (v as { id: string }).id);
+  if (idsVersiones.length > 0) {
+    const { data: ters, error: e3 } = await tercerosDb
+      .from("cotizacion_terceros_items")
+      .select("cotizacion_version_id, descripcion, proveedor_id, cantidad, costo_unitario, precio_unitario, orden")
+      .in("cotizacion_version_id", idsVersiones);
+    if (e3) throw e3;
+    for (const t of (ters ?? []) as Array<CotizacionTerceroLocal & { cotizacion_version_id: string; orden: number }>) {
+      const lista = tercerosPorVersion.get(t.cotizacion_version_id) ?? [];
+      lista.push({
+        descripcion: t.descripcion,
+        proveedor_id: t.proveedor_id,
+        cantidad: Number(t.cantidad) || 0,
+        costo_unitario: Number(t.costo_unitario) || 0,
+        precio_unitario: Number(t.precio_unitario) || 0,
+      });
+      tercerosPorVersion.set(t.cotizacion_version_id, lista);
+    }
+  }
+
   type VerWithItems = {
     id: string;
     cotizacion_platos?: Array<{ plato_id: string; precio_unitario: number; cantidad: number; platos_catalogo?: { nombre: string } | null }>;
@@ -210,6 +246,7 @@ export async function getCotizacionDetalle(cotizacion_id: string): Promise<{
         cantidad: x.cantidad,
       })),
       menaje_incluido: (v as { menaje_incluido?: boolean }).menaje_incluido === true,
+      terceros: tercerosPorVersion.get(ver.id) ?? [],
     };
 
     return {
@@ -322,6 +359,7 @@ export async function createCotizacionWithVersions(
           precio_alquiler: m.precio_alquiler,
         })),
         menaje_incluido: v.items.menaje_incluido === true,
+        terceros: tercerosParaGuardar(v.items),
       },
     })),
   };
@@ -393,6 +431,7 @@ export async function updateVersionCotizacion(
     totalPersonal(items.personal) +
     items.transportes.reduce((a, t) => a + t.tarifa_unitaria * t.cantidad, 0) +
     (items.menaje ?? []).reduce((a, m) => a + m.precio_alquiler * m.cantidad, 0) +
+    totalTerceros(items) +
     lugarPrecio;
 
   if (!Number.isFinite(total)) {
@@ -411,6 +450,7 @@ export async function updateVersionCotizacion(
       transportes: items.transportes.map(transporteParaGuardar),
       menaje: items.menaje ?? [],
       menaje_incluido: items.menaje_incluido === true,
+      terceros: tercerosParaGuardar(items),
     },
   };
   if (nombre_opcion !== undefined) payload.nombre_opcion = nombre_opcion;
@@ -754,6 +794,20 @@ async function insertItemsForVersion(
       subtotal: safeSubtotal(m.precio_alquiler, m.cantidad, "menaje"),
     }));
     const { error } = await supabase.from("cotizacion_menaje_items").insert(rows);
+    if (error) throw error;
+  }
+
+  const terceros = tercerosParaGuardar(items);
+  if (terceros.length > 0) {
+    const { error } = await tercerosDb.from("cotizacion_terceros_items").insert(
+      terceros.map((t, i) => ({
+        ...t,
+        cotizacion_id,
+        cotizacion_version_id,
+        subtotal: t.precio_unitario * t.cantidad,
+        orden: i + 1,
+      }))
+    );
     if (error) throw error;
   }
 }

@@ -10,6 +10,7 @@
  *    guardar) a esos mismos datos, para la "Vista previa" mientras se arma.
  */
 import type { CotizacionPublicaExtra } from "@/integrations/supabase/apiShare";
+import { totalTerceros } from "@/lib/terceros";
 import type { Cotizacion, CotizacionItemsState, CotizacionVersion, LugarOption } from "@/types/cotizador";
 import { desgloseIva, type DesgloseIva, type ModoIva } from "./impuestos";
 import { formatFechaLarga } from "./formato";
@@ -179,7 +180,8 @@ export function totalItems(items: CotizacionItemsState): number {
     items.platos.reduce((a, p) => a + (Number(p.precio_unitario) || 0) * (Number(p.cantidad) || 0), 0) +
     totalPersonal(items.personal) +
     items.transportes.reduce((a, t) => a + (Number(t.tarifa_unitaria) || 0) * (Number(t.cantidad) || 0), 0) +
-    (items.menaje ?? []).reduce((a, m) => a + (Number(m.precio_alquiler) || 0) * (Number(m.cantidad) || 0), 0)
+    (items.menaje ?? []).reduce((a, m) => a + (Number(m.precio_alquiler) || 0) * (Number(m.cantidad) || 0), 0) +
+    totalTerceros(items)
   );
 }
 
@@ -199,6 +201,8 @@ export function propuestaDesdeBorrador(b: BorradorPropuesta): DatosPublicos {
       personal: o.items.personal.map(({ asignados: _asignados, ...p }) => p),
       transportes: o.items.transportes.map((t) => ({ ...t })),
       menaje: (o.items.menaje ?? []).map((m) => ({ ...m })),
+      // El cliente no ve el costo ni el proveedor.
+      terceros: (o.items.terceros ?? []).map((t) => ({ ...t, costo_unitario: 0, proveedor_id: null })),
     };
     return {
       id: o.id,

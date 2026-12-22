@@ -7,7 +7,7 @@ export interface CuentaPorPagar {
   proveedor_id: string;
   proveedor: string;
   nit: string | null;
-  origen: "recepcion" | "vehiculo_apoyo" | "gasto";
+  origen: "recepcion" | "vehiculo_apoyo" | "gasto" | "factura_compra" | "tercero";
   numero_factura: string | null;
   fecha_factura: string;
   monto: number;
@@ -38,6 +38,8 @@ export interface CuentaPorPagar {
 export const ORIGEN_CXP: Record<CuentaPorPagar["origen"], string> = {
   recepcion: "Compra de insumos",
   vehiculo_apoyo: "Vehículo de apoyo",
+  tercero: "Servicio de tercero",
+  factura_compra: "Factura del correo",
   gasto: "Gasto",
 };
 

@@ -184,6 +184,21 @@ export function itemsDePropuesta(items: CotizacionItemsState, lugar?: LugarPropu
       total: unitario * cantidad,
     });
   });
+  (items.terceros ?? []).forEach((t, i) => {
+    const cantidad = Number(t.cantidad) || 0;
+    const unitario = Number(t.precio_unitario) || 0;
+    out.push({
+      clave: `tercero:${i}`,
+      // Va con el menaje y el mobiliario; sin ref (no es del catálogo).
+      tipo: "menaje",
+      ref: null,
+      nombre: t.descripcion,
+      categoria: null,
+      cantidad,
+      unitario,
+      total: unitario * cantidad,
+    });
+  });
   if (lugar && (lugar.gestionaCliente || lugar.precio_referencia > 0)) {
     const precioLugar = lugar.gestionaCliente ? 0 : lugar.precio_referencia;
     out.push({
