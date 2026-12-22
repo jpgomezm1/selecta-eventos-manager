@@ -76,7 +76,7 @@ function SelectorSustituto({
     );
   }
   return (
-    <Popover open={abierto} onOpenChange={setAbierto}>
+    <Popover modal open={abierto} onOpenChange={setAbierto}>
       <PopoverTrigger asChild>
         <button type="button" className="mt-1 inline-flex items-center gap-1 text-[12.5px] text-primary hover:underline" aria-label={`Llegó otro insumo en lugar de ${fila.insumo}`}>
           Llegó otro insumo <ChevronsUpDown className="h-3 w-3" />

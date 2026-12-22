@@ -130,7 +130,7 @@ function SelectorInsumo({ valor, onChange }: { valor: { id: string; nombre: stri
   const [abierto, setAbierto] = useState(false);
   const q = useQuery({ queryKey: ["ingredientes-catalogo"], queryFn: ingredientesConStock, staleTime: 5 * 60_000 });
   return (
-    <Popover open={abierto} onOpenChange={setAbierto}>
+    <Popover modal open={abierto} onOpenChange={setAbierto}>
       <PopoverTrigger asChild>
         <Button variant="outline" role="combobox" className="w-full justify-between font-normal">
           <span className="truncate">{valor ? `${valor.nombre} (${valor.unidad})` : "Otro insumo…"}</span>

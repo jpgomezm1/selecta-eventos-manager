@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -77,6 +78,16 @@ type Cuota = {
 };
 
 // "cierre": lo que se cobra de más al cierre (cambios del evento, menaje roto, su IVA); se recalcula solo.
+// QA2 #6 · la empresa retiene en el anticipo igual que en la factura
+type TipoRet = "retefuente" | "reteica" | "reteiva";
+const RETENCIONES: { tipo: TipoRet; label: string; sobre: "subtotal" | "iva" }[] = [
+  { tipo: "retefuente", label: "ReteFuente", sobre: "subtotal" },
+  { tipo: "reteica", label: "ReteICA", sobre: "subtotal" },
+  { tipo: "reteiva", label: "ReteIVA", sobre: "iva" },
+];
+const IVA_PCT = 0.19;
+const soloNum = (s: string) => Number(String(s).replace(/\D/g, "")) || 0;
+
 const TIPO: Record<Cuota["tipo"], string> = { anticipo: "Anticipo", saldo: "Saldo", cuota: "Cuota", credito: "Crédito", cierre: "Cobro de cierre" };
 const ESTADO: Record<Cuota["estado"], { label: string; clase: string; punto: string }> = {
   pendiente: { label: "Pendiente", clase: "text-muted-foreground", punto: "bg-warning" },
@@ -126,6 +137,8 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
   const [fechaPago, setFechaPago] = useState(() => hoyISO());
   const [metodoPago, setMetodoPago] = useState("Transferencia");
   const [cuentaId, setCuentaId] = useState<string | null>(null);
+  const [conRet, setConRet] = useState(false);
+  const [ret, setRet] = useState<Record<TipoRet, string>>({ retefuente: "", reteica: "", reteiva: "" });
 
   const invalidar = () => {
     qc.invalidateQueries({ queryKey: clave });
@@ -136,14 +149,38 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
 
   const pagar = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("factura_abonos").insert({
-        cuota_id: pagando!.id,
-        fecha: fechaPago,
-        monto: Number(monto.replace(/\D/g, "")),
-        metodo: metodoPago,
-        referencia: referencia.trim() || null,
-        cuenta_bancaria_id: cuentaId,
-      } as never);
+      // Pago y retenciones en una sola inserción, con el mismo pago_grupo (la conciliación los junta).
+      const grupo = crypto.randomUUID();
+      const filas: Record<string, unknown>[] = [
+        {
+          cuota_id: pagando!.id,
+          fecha: fechaPago,
+          monto: soloNum(monto),
+          metodo: metodoPago,
+          referencia: referencia.trim() || null,
+          cuenta_bancaria_id: cuentaId,
+          pago_grupo: grupo,
+          tipo: "pago",
+        },
+      ];
+      if (conRet) {
+        for (const r of RETENCIONES) {
+          const v = soloNum(ret[r.tipo]);
+          if (v <= 0) continue;
+          const b = r.sobre === "iva" ? bases.iva : bases.subtotal;
+          filas.push({
+            cuota_id: pagando!.id,
+            fecha: fechaPago,
+            monto: v,
+            metodo: "Retención",
+            pago_grupo: grupo,
+            tipo: r.tipo,
+            base: Math.round(b),
+            tarifa: b > 0 ? Math.round((v / b) * 100000) / 1000 : null,
+          });
+        }
+      }
+      const { error } = await supabase.from("factura_abonos").insert(filas as never);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -153,6 +190,8 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
       setMonto("");
       setReferencia("");
       setFechaPago(hoyISO());
+      setConRet(false);
+      setRet({ retefuente: "", reteica: "", reteiva: "" });
     },
     onError: (e) => toast.error("No se pudo registrar", { description: mensajeError(e) }),
   });
@@ -170,9 +209,17 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
   });
 
   const total = cuotas.filter((q) => q.estado !== "anulada").reduce((s, q) => s + q.monto, 0);
-  const pagado = cuotas.reduce((s, q) => s + q.pagado, 0);
+  // QA2 #3 · una cuota que tomó la factura queda "pagada" sin abonos propios: cuenta completa
+  const pagado = cuotas
+    .filter((q) => q.estado !== "anulada")
+    .reduce((s, q) => s + (q.estado === "pagada" ? Math.max(q.monto, q.pagado) : q.pagado), 0);
   const sinPagos = cuotas.every((q) => q.pagado === 0);
   const saldoCuota = pagando ? pagando.monto - pagando.pagado : 0;
+  // Bases de la retención: la cuota va con IVA incluido.
+  const subtotalCuota = Math.round(saldoCuota / (1 + IVA_PCT));
+  const bases = { subtotal: subtotalCuota, iva: saldoCuota - subtotalCuota };
+  const retenido = conRet ? RETENCIONES.reduce((s, r) => s + soloNum(ret[r.tipo]), 0) : 0;
+  const cubre = soloNum(monto) + retenido;
 
   return (
     <section className="space-y-4">
@@ -334,12 +381,62 @@ export function PlanPagosPanel({ eventoId }: { eventoId: string }) {
                 onChange={(e) => setReferencia(e.target.value)}
               />
             </div>
+            <div className="space-y-3 rounded-md border border-border p-3">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <Switch
+                  checked={conRet}
+                  onCheckedChange={(v) => {
+                    setConRet(v);
+                    if (v && pagando) setMonto(String(Math.max(0, saldoCuota - retenido)));
+                  }}
+                  aria-label="El cliente retuvo impuestos"
+                />
+                El cliente retuvo impuestos en este pago
+              </label>
+              {conRet && (
+                <>
+                  <p className="text-[12px] text-muted-foreground">
+                    Bases de esta cuota: subtotal {formatCOP(bases.subtotal)} · IVA {formatCOP(bases.iva)}. En "Monto" va lo
+                    que llegó al banco.
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {RETENCIONES.map((r) => {
+                      const v = soloNum(ret[r.tipo]);
+                      const b = r.sobre === "iva" ? bases.iva : bases.subtotal;
+                      return (
+                        <div key={r.tipo} className="space-y-1">
+                          <Label htmlFor={`cuota-ret-${r.tipo}`} className="text-xs text-muted-foreground">{r.label}</Label>
+                          <Input
+                            id={`cuota-ret-${r.tipo}`}
+                            inputMode="numeric"
+                            placeholder="0"
+                            value={ret[r.tipo]}
+                            onChange={(e) => {
+                              const nuevo = { ...ret, [r.tipo]: e.target.value };
+                              setRet(nuevo);
+                              const total = RETENCIONES.reduce((s, x) => s + soloNum(nuevo[x.tipo]), 0);
+                              setMonto(String(Math.max(0, saldoCuota - total)));
+                            }}
+                          />
+                          <p className="text-[11px] text-muted-foreground">
+                            {v > 0 && b > 0 ? `${((v / b) * 100).toLocaleString("es-CO", { maximumFractionDigits: 2 })} % sobre ${r.sobre === "iva" ? "el IVA" : "el subtotal"}` : "\u00a0"}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[12.5px] tabular-nums text-foreground">
+                    Llegó {formatCOP(soloNum(monto))} + retenido {formatCOP(retenido)} = {formatCOP(cubre)} de {formatCOP(saldoCuota)}
+                  </p>
+                </>
+              )}
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPagando(null)}>
               Cancelar
             </Button>
-            <Button onClick={() => pagar.mutate()} disabled={!(Number(monto.replace(/\D/g, "")) > 0) || pagar.isPending}>
+            <Button onClick={() => pagar.mutate()} disabled={!(soloNum(monto) > 0) || cubre > saldoCuota + 0.5 || pagar.isPending}>
               Registrar pago
             </Button>
           </DialogFooter>

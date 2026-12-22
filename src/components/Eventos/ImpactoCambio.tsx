@@ -12,6 +12,8 @@ export type Impacto = {
   menaje?: Array<{ nombre: string; antes: number; despues: number; delta_precio: number; faltan?: number }>;
   /** Personal que cambia (B4): el que escala con los invitados o el que corrigió quien pide el cambio. */
   personal?: Array<{ nombre: string; antes: number; despues: number; delta_precio: number; manual: boolean }>;
+  /** QA2 #4 · recargo de ley que cambia con el horario nuevo (nocturno, dominical, festivo). */
+  recargo?: Array<{ nombre: string; antes: number; despues: number; delta_precio: number }>;
   /** Tramos de logística activos: se recalculan al aplicar. */
   tramos?: number;
   /** true si bodega ya despachó: lo que sube sale como envío adicional. */
@@ -74,6 +76,15 @@ export function ImpactoCambio({ impacto: i }: { impacto: Impacto }) {
             <span className="text-muted-foreground tabular-nums">
               ({p.delta_precio >= 0 ? "+" : ""}
               {formatCOP(p.delta_precio)})
+            </span>
+          </li>
+        ))}
+        {(i.recargo ?? []).map((r) => (
+          <li key={`recargo-${r.nombre}`}>
+            Recargo de ley · {r.nombre}: {formatCOP(r.antes)} → {formatCOP(r.despues)}{" "}
+            <span className="text-muted-foreground tabular-nums">
+              ({r.delta_precio >= 0 ? "+" : ""}
+              {formatCOP(r.delta_precio)})
             </span>
           </li>
         ))}

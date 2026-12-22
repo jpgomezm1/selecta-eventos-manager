@@ -99,7 +99,7 @@ export function CambioEventoDialog({
   const destinoValido = destino && (alza ? DESTINOS_ALZA.includes(destino) : baja ? !DESTINOS_ALZA.includes(destino) : true);
 
   const { data: platos = [] } = useQuery({
-    queryKey: ["evento-platos", eventoId],
+    queryKey: ["cambio-evento-platos", eventoId], // QA2 #10 · "evento-platos" es de ConsumosPanel, con otra forma
     enabled: abierto,
     queryFn: async () => {
       const { data, error } = await supabase

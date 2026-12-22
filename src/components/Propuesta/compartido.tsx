@@ -196,14 +196,30 @@ export function MisPedidos({ vista, tono = "claro", className }: { vista: VistaP
 /* ── Total: IVA, aceptación, validez ────────────────────────────────────── */
 
 export function LineaIva({ vista, className }: { vista: VistaPropuesta; className?: string }) {
+  // QA2 #11 · con precio especial, el cliente ve de dónde sale el total (los renglones suman más)
+  const descuento = vista.totales.calculado - vista.totales.total;
+  const especial =
+    descuento > 0.5 ? (
+      <p className={cn("tabular-nums", className)}>
+        Suma de los servicios {formatCOP(vista.totales.calculado)} · Precio especial −{formatCOP(descuento)}
+      </p>
+    ) : null;
   if (vista.iva.mostrarMonto) {
     return (
-      <p className={cn("tabular-nums", className)}>
-        Subtotal {formatCOP(vista.iva.base)} · IVA ({vista.ivaPct}%) {formatCOP(vista.iva.iva)}
-      </p>
+      <>
+        {especial}
+        <p className={cn("tabular-nums", className)}>
+          Subtotal {formatCOP(vista.iva.base)} · IVA ({vista.ivaPct}%) {formatCOP(vista.iva.iva)}
+        </p>
+      </>
     );
   }
-  return vista.iva.nota ? <p className={cn("font-medium", className)}>{vista.iva.nota}</p> : null;
+  return (
+    <>
+      {especial}
+      {vista.iva.nota ? <p className={cn("font-medium", className)}>{vista.iva.nota}</p> : null}
+    </>
+  );
 }
 
 export function Aceptacion({ vista }: { vista: VistaPropuesta }) {
