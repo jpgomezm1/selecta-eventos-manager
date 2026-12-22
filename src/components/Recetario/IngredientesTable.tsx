@@ -481,6 +481,7 @@ function ProveedoresSubtable({ ingrediente }: { ingrediente: IngredienteCatalogo
     queryClient.invalidateQueries({ queryKey: ["ingrediente-proveedores", ingrediente.id] });
     queryClient.invalidateQueries({ queryKey: ["ingredientes-catalogo"] });
     queryClient.invalidateQueries({ queryKey: ["plato-ingredientes-all"] });
+    queryClient.invalidateQueries({ queryKey: ["costos-porcion"] });
   };
 
   const createMut = useMutation({

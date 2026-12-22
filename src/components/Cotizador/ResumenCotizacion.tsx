@@ -1,3 +1,5 @@
+import { desgloseIva, type ModoIva } from "@/lib/impuestos";
+import { formatCOP } from "@/lib/formato";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -42,6 +44,9 @@ type Props = {
   onGuardar: () => void;
   guardando: boolean;
   fullWidth?: boolean;
+  /** QA 21-dic (hallazgo 10): cómo va el IVA, para mostrar lo que paga el cliente. */
+  modoIva?: ModoIva;
+  ivaPct?: number;
 };
 
 const SECTION_CONFIG = {
@@ -73,6 +78,8 @@ export function ResumenCotizacion({
   onGuardar,
   guardando,
   fullWidth = false,
+  modoIva,
+  ivaPct = 19,
 }: Props) {
   const totalItems = items.platos.length + items.personal.length + items.transportes.length + (items.menaje ?? []).length;
   const totalQuantity = [
@@ -418,6 +425,16 @@ export function ResumenCotizacion({
                   </div>
                 )}
 
+                {modoIva && (() => {
+                  const d = desgloseIva(totalEfectivo, modoIva, ivaPct);
+                  const texto =
+                    modoIva === "sumado_visible" || modoIva === "sumado_indicado"
+                      ? `+ IVA ${ivaPct} % (${formatCOP(d.iva)}) · el cliente paga ${formatCOP(d.total)}`
+                      : modoIva === "incluido"
+                        ? `IVA incluido: base ${formatCOP(d.base)} + IVA ${formatCOP(d.iva)}`
+                        : "Sin IVA: el cliente paga este total";
+                  return <p className="mb-2 text-[13px] font-medium text-foreground tabular-nums">{texto}</p>;
+                })()}
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                   <span>
                     {totalAjustado ? "Total manual" : "Cálculo en tiempo real"}

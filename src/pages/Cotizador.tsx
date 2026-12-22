@@ -1,7 +1,6 @@
 import { cn } from "@/lib/utils";
-import { getAllPlatoIngredientes } from "@/integrations/supabase/apiCotizador";
+import { getCostosPorPorcion } from "@/integrations/supabase/apiCotizador";
 import { useParametro } from "@/hooks/useParametro";
-import { construirCostoPorPlato } from "@/lib/rentabilidadEvento";
 import { margenAlimentos } from "@/lib/margenCotizacion";
 import { precioConLista, listaVigente, type ItemTipo } from "@/lib/listasPrecio";
 import { getListaDeCliente } from "@/integrations/supabase/apiListasPrecio";
@@ -198,6 +197,9 @@ export default function Cotizador() {
   ]);
   const [activeKey, setActiveKey] = useState(opciones[0].key);
 
+  // IVA: vacío = el modo del cliente (o "solo indicado"). Va en el borrador (QA 21-dic, hallazgo 9).
+  const [modoIva, setModoIva] = useState<ModoIva | "">("");
+
   // ── F0.7.11 · borrador local: un clic fuera no pierde la cotización ──────
   const valoresForm = watch();
   const tieneContenido =
@@ -217,12 +219,13 @@ export default function Cotizador() {
           selectedContacto,
           lugares,
           currentStep,
+          modoIva,
         }),
       800
     );
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(valoresForm), opciones, activeKey, selectedCliente, selectedContacto, lugares, currentStep, borradorPendiente]);
+  }, [JSON.stringify(valoresForm), opciones, activeKey, selectedCliente, selectedContacto, lugares, currentStep, modoIva, borradorPendiente]);
   useEffect(() => {
     if (!tieneContenido) return;
     const aviso = (e: BeforeUnloadEvent) => {
@@ -241,6 +244,7 @@ export default function Cotizador() {
     setSelectedContacto(b.selectedContacto as ContactoCliente | null);
     setLugares(b.lugares as LugarOption[]);
     setCurrentStep(b.currentStep);
+    setModoIva((b.modoIva as ModoIva | "" | undefined) ?? "");
     setBorradorPendiente(null);
   };
   const descartarBorrador = () => {
@@ -778,11 +782,12 @@ export default function Cotizador() {
   );
 
   // F1.1.7 · margen estimado de alimentos
-  const { data: platoIngredientes = [] } = useQuery({ queryKey: ["plato-ingredientes-all"], queryFn: getAllPlatoIngredientes });
+  const { data: costoPorPlato } = useQuery({ queryKey: ["costos-porcion"], queryFn: getCostosPorPorcion });
   const metaAlimentos = useParametro("margen_alimentos_pct", 43);
+  const ivaPctParam = useParametro("iva_pct", 19);
   const margen = useMemo(
-    () => margenAlimentos(current.items.platos, construirCostoPorPlato(platoIngredientes), Number(metaAlimentos)),
-    [current.items.platos, platoIngredientes, metaAlimentos]
+    () => margenAlimentos(current.items.platos, costoPorPlato ?? new Map(), Number(metaAlimentos)),
+    [current.items.platos, costoPorPlato, metaAlimentos]
   );
 
   // F1.1.5 · lista de precios del cliente: se aplica al añadir ítems
@@ -797,8 +802,6 @@ export default function Cotizador() {
   const [tipoEvento, setTipoEvento] = useState<string>("");
   const [alcance, setAlcance] = useState<Alcance>("completo");
   // La empresa que factura la define Finanzas en el evento; aquí solo se sugiere: Selecta, también a persona natural (recorrido #25, supuesto aprobado por JP).
-  // IVA: vacío = el modo del cliente (o "solo indicado")
-  const [modoIva, setModoIva] = useState<ModoIva | "">("");
   const modoIvaCliente = ((selectedCliente as { modo_iva?: ModoIva } | null)?.modo_iva ?? "sumado_indicado") as ModoIva;
   const { data: emisoras = [] } = useQuery({ queryKey: ["cartera-emisoras"], queryFn: listEmpresasEmisoras });
   const emisoraSugerida =
@@ -1494,6 +1497,8 @@ export default function Cotizador() {
               onQtyChange={(tipo, id, qty) => updateQty(tipo, id, qty)}
               onRemove={(tipo, id) => removeItem(tipo, id)}
               totalOverride={current.total_override ?? null}
+              modoIva={modoIva || modoIvaCliente}
+              ivaPct={Number(ivaPctParam)}
               onTotalOverrideChange={
                 isAdmin ? (value) => setOptionTotalOverride(current.key, value) : undefined
               }

@@ -69,7 +69,8 @@ function Contenido({ d }: { d: StatsGerencia }) {
         <Tile titulo="Ventas en eventos" valor={formatCOP(ev.ventas)} detalle={ev.n ? `Ticket promedio ${corto(ev.ventas / ev.n)}` : undefined} />
         <Tile titulo="Margen" valor={pctTexto(margenPct)} detalle={formatCOP(ev.margen)} alerta={margenPct != null && margenPct < MARGEN_BAJO} />
         <Tile titulo="Venta por invitado" valor={ev.invitados ? formatCOP(ev.ventas / ev.invitados) : "—"} />
-        <Tile titulo="Tasa de cierre" valor={pctTexto(pct(totAcep, totCot))} detalle={`${totAcep} de ${totCot} cotizaciones`} />
+        {/* QA 21-dic (hallazgo 14): no es la "tasa de cierre" del embudo (esa solo cuenta las ya decididas). */}
+        <Tile titulo="Aprobadas de las creadas" valor={pctTexto(pct(totAcep, totCot))} detalle={`${totAcep} de ${totCot} cotizaciones, incluidas las abiertas`} />
         <Tile titulo="Gastos del periodo" valor={formatCOP(totGasto)} detalle="Cuentas por pagar" to="/cuentas-por-pagar" />
       </div>
 

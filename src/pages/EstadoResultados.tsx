@@ -8,8 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EstadoError } from "@/components/EstadoError";
 import { datosResultados } from "@/integrations/supabase/apiGerenciaFinanciera";
-import { getAllPlatoIngredientes, getAllPlatoSubrecetas } from "@/integrations/supabase/apiCotizador";
-import { construirCostoPorPlato } from "@/lib/rentabilidadEvento";
+import { getCostosPorPorcion } from "@/integrations/supabase/apiCotizador";
 import { armarEstadoResultados, type FilaGrupo } from "@/lib/estadoResultados";
 import { formatCOP, formatFecha } from "@/lib/formato";
 import { cn } from "@/lib/utils";
@@ -83,13 +82,12 @@ export default function EstadoResultadosPage() {
   };
 
   const datos = useQuery({ queryKey: ["estado-resultados", desde, hasta], queryFn: () => datosResultados(desde, hasta) });
-  const ingredientes = useQuery({ queryKey: ["plato-ingredientes-all"], queryFn: getAllPlatoIngredientes });
-  const subrecetas = useQuery({ queryKey: ["plato-subrecetas-all"], queryFn: getAllPlatoSubrecetas });
+  const costos = useQuery({ queryKey: ["costos-porcion"], queryFn: getCostosPorPorcion });
   const e = useMemo(() => {
-    if (!datos.data || !ingredientes.data || !subrecetas.data) return null;
-    return armarEstadoResultados(datos.data, construirCostoPorPlato(ingredientes.data, subrecetas.data), desde, hasta);
-  }, [datos.data, ingredientes.data, subrecetas.data, desde, hasta]);
-  const error = datos.error ?? ingredientes.error ?? subrecetas.error;
+    if (!datos.data || !costos.data) return null;
+    return armarEstadoResultados(datos.data, costos.data, desde, hasta);
+  }, [datos.data, costos.data, desde, hasta]);
+  const error = datos.error ?? costos.error;
 
   return (
     <div className="space-y-6">

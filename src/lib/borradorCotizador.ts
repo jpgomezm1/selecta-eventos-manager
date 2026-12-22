@@ -17,6 +17,8 @@ export type BorradorCotizador = {
   selectedContacto: unknown;
   lugares: unknown[];
   currentStep: number;
+  /** Cómo va el IVA en la propuesta ("" = el del cliente). */
+  modoIva?: string;
 };
 
 export function leerBorrador(usuario: string | null | undefined): BorradorCotizador | null {

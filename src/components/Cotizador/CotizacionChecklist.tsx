@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { rpc } from "@/integrations/supabase/rpc";
+import { fetchChecklistData as checklistDelEvento } from "@/integrations/supabase/apiEventoChecklist";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
@@ -12,88 +12,18 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { computeChecklist } from "@/lib/eventoChecklist";
-import { faltantesPorRol } from "@/lib/cargosPersonal";
-import type { ChecklistData } from "@/lib/eventoChecklist";
 
 type Props = {
   cotizacionVersionId: string;
 };
 
+// QA 21-dic (hallazgo 26): la cotización usaba su propia lista de tareas, desactualizada (78 % aquí
+// y 90 % en Eventos). Ahora usa la misma de la ficha del evento.
 async function fetchChecklistData(versionId: string) {
-  // Find the event linked to this version
-  const { data: evento, error: evErr } = await supabase
-    .from("eventos")
-    .select("id, fecha_evento, estado_liquidacion")
-    .eq("cotizacion_version_id", versionId)
-    .maybeSingle();
-
-  if (evErr) throw evErr;
+  const { data: evento, error } = await supabase.from("eventos").select("id").eq("cotizacion_version_id", versionId).maybeSingle();
+  if (error) throw error;
   if (!evento) return null;
-
-  const eventoId = evento.id;
-
-  const [
-    { data: personalReq, error: ePersReq },
-    { data: personalAsig, error: ePersAsig },
-    { data: ordenCompra, error: eOrden },
-    { data: menajeReserva, error: eReserva },
-    { data: transporteOrden, error: eTransp },
-    { data: despachoMenaje, error: eDespacho },
-  ] = await Promise.all([
-    supabase
-      .from("evento_requerimiento_personal")
-      .select("rol, cantidad")
-      .eq("evento_id", eventoId),
-    supabase
-      .from("evento_personal")
-      .select("id, personal(rol)")
-      .eq("evento_id", eventoId),
-    rpc<{ evento_id: string; estado: string }[]>("fn_estado_compras_eventos", { p_eventos: [eventoId] }).then((d) => ({ data: d?.[0] ?? null, error: null })),
-    supabase
-      .from("menaje_reservas")
-      .select("estado")
-      .eq("evento_id", eventoId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    supabase
-      .from("transporte_ordenes")
-      .select("estado")
-      .eq("evento_id", eventoId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    supabase
-      .from("menaje_movimientos")
-      .select("id")
-      .eq("evento_id", eventoId)
-      .eq("tipo", "salida")
-      .eq("estado", "confirmado")
-      .limit(1),
-  ]);
-
-  const firstErr = ePersReq ?? ePersAsig ?? eOrden ?? eReserva ?? eTransp ?? eDespacho;
-  if (firstErr) throw firstErr;
-
-  const checklistData: ChecklistData = {
-    personalAsignadoCount: (personalAsig ?? []).length,
-    // Personas cotizadas, no filas: "8 meseros" es una fila con cantidad 8.
-    personalRequeridoCount: (personalReq ?? []).reduce((s, r) => s + (Number(r.cantidad) || 0), 0),
-    personalFaltante: faltantesPorRol(
-      personalReq ?? [],
-      (personalAsig ?? []).map((a) => ({
-        rol: (a.personal as { rol?: string | null } | null)?.rol ?? null,
-      }))
-    ),
-    ordenCompra: ordenCompra ?? null,
-    menajeReserva: menajeReserva ?? null,
-    transporteOrden: transporteOrden ?? null,
-    fechaEvento: evento.fecha_evento,
-    estadoLiquidacion: evento.estado_liquidacion ?? "",
-    menajeDespachado: (despachoMenaje ?? []).length > 0,
-  };
-
-  return { eventoId, checklistData };
+  return { eventoId: evento.id as string, checklistData: await checklistDelEvento(evento.id as string) };
 }
 
 export function CotizacionChecklist({ cotizacionVersionId }: Props) {

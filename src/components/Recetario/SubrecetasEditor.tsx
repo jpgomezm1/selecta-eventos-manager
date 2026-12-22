@@ -5,8 +5,7 @@ import { Layers, Plus, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { getAllPlatoIngredientes, getAllPlatoSubrecetas, getPlatosCatalogo, guardarSubrecetas } from "@/integrations/supabase/apiCotizador";
-import { construirCostoPorPlato } from "@/lib/rentabilidadEvento";
+import { getAllPlatoSubrecetas, getCostosPorPorcion, getPlatosCatalogo, guardarSubrecetas } from "@/integrations/supabase/apiCotizador";
 import { mensajeError } from "@/lib/errores";
 import { formatCOP } from "@/lib/formato";
 
@@ -22,7 +21,7 @@ interface Fila {
 export function SubrecetasEditor({ platoId, onCosto }: { platoId: string; onCosto: (costo: number) => void }) {
   const qc = useQueryClient();
   const platos = useQuery({ queryKey: ["platos-catalogo"], queryFn: getPlatosCatalogo });
-  const ingredientes = useQuery({ queryKey: ["plato-ingredientes-all"], queryFn: getAllPlatoIngredientes });
+  const costos = useQuery({ queryKey: ["costos-porcion"], queryFn: getCostosPorPorcion });
   const subrecetas = useQuery({ queryKey: ["plato-subrecetas-all"], queryFn: getAllPlatoSubrecetas });
   const [filas, setFilas] = useState<Fila[]>([]);
   const [nueva, setNueva] = useState("");
@@ -33,10 +32,7 @@ export function SubrecetasEditor({ platoId, onCosto }: { platoId: string; onCost
     setCambiado(false);
   }, [subrecetas.data, platoId]);
 
-  const costoPorUnidad = useMemo(
-    () => construirCostoPorPlato(ingredientes.data ?? [], subrecetas.data ?? []),
-    [ingredientes.data, subrecetas.data]
-  );
+  const costoPorUnidad = useMemo(() => costos.data ?? new Map<string, number>(), [costos.data]);
   const porId = useMemo(() => new Map((platos.data ?? []).map((p) => [p.id, p])), [platos.data]);
   const costo = filas.reduce((s, f) => s + f.cantidad * (costoPorUnidad.get(f.subreceta_id) ?? 0), 0);
   useEffect(() => onCosto(costo), [costo, onCosto]);
@@ -51,6 +47,7 @@ export function SubrecetasEditor({ platoId, onCosto }: { platoId: string; onCost
       toast.success("Sub-recetas guardadas");
       setCambiado(false);
       qc.invalidateQueries({ queryKey: ["plato-subrecetas-all"] });
+      qc.invalidateQueries({ queryKey: ["costos-porcion"] });
     },
     onError: (e) => toast.error("No se pudieron guardar", { description: mensajeError(e) }),
   });
