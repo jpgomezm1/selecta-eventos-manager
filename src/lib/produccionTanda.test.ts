@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisoSalida, faltaPorHacer, lineasAtrasadas } from "./produccionTanda";
+import { avisoSalida, faltaPorHacer, lineasAtrasadas, salidaImposible } from "./produccionTanda";
 
 describe("faltaPorHacer (recorrido #48)", () => {
   it("una preparación producida y guardada en nevera no se cuenta dos veces", () => {
@@ -42,5 +42,13 @@ describe("avisoSalida (QA3 #8)", () => {
     expect(avisoSalida(110, 1100, "gr")).toContain("10,0 veces");
     expect(avisoSalida(110, 40, "gr")).toContain("menos de la mitad");
     expect(avisoSalida(110, 0, "gr")).toContain("no salió nada");
+  });
+});
+
+describe("salidaImposible (QA4 #10)", () => {
+  it("frena más de 20 veces lo planeado y deja pasar lo normal", () => {
+    expect(salidaImposible(3200, 5_000_000, "gr")).toContain("más de 20 veces");
+    expect(salidaImposible(3200, 6400, "gr")).toBeNull();
+    expect(salidaImposible(3200, 0, "gr")).toBeNull();
   });
 });

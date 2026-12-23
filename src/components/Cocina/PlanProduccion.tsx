@@ -35,7 +35,7 @@ import type { IngredienteCatalogo } from "@/types/cotizador";
 import { useParametro } from "@/hooks/useParametro";
 import { formatCantidad, hoyISO } from "@/lib/formato";
 import { cn } from "@/lib/utils";
-import { avisoSalida, faltaPorHacer, lineasAtrasadas } from "@/lib/produccionTanda";
+import { avisoSalida, faltaPorHacer, lineasAtrasadas, salidaImposible } from "@/lib/produccionTanda";
 import { CierreTurnoDialog } from "@/components/Cocina/CierreTurno";
 import { AgregarAlPlanDialog, CargaDias, EtiquetaOrigen, MoverDialog } from "@/components/Cocina/Cronograma";
 
@@ -104,6 +104,13 @@ export default function PlanProduccion({
     for (const l of data) m.set(l.fecha_produccion, [...(m.get(l.fecha_produccion) ?? []), l]);
     return [...m.entries()];
   }, [data]);
+  // QA4 #2 · la carga cuenta lo que falta hacer (no lo ya terminado) y hoy suma lo atrasado.
+  const carga = useMemo(() => {
+    const pend = (ls: LineaPlan[]) => ls.filter((l) => faltaPorHacer(l) > 0).length;
+    const dias = porDia.map(([f, ls]) => [f, pend(ls) + (f === hoy ? atrasadas.length : 0)] as [string, number]);
+    if (atrasadas.length && !dias.some(([f]) => f === hoy)) dias.unshift([hoy, atrasadas.length]);
+    return dias;
+  }, [porDia, atrasadas, hoy]);
   const seleccion = [...atrasadas, ...data].filter((l) => elegidas.has(clave(l)));
   const alternar = (l: LineaPlan) =>
     setElegidas((s) => {
@@ -128,7 +135,7 @@ export default function PlanProduccion({
       )}
       {agregando && <AgregarAlPlanDialog fecha={fechaInicio} onClose={() => setAgregando(false)} />}
       {moviendo && <MoverDialog l={moviendo} onClose={() => setMoviendo(null)} />}
-      <CargaDias porDia={porDia} />
+      {fechaInicio !== fechaFin && <CargaDias dias={carga} />}
       {cerrando && (
         <CierreTurnoDialog
           lineas={[...atrasadas, ...data.filter((l) => l.fecha_produccion === hoy)]}
@@ -188,13 +195,13 @@ export default function PlanProduccion({
         })
       )}
 
-      {miraHoy && <ProducidoHoy />}
+      {miraHoy && <ProducidoHoy puede={puede} />}
 
       {puede && seleccion.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-40 lg:left-[var(--ancho-menu,0px)] border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <span className="min-w-0 truncate text-[14px] text-foreground">
-              {seleccion.length} {seleccion.length === 1 ? "plato elegido" : "platos elegidos"}: {seleccion.map((l) => l.nombre).join(", ")}
+              {seleccion.length} {seleccion.length === 1 ? "elegido" : "elegidos"}: {seleccion.map((l) => l.nombre).join(", ")}
             </span>
             <div className="flex shrink-0 gap-2">
               <Button variant="ghost" className="h-12" onClick={() => setElegidas(new Set())}>Quitar</Button>
@@ -559,6 +566,11 @@ function TerminarDialog({ p, onClose }: { p: PlatoTanda; onClose: () => void }) 
   const guardar = useMutation({
     mutationFn: async ({ cant, pesado }: { cant: number; pesado: boolean }) => {
       if (pesado) {
+        const imposible = salidaImposible(p.cantidad, cant, p.unidad);
+        if (imposible) {
+          toast.error("Esa cantidad no puede ser", { description: imposible });
+          return false;
+        }
         const aviso = avisoSalida(p.cantidad, cant, p.unidad);
         if (aviso && !(await confirmar({ title: "¿Seguro?", description: aviso, confirmText: "Sí, guardar" }))) return false;
       }
@@ -684,24 +696,56 @@ function RepetirDialog({ p, onClose }: { p: PlatoTanda; onClose: () => void }) {
   );
 }
 
-/** QA3 #20 · lo que ya salió hoy, con hora, quién y para qué evento. */
-function ProducidoHoy() {
+/** QA3 #20 · lo que ya salió hoy, con hora, quién y para qué evento. QA4 #1 · "Deshacer" por si se tocó "Listo" por error. */
+function ProducidoHoy({ puede }: { puede: boolean }) {
   const dia = hoyISO();
+  const invalidar = useInvalidar();
   const { data = [] } = useQuery({ queryKey: ["producido", dia], queryFn: () => producido(dia, dia), refetchInterval: 60_000 });
+  const deshacer = useMutation({
+    mutationFn: (id: string) => deshacerProduccion(id),
+    onSuccess: () => {
+      toast.success("Producción deshecha: los insumos y las reservas volvieron");
+      invalidar();
+    },
+    onError: (e) => toast.error("No se pudo deshacer", { description: mensajeError(e) }),
+  });
   if (data.length === 0) return null;
   return (
     <section className="space-y-1">
       <h2 className="flex items-center gap-2 text-[16px] font-semibold text-foreground"><CheckCircle2 className="h-4 w-4 text-primary" />Producido hoy</h2>
       <ul className="divide-y divide-border border-y border-border">
         {data.map((p) => (
-          <li key={p.id} className="flex items-baseline justify-between gap-3 py-2 text-[14px]">
+          <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-[14px]">
             <span className="min-w-0">
               {p.nombre}
               <span className="block text-[12.5px] text-muted-foreground">
                 {[format(parseISO(p.terminada_at), "h:mm a"), p.quien, p.eventos, p.pesado ? "pesado" : null, p.merma ? `merma ${formatCantidad(p.merma, p.unidad)} ${p.unidad}` : null].filter(Boolean).join(" · ")}
               </span>
             </span>
-            <span className="shrink-0 tabular-nums">{formatCantidad(p.cantidad, p.unidad)} {p.unidad}</span>
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="tabular-nums">{formatCantidad(p.cantidad, p.unidad)} {p.unidad}</span>
+              {puede && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-10"
+                  disabled={deshacer.isPending}
+                  onClick={async () => {
+                    if (
+                      await confirmar({
+                        title: `¿Deshacer ${p.nombre} (${formatCantidad(p.cantidad, p.unidad)} ${p.unidad})?`,
+                        description: "Los insumos vuelven al inventario, lo producido sale del stock y las reservas del evento vuelven a quedar.",
+                        confirmText: "Deshacer",
+                        destructive: true,
+                      })
+                    )
+                      deshacer.mutate(p.id);
+                  }}
+                >
+                  <Undo2 className="mr-1 h-4 w-4" />Deshacer
+                </Button>
+              )}
+            </span>
           </li>
         ))}
       </ul>

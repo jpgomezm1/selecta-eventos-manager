@@ -20,6 +20,8 @@ export interface EventoProduccion {
   ubicacion: string;
   fecha_evento: string; // "YYYY-MM-DD"
   descripcion: string | null;
+  /** QA4 #7 · un tentativo sale en la lista pero no entra al plan de producción. */
+  estado: string;
   platos: PlatoProduccion[];
 }
 
@@ -62,7 +64,7 @@ export async function getProduccionPorRango(
 ): Promise<EventoProduccion[]> {
   const { data: eventos, error: eErr } = await supabase
     .from("eventos")
-    .select("id, nombre_evento, ubicacion, fecha_evento, descripcion")
+    .select("id, nombre_evento, ubicacion, fecha_evento, descripcion, estado")
     .neq("estado", "cancelado") // F0.5.8
     .gte("fecha_evento", fechaInicio)
     .lte("fecha_evento", fechaFin)
@@ -119,6 +121,7 @@ export async function getProduccionPorRango(
     ubicacion: e.ubicacion,
     fecha_evento: e.fecha_evento,
     descripcion: e.descripcion,
+    estado: e.estado as string,
     platos: (platosByEvento.get(e.id) ?? []).sort((a, b) =>
       a.nombre.localeCompare(b.nombre, "es")
     ),
@@ -377,6 +380,8 @@ export interface RendimientoReceta {
   /** Tandas con cronómetro y minutos de mano de obra (minutos × personas) por porción. */
   tandas_cronometradas: number;
   minutos_mo_por_unidad: number | null;
+  /** QA4 #13 · el rinde y la merma salen solo de estas (las de "Lo pesé"). */
+  pesadas: number;
 }
 
 export const rendimientoReceta = (recetaId: string) =>
@@ -393,6 +398,7 @@ export const rendimientoReceta = (recetaId: string) =>
       consumo_sin_stock: Number(r.consumo_sin_stock ?? 0),
       tandas_cronometradas: Number(r.tandas_cronometradas ?? 0),
       minutos_mo_por_unidad: n(r.minutos_mo_por_unidad),
+      pesadas: Number(r.pesadas ?? 0),
     } as RendimientoReceta;
   });
 
@@ -426,9 +432,12 @@ export async function buscarItemsCocina(): Promise<ItemCocina[]> {
   ]);
   if (ins.error) throw ins.error;
   if (pla.error) throw pla.error;
+  const insumos = (ins.data ?? []) as Array<{ id: string; nombre: string; unidad: string; receta_id: string | null }>;
+  // QA4 #16 · una preparación (salsa, aderezo) sale una sola vez: como insumo con stock, no también como plato.
+  const preparaciones = new Set(insumos.map((i) => i.receta_id).filter(Boolean));
   return [
-    ...(pla.data ?? []).map((p) => ({ tipo: "plato" as const, id: p.id, nombre: p.nombre, unidad: "porciones" })),
-    ...((ins.data ?? []) as Array<{ id: string; nombre: string; unidad: string; receta_id: string | null }>).map((i) => ({ tipo: "insumo" as const, id: i.id, nombre: i.nombre, unidad: i.unidad, receta_id: i.receta_id })),
+    ...(pla.data ?? []).filter((p) => !preparaciones.has(p.id)).map((p) => ({ tipo: "plato" as const, id: p.id, nombre: p.nombre, unidad: "porciones" })),
+    ...insumos.map((i) => ({ tipo: "insumo" as const, id: i.id, nombre: i.nombre, unidad: i.unidad, receta_id: i.receta_id })),
   ];
 }
 

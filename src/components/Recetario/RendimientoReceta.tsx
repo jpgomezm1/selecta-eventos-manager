@@ -14,11 +14,15 @@ export function RendimientoReceta({ recetaId }: { recetaId: string }) {
       <p>
         {data.producciones} {data.producciones === 1 ? "producción" : "producciones"} · última {data.ultima ? formatFecha(data.ultima) : "—"}
       </p>
-      <p className="text-muted-foreground">
-        Rinde {data.rendimiento_pct != null ? `${String(data.rendimiento_pct).replace(".", ",")}%` : "—"} de lo planeado · merma{" "}
-        {data.merma_pct != null ? `${String(data.merma_pct).replace(".", ",")}%` : "—"}
-        {data.minutos_prom != null && ` · ${data.minutos_prom} min por tanda`}
-      </p>
+      {data.pesadas > 0 ? (
+        <p className="text-muted-foreground">
+          Rinde {data.rendimiento_pct != null ? `${String(data.rendimiento_pct).replace(".", ",")}%` : "—"} de lo planeado · merma{" "}
+          {data.merma_pct != null ? `${String(data.merma_pct).replace(".", ",")}%` : "—"} ({data.pesadas} {data.pesadas === 1 ? "pesada" : "pesadas"})
+          {data.minutos_prom != null && ` · ${data.minutos_prom} min por tanda`}
+        </p>
+      ) : (
+        <p className="text-muted-foreground">El rinde se aprende solo de las tandas que se terminan con «Lo pesé»; todavía no hay ninguna.</p>
+      )}
       <p className="text-muted-foreground">
         {data.minutos_mo_por_unidad != null
           ? `Mano de obra medida: ${String(data.minutos_mo_por_unidad).replace(".", ",")} min por porción (${data.tandas_cronometradas} ${data.tandas_cronometradas === 1 ? "tanda" : "tandas"} con cronómetro)`

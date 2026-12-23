@@ -1,5 +1,7 @@
 import { MapPin, CalendarDays } from "lucide-react";
 import { format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { lugaresEvento } from "@/integrations/supabase/apiCocina";
 import { es } from "date-fns/locale";
 import { parseLocalDate } from "@/lib/dateLocal";
 import type { EventoProduccion } from "@/integrations/supabase/apiCocina";
@@ -14,7 +16,11 @@ interface Props {
 export default function EventoProduccionCard({ evento, onOpenPlato }: Props) {
   const fecha = parseLocalDate(evento.fecha_evento);
   const fechaLabel = fecha ? format(fecha, "EEEE d 'de' MMMM", { locale: es }) : evento.fecha_evento;
-  const totalPlatos = evento.platos.reduce((sum, p) => sum + p.cantidad, 0);
+  // QA4 #7 · "a preparar" cuenta solo lo que se hace en la 10A; un tentativo no entra al plan todavía.
+  const { data: lugares } = useQuery({ queryKey: ["lugares-evento", evento.id], queryFn: () => lugaresEvento(evento.id) });
+  const fuera = new Set((lugares ?? []).filter((x) => x.lugar !== "cocina").map((x) => x.plato_id));
+  const totalPlatos = evento.platos.filter((p) => !fuera.has(p.plato_id)).reduce((sum, p) => sum + p.cantidad, 0);
+  const tentativo = evento.estado === "tentativo";
 
   return (
     <article className="space-y-2">
@@ -35,8 +41,14 @@ export default function EventoProduccionCard({ evento, onOpenPlato }: Props) {
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <div className="text-[18px] font-semibold leading-none tabular-nums text-foreground">{totalPlatos}</div>
-          <div className="mt-1 text-[12px] text-muted-foreground">a preparar</div>
+          {tentativo ? (
+            <div className="text-[12.5px] text-warning">Tentativo: no entra al plan</div>
+          ) : (
+            <>
+              <div className="text-[18px] font-semibold leading-none tabular-nums text-foreground">{totalPlatos}</div>
+              <div className="mt-1 text-[12px] text-muted-foreground">a preparar en la 10A</div>
+            </>
+          )}
         </div>
       </header>
 

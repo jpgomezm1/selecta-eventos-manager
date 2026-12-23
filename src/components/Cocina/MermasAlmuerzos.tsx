@@ -49,6 +49,8 @@ export default function MermasAlmuerzos() {
   const puedeRegistrar = can(["admin", "produccion", "cocina", "bodega_alimentos"]);
   const puedeAlmuerzo = can(["admin", "produccion", "cocina"]);
   const esFinanzas = can(["admin", "finanzas"]);
+  // QA4 #21 · la bodega de alimentos registra mermas, pero no ve costos ni los almuerzos por descontar.
+  const verCostos = can(["admin", "produccion", "cocina", "finanzas", "gerencia"]);
   const [dialogo, setDialogo] = useState<"merma" | "almuerzo" | null>(null);
   const qc = useQueryClient();
 
@@ -69,12 +71,12 @@ export default function MermasAlmuerzos() {
       {(puedeRegistrar || puedeAlmuerzo) && (
         <div className="grid grid-cols-2 gap-3 sm:max-w-md">
           {puedeRegistrar && (
-            <Button variant="outline" className="h-16 flex-col gap-1 text-[14px]" onClick={() => setDialogo("merma")}>
+            <Button variant="outline" className="h-16 gap-2 whitespace-normal px-3 text-[14px] leading-tight" onClick={() => setDialogo("merma")}>
               <Trash className="h-5 w-5" />Se perdió (merma)
             </Button>
           )}
           {puedeAlmuerzo && (
-            <Button variant="outline" className="h-16 flex-col gap-1 text-[14px]" onClick={() => setDialogo("almuerzo")}>
+            <Button variant="outline" className="h-16 gap-2 whitespace-normal px-3 text-[14px] leading-tight" onClick={() => setDialogo("almuerzo")}>
               <UtensilsCrossed className="h-5 w-5" />Almuerzo del equipo
             </Button>
           )}
@@ -105,7 +107,7 @@ export default function MermasAlmuerzos() {
                   {r.estado === "descontado" && " · descontado de nómina"}
                 </span>
               </span>
-              <span className="shrink-0 tabular-nums">{pesos(r.costo)}</span>
+              {verCostos && <span className="shrink-0 tabular-nums">{pesos(r.costo)}</span>}
               {/* QA3 #22 · borra quien lo registró el mismo día, o administración */}
               {r.puede_borrar && (
                 <Button size="sm" variant="ghost" className="h-11 w-11 shrink-0 p-0 text-muted-foreground sm:h-8 sm:w-8" aria-label="Borrar"
@@ -121,7 +123,7 @@ export default function MermasAlmuerzos() {
         )}
       </section>
 
-      <ConsumosDelMes esFinanzas={esFinanzas} />
+      {verCostos && <ConsumosDelMes esFinanzas={esFinanzas} />}
 
       {dialogo === "merma" && <MermaDialog onClose={() => setDialogo(null)} />}
       {dialogo === "almuerzo" && <AlmuerzoDialog onClose={() => setDialogo(null)} />}
@@ -331,9 +333,9 @@ export function MermaDialog({ onClose }: { onClose: () => void }) {
           </Select>
         </div>
         {(motivo === "otro" || notas) ? (
-          <Textarea rows={2} placeholder={motivo === "otro" ? "¿Qué pasó? (obligatorio)" : "Nota (opcional)"} value={notas} onChange={(e) => setNotas(e.target.value)} />
+          <Textarea autoFocus rows={2} placeholder={motivo === "otro" ? "¿Qué pasó? (obligatorio)" : "Nota (opcional)"} value={notas} onChange={(e) => setNotas(e.target.value)} />
         ) : (
-          <button type="button" className="text-left text-xs text-primary" onClick={() => setNotas(" ")}>Agregar una nota</button>
+          <button type="button" className="min-h-[44px] text-left text-[13px] text-primary" onClick={() => setNotas(" ")}>Agregar una nota</button>
         )}
         {item?.tipo === "plato" && (
           <p className="text-[11px] text-muted-foreground">Un plato ya producido no se vuelve a descontar del inventario: queda su costo como pérdida.</p>
