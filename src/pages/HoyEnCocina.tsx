@@ -47,8 +47,20 @@ function usePantallaEncendida() {
  * ni precios: tandas abiertas con "Listo", lo que sigue para empezar, y dos botones grandes para lo
  * que pasa fuera del plan. Se refresca sola.
  */
+/**
+ * QA5 · en la tableta todo lo que se toca mide al menos 44 px, también dentro de las ventanas
+ * (se abren fuera de la página, en un portal): la clase va en <html> mientras la pantalla está abierta.
+ */
+function useModoTactil() {
+  useEffect(() => {
+    document.documentElement.classList.add("tactil");
+    return () => document.documentElement.classList.remove("tactil");
+  }, []);
+}
+
 export default function HoyEnCocinaPage() {
   usePantallaEncendida();
+  useModoTactil();
   const can = useCan();
   const puedeMerma = can(["admin", "produccion", "cocina", "bodega_alimentos"]);
   const puedeAlmuerzo = can(["admin", "produccion", "cocina"]);
@@ -88,14 +100,12 @@ export default function HoyEnCocinaPage() {
         </div>
       </header>
 
-      {/* QA4 #17 · en la tableta todo botón mide al menos 44 px (las casillas tienen su propio tamaño). */}
-      <div className="[&_button:not([role=checkbox])]:min-h-[44px]">
-        <PlanProduccion
-          fechaInicio={hoy}
-          fechaFin={hoy}
-          onOpen={(platoId, cantidad, nombre, unidad, base) => setSheet({ open: true, platoId, cantidad, nombre, unidad, base })}
-        />
-      </div>
+      {/* QA4 #17 / QA5 · los tamaños táctiles salen de la clase "tactil" (index.css). */}
+      <PlanProduccion
+        fechaInicio={hoy}
+        fechaFin={hoy}
+        onOpen={(platoId, cantidad, nombre, unidad, base) => setSheet({ open: true, platoId, cantidad, nombre, unidad, base })}
+      />
 
       <RegistradoHoy dia={hoy} />
 
