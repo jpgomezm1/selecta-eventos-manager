@@ -145,7 +145,15 @@ function DeLaVentaAlMargen({ f }: { f: FichaEventoGerencia }) {
         <div className="space-y-1">
           <p className="text-[11.5px] uppercase tracking-wide text-muted-foreground">Costos</p>
           {partes.map((p, i) => (
-            <Fila key={p.clave} k={p.label} v={formatCOP(p.monto)} nota={pctDe(p.monto)} color={PALETA[i]} />
+            <div key={p.clave} className="space-y-0.5">
+              <Fila k={p.label} v={formatCOP(p.monto)} nota={pctDe(p.monto)} color={PALETA[i]} />
+              {p.sub.map((x) => (
+                <div key={x.label} className="flex items-baseline gap-2 pl-[18px] text-[12px] text-muted-foreground">
+                  <span className="flex-1">{x.label}</span>
+                  <span className="w-32 text-right tabular-nums">{formatCOP(x.monto)}</span>
+                </div>
+              ))}
+            </div>
           ))}
           <Fila k="Margen" v={formatCOP(r.margen)} nota={pctDe(r.margen)} color={GRIS} fuerte alerta={r.margen_pct != null && r.margen_pct < MARGEN_BAJO} />
         </div>
@@ -153,6 +161,8 @@ function DeLaVentaAlMargen({ f }: { f: FichaEventoGerencia }) {
       <ul className="space-y-0.5 text-[12px] text-muted-foreground">
         {r.ajuste_compras !== 0 && <li>Alimentos: receta {formatCOP(r.alimentos_teorico)} {r.ajuste_compras > 0 ? "+" : "−"} {formatCOP(Math.abs(r.ajuste_compras))} por lo que costaron las compras.</li>}
         {r.imprevisto > 0 && <li>Incluye {r.imprevisto_pct} % de imprevisto ({formatCOP(r.imprevisto)}).</li>}
+        {Number(r.cif) > 0 && <li>Indirectos de cocina: {r.cif_pct} % sobre alimentos y mano de obra de cocina, como en la ficha de cada plato.</li>}
+        {!Number(r.mano_obra_cocina) && <li>Mano de obra de cocina: sale solo de las tandas con cronómetro; este evento no tiene tandas medidas.</li>}
         {r.personal_sin_liquidar > 0 && <li className="text-warning">{r.personal_sin_liquidar} {r.personal_sin_liquidar === 1 ? "turno" : "turnos"} de personal sin liquidar todavía.</li>}
         {r.costos_faltantes > 0 && <li className="text-warning">{r.costos_faltantes === 1 ? "Falta 1 costo" : `Faltan ${r.costos_faltantes} costos`} por registrar (por ejemplo, el alquiler de menaje o el personal sin liquidar): el margen real es menor.</li>}
       </ul>

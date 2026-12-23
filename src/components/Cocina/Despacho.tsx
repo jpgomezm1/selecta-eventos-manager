@@ -92,7 +92,9 @@ function DespachoEvento({ evento }: { evento: EventoProduccion }) {
                   const k = clave(l);
                   const falta = pendiente(l);
                   const elegida = elegidas[k] != null;
-                  const corto = l.stock != null && falta > 0 && l.stock < falta;
+                  // QA4 #20 · compara con lo que se va a despachar (lo escrito), no solo con lo planeado.
+                  const sale = elegida ? num(elegidas[k]) : falta;
+                  const corto = l.stock != null && sale > 0 && l.stock < sale;
                   return (
                     <li key={k} className={cn("flex min-h-[56px] flex-wrap items-center gap-2 border-t border-border py-2", elegida && "bg-primary/5")}>
                       {puede && falta > 0 ? (
@@ -121,7 +123,11 @@ function DespachoEvento({ evento }: { evento: EventoProduccion }) {
                             {l.ultimo_at && ` · ${format(new Date(l.ultimo_at), "d MMM h:mm a", { locale: es })}`}
                           </span>
                         )}
-                        {corto && <span className="block text-[12.5px] text-destructive">En inventario hay {formatCantidad(l.stock!, l.unidad)} {l.unidad}</span>}
+                        {corto && (
+                          <span className="block text-[12.5px] text-destructive">
+                            {l.stock! <= 0 ? "No hay en inventario" : `En inventario hay ${formatCantidad(l.stock!, l.unidad)} ${l.unidad}`}
+                          </span>
+                        )}
                       </span>
                       {elegida ? (
                         <Input

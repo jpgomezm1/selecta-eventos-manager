@@ -163,11 +163,20 @@ export default function CocinaProduccionPage() {
         </div>
       </div>
 
+      {/* QA4 #8 · el plan va por el día en que se cocina; las demás vistas, por la fecha del evento. */}
+      {vista !== "registros" && (
+        <p className="-mt-3 text-[12.5px] text-muted-foreground">
+          {vista === "plan"
+            ? "Lo que se cocina en estos días (puede ser para eventos que vienen después)."
+            : "Eventos cuya fecha cae en estos días (en el plan salen el día en que se cocinan)."}
+        </p>
+      )}
+
       {/* Resumen */}
       {(vista === "por_evento" || vista === "consolidado") && !isLoading && !error && totalEventos > 0 && (
         <KPIFila>
           <KPI kicker="Eventos" value={totalEventos} />
-          <KPI kicker="Platos a preparar" value={totalPlatos} />
+          <KPI kicker="Porciones en el menú" value={totalPlatos} />
         </KPIFila>
       )}
 

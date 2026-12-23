@@ -12,6 +12,7 @@ import {
 import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { KPI, KPIFila } from "@/components/Layout/PageHeader";
 import { seguimientoCompras } from "@/integrations/supabase/apiCompras";
+import { useCan } from "@/hooks/useCan";
 import type { LineaSeguimiento } from "@/lib/seguimientoCompras";
 
 const PAGE_SIZE = 20;
@@ -19,6 +20,8 @@ const PAGE_SIZE = 20;
 export default function StockTable() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
+  // QA4 #21 · la bodega de alimentos (y cocina) maneja cantidades, no precios.
+  const verPrecios = useCan()(["admin", "gerencia", "finanzas", "compras", "produccion"]);
 
   const { data: ingredientes = [], isLoading, error, refetch } = useQuery({
     queryKey: ["ingredientes-stock"],
@@ -67,7 +70,7 @@ export default function StockTable() {
       <KPIFila>
         <KPI kicker="Total items" value={totalItems} />
         <KPI kicker="Sin stock" value={sinStock} tone={sinStock > 0 ? "destructive" : "neutral"} />
-        <KPI kicker="Valor total" value={fmt(valorTotal)} />
+        {verPrecios && <KPI kicker="Valor total" value={fmt(valorTotal)} />}
       </KPIFila>
 
       {/* Search */}
@@ -105,10 +108,12 @@ export default function StockTable() {
                     <span className="ml-2 whitespace-nowrap rounded border border-warning px-1.5 py-0.5 text-[11px] font-medium text-warning">revisar unidad</span>
                   </TooltipTrigger><TooltipContent className="max-w-sm text-xs">Mismo insumo a precios por unidad muy distintos. Compras debe corregir el factor del producto: {dispar.get(i.id)}</TooltipContent></Tooltip></TooltipProvider>
                 )}</p>
-                <p className="text-[12.5px] text-muted-foreground">
-                  {fmt(i.costo_por_unidad)} por {i.unidad}
-                  {stock > 0 && ` · ${fmt(stock * i.costo_por_unidad)} en stock`}
-                </p>
+                {verPrecios && (
+                  <p className="text-[12.5px] text-muted-foreground">
+                    {fmt(i.costo_por_unidad)} por {i.unidad}
+                    {stock > 0 && ` · ${fmt(stock * i.costo_por_unidad)} en stock`}
+                  </p>
+                )}
                 {cuantoLlega(i.id) > 0 && (
                   <p className="text-[12.5px] text-primary">
                     Por llegar {formatNumero(cuantoLlega(i.id))} {i.unidad}
@@ -147,14 +152,14 @@ export default function StockTable() {
               <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Comprometido</TableHead>
               <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Libre</TableHead>
               <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Por llegar</TableHead>
-              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Costo/unidad</TableHead>
-              <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Valor en stock</TableHead>
+              {verPrecios && <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Costo/unidad</TableHead>}
+              {verPrecios && <TableHead className="h-9 text-[12px] font-medium text-muted-foreground text-right">Valor en stock</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {paginated.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={verPrecios ? 8 : 6} className="text-center py-8 text-muted-foreground">
                   No se encontraron ingredientes
                 </TableCell>
               </TableRow>
@@ -223,8 +228,8 @@ export default function StockTable() {
                         <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">{fmt(i.costo_por_unidad)}</TableCell>
-                    <TableCell className="text-right">{fmt(stock * i.costo_por_unidad)}</TableCell>
+                    {verPrecios && <TableCell className="text-right">{fmt(i.costo_por_unidad)}</TableCell>}
+                    {verPrecios && <TableCell className="text-right">{fmt(stock * i.costo_por_unidad)}</TableCell>}
                   </TableRow>
                 );
               })

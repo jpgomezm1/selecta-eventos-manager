@@ -25,6 +25,11 @@ export interface RentabilidadGerencia {
   imprevisto_pct: number;
   /** Recorrido #111 · el personal va con lo cotizado porque nadie tiene pago calculado. */
   personal_estimado?: boolean;
+  /** QA3 · cocina del evento: mermas, mano de obra medida y costos indirectos (CIF). */
+  mermas?: number;
+  mano_obra_cocina?: number;
+  cif?: number;
+  cif_pct?: number;
 }
 
 export interface SenalesEvento {
@@ -149,11 +154,18 @@ export function conteoSenales(senales: Senal[]) {
 }
 
 /** Partes del costo, en el orden en que se muestran (las mismas de la rentabilidad). */
+/** QA4 #24 · lo de cocina va dentro de alimentos (mismo color) y se detalla debajo. */
 export function partesCosto(r: RentabilidadGerencia) {
+  const sub = [
+    { label: "Mermas", monto: n(r.mermas) },
+    { label: "Mano de obra de cocina (medida)", monto: n(r.mano_obra_cocina) },
+    { label: `Indirectos de cocina${r.cif_pct ? ` (${r.cif_pct} %)` : ""}`, monto: n(r.cif) },
+  ].filter((x) => x.monto !== 0);
+  const comida = n(r.alimentos_teorico) + n(r.ajuste_compras);
   return [
-    { clave: "alimentos", label: "Alimentos", monto: n(r.alimentos_teorico) + n(r.ajuste_compras) },
-    { clave: "personal", label: "Personal", monto: n(r.personal) },
-    { clave: "transporte", label: "Transporte", monto: n(r.transporte) },
-    { clave: "otros", label: "Otros costos e imprevisto", monto: n(r.manuales) + n(r.imprevisto) },
+    { clave: "alimentos", label: sub.length ? "Alimentos y cocina" : "Alimentos", monto: comida + sub.reduce((a, x) => a + x.monto, 0), sub: sub.length ? [{ label: "Insumos", monto: comida }, ...sub] : [] },
+    { clave: "personal", label: "Personal", monto: n(r.personal), sub: [] },
+    { clave: "transporte", label: "Transporte", monto: n(r.transporte), sub: [] },
+    { clave: "otros", label: "Otros costos e imprevisto", monto: n(r.manuales) + n(r.imprevisto), sub: [] },
   ];
 }

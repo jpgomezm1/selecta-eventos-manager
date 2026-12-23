@@ -35,6 +35,13 @@ export function lineasAtrasadas<T extends LineaAtrasable>(lineas: T[], hoy: stri
  * QA3 #8 · antes de guardar lo que salió: una cantidad muy lejos de lo planeado casi siempre es un error de
  * dedo o de unidad (gramos en vez de kilos). Devuelve el aviso para confirmar, o null si se ve normal.
  */
+/** QA4 #10 · más de 20 veces lo planeado no se guarda: es la unidad equivocada (gramos por kilos), no una tanda. */
+export const SALIDA_MAXIMA_VECES = 20;
+export function salidaImposible(planeada: number, salio: number, unidad: string): string | null {
+  if (!(salio > 0) || planeada <= 0 || salio / planeada <= SALIDA_MAXIMA_VECES) return null;
+  return `Se planearon ${planeada} ${unidad} y escribiste ${salio}: son más de ${SALIDA_MAXIMA_VECES} veces. Revisa la unidad (¿${unidad} o kilos/litros?) y escríbelo otra vez.`;
+}
+
 export function avisoSalida(planeada: number, salio: number, unidad: string): string | null {
   if (!(salio >= 0) || planeada <= 0) return null;
   const r = salio / planeada;

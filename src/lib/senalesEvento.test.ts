@@ -66,3 +66,11 @@ it("partesCosto suma lo mismo que el costo de la rentabilidad", () => {
   const x = r({ ajuste_compras: 200_000, imprevisto: 100_000 });
   expect(partesCosto(x).reduce((a, p) => a + p.monto, 0)).toBe(3_000_000 + 200_000 + 2_000_000 + 500_000 + 500_000 + 100_000);
 });
+
+it("partesCosto incluye mermas, mano de obra e indirectos de cocina (QA4 #24)", () => {
+  const x = r({ mermas: 10_000, mano_obra_cocina: 40_000, cif: 60_778, cif_pct: 5 });
+  const p = partesCosto(x);
+  expect(p.reduce((a, q) => a + q.monto, 0)).toBe(3_000_000 + 2_000_000 + 500_000 + 500_000 + 10_000 + 40_000 + 60_778);
+  expect(p[0].label).toBe("Alimentos y cocina");
+  expect(p[0].sub.map((s) => s.label)).toEqual(["Insumos", "Mermas", "Mano de obra de cocina (medida)", "Indirectos de cocina (5 %)"]);
+});

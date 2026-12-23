@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
+import { toast } from "sonner";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { es } from "date-fns/locale";
-import { ArrowLeft, Trash, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, Trash, Trash2, UtensilsCrossed } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCan } from "@/hooks/useCan";
-import { hoyISO } from "@/lib/formato";
+import { formatCantidad, hoyISO } from "@/lib/formato";
+import { mensajeError } from "@/lib/errores";
+import { confirmar } from "@/lib/confirmar";
+import { eliminarRegistroCocina, registrosCocina, type RegistroCocina } from "@/integrations/supabase/apiCocina";
 import PlanProduccion from "@/components/Cocina/PlanProduccion";
 import RecetaEscaladaSheet from "@/components/Cocina/RecetaEscaladaSheet";
 import { AlmuerzoDialog, MermaDialog } from "@/components/Cocina/MermasAlmuerzos";
@@ -83,11 +88,16 @@ export default function HoyEnCocinaPage() {
         </div>
       </header>
 
-      <PlanProduccion
-        fechaInicio={hoy}
-        fechaFin={hoy}
-        onOpen={(platoId, cantidad, nombre, unidad, base) => setSheet({ open: true, platoId, cantidad, nombre, unidad, base })}
-      />
+      {/* QA4 #17 · en la tableta todo botón mide al menos 44 px (las casillas tienen su propio tamaño). */}
+      <div className="[&_button:not([role=checkbox])]:min-h-[44px]">
+        <PlanProduccion
+          fechaInicio={hoy}
+          fechaFin={hoy}
+          onOpen={(platoId, cantidad, nombre, unidad, base) => setSheet({ open: true, platoId, cantidad, nombre, unidad, base })}
+        />
+      </div>
+
+      <RegistradoHoy dia={hoy} />
 
       {dialogo === "merma" && <MermaDialog onClose={() => setDialogo(null)} />}
       {dialogo === "almuerzo" && <AlmuerzoDialog onClose={() => setDialogo(null)} />}
@@ -101,5 +111,58 @@ export default function HoyEnCocinaPage() {
         base={sheet.base}
       />
     </div>
+  );
+}
+
+/** QA4 #9 · lo que se registró hoy desde la tableta (mermas y almuerzos), sin costos, y se corrige ahí mismo. */
+function RegistradoHoy({ dia }: { dia: string }) {
+  const qc = useQueryClient();
+  const { data = [] } = useQuery({ queryKey: ["registros-cocina", dia], queryFn: () => registrosCocina(dia, dia), refetchInterval: 60_000 });
+  const borrar = useMutation({
+    mutationFn: (r: RegistroCocina) => eliminarRegistroCocina(r.tipo, r.id),
+    onSuccess: () => {
+      toast.success("Borrado; lo descontado volvió al inventario");
+      qc.invalidateQueries({ queryKey: ["registros-cocina"] });
+      qc.invalidateQueries({ queryKey: ["ingredientes-catalogo"] });
+    },
+    onError: (e) => toast.error("No se pudo borrar", { description: mensajeError(e) }),
+  });
+  if (data.length === 0) return null;
+  return (
+    <section className="space-y-1">
+      <h2 className="text-[16px] font-semibold text-foreground">Registrado hoy</h2>
+      <ul className="divide-y divide-border border-y border-border">
+        {data.map((r) => (
+          <li key={`${r.tipo}-${r.id}`} className="flex items-center justify-between gap-3 py-2 text-[14px]">
+            <span className="min-w-0">
+              {r.tipo === "merma" ? "Se perdió" : "Almuerzo"}: {r.que} · {formatCantidad(r.cantidad, r.unidad)} {r.unidad}
+              <span className="block text-[12.5px] text-muted-foreground">
+                {[format(parseISO(r.created_at), "h:mm a"), r.persona, r.quien && `por ${r.quien}`, r.notas].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            {r.puede_borrar && (
+              <Button
+                variant="outline"
+                className="h-11 shrink-0"
+                disabled={borrar.isPending}
+                onClick={async () => {
+                  if (
+                    await confirmar({
+                      title: `¿Borrar ${r.tipo === "merma" ? "la merma" : "el almuerzo"} de ${r.que}?`,
+                      description: "Lo descontado vuelve al inventario.",
+                      confirmText: "Borrar",
+                      destructive: true,
+                    })
+                  )
+                    borrar.mutate(r);
+                }}
+              >
+                <Trash2 className="mr-1 h-4 w-4" />Borrar
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

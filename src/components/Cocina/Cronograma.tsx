@@ -42,17 +42,21 @@ export function EtiquetaOrigen({ l }: { l: LineaPlan }) {
 }
 
 /** Días de la semana con cuántas cosas hay que hacer: para ver dónde se carga y repartir. */
-export function CargaDias({ porDia }: { porDia: [string, LineaPlan[]][] }) {
-  if (porDia.length < 2) return null;
-  const max = Math.max(...porDia.map(([, ls]) => ls.length));
+/** Carga por día: cuántas cosas faltan por hacer cada día (hoy incluye lo atrasado). QA4 #3 · se ve aunque haya un solo día. */
+export function CargaDias({ dias }: { dias: [string, number][] }) {
+  if (dias.length === 0) return null;
+  const max = Math.max(...dias.map(([, n]) => n));
   return (
-    <nav aria-label="Carga por día" className="flex gap-2 overflow-x-auto pb-1">
-      {porDia.map(([f, ls]) => (
-        <a key={f} href={`#dia-${f}`} className={cn("shrink-0 border px-3 py-2 text-center text-[13px] hover:bg-muted/40", ls.length === max && max > 1 ? "border-warning" : "border-border")}>
-          <span className="block first-letter:uppercase text-muted-foreground">{diaCorto(f)}</span>
-          <span className="block text-[16px] font-semibold tabular-nums text-foreground">{ls.length}</span>
-        </a>
-      ))}
+    <nav aria-label="Carga por día" className="space-y-1">
+      <p className="text-[12px] text-muted-foreground">Cosas por hacer cada día (hoy suma lo atrasado)</p>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {dias.map(([f, n]) => (
+          <a key={f} href={`#dia-${f}`} className={cn("shrink-0 border px-3 py-2 text-center text-[13px] hover:bg-muted/40", n === max && max > 1 && dias.length > 1 ? "border-warning" : "border-border")}>
+            <span className="block first-letter:uppercase text-muted-foreground">{diaCorto(f)}</span>
+            <span className="block text-[16px] font-semibold tabular-nums text-foreground">{n}</span>
+          </a>
+        ))}
+      </div>
     </nav>
   );
 }
@@ -146,7 +150,7 @@ export function MoverDialog({ l, onClose }: { l: LineaPlan; onClose: () => void 
   );
 }
 
-/** Producir algo sin evento (fondos, masas, salsas para la nevera). */
+/** Producir algo sin evento (caldos, salsas, aderezos, masas para la nevera). */
 export function AgregarAlPlanDialog({ fecha, onClose }: { fecha: string; onClose: () => void }) {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
@@ -186,7 +190,7 @@ export function AgregarAlPlanDialog({ fecha, onClose }: { fecha: string; onClose
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Agregar al plan</DialogTitle>
-          <DialogDescription>Algo que se hace sin evento: fondos, masas o salsas para la nevera. Suma al inventario cuando se produce.</DialogDescription>
+          <DialogDescription>Algo que se hace sin evento para tener en la nevera: caldos, salsas, aderezos o masas del recetario. Suma al inventario cuando se produce.</DialogDescription>
         </DialogHeader>
         {!elegida ? (
           <div className="space-y-2">

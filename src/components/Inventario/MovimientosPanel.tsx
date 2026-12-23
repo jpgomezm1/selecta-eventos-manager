@@ -177,7 +177,7 @@ export default function MovimientosPanel() {
                           <TableCell className="text-[13px] text-muted-foreground">{tb.label}</TableCell>
                           <TableCell>
                             <span className="inline-flex items-center gap-1.5">
-                              {mov.proveedor || (mov as { evento?: { nombre_evento: string } | null }).evento?.nombre_evento || (mov.evento_id ? "Evento vinculado" : "—")}
+                              {mov.proveedor || (mov as { evento?: { nombre_evento: string } | null }).evento?.nombre_evento || (mov.evento_id ? "Evento vinculado" : mov.notas || "—")}
                               {(mov as { factura_url?: string }).factura_url && (
                                 <button
                                   className="text-primary hover:text-primary/80 transition-colors"
