@@ -235,3 +235,32 @@
       linear-gradient(#000 0 0) content-box;
   }
 }
+
+/* QA5 · "Hoy en cocina" (tableta fija): todo lo que se toca mide al menos 44 px, dentro y fuera de las ventanas. */
+html.tactil button:not([role="checkbox"]) {
+  min-height: 44px;
+  min-width: 44px;
+}
+html.tactil [role="checkbox"] {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+}
+html.tactil [role="checkbox"] svg {
+  width: 28px;
+  height: 28px;
+}
+html.tactil [data-cerrar] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0;
+}
+html.tactil [data-cerrar] svg {
+  width: 20px;
+  height: 20px;
+}
